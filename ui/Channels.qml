@@ -2452,7 +2452,7 @@ PanelWindow {
                 ActionButton {
                     id: voiceConnection
                     objectName: "voiceConnection"
-                    Layout.fillWidth: true; Layout.minimumWidth: 100; Layout.maximumWidth: 260
+                    Layout.fillWidth: true; Layout.minimumWidth: 100
                     enabled: !!root.current.joined
                     text: root.current.joined ? root.channelLabel(root.voiceChannel) || qsTr("Connected to voice") : qsTr("Not connected")
                     glyph: "headphones"; flat: true
@@ -2477,7 +2477,6 @@ PanelWindow {
                     ToolTip.delay: 600
                     onClicked: root.showChannelInfo(root.activeHost, true)
                 }
-                Item { Layout.fillWidth: true }
                 ActionButton { objectName: "mute"; visible: !root.mobileKeyboard; text: root.micMuted ? qsTr("Unmute microphone") : qsTr("Mute microphone"); glyph: root.micMuted || (!root.remote && !root.voice.available) ? "mute" : "mic"; iconOnly: true; flat: true; checked: root.micMuted; enabled: !root.remote || root.network.remoteAllowed; onClicked: root.remote ? root.network.remoteAction("mute", {value: !root.micMuted}) : root.voice.setMuted(!root.micMuted) }
                 ActionButton { objectName: "deafen"; visible: !root.mobileKeyboard; text: root.outputMuted ? qsTr("Enable speakers") : qsTr("Mute speakers"); glyph: root.outputMuted ? "deafen" : "speaker"; iconOnly: true; flat: true; checked: root.outputMuted; enabled: !root.remote || root.network.remoteAllowed; onClicked: root.remote ? root.network.remoteAction("deafen", {value: !root.outputMuted}) : root.voice.setDeafened(!root.outputMuted) }
                 ActionButton {
