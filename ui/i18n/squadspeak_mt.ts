@@ -962,10 +962,6 @@
             <translation>L-istazzjon tiegħi</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Kontroll tad-direttorju: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>L-ebda stazzjon ma nstab</translation>
         </message>

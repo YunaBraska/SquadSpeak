@@ -962,10 +962,6 @@
             <translation>میرا اسٹیشن</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>ڈائریکٹری چیک: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>کوئی اسٹیشن نہیں ملا</translation>
         </message>

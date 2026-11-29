@@ -962,10 +962,6 @@
             <translation>La mia stazione</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Verifica della directory: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Nessuna stazione trovata</translation>
         </message>

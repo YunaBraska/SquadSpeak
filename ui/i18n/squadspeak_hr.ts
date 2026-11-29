@@ -962,10 +962,6 @@
             <translation>Moja postaja</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Provjera direktorija: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Nije pronađena nijedna postaja</translation>
         </message>

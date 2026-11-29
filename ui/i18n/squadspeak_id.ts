@@ -962,10 +962,6 @@
             <translation>Stasiun saya</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Pemeriksaan direktori: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Tidak ada stasiun ditemukan</translation>
         </message>

@@ -954,10 +954,6 @@
             <translation>محطتي</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>فحص الدليل: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>لم يتم العثور على محطات</translation>
         </message>

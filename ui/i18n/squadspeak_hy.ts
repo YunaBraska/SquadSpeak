@@ -962,10 +962,6 @@
             <translation>Իմ կայանը</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Գրացուցակի ստուգում. %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>կայաններ չեն գտնվել</translation>
         </message>

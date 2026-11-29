@@ -962,10 +962,6 @@
             <translation>Na ni</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Ana duba kundin adiresi: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Ba a samu shiyoyi ba</translation>
         </message>

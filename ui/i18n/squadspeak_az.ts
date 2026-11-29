@@ -962,10 +962,6 @@
             <translation>Mənim stansiyam</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Kataloq yoxlanışı: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Heç bir stansiya tapılmadı</translation>
         </message>

@@ -962,10 +962,6 @@
             <translation>Моја станица</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Провера именика: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Није пронађена ниједна станица</translation>
         </message>

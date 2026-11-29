@@ -962,10 +962,6 @@
             <translation>Stesheni yangu</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Ukaguzi wa saraka: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Hakuna stesheni zilizopatikana</translation>
         </message>

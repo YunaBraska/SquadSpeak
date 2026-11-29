@@ -958,10 +958,6 @@
             <translation>Moja stanica</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Provjera imenika: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Nema pronađenih stanica</translation>
         </message>

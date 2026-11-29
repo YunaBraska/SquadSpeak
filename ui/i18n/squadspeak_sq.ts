@@ -962,10 +962,6 @@
             <translation>Stacioni im</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Kontrolli i drejtorisë: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Nuk u gjet asnjë stacion</translation>
         </message>

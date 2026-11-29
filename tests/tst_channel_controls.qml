@@ -415,6 +415,69 @@ TestCase {
         if (imageDirectory.length) verify(fixtures.saveWindow(view, imageDirectory + "/compact-chat-" + data.tag + ".png"))
     }
 
+    function test_participantPortraitsResizeWithoutSteps_data() {
+        return [{tag: "single", count: 1, width: 391}, {tag: "group", count: 8, width: 743}]
+    }
+    function test_participantPortraitsResizeWithoutSteps(data) {
+        verify(fixtures.startHost())
+        verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+        verify(fixtures.populateMembers(data.count - 1))
+        view.width = data.width; view.chatExpanded = true
+        tryVerify(function() { return findChild(view, "voiceRoster") !== null })
+        const roster = findChild(view, "voiceRoster")
+        tryCompare(roster, "count", data.count)
+        let previous = -1, changes = 0
+        for (let height = 360; height <= 920; height += 7) {
+            view.height = height
+            verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
+            const tile = visualChild(roster, "member_" + roster.model[0].id)
+            verify(tile !== null)
+            const avatar = findChild(tile, "participantAvatar")
+            verify(avatar.height >= 24 && avatar.height <= tile.height)
+            if (previous >= 0) {
+                verify(avatar.height >= previous - 1, "A taller window must not shrink portraits")
+                verify(avatar.height - previous <= 8, "No portrait size jump: " + previous + " -> " + avatar.height + " at height " + height)
+                if (avatar.height > previous + 0.1) ++changes
+            }
+            previous = avatar.height
+        }
+        verify(changes >= 10, "Portraits grow through intermediate sizes")
+    }
+
+    function test_voiceStatusAndHoverAvoidDuplicateText() {
+        verify(fixtures.startHost())
+        verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+        verify(session.setDeafened(true))
+        view.chatExpanded = true
+        const strip = findChild(view, "activeSpeakers")
+        tryCompare(strip, "count", 0)
+        function showsDeafened(item) {
+            if (!item.visible) return false
+            if (item.text === "Deafened") return true
+            return Array.from(item.children || []).some(showsDeafened)
+        }
+        verify(!showsDeafened(strip), "The output icon already shows deafening")
+        tryVerify(function() { return findChild(view, "voiceRoster") !== null })
+        const roster = findChild(view, "voiceRoster")
+        const tile = visualChild(roster, "member_" + channel.ownId)
+        verify(tile !== null)
+        tile.forceActiveFocus()
+        const tip = findChild(tile, "memberTooltip")
+        const point = tile.mapToItem(view.contentItem, tile.width / 2, tile.height / 2)
+        mouseMove(view.contentItem, point.x, point.y)
+        wait(1300)
+        verify(!tip.visible, "A visible name and state badges need no duplicate hover text")
+        const mute = findChild(view, "mute")
+        compare(mute.Accessible.name, "Unmute microphone")
+        const help = findChild(mute, "actionTooltip")
+        verify(help !== null)
+        mouseMove(mute, mute.width / 2, mute.height / 2)
+        wait(500)
+        verify(!help.visible, "Passing over a symbol must not immediately open a tooltip")
+        tryCompare(help, "visible", true, 2000)
+        compare(help.text, mute.Accessible.name)
+    }
+
     function test_joinedChannelCannotBeJoinedAgain() {
         verify(fixtures.startHost())
         verify(channel.joinSaved(channel.ownId))
@@ -4059,12 +4122,6 @@ TestCase {
     }
     function test_grayscalePreservesPortraitGeometry(data) {
         mouseMove(view.contentItem, view.width - 1, view.height - 1)
-        tryVerify(function() {
-            return !view.channelList.some(function(entry) {
-                const tooltip = findChild(view, "channelTooltip_" + entry.id)
-                return tooltip && tooltip.visible
-            })
-        }, 2000, "Portrait capture starts without a hovered channel tooltip")
         // Transparent portraits must composite over the same background, not different channel labels.
         const backdrop = createTemporaryObject(portraitBackdrop, view.contentItem,
             {x: 0, y: 70, width: 300, height: 130, z: 100})
@@ -4516,6 +4573,8 @@ TestCase {
         startControlledVoice(data.count)
         const levels = ({})
         const strip = findChild(controllerView, "activeSpeakers")
+        compare(findChild(controllerView, "channelStatus").text, "",
+                "A connected controller needs neither a duplicate status nor a stale local-channel notice")
         for (const size of [[390, 700], [1200, 820]]) {
             controllerView.width = size[0]; controllerView.height = size[1]
             controllerView.show()

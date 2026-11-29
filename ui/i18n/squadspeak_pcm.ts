@@ -958,10 +958,6 @@
             <translation>My station</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Check directory: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>We no find station</translation>
         </message>

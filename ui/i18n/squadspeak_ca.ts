@@ -962,10 +962,6 @@
             <translation>La meva estació</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Comprovació del directori: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>No s'han trobat estacions</translation>
         </message>

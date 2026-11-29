@@ -962,10 +962,6 @@
             <translation>我的电台</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>目录检查日期: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>未找到电台</translation>
         </message>

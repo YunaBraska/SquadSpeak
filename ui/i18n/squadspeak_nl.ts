@@ -962,10 +962,6 @@
             <translation>Mijn zender</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Controle door de gids: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Geen zenders gevonden</translation>
         </message>

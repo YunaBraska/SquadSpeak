@@ -3,6 +3,8 @@ import QtQuick.Controls.Basic
 
 ToolTip {
     id: root
+    delay: 1000
+    timeout: 4000
     contentItem: Text {
         text: root.text
         textFormat: Text.PlainText

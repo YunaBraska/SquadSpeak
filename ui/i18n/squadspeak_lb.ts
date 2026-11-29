@@ -962,10 +962,6 @@
             <translation>Meng Statioun</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Verzeechnes iwwerpréiwen: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Keng Statiounen fonnt</translation>
         </message>

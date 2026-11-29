@@ -962,10 +962,6 @@
             <translation>Moja postaja</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Preverjanje imenika: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Ni najdenih postaj</translation>
         </message>

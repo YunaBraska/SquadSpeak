@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls.Basic
 
 Canvas {
     id: root
@@ -7,10 +6,6 @@ Canvas {
     property string description: ""
     Accessible.role: Accessible.Graphic
     Accessible.name: description
-    ToolTip.text: description
-    ToolTip.visible: description.length > 0 && iconHover.hovered
-    ToolTip.delay: 450
-    HoverHandler { id: iconHover }
     property color color: Theme.text
     implicitWidth: 18
     implicitHeight: 18

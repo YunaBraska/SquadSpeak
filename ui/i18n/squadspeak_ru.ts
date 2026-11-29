@@ -962,10 +962,6 @@
             <translation>Моя станция</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Проверка каталога: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Станции не найдены</translation>
         </message>

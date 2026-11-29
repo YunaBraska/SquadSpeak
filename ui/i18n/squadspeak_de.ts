@@ -962,10 +962,6 @@
             <translation>Mein Sender</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Verzeichnisprüfung: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Keine Sender gefunden</translation>
         </message>

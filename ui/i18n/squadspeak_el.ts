@@ -962,10 +962,6 @@
             <translation>Ο σταθμός μου</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Έλεγχος καταλόγου: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Δεν βρέθηκαν σταθμοί</translation>
         </message>

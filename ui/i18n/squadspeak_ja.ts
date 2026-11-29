@@ -962,10 +962,6 @@
             <translation>自分の放送局</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>ディレクトリ確認日: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>放送局が見つかりません</translation>
         </message>

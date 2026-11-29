@@ -15,8 +15,9 @@ Button {
     hoverEnabled: true
     Accessible.name: text
     TextToolTip {
-        parent: root; text: root.text; delay: 450
-        visible: root.iconOnly && (root.hovered || root.activeFocus)
+        objectName: "actionTooltip"
+        parent: root; text: root.Accessible.name
+        visible: root.iconOnly && root.hovered
     }
     opacity: enabled ? 1 : 0.45
     contentItem: Item {

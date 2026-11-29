@@ -962,10 +962,6 @@
             <translation>Moja stanica</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Kontrola adresára: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Nenašli sa žiadne stanice</translation>
         </message>

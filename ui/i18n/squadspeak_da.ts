@@ -962,10 +962,6 @@
             <translation>Min station</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Katalogkontrol: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Ingen stationer fundet</translation>
         </message>

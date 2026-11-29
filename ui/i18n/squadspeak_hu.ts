@@ -962,10 +962,6 @@
             <translation>Az én állomásom</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Címtár ellenőrzése: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Nem található állomás</translation>
         </message>
