@@ -115,7 +115,11 @@ TestCase {
             property alias galleryPortraits: galleryPortraits
 
             Channels { id: view; visible: true }
-            Channels { id: controllerView; screen: null; network: remoteChannel; voice: remoteSession; visible: false }
+            Channels {
+                id: controllerView; screen: null; network: remoteChannel; voice: remoteSession; visible: false
+                // A finite native maximum allows large-window tests even on small CI desktops.
+                maximumWidth: 1200; maximumHeight: 1200
+            }
             VoiceAvatar { id: portrait; parent: view.contentItem; visible: false; width: 96; height: 112; name: "Testperson" }
 
             Rectangle {
