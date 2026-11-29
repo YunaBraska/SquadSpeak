@@ -154,6 +154,10 @@ TestCase {
         // A transient child can otherwise cover its still-hidden parent.
         scene.active = true
         compare(scene.status, Loader.Ready)
+        // Windows otherwise clamps large test windows to the CI desktop's dimensions.
+        if (Qt.platform.os === "windows") {
+            view.maximumWidth = 1200; view.maximumHeight = 1200
+        }
         verify(waitForRendering(view.contentItem))
     }
 
@@ -1140,7 +1144,7 @@ TestCase {
 
     function test_gameBoardVoiceJourney_data() {
         return [{tag: "compact", width: 390, height: 760, language: "en", exit: "window"},
-                {tag: "wide", width: 1100, height: 760, language: "en", exit: "channel"},
+                {tag: "wide", width: 1100, height: 760, remoteHeight: 820, language: "en", exit: "channel"},
                 {tag: "german", width: 390, height: 760, language: "de", exit: "quit"},
                 {tag: "rtl", width: 390, height: 760, language: "ar", exit: "switch"},
                 {tag: "reduced", width: 390, height: 760, language: "en", exit: "window"}]
@@ -1152,6 +1156,10 @@ TestCase {
         systemAppearance.reducedMotion = data.tag === "reduced"
         verify(session.setTheme(data.tag === "wide" || data.tag === "rtl" ? "dark" : "light"))
         view.width = data.width; view.height = data.height
+        tryCompare(view, "width", data.width); tryCompare(view, "height", data.height)
+        tryCompare(view.contentItem, "width", data.width)
+        tryVerify(function() { return Math.abs(view.footer.y + view.footer.height - data.height) <= 1 })
+        verify(waitForPolish(view))
         verify(fixtures.startHost())
         verify(channel.decide(remoteChannel.ownId, true))
         verify(channel.joinSaved(channel.ownId))
@@ -1205,6 +1213,16 @@ TestCase {
         boardWindow(board).update(); verify(waitForRendering(board.contentItem))
         if (imageDirectory.length) verify(fixtures.saveWindow(boardWindow(board), imageDirectory + "/setup-" + data.tag + ".png"))
         controllerView.show(); controllerView.requestActivate(); controllerView.chatExpanded = true
+        tryCompare(controllerView, "active", true)
+        controllerView.width = data.width; controllerView.height = data.remoteHeight || data.height
+        tryCompare(controllerView, "width", data.width)
+        tryCompare(controllerView, "height", data.remoteHeight || data.height)
+        tryCompare(controllerView.contentItem, "width", data.width)
+        tryVerify(function() {
+            return Math.abs(controllerView.footer.y + controllerView.footer.height - (data.remoteHeight || data.height)) <= 1
+        })
+        verify(waitForPolish(controllerView))
+        verify(waitForFrame(controllerView.contentItem))
         const remotePanel = findChild(controllerView, "chatPanel")
         let other
         tryVerify(function() { other = findChild(remotePanel, "gameCard_" + id); return other && other.visible })
@@ -1212,7 +1230,6 @@ TestCase {
         verify(fixtures.pressAccessible(findChild(other, "gameJoin")))
         const remoteBoard = findChild(controllerView, "gamePane")
         tryCompare(remoteBoard, "visible", true)
-        controllerView.width = data.width; controllerView.height = data.height
         tryVerify(function() { return !findChild(panel, "gameCard_" + id) && !findChild(remotePanel, "gameCard_" + id) })
         verify(fixtures.pressAccessible(visualChild(remoteBoard.contentItem, "gameCell_0")))
         verify(fixtures.pressAccessible(visualChild(remoteBoard.contentItem, "gameCell_1")))
@@ -1248,9 +1265,17 @@ TestCase {
         tryVerify(function() { return ownGame().phase === "duel" && otherGame().phase === "duel" })
         compare(ownGame().lastBattle.effect, "choose")
         compare(visualChild(board.contentItem, "gameCell_" + to).background.border.width, 3)
-        const bubble = findChild(mover, "elementChoices")
-        verify(bubble.visible)
-        verify(bubble.x >= 0 && bubble.x + bubble.width <= ownBoard.width + 1)
+        if (data.remoteHeight)
+            verify(findChild(remoteBoard, "gameBoard").width > ownBoard.width + 1,
+                   "The two players exercise different board sizes")
+        for (const pane of [board, remoteBoard]) {
+            const surface = findChild(pane, "gameBoard")
+            const bubble = findChild(pane, "elementChoices")
+            verify(bubble.visible)
+            const x = bubble.mapToItem(surface, 0, 0).x
+            verify(x >= 0 && x + bubble.width <= surface.width + 1,
+                   "Element choices stay inside their player's board")
+        }
         tryCompare(findChild(mover, "gameBoard"), "effectRunning", false)
         tryCompare(findChild(responder, "gameBoard"), "effectRunning", false)
         boardWindow(mover).requestActivate(); tryCompare(boardWindow(mover), "active", true)
