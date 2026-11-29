@@ -4578,12 +4578,20 @@ TestCase {
         const strip = findChild(controllerView, "activeSpeakers")
         compare(findChild(controllerView, "channelStatus").text, "",
                 "A connected controller needs neither a duplicate status nor a stale local-channel notice")
+        controllerView.show()
+        controllerView.requestActivate()
+        tryCompare(controllerView, "active", true)
         for (const size of [[390, 700], [1200, 820]]) {
+            // Resize the exposed window, after its previous native geometry has settled.
             controllerView.width = size[0]; controllerView.height = size[1]
-            controllerView.show()
-            controllerView.requestActivate()
-            tryCompare(controllerView, "active", true)
             controllerView.chatExpanded = true
+            tryCompare(controllerView, "width", size[0])
+            tryCompare(controllerView, "height", size[1])
+            tryCompare(controllerView.contentItem, "width", size[0])
+            tryVerify(function() {
+                return Math.abs(controllerView.footer.y + controllerView.footer.height - size[1]) <= 1
+            }, 5000, "The footer follows the resized window")
+            verify(waitForPolish(controllerView))
             tryCompare(controllerView, "viewingVoice", true)
             tryVerify(function() { const grid = findChild(controllerView, "voiceRoster"); return grid && grid.visible })
             const gallery = findChild(controllerView, "voiceRoster")
@@ -4610,33 +4618,19 @@ TestCase {
             // Let a still scene finish rendering before requesting the next frame.
             if (data.animation === "off") wait(1000)
             verify(waitForFrame(controllerView.contentItem))
-            let missingPortrait = null
-            try {
-                tryVerify(function() {
-                    missingPortrait = null
-                    for (const member of gallery.model) {
-                        const row = visualChild(gallery, "member_" + member.id)
-                        if (!row) continue
-                        const y = row.mapToItem(gallery, 0, 0).y
-                        const avatar = findChild(row, "participantAvatar")
-                        if (y >= 0 && y + row.height <= gallery.height && !fixtures.portraitHasDetail(avatar)) {
-                            missingPortrait = avatar
-                            return false
-                        }
+            tryVerify(function() {
+                let sampled = 0
+                for (const member of gallery.model) {
+                    const row = visualChild(gallery, "member_" + member.id)
+                    if (!row) continue
+                    const y = row.mapToItem(gallery, 0, 0).y
+                    if (y >= 0 && y + row.height <= gallery.height) {
+                        ++sampled
+                        if (!fixtures.portraitHasDetail(findChild(row, "participantAvatar"))) return false
                     }
-                    return true
-                })
-            } finally {
-                if (missingPortrait) {
-                    const canvas = findChild(missingPortrait, "avatarCanvas")
-                    console.warn("Portrait rendering evidence", JSON.stringify({
-                        size: size, position: missingPortrait.mapToItem(controllerView.contentItem, 0, 0),
-                        width: missingPortrait.width, height: missingPortrait.height,
-                        avatar: missingPortrait.avatar, animated: missingPortrait.animated,
-                        available: canvas.available, loaded: canvas.isImageLoaded(canvas.atlas), crop: canvas.crop
-                    }))
                 }
-            }
+                return sampled > 0
+            })
             findChild(controllerView, "chatDraft").forceActiveFocus()
             mouseMove(controllerView.contentItem, 0, 0)
             for (const member of speakers)
