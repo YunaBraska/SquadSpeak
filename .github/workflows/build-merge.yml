@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths-ignore:
+      - README.md
       - docs/Page/**
       - .github/workflows/product-pages.yml
   workflow_dispatch:
@@ -21,4 +22,13 @@ jobs:
     with:
       ref: ${{ github.sha }}
       release_mode: snapshot
+    secrets: inherit
+
+  testflight:
+    needs: build
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_apple_testflight.yml@81cbc3ca2eb32e6e238bb988f54673795f19bf16
+    with:
+      app_name: SquadSpeak
+      bundle_id: berlin.yuna.squadspeak
+      ios: true
     secrets: inherit
