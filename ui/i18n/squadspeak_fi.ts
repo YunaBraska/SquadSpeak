@@ -962,10 +962,6 @@
             <translation>Oma asema</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Hakemistotarkastus: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Ei löytynyt asemia</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Peli</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Edellinen asema</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Seuraava asema</translation>
         </message>
     </context>
     <context>

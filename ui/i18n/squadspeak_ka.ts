@@ -962,10 +962,6 @@
             <translation>ჩემი სადგური</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>დირექტორიის შემოწმება: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>სადგურები არ მოიძებნა</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>თამაში</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>წინა სადგური</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>შემდეგი სადგური</translation>
         </message>
     </context>
     <context>

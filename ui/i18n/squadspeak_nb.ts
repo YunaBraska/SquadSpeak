@@ -962,10 +962,6 @@
             <translation>Min stasjon</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Katalogsjekk: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Ingen stasjoner funnet</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Spill</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Forrige stasjon</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Neste stasjon</translation>
         </message>
     </context>
     <context>

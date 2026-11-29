@@ -962,10 +962,6 @@
             <translation>Mano stotis</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Katalogo patikrinimas: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>stočių nerasta</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Žaidimas</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Ankstesnė stotis</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Kita stotis</translation>
         </message>
     </context>
     <context>

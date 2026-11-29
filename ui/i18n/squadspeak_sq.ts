@@ -962,10 +962,6 @@
             <translation>Stacioni im</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Kontrolli i drejtorisë: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Nuk u gjet asnjë stacion</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Lojë</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Stacioni i mëparshëm</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Stacioni tjetër</translation>
         </message>
     </context>
     <context>

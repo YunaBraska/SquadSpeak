@@ -962,10 +962,6 @@
             <translation>నా స్టేషన్</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>డైరెక్టరీ తనిఖీ: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>స్టేషన్‌లు కనుగొనబడలేదు</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>ఆట</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>మునుపటి స్టేషన్</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>తదుపరి స్టేషన్</translation>
         </message>
     </context>
     <context>

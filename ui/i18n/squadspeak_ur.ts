@@ -962,10 +962,6 @@
             <translation>میرا اسٹیشن</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>ڈائریکٹری چیک: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>کوئی اسٹیشن نہیں ملا</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>کھیل</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>پچھلا اسٹیشن</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>اگلا اسٹیشن</translation>
         </message>
     </context>
     <context>

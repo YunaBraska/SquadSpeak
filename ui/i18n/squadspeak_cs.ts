@@ -962,10 +962,6 @@
             <translation>Moje stanice</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Kontrola adresáře: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Nenalezeny žádné stanice</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Hra</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Předchozí stanice</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Další stanice</translation>
         </message>
     </context>
     <context>

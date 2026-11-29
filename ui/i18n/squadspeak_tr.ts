@@ -962,10 +962,6 @@
             <translation>İstasyonum</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Dizin kontrolü: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>İstasyon bulunamadı</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Oyun</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Önceki istasyon</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Sonraki istasyon</translation>
         </message>
     </context>
     <context>

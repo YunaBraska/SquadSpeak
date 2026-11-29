@@ -958,10 +958,6 @@
             <translation>My station</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Check directory: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>We no find station</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Game</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Station wey dey before</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Next station</translation>
         </message>
     </context>
     <context>

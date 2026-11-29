@@ -74,7 +74,7 @@ Item {
                         currentIndex: audio.inputIndex
                         displayText: currentIndex < 0 ? qsTr("Device disconnected") : currentText
                         Accessible.name: qsTr("Input device")
-                        TextToolTip { parent: inputDevice; text: audio.inputName; visible: inputDevice.hovered }
+                        TextToolTip { parent: inputDevice; text: audio.inputName; visible: inputDevice.hovered && inputDevice.contentItem.truncated }
                         onActivated: {
                             audio.selectInput(currentValue)
                             currentIndex = Qt.binding(function() { return audio.inputIndex })

@@ -962,10 +962,6 @@
             <translation>La meva estació</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Comprovació del directori: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>No s'han trobat estacions</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Joc</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Emissora anterior</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Emissora següent</translation>
         </message>
     </context>
     <context>

@@ -962,10 +962,6 @@
             <translation>Stesheni yangu</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Ukaguzi wa saraka: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Hakuna stesheni zilizopatikana</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Mchezo</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Kituo kilichotangulia</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Kituo kinachofuata</translation>
         </message>
     </context>
     <context>

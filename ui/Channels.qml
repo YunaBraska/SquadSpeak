@@ -33,41 +33,12 @@ PanelWindow {
         Layout.fillWidth: true; padding: 0
         color: Theme.text; selectionColor: Theme.accent; selectedTextColor: Theme.accentText
         background: null
-        ToolTip.visible: hovered && Accessible.name.length > 0
-        ToolTip.text: Accessible.name
-        ToolTip.delay: 600
     }
     component UnreadDot: Rectangle {
         implicitWidth: 7; implicitHeight: 7
         radius: width / 2; color: Theme.accent
         Accessible.role: Accessible.StaticText
         Accessible.name: qsTr("Unread messages")
-    }
-    component MenuAction: MenuItem {
-        id: action
-        property bool destructive: false
-        leftPadding: 12
-        rightPadding: checkable ? 36 : 12
-        height: visible ? implicitHeight : 0
-        contentItem: Label {
-            text: action.text
-            font: action.font
-            color: action.destructive ? Theme.danger : Theme.text
-            opacity: action.enabled ? 1 : 0.45
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
-        }
-        background: Rectangle { implicitWidth: 240; implicitHeight: 36; radius: Theme.smallRadius; color: action.highlighted ? Theme.raised : "transparent" }
-        indicator: Rectangle {
-            x: action.width - width - 12
-            y: (action.height - height) / 2
-            implicitWidth: 16; implicitHeight: 16
-            visible: action.checkable
-            color: "transparent"
-            border.color: action.checked ? Theme.accent : Theme.muted
-            radius: Theme.smallRadius
-            Glyph { anchors.centerIn: parent; width: 12; height: 12; symbol: "check"; color: Theme.accent; visible: action.checked }
-        }
     }
     component DetailPane: Page {
         id: pane
@@ -107,11 +78,12 @@ PanelWindow {
         id: summary
         required property string hostId
         required property var members
+        property bool compact: false
         readonly property bool active: hostId === root.activeHost
         spacing: 4
         Row {
             objectName: summary.visible ? "memberSummary_" + summary.hostId : ""
-            visible: summary.members.length > 0
+            visible: summary.members.length > 0 && !summary.compact
             spacing: -5
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
@@ -120,7 +92,7 @@ PanelWindow {
             Keys.onReturnPressed: root.toggleMembers(summary.hostId)
             Keys.onSpacePressed: root.toggleMembers(summary.hostId)
             Repeater {
-                model: summary.visible ? summary.members.slice(0, 3) : []
+                model: summary.visible && !summary.compact ? summary.members.slice(0, 3) : []
                 VoiceAvatar {
                     id: memberAvatar
                     required property var modelData
@@ -144,8 +116,9 @@ PanelWindow {
         }
         ActionButton {
             objectName: summary.visible ? "showMembers_" + summary.hostId : ""
-            visible: summary.members.length > 3
-            text: "+" + (summary.members.length - 3)
+            visible: summary.members.length > (summary.compact ? 0 : 3)
+            text: summary.compact ? summary.members.length.toString() : "+" + (summary.members.length - 3)
+            glyph: summary.compact ? "person" : ""
             flat: true
             Accessible.name: qsTr("Show all %1 members").arg(summary.members.length)
             onClicked: root.toggleMembers(summary.hostId)
@@ -156,7 +129,7 @@ PanelWindow {
         required property var member
         required property string hostId
         property bool stacked: false
-        property int portraitSize: 44
+        property real portraitSize: 44
         property bool animate: true
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
@@ -189,6 +162,7 @@ PanelWindow {
                 }
             }
             Label {
+                id: memberName
                 text: tile.member.name; textFormat: Text.PlainText
                 Layout.fillWidth: true; Layout.minimumWidth: 0
                 elide: Text.ElideRight; horizontalAlignment: tile.stacked ? Text.AlignHCenter : Text.AlignLeft
@@ -203,16 +177,17 @@ PanelWindow {
             visible: { root.language.revision; const info = root.language.member(tile.member.id); return !!info.transcript || !!info.status }
             onClicked: { root.selectedMember = tile.member; originalTranscript.open() }
         }
-        TextToolTip { objectName: "memberTooltip"; parent: tile; text: tile.Accessible.name; visible: memberHover.hovered || tile.activeFocus }
+        TextToolTip { objectName: "memberTooltip"; parent: tile; text: tile.member.name; visible: memberName.truncated && memberHover.hovered }
         HoverHandler { id: memberHover }
     }
     component MemberGrid: GridView {
         id: grid
         property string hostId: ""
         property bool gallery: false
+        readonly property bool stackedPortraits: gallery && height >= 102
         clip: true
         cellWidth: gallery ? width / Math.max(1, Math.min(count, Math.floor(width / 116))) : width < 350 ? width : width / 2
-        cellHeight: gallery ? count === 1 ? height : 88 + Theme.fontSize(18) : Math.max(54, Theme.fontSize(32) + 16)
+        cellHeight: gallery ? count === 1 ? height : Math.min(height, 88 + Theme.fontSize(18)) : Math.max(54, Theme.fontSize(32) + 16)
         cacheBuffer: 0
         ScrollBar.vertical: ScrollBar { policy: grid.contentHeight > grid.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded }
         delegate: MemberTile {
@@ -220,8 +195,9 @@ PanelWindow {
             width: grid.cellWidth; height: grid.cellHeight
             objectName: "member_" + modelData.id
             member: modelData; hostId: grid.hostId
-            stacked: grid.gallery
-            portraitSize: grid.gallery ? grid.count === 1 ? Math.max(16, Math.min(144, grid.height - Theme.fontSize(18) - 12, grid.width - 8)) : 72 : 44
+            stacked: grid.stackedPortraits
+            portraitSize: grid.gallery ? Math.max(0, Math.min(grid.count === 1 ? 144 : 72,
+                Math.max(24, grid.cellHeight - Theme.fontSize(18) - 12), grid.cellHeight - 8, grid.cellWidth - 8)) : 44
             animate: y + height >= grid.contentY && y <= grid.contentY + grid.height
         }
     }
@@ -286,15 +262,16 @@ PanelWindow {
             readonly property string label: modelData.split("-").map(function(word) { return word.charAt(0).toUpperCase() + word.slice(1) }).join(" ")
             VoiceAvatar { anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter; width: 88; height: 88; avatar: modelData; muted: false; animated: false; online: true; Accessible.ignored: true }
             Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 88; height: 88; color: "transparent"; radius: Theme.panelRadius; border.color: (!avatarShelf.preview && root.voice.avatar === modelData) || (avatarShelf.activeFocus && index === avatarShelf.currentIndex) ? Theme.accent : "transparent"; border.width: 2 }
-            Label { anchors.bottom: parent.bottom; width: parent.width; text: parent.label; font.pixelSize: Theme.fontSize(11); horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight }
+            Label { id: avatarChoiceName; anchors.bottom: parent.bottom; width: parent.width; text: parent.label; font.pixelSize: Theme.fontSize(11); horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight }
             TapHandler { enabled: !avatarShelf.preview; onTapped: root.voice.setAvatar(modelData) }
             Accessible.role: avatarShelf.preview ? Accessible.Graphic : Accessible.RadioButton
             Accessible.name: label
             Accessible.description: !avatarShelf.preview ? "" : qsTranslate("VoiceSession", "This avatar requires Supporter.")
             Accessible.checked: !avatarShelf.preview && root.voice.avatar === modelData
             Accessible.onPressAction: if (!avatarShelf.preview) root.voice.setAvatar(modelData)
-            ToolTip.visible: portraitHover.hovered
+            ToolTip.visible: avatarChoiceName.truncated && portraitHover.hovered
             ToolTip.text: label
+            ToolTip.delay: 1000
             HoverHandler { id: portraitHover }
         }
     }
@@ -315,7 +292,11 @@ PanelWindow {
     readonly property bool wideLayout: width >= 840
     readonly property bool splitDetails: width >= 1100
     property Item details: null
-    onRemoteChanged: if (details) details.close()
+    onRemoteChanged: {
+        if (details) details.close()
+        noticeTimer.stop()
+        notice = ""; lastNotice = ""
+    }
     readonly property var inspectedChannel: channelList.find(c => c.id === inspectedHost) || privateChatList.find(c => c.id === inspectedHost) || ({})
     readonly property var voiceChannel: channelList.find(c => c.id === activeHost) || ({})
     property double avatarTime: Date.now()
@@ -349,6 +330,8 @@ PanelWindow {
     property var privateFolderExpanded: ({})
     property var expandedHosts: ({})
     readonly property var selectedOwner: { const revision = network.ownedChannels; return remote ? null : network.ownChannel(selectedHost) }
+    readonly property var inspectedOwner: { const revision = network.ownedChannels; return remote ? null : network.ownChannel(inspectedHost) }
+    readonly property var chatRadio: { const revision = network.ownedChannels; return inspectedOwner ? radio.forChannel(inspectedHost) : null }
     readonly property var managedHost: selectedOwner || network
     readonly property var memberHost: { const revision = network.ownedChannels; return remote ? null : network.ownChannel(selectedMemberHost) }
     readonly property bool canModerateMember: !remote && !selectedMember.music && selectedMember.id !== network.ownId
@@ -904,7 +887,7 @@ PanelWindow {
     }
     Connections {
         target: root.network
-        function onControlChanged() { if (root.remote) { requestInfo.close(); root.showNotice(root.network.controlStatus) } }
+        function onControlChanged() { if (root.remote) requestInfo.close() }
         function onRequestsChanged() {
             if (requestInfo.visible && root.inspectedRequestId && !root.network.requests.some(function(r) { return r.id === root.inspectedRequestId && (!root.inspectedRequestHost || r.hostId === root.inspectedRequestHost) })) requestInfo.close()
         }
@@ -1062,17 +1045,14 @@ PanelWindow {
                     height: Math.max(54, implicitHeight)
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 2
-                        Label { text: entry.name; textFormat: Text.PlainText; elide: Text.ElideRight; Layout.fillWidth: true; color: (root.hostRadio && root.hostRadio.active) && root.hostRadio.selectedId === entry.id ? Theme.accent : Theme.text }
-                        Label { text: entry.manual ? qsTr("My station") : [entry.country, entry.language].filter(Boolean).join(" / "); textFormat: Text.PlainText; elide: Text.ElideRight; Layout.fillWidth: true; color: Theme.muted; font.pixelSize: Theme.fontSize(12) }
-                        HoverHandler { id: stationHover }
-                        ToolTip {
-                            id: stationTip
-                            visible: stationHover.hovered
-                            delay: 500
-                            text: entry.manual ? entry.url : qsTr("Directory check: %1").arg(entry.checkedAt.slice(0, 10)) + "\n" + entry.tags
-                            contentItem: Label { text: stationTip.text; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: Theme.text }
-                            width: Math.min(320, radioBrowser.width - 24)
+                        Label {
+                            id: stationTitle
+                            text: entry.name; textFormat: Text.PlainText; elide: Text.ElideRight; Layout.fillWidth: true
+                            color: (root.hostRadio && root.hostRadio.active) && root.hostRadio.selectedId === entry.id ? Theme.accent : Theme.text
+                            HoverHandler { id: stationHover }
+                            TextToolTip { parent: stationTitle; text: stationTitle.text; visible: stationTitle.truncated && stationHover.hovered }
                         }
+                        Label { text: entry.manual ? qsTr("My station") : [entry.country, entry.language].filter(Boolean).join(" / "); textFormat: Text.PlainText; elide: Text.ElideRight; Layout.fillWidth: true; color: Theme.muted; font.pixelSize: Theme.fontSize(12) }
                     }
                     ActionButton { objectName: "playStation_" + entry.id; enabled: !!root.hostRadio; text: (root.hostRadio && root.hostRadio.active) && root.hostRadio.selectedId === entry.id ? qsTr("Stop") : qsTr("Play"); glyph: (root.hostRadio && root.hostRadio.active) && root.hostRadio.selectedId === entry.id ? "stop" : "play"; iconOnly: true; flat: true; onClicked: (root.hostRadio && root.hostRadio.active) && root.hostRadio.selectedId === entry.id ? root.hostRadio.stop() : root.hostRadio.play(entry.id) }
                     ActionButton { visible: entry.manual; text: qsTr("Edit station"); glyph: "more"; iconOnly: true; flat: true; onClicked: { root.stationId = entry.id; stationName.text = entry.name; stationUrl.text = entry.url; stationEditor.open() } }
@@ -1153,8 +1133,8 @@ PanelWindow {
                         width: settingsTabs.width / settingsTabs.count
                         font.pixelSize: Theme.fontSize(12)
                         contentItem: Text { text: parent.text; font: parent.font; color: parent.checked ? Theme.text : Theme.muted; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight }
-                        ToolTip.visible: hovered
-                        ToolTip.delay: 500
+                        ToolTip.visible: hovered && contentItem.truncated
+                        ToolTip.delay: 1000
                         ToolTip.text: text
                         background: Rectangle {
                             color: parent.hovered ? Theme.raised : "transparent"
@@ -1549,33 +1529,12 @@ PanelWindow {
                     }
                 }
                 ActionButton { Layout.fillWidth: true; primary: true; horizontalAlignment: Text.AlignLeft; objectName: "joinChannel"; text: qsTr("Join"); visible: root.activeHost !== root.selectedHost; enabled: root.network.ready && root.activeHost !== root.selectedHost; onClicked: root.joinHost(root.selectedHost) }
-                ActionButton { Layout.fillWidth: true; horizontalAlignment: Text.AlignLeft; objectName: "leaveMenuItem"; destructive: true; text: qsTr("Leave"); visible: root.activeHost === root.selectedHost; onClicked: root.leaveHost() }
                 ActionButton { Layout.fillWidth: true; flat: true; horizontalAlignment: Text.AlignLeft;
                     objectName: "managePrivateMessages"
                     text: qsTr("Messages")
                     visible: root.privateChatsForHost(root.selectedHost).length > 0
                     onClicked: { privateMessages.hostId = root.selectedHost; privateMessages.hostDeviceId = root.privateDeviceForHost(root.selectedHost); privateMessages.open() }
                 }
-                ActionButton { Layout.fillWidth: true; flat: true; horizontalAlignment: Text.AlignLeft;
-                    objectName: "shareScreen"
-                    visible: !!root.screen && !root.remote && !!root.selectedOwner
-                    readonly property bool sharingHere: root.screen && root.screen.active && root.screen.hostId === root.selectedHost
-                    text: sharingHere ? qsTr("Stop sharing") : qsTr("Share screen")
-                    destructive: sharingHere
-                    enabled: sharingHere || (root.selectedOwner && root.selectedOwner.hosting && root.screen && !root.screen.active && !root.screen.watching)
-                    onClicked: {
-                        if (root.screen.active) root.screen.stop()
-                        else { root.screen.refreshSources(); screenPicker.open() }
-                    }
-                }
-                OptionCheck { Layout.fillWidth: true;
-                    objectName: "screenAudioWhileSharing"
-                    text: root.screen && root.screen.computerAudio ? qsTr("Computer audio") : qsTr("App audio")
-                    visible: !root.remote && !!root.selectedOwner && root.screen && root.screen.active && root.screen.audioAvailable && root.screen.hostId === root.selectedHost
-                    checked: root.screen && root.screen.audioEnabled
-                    onClicked: root.screen.setAudioEnabled(checked)
-                }
-                ActionButton { Layout.fillWidth: true; flat: true; horizontalAlignment: Text.AlignLeft; objectName: "browseStations"; text: qsTr("Browse stations"); enabled: !!root.hostRadio; visible: !root.remote && !!root.selectedOwner; onClicked: radioBrowser.open() }
                 Item {
                     Layout.fillWidth: true
                     id: channelMusic
@@ -1656,7 +1615,7 @@ PanelWindow {
                                     currentIndex: Math.max(0, model.findIndex(function(item) { return item.id === (channelTranslation.preferences[translationRow.modelData.target] || "").split("-")[0] }))
                                     enabled: root.language.available && !!channelTranslation.preferences[translationRow.modelData.key]
                                     Accessible.name: translationRow.modelData.key === "messages" ? qsTr("Send in") : qsTr("Hear in")
-                                    ToolTip.visible: hovered; ToolTip.text: Accessible.name; ToolTip.delay: 600
+                                    ToolTip.visible: hovered; ToolTip.text: Accessible.name; ToolTip.delay: 1000
                                     onActivated: channelTranslation.save(translationRow.modelData.target, currentValue)
                                 }
                             }
@@ -1841,7 +1800,6 @@ PanelWindow {
                     text: (bitrate >= 32 ? qsTr("High") : bitrate === 20 ? qsTr("Balanced") : bitrate === 12 ? qsTr("Low") : qsTr("Minimum")) + " (" + bitrate + " kb/s)"
                     glyph: "signal"; flat: true; font.pixelSize: Theme.fontSize(12)
                     Layout.fillWidth: true
-                    ToolTip.visible: hovered || activeFocus
                     ToolTip.text: qsTr("Audio received")
                     onClicked: ToolTip.show(ToolTip.text, 5000)
                 }
@@ -2197,7 +2155,6 @@ PanelWindow {
                                 Accessible.role: Accessible.Button
                                 Accessible.name: modelData.name + (channelRow.owned ? ", " + qsTr("You host") : "") + (channelRow.active ? ", " + qsTr("Connected to voice") : "")
                                 Accessible.description: (channelEntry.groupDisconnected ? qsTr("Status unknown") + "\n" : "") + channelEntry.groupOwner + "\n" + root.endpoint(modelData)
-                                TextToolTip { objectName: "channelTooltip_" + modelData.id; parent: channelRow; text: channelEntry.groupOwner + "\n" + root.endpoint(modelData); visible: channelHover.containsMouse && !channelRow.privateFolder }
                                 Accessible.onPressAction: channelRow.privateFolder ? root.togglePrivateFolder(modelData.hostId) : root.openHostChat(modelData.id)
                                 Keys.onReturnPressed: channelRow.privateFolder ? root.togglePrivateFolder(modelData.hostId) : root.openHostChat(modelData.id)
                                 Keys.onSpacePressed: channelRow.privateFolder ? root.togglePrivateFolder(modelData.hostId) : root.openHostChat(modelData.id)
@@ -2296,12 +2253,13 @@ PanelWindow {
                             ColumnLayout {
                                 Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 1
                                 Label {
+                                    id: chatContextTitle
                                     objectName: "conversationTitle"
                                     Layout.fillWidth: true; Layout.minimumWidth: 0
                                     text: root.channelLabel(root.inspectedChannel); textFormat: Text.PlainText
                                     font.weight: Font.DemiBold; font.pixelSize: Theme.fontSize(14); elide: Text.ElideRight
-                                    ToolTip.text: text + "\n" + (root.inspectedChannel.ownerName || root.endpoint(root.inspectedChannel))
-                                    ToolTip.visible: titleHover.hovered
+                                    Accessible.description: root.inspectedChannel.ownerName || root.endpoint(root.inspectedChannel)
+                                    TextToolTip { parent: chatContextTitle; text: chatContextTitle.text; visible: chatContextTitle.truncated && titleHover.hovered }
                                     HoverHandler { id: titleHover }
                                 }
                                 Label { objectName: "chatOnlyHint"; text: root.current.chatReady ? qsTr("Chat only") : qsTr("Not connected"); font.pixelSize: Theme.fontSize(11); color: root.current.chatReady ? Theme.warning : Theme.muted }
@@ -2324,7 +2282,11 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         visible: !root.compactInput && !root.inspectedChannel.private
-                        MemberSummary { hostId: root.inspectedHost; members: root.inspectedChannel.members || []; visible: !!root.inspectedChannel.online && !root.viewingVoice }
+                        MemberSummary {
+                            hostId: root.inspectedHost; members: root.inspectedChannel.members || []
+                            visible: !!root.inspectedChannel.online && !root.viewingVoice
+                            compact: conversation.availableWidth < 440 && root.chatRadio && root.chatRadio.active
+                        }
                         Label { text: root.accessLabel(root.inspectedChannel.access); visible: !root.inspectedChannel.online; color: Theme.muted }
                         Item { Layout.fillWidth: true }
                         Label {
@@ -2333,9 +2295,41 @@ PanelWindow {
                             color: Theme.muted; font.pixelSize: Theme.fontSize(11)
                             ToolTip.text: qsTr("New message lifetime")
                             ToolTip.visible: expiryHover.hovered
+                            ToolTip.delay: 1000
                             HoverHandler { id: expiryHover }
                         }
-                        ActionButton { objectName: "joinViewedChannel"; text: qsTr("Join"); visible: !root.inspectedChannel.private && root.activeHost !== root.inspectedHost; flat: true; onClicked: root.joinHost(root.inspectedHost) }
+                        Repeater {
+                            model: [
+                                {name: "previousStation", text: qsTr("Previous station"), glyph: "previous", step: -1},
+                                {name: "stopChatStation", text: qsTr("Stop"), glyph: "stop", step: 0},
+                                {name: "nextStation", text: qsTr("Next station"), glyph: "next", step: 1}
+                            ]
+                            ActionButton {
+                                required property var modelData
+                                objectName: modelData.name
+                                visible: root.chatRadio && root.chatRadio.active
+                                text: modelData.text; glyph: modelData.glyph; iconOnly: true; flat: true
+                                onClicked: if (root.chatRadio) {
+                                    const player = root.chatRadio
+                                    const ok = modelData.step ? player.playAdjacent(modelData.step) : player.stop()
+                                    if (!ok && player.error) root.showNotice(player.error)
+                                }
+                            }
+                        }
+                        ActionButton {
+                            objectName: "leaveViewedChannel"
+                            text: qsTr("Leave"); glyph: "close"; iconOnly: true; flat: true
+                            destructive: true
+                            visible: root.viewingVoice
+                            onClicked: root.leaveHost()
+                        }
+                        ActionButton {
+                            objectName: "joinViewedChannel"; text: qsTr("Join")
+                            iconOnly: conversation.availableWidth < 440 && root.chatRadio && root.chatRadio.active
+                            glyph: iconOnly ? "headphones" : ""
+                            visible: !root.inspectedChannel.private && root.activeHost !== root.inspectedHost
+                            flat: true; onClicked: root.joinHost(root.inspectedHost)
+                        }
                     }
                     Loader {
                         Layout.fillWidth: true
@@ -2353,6 +2347,16 @@ PanelWindow {
                         id: chat
                         objectName: "chatPanel"
                         network: root.network; animatedAvatars: root.animateAvatars
+                        hostedChannel: root.inspectedOwner
+                        screenShare: root.screen
+                        onStationsRequested: {
+                            root.selectedHost = root.inspectedHost
+                            radioBrowser.open()
+                        }
+                        onScreenRequested: {
+                            if (root.screen.active) root.screen.stop()
+                            else { root.selectedHost = root.inspectedHost; root.screen.refreshSources(); screenPicker.open() }
+                        }
                         animationTime: root.avatarTime
                         memberLevel: function(id) { return root.inspectedHost === root.activeHost ? root.memberLevel(id) : 0 }
                         emptyContent: root.viewingVoice && !root.inspectedChannel.private ? voiceRoster : null
@@ -2395,7 +2399,7 @@ PanelWindow {
                     id: activeSpeakers
                     objectName: "activeSpeakers"
                     Layout.fillWidth: true; Layout.minimumWidth: 0
-                    Layout.preferredHeight: 42 + Theme.fontSize(18)
+                    Layout.preferredHeight: Math.min(42 + Theme.fontSize(18), Math.max(36, Theme.fontSize(18) + 8) + Math.max(0, root.height - 360) * 0.1)
                     orientation: ListView.Horizontal; clip: true; cacheBuffer: 0
                     model: root.speakers
                     ScrollBar.horizontal: ScrollBar {
@@ -2407,21 +2411,17 @@ PanelWindow {
                         objectName: "speaker_" + modelData.id
                         member: modelData; hostId: root.activeHost
                         width: Math.min(132, activeSpeakers.width / Math.min(3, Math.max(1, activeSpeakers.count)))
-                        height: activeSpeakers.height; stacked: true; portraitSize: 32
+                        height: activeSpeakers.height
+                        stacked: activeSpeakers.height >= 38 + Theme.fontSize(18)
+                        portraitSize: Math.min(32, activeSpeakers.height - 8)
                         animate: x + width >= activeSpeakers.contentX && x <= activeSpeakers.contentX + activeSpeakers.width
-                    }
-                    Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: root.outputMuted && activeSpeakers.count === 0
-                        text: qsTranslate("VoiceAvatar", "Deafened")
-                        color: Theme.muted; font.pixelSize: Theme.fontSize(12)
                     }
                 }
                 ActionButton {
                     objectName: "voiceMembers"
                     text: root.members.length.toString(); glyph: "person"; flat: true
                     Accessible.name: qsTr("Show all %1 members").arg(root.members.length)
-                    ToolTip.text: Accessible.name; ToolTip.visible: hovered; ToolTip.delay: 600
+                    ToolTip.text: Accessible.name; ToolTip.visible: hovered; ToolTip.delay: 1000
                     onClicked: root.toggleMembers(root.activeHost)
                 }
             }
@@ -2448,7 +2448,7 @@ PanelWindow {
                 ActionButton {
                     id: voiceConnection
                     objectName: "voiceConnection"
-                    Layout.fillWidth: true; Layout.minimumWidth: 100; Layout.maximumWidth: 260
+                    Layout.fillWidth: true; Layout.minimumWidth: 100
                     enabled: !!root.current.joined
                     text: root.current.joined ? root.channelLabel(root.voiceChannel) || qsTr("Connected to voice") : qsTr("Not connected")
                     glyph: "headphones"; flat: true
@@ -2460,7 +2460,7 @@ PanelWindow {
                     contentItem: RowLayout {
                         spacing: 4
                         Glyph { symbol: "headphones"; color: root.current.joined ? Theme.accent : Theme.muted }
-                        Label { objectName: "voiceChannelName"; color: root.current.joined ? Theme.text : Theme.muted; text: voiceConnection.text; textFormat: Text.PlainText; Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; horizontalAlignment: Text.AlignLeft }
+                        Label { id: voiceChannelName; objectName: "voiceChannelName"; color: root.current.joined ? Theme.text : Theme.muted; text: voiceConnection.text; textFormat: Text.PlainText; Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; horizontalAlignment: Text.AlignLeft }
                     }
                     background: Rectangle {
                         radius: Theme.controlRadius
@@ -2468,12 +2468,9 @@ PanelWindow {
                         border.width: voiceConnection.activeFocus ? 1 : 0; border.color: Theme.accent
                     }
                     checked: root.details === channelInfo && root.selectedHost === root.activeHost
-                    ToolTip.text: Accessible.name
-                    ToolTip.visible: hovered || activeFocus
-                    ToolTip.delay: 600
+                    TextToolTip { parent: voiceConnection; text: voiceConnection.text; visible: voiceConnection.hovered && voiceChannelName.truncated }
                     onClicked: root.showChannelInfo(root.activeHost, true)
                 }
-                Item { Layout.fillWidth: true }
                 ActionButton { objectName: "mute"; visible: !root.mobileKeyboard; text: root.micMuted ? qsTr("Unmute microphone") : qsTr("Mute microphone"); glyph: root.micMuted || (!root.remote && !root.voice.available) ? "mute" : "mic"; iconOnly: true; flat: true; checked: root.micMuted; enabled: !root.remote || root.network.remoteAllowed; onClicked: root.remote ? root.network.remoteAction("mute", {value: !root.micMuted}) : root.voice.setMuted(!root.micMuted) }
                 ActionButton { objectName: "deafen"; visible: !root.mobileKeyboard; text: root.outputMuted ? qsTr("Enable speakers") : qsTr("Mute speakers"); glyph: root.outputMuted ? "deafen" : "speaker"; iconOnly: true; flat: true; checked: root.outputMuted; enabled: !root.remote || root.network.remoteAllowed; onClicked: root.remote ? root.network.remoteAction("deafen", {value: !root.outputMuted}) : root.voice.setDeafened(!root.outputMuted) }
                 ActionButton {
@@ -2506,10 +2503,10 @@ PanelWindow {
                     id: statusMessage
                     objectName: "channelStatus"
                     Layout.fillWidth: true
-                    text: (!root.network.ready ? root.network.status : "") || root.voice.error || root.notice || (root.remote && !root.network.controlConnected ? root.network.controlStatus : "")
+                    text: (!root.network.ready ? root.network.status : "") || root.voice.error || root.notice || (root.remote && (!root.network.controlConnected || !root.network.remoteAllowed) ? root.network.controlStatus : "")
                     textFormat: Text.PlainText; font.pixelSize: Theme.fontSize(11); color: root.voice.error ? Theme.danger : Theme.muted
                     maximumLineCount: 2; wrapMode: Text.Wrap; elide: Text.ElideRight
-                    TextToolTip { parent: statusMessage; text: statusMessage.text; visible: statusHover.hovered }
+                    TextToolTip { parent: statusMessage; text: statusMessage.text; visible: statusMessage.truncated && statusHover.hovered }
                     HoverHandler { id: statusHover }
                 }
                 ActionButton {

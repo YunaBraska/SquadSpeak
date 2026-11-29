@@ -962,10 +962,6 @@
             <translation>Moja postaja</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Preverjanje imenika: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Ni najdenih postaj</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Igra</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Prejšnja postaja</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Naslednja postaja</translation>
         </message>
     </context>
     <context>

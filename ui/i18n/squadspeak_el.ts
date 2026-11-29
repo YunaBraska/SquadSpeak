@@ -962,10 +962,6 @@
             <translation>Ο σταθμός μου</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Έλεγχος καταλόγου: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Δεν βρέθηκαν σταθμοί</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Παιχνίδι</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Προηγούμενος σταθμός</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Επόμενος σταθμός</translation>
         </message>
     </context>
     <context>

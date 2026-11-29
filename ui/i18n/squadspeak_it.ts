@@ -962,10 +962,6 @@
             <translation>La mia stazione</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Verifica della directory: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Nessuna stazione trovata</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Gioco</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Stazione precedente</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Stazione successiva</translation>
         </message>
     </context>
     <context>

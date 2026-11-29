@@ -962,10 +962,6 @@
             <translation>Na ni</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Ana duba kundin adiresi: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Ba a samu shiyoyi ba</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Wasa</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Tashar baya</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Tasha ta gaba</translation>
         </message>
     </context>
     <context>

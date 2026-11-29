@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls.Basic
 
 Item {
     id: root
@@ -16,8 +15,6 @@ Item {
     implicitWidth: 18; implicitHeight: 18
     Accessible.role: Accessible.Graphic
     Accessible.name: label
-    ToolTip.text: label
-    ToolTip.visible: label.length > 0 && hover.hovered
-    ToolTip.delay: 450
+    TextToolTip { parent: root; text: root.label; visible: root.label.length > 0 && hover.hovered }
     HoverHandler { id: hover }
 }

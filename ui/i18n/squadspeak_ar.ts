@@ -954,10 +954,6 @@
             <translation>محطتي</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>فحص الدليل: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>لم يتم العثور على محطات</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>اللعبة</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>المحطة السابقة</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>المحطة التالية</translation>
         </message>
     </context>
     <context>

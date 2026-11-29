@@ -962,10 +962,6 @@
             <translation>Stöðin mín</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Skráasafn: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Engar stöðvar fundust</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Leikur</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Fyrri stöð</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Næsta stöð</translation>
         </message>
     </context>
     <context>

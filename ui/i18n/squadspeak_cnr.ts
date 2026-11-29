@@ -958,10 +958,6 @@
             <translation>Moja stanica</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Provjera imenika: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Nema pronađenih stanica</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Igra</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Prethodna stanica</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Sljedeća stanica</translation>
         </message>
     </context>
     <context>

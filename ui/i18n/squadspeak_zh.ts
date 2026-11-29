@@ -962,10 +962,6 @@
             <translation>我的电台</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>目录检查日期: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>未找到电台</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>游戏</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>上一个电台</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>下一个电台</translation>
         </message>
     </context>
     <context>

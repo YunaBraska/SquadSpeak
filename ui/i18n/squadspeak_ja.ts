@@ -962,10 +962,6 @@
             <translation>自分の放送局</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>ディレクトリ確認日: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>放送局が見つかりません</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>ゲーム</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>前の放送局</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>次の放送局</translation>
         </message>
     </context>
     <context>

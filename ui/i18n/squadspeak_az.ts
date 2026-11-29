@@ -962,10 +962,6 @@
             <translation>Mənim stansiyam</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Kataloq yoxlanışı: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Heç bir stansiya tapılmadı</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Oyun</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Əvvəlki stansiya</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Növbəti stansiya</translation>
         </message>
     </context>
     <context>

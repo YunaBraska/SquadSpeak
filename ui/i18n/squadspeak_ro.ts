@@ -962,10 +962,6 @@
             <translation>Stația mea</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Verificare director: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Nu s-au găsit stații</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Joc</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Postul anterior</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Postul următor</translation>
         </message>
     </context>
     <context>

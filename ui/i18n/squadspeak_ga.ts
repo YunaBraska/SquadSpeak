@@ -962,10 +962,6 @@
             <translation>Mo stáisiún</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Seiceáil eolaire: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Níor aimsíodh aon stáisiúin</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Cluiche</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>An stáisiún roimhe</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>An chéad stáisiún eile</translation>
         </message>
     </context>
     <context>

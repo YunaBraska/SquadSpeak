@@ -962,10 +962,6 @@
             <translation>Minu jaam</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Kategooriakontroll: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Jaamu ei leitud</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Mäng</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Eelmine jaam</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Järgmine jaam</translation>
         </message>
     </context>
     <context>

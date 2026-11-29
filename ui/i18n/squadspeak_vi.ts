@@ -962,10 +962,6 @@
             <translation>Đài của tôi</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Kiểm tra danh mục: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Không tìm thấy đài</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Trò chơi</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Đài trước</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Đài tiếp theo</translation>
         </message>
     </context>
     <context>

@@ -962,10 +962,6 @@
             <translation>Mia staziun</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Examinaziun dal register: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Chattà naginas staziuns</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Gieu</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Staziun precedenta</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Proxima staziun</translation>
         </message>
     </context>
     <context>

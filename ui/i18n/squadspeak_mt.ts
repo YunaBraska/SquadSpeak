@@ -962,10 +962,6 @@
             <translation>L-istazzjon tiegħi</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Kontroll tad-direttorju: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>L-ebda stazzjon ma nstab</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Logħba</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Stazzjon preċedenti</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Stazzjon li jmiss</translation>
         </message>
     </context>
     <context>

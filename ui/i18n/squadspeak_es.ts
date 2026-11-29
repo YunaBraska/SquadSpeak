@@ -962,10 +962,6 @@
             <translation>Mi emisora</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Comprobación del directorio: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>No se encontraron emisoras</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Juego</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Emisora anterior</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Siguiente emisora</translation>
         </message>
     </context>
     <context>

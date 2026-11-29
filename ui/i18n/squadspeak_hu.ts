@@ -962,10 +962,6 @@
             <translation>Az én állomásom</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Címtár ellenőrzése: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Nem található állomás</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Játék</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Előző állomás</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Következő állomás</translation>
         </message>
     </context>
     <context>

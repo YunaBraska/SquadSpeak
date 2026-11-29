@@ -962,10 +962,6 @@
             <translation>Stasiun saya</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Pemeriksaan direktori: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>Tidak ada stasiun ditemukan</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Game</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Stasiun sebelumnya</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Stasiun berikutnya</translation>
         </message>
     </context>
     <context>

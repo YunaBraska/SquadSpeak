@@ -962,10 +962,6 @@
             <translation>Իմ կայանը</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Գրացուցակի ստուգում. %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>կայաններ չեն գտնվել</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Խաղ</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Նախորդ կայանը</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Հաջորդ կայանը</translation>
         </message>
     </context>
     <context>

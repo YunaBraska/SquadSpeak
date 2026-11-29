@@ -962,10 +962,6 @@
             <translation>Мая станцыя</translation>
         </message>
         <message>
-            <source>Directory check: %1</source>
-            <translation>Праверка каталога: %1</translation>
-        </message>
-        <message>
             <source>No stations found</source>
             <translation>станцыі не знойдзены</translation>
         </message>
@@ -1240,6 +1236,14 @@
         <message>
             <source>Game</source>
             <translation>Гульня</translation>
+        </message>
+        <message>
+            <source>Previous station</source>
+            <translation>Папярэдняя станцыя</translation>
+        </message>
+        <message>
+            <source>Next station</source>
+            <translation>Наступная станцыя</translation>
         </message>
     </context>
     <context>
