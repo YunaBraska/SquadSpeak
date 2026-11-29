@@ -249,10 +249,18 @@ EOF2
 fi
 
 for dependency in opus-1.6.1 libsamplerate-0.2.2; do
-    if test "$dependency" = opus-1.6.1; then output="$prefix/lib/libopus.a"; header="$prefix/include/opus/opus.h"; else output="$prefix/lib/libsamplerate.a"; header="$prefix/include/samplerate.h"; fi
+    case "$dependency" in
+        opus-*)
+            output="$prefix/lib/libopus.a"; header="$prefix/include/opus/opus.h"
+            set -- -DOPUS_BUILD_PROGRAMS=OFF ;;
+        libsamplerate-*)
+            output="$prefix/lib/libsamplerate.a"; header="$prefix/include/samplerate.h"
+            # The upstream project still requests policies removed in CMake 4.
+            set -- -DLIBSAMPLERATE_EXAMPLES=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 ;;
+    esac
     build="$build_root/$dependency-$architecture-build"
     if test ! -f "$output" || test ! -f "$header" || ! validate_static_library "$output"; then
-        cmake -S "$build_root/sources/$dependency" -B "$build" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DOPUS_BUILD_PROGRAMS=OFF -DLIBSAMPLERATE_EXAMPLES=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+        cmake -S "$build_root/sources/$dependency" -B "$build" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON "$@"
         cmake --build "$build" --parallel 2; cmake --install "$build"
     fi
 done
