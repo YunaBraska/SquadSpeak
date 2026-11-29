@@ -4610,16 +4610,33 @@ TestCase {
             // Let a still scene finish rendering before requesting the next frame.
             if (data.animation === "off") wait(1000)
             verify(waitForFrame(controllerView.contentItem))
-            tryVerify(function() {
-                for (const member of gallery.model) {
-                    const row = visualChild(gallery, "member_" + member.id)
-                    if (!row) continue
-                    const y = row.mapToItem(gallery, 0, 0).y
-                    if (y >= 0 && y + row.height <= gallery.height
-                        && !fixtures.portraitHasDetail(findChild(row, "participantAvatar"))) return false
+            let missingPortrait = null
+            try {
+                tryVerify(function() {
+                    missingPortrait = null
+                    for (const member of gallery.model) {
+                        const row = visualChild(gallery, "member_" + member.id)
+                        if (!row) continue
+                        const y = row.mapToItem(gallery, 0, 0).y
+                        const avatar = findChild(row, "participantAvatar")
+                        if (y >= 0 && y + row.height <= gallery.height && !fixtures.portraitHasDetail(avatar)) {
+                            missingPortrait = avatar
+                            return false
+                        }
+                    }
+                    return true
+                })
+            } finally {
+                if (missingPortrait) {
+                    const canvas = findChild(missingPortrait, "avatarCanvas")
+                    console.warn("Portrait rendering evidence", JSON.stringify({
+                        size: size, position: missingPortrait.mapToItem(controllerView.contentItem, 0, 0),
+                        width: missingPortrait.width, height: missingPortrait.height,
+                        avatar: missingPortrait.avatar, animated: missingPortrait.animated,
+                        available: canvas.available, loaded: canvas.isImageLoaded(canvas.atlas), crop: canvas.crop
+                    }))
                 }
-                return true
-            })
+            }
             findChild(controllerView, "chatDraft").forceActiveFocus()
             mouseMove(controllerView.contentItem, 0, 0)
             for (const member of speakers)

@@ -29,6 +29,7 @@
 #include <QStandardPaths>
 #include <QImage>
 #include <QImageWriter>
+#include <QRegularExpression>
 #include <QPainter>
 #include <QUrl>
 #include <QTranslator>
@@ -582,10 +583,23 @@ public slots:
         // its geometry first; the returned bitmap may have no DPR metadata.
         const auto image = window->grabWindow();
         const auto ratio = qreal(image.width()) / logicalWidth;
+        const auto failure = [&](const QRect& area, int contrast) {
+            const auto directory = qEnvironmentVariable("SQUAD_TEST_ARTIFACTS");
+            if (!directory.isEmpty()) {
+                auto name = QStringLiteral("portrait-probe-%1-%2.png")
+                    .arg(QString::fromUtf8(QTest::currentTestFunction()), QString::fromUtf8(QTest::currentDataTag()));
+                name.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_.-]")), QStringLiteral("_"));
+                const auto path = QDir(directory).filePath(name);
+                // Preserve the exact failed bitmap, not a second grab that could repaint it.
+                if (!image.save(path)) qWarning() << "Portrait probe capture failed" << path;
+            }
+            qWarning() << "Portrait probe" << area << "image" << image.size() << "contrast" << contrast;
+            return false;
+        };
         for (const auto& area : areas) {
             const QRect sampledArea(QPoint(int(area.left() * ratio), int(area.top() * ratio)),
                                     QPoint(int(area.right() * ratio), int(area.bottom() * ratio)));
-            if (sampledArea.isEmpty() || !image.rect().contains(sampledArea)) return false;
+            if (sampledArea.isEmpty() || !image.rect().contains(sampledArea)) return failure(sampledArea, -1);
             int darkest = 255, lightest = 0;
             for (int y = int(area.top() * ratio); y < int(area.bottom() * ratio); ++y)
                 for (int x = int(area.left() * ratio); x < int(area.right() * ratio); ++x) {
@@ -594,7 +608,7 @@ public slots:
                     const auto intensity = qGray(pixel.rgb());
                     darkest = std::min(darkest, intensity); lightest = std::max(lightest, intensity);
                 }
-            if (lightest - darkest <= 40) return false;
+            if (lightest - darkest <= 40) return failure(sampledArea, lightest - darkest);
         }
         return true;
     }
