@@ -9,7 +9,7 @@ TestCase {
     name: "DirectChannelControls"
     when: windowShown
     function waitForFrame(item) {
-        view.update()
+        item.Window.window.update()
         return waitForRendering(item)
     }
     width: 560
@@ -174,6 +174,7 @@ TestCase {
         shelf.currentIndex = session.avatars.indexOf(session.avatar)
         shelf.positionViewAtIndex(shelf.currentIndex, PathView.Center)
         session.setAvatarAnimation("system")
+        remoteSession.setAvatarAnimation("system")
         findChild(view, "channelsScroll").contentItem.contentY = 0
         session.setMuted(true)
         session.setPttButtonHeld(false)
@@ -4549,7 +4550,8 @@ TestCase {
     }
 
     function test_voiceParticipants_data() {
-        return [1, 8, 64].map(count => ({tag: count.toString(), count: count}))
+        return [1, 8, 64].map(count => ({tag: count.toString(), count: count, animation: "on"}))
+            .concat([{tag: "1-still", count: 1, animation: "off"}])
     }
 
     function startControlledVoice(count) {
@@ -4569,6 +4571,7 @@ TestCase {
     }
 
     function test_voiceParticipants(data) {
+        verify(remoteSession.setAvatarAnimation(data.animation))
         verify(session.setAvatar("ember-dragon"))
         startControlledVoice(data.count)
         const levels = ({})
@@ -4604,7 +4607,9 @@ TestCase {
                 verify(row.mapToItem(strip, 0, 0).x + row.width <= strip.width + 1, "Three simultaneous speakers fit the compact window")
             }
             verify(findChild(controllerView, "chatDraft").visible)
-            verify(waitForRendering(controllerView.contentItem))
+            // Let a still scene finish rendering before requesting the next frame.
+            if (data.animation === "off") wait(1000)
+            verify(waitForFrame(controllerView.contentItem))
             tryVerify(function() {
                 for (const member of gallery.model) {
                     const row = visualChild(gallery, "member_" + member.id)
@@ -4619,7 +4624,7 @@ TestCase {
             mouseMove(controllerView.contentItem, 0, 0)
             for (const member of speakers)
                 tryCompare(findChild(visualChild(strip, "speaker_" + member.id), "memberTooltip"), "visible", false)
-            verify(waitForRendering(controllerView.contentItem))
+            verify(waitForFrame(controllerView.contentItem))
             if (imageDirectory.length > 0)
                 verify(fixtures.saveWindow(controllerView, imageDirectory + "/voice-" + data.tag + "-" + size[0] + ".png"))
             const lastSpeaker = visualChild(strip, "speaker_" + speakers[speakers.length - 1].id)
@@ -4647,7 +4652,7 @@ TestCase {
             for (const size of [[390, 700], [1200, 820]]) {
                 controllerView.width = size[0]; controllerView.height = size[1]
                 verify(waitForPolish(controllerView))
-                verify(waitForRendering(controllerView.contentItem))
+                verify(waitForFrame(controllerView.contentItem))
                 verify(!findChild(controllerView, "chatPanel").showingEmptyContent)
                 compare(strip.count, 3)
                 tryVerify(function() { return strip.contentWidth <= strip.width + 1 }, 5000,
