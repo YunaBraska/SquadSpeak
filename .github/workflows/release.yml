@@ -40,7 +40,7 @@ jobs:
   chocolatey:
     needs: [verify, publish]
     if: needs.publish.result == 'success'
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_chocolatey_publish.yml@c50354ba274461b06a13b961d219629d3bb57ae2
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_chocolatey_publish.yml@a82a11748741ed00274ecda9f9063e071bf3914f
     with:
       package_id: squadspeak
       display_name: SquadSpeak
