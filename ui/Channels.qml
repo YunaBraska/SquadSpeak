@@ -579,7 +579,11 @@ PanelWindow {
     }
     function leaveHost() {
         gamePane.confirmDeparture(function() {
-            if (root.remote) root.network.remoteAction("leave", {}); else root.network.leave()
+            const left = root.remote ? root.network.remoteAction("leave", {}) : root.network.leave()
+            if (left) {
+                root.gameSelected = false
+                root.showChannelList()
+            }
         })
         return true
     }
