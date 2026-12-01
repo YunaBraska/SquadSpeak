@@ -34,14 +34,44 @@ class ReleaseVersionTests(unittest.TestCase):
                       (source / "scripts/package-ios-app-store.sh").read_text(encoding="utf-8"))
         self.assertIn('("CFBundleIdentifier", "app.squadspeak.desktop")', appcast)
 
-    def test_ios_device_dependencies_cannot_reuse_the_simulator_prefix(self):
-        script = (Path(__file__).resolve().parents[1] / "cmake/build-mobile-dependencies.sh").read_text(encoding="utf-8")
-        self.assertIn("ios-simulator|ios-device|android", script)
-        self.assertIn("sdk=${IOS_SDK:-iphoneos}", script)
-        self.assertIn("marker=\"$prefix/.squadspeak-ios-device-dependencies\"", script)
-        self.assertIn("apple_platform=IOS", script)
-        self.assertIn("deployment_flag=-miphoneos-version-min", script)
-        self.assertIn("marker=\"$prefix/.squadspeak-ios-simulator-dependencies\"", script)
+    @unittest.skipUnless(sys.platform == "darwin", "requires the Apple SDK tools")
+    def test_ios_device_dependencies_reject_any_arm64_simulator_member(self):
+        script = Path(__file__).resolve().parents[1] / "cmake/build-mobile-dependencies.sh"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prefix = root / "prefix"
+            for name in ("openssl/ssl", "opus/opus", "samplerate", "libavcodec/avcodec",
+                         "libavutil/avutil", "libswscale/swscale", "libavformat/avformat",
+                         "libswresample/swresample"):
+                header = prefix / "include" / (name + ".h")
+                header.parent.mkdir(parents=True, exist_ok=True)
+                header.touch()
+            sdk = subprocess.check_output(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"], text=True).strip()
+            (prefix / ".squadspeak-ios-device-dependencies").write_text(
+                f"sdk=iphoneos\narchitecture=arm64\ndeployment_target=17.0\nconfig_revision=1\nsysroot={sdk}\n"
+            )
+            lib = prefix / "lib"
+            lib.mkdir()
+            device, simulator = root / "device.o", root / "simulator.o"
+            for sdk_name, target, obj in (("iphoneos", "arm64-apple-ios17.0", device),
+                                          ("iphonesimulator", "arm64-apple-ios17.0-simulator", simulator)):
+                subprocess.run(["xcrun", "--sdk", sdk_name, "clang", "-target", target,
+                                "-c", "-x", "c", "/dev/null", "-o", obj], check=True)
+            base = lib / "libcrypto.a"
+            bad = lib / "libsamplerate.a"
+            subprocess.run(["ar", "-rcs", base, device], check=True)
+            subprocess.run(["ar", "-rcs", bad, device], check=True)
+            for name in ("ssl", "opus", "avcodec", "avutil", "swscale", "avformat", "swresample"):
+                (lib / f"lib{name}.a").symlink_to(base)
+            command = ["sh", script, "ios-device", prefix, root / "build", "17.0"]
+            env = dict(os.environ, IOS_SDK="iphoneos", IOS_ARCH="arm64")
+            valid = subprocess.run(command, env=env, text=True, capture_output=True)
+            self.assertEqual(valid.returncode, 0, valid.stdout + valid.stderr)
+
+            subprocess.run(["ar", "-rcs", bad, simulator], check=True)
+            mixed = subprocess.run(command, env=env, text=True, capture_output=True)
+            self.assertNotEqual(mixed.returncode, 0, mixed.stdout + mixed.stderr)
+            self.assertIn("libsamplerate.a(simulator.o)", mixed.stderr)
 
     def test_ios_store_package_keeps_public_and_apple_build_versions_separate(self):
         script = (Path(__file__).resolve().parents[1] / "scripts/package-ios-app-store.sh").read_text(encoding="utf-8")
