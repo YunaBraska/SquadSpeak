@@ -4,7 +4,8 @@ set_source_files_properties(controls_tests.cpp PROPERTIES
 # repository root also reads unrelated QML from local dependency builds.
 qt_add_executable(controls_tests controls_tests.cpp
     ../src/ptt_key.cpp ../src/ptt_key.hpp
-    ../src/audio_model.cpp ../src/audio_model.hpp ../src/app_feedback.hpp)
+    ../src/audio_model.cpp ../src/audio_model.hpp ../src/app_feedback.hpp
+    ../src/desktop_notifications.cpp ../src/desktop_notifications.hpp)
 if(IOS)
     set_source_files_properties(controls_tests.cpp PROPERTIES LANGUAGE OBJCXX)
 endif()
@@ -31,4 +32,11 @@ target_link_libraries(controls_tests PRIVATE squad_video squad_radio squad_audio
     Qt6::Multimedia ${squad_ptt_platform_libraries})
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     target_link_libraries(controls_tests PRIVATE "-framework CoreAudio")
+endif()
+
+qt_add_executable(notification_tests notification_tests.cpp
+    ../src/desktop_notifications.cpp ../src/desktop_notifications.hpp)
+target_link_libraries(notification_tests PRIVATE squad_session Qt6::Test)
+if(NOT SQUADSPEAK_IOS AND NOT ANDROID)
+    add_test(NAME desktop_notifications COMMAND notification_tests)
 endif()

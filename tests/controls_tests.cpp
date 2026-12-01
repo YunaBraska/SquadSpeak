@@ -2,6 +2,7 @@
 #include "audio_processor.hpp"
 #include "audio_model.hpp"
 #include "app_feedback.hpp"
+#include "desktop_notifications.hpp"
 #include "voice_session.hpp"
 #include "identity_fixture.hpp"
 #include "local_channel.hpp"
@@ -95,6 +96,12 @@ class AudioFixtures final : public QObject {
     ChatContent chatContent_;
     std::unique_ptr<AudioModel> audio_;
     std::unique_ptr<AppFeedback> feedback_;
+    std::unique_ptr<DesktopNotifications> notifications_;
+    DesktopNotifications::Permission notificationAccess_ = DesktopNotifications::Permission::Authorized;
+    DesktopNotifications::Reply notificationReply_;
+    bool deferNotificationPermission_ = false;
+    int notificationRequests_ = 0, notificationSettingsOpened_ = 0;
+    QVariantList desktopBanners_;
     QList<QMetaObject::Connection> audioChannelConnections_;
     QList<QMetaObject::Connection> showcaseAudioConnections_;
     squad::VoiceMixer audioTestEncoder_{2};
@@ -109,10 +116,30 @@ public slots:
     bool bindFeedback() {
         if (feedback_) return false;
         feedback_ = std::make_unique<AppFeedback>(*audio_, *session_, *channel_);
+        connect(feedback_.get(), &AppFeedback::notificationRequested, notifications_.get(), &DesktopNotifications::post);
         connect(feedback_.get(), &AppFeedback::shutdownReady, this, &AudioFixtures::feedbackStopped);
         return true;
     }
     void unbindFeedback() { feedback_.reset(); audio_->cancelNotifications(); }
+    void deferNotificationPermission(bool enabled) { deferNotificationPermission_ = enabled; }
+    bool completeNotificationPermission(bool allowed) {
+        notificationAccess_ = allowed ? DesktopNotifications::Permission::Authorized : DesktopNotifications::Permission::Denied;
+        if (notificationReply_) {
+            auto reply = std::exchange(notificationReply_, {});
+            reply({notificationAccess_, {}});
+        } else notifications_->refresh();
+        return true;
+    }
+    QVariantMap desktopNotificationState() const {
+        return {{"requests", notificationRequests_}, {"settings", notificationSettingsOpened_}, {"banners", desktopBanners_}};
+    }
+    void resetDesktopNotifications() {
+        notifications_->setEnabled(false);
+        notificationReply_ = {}; deferNotificationPermission_ = false;
+        notificationAccess_ = DesktopNotifications::Permission::Authorized;
+        notificationRequests_ = notificationSettingsOpened_ = 0; desktopBanners_.clear();
+    }
+
     bool startFeedback() { return feedback_ && feedback_->start(); }
     void shutdownFeedback() { if (feedback_) feedback_->shutdown(); }
     bool queueEvent(const QString& kind, const QString& text) { return audio_->playEvent(kind, text); }
@@ -659,6 +686,17 @@ public slots:
         systemAppearance_.insert("textScale", 1.0);
         engine->rootContext()->setContextProperty("systemAppearance", &systemAppearance_);
         session_ = std::make_unique<VoiceSession>(folder_.filePath("session.json"));
+        notifications_ = std::make_unique<DesktopNotifications>(*session_, DesktopNotifications::Platform{
+            [this](bool request, DesktopNotifications::Reply reply) {
+                if (request) ++notificationRequests_;
+                if (request && deferNotificationPermission_) notificationReply_ = std::move(reply);
+                else reply({notificationAccess_, {}});
+            },
+            [this] { ++notificationSettingsOpened_; return true; },
+            [this](const QString& id, const QString& title, const QString& body) {
+                desktopBanners_.append(QVariantMap{{"id", id}, {"title", title}, {"body", body}});
+            }});
+        engine->rootContext()->setContextProperty("desktopNotifications", notifications_.get());
         license_ = std::make_unique<License>(folder_.filePath("license"), QJsonObject{}, QUrl{});
         engine->rootContext()->setContextProperty("supporterLicense", license_.get());
         connect(session_.get(), &VoiceSession::preferencesChanged, engine, [this, engine] {

@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>Pranešimai</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Neprisijungta</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Žaisti prieš kompiuterį?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Darbalaukio pranešimai nepasiekiami.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Leiskite pranešimus sistemos nustatymuose.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Nepavyko atidaryti sistemos nustatymų.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Nepavyko patikrinti pranešimų leidimo.</translation>
         </message>
     </context>
 </TS>

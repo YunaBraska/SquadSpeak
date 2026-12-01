@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>Thông báo</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Chưa kết nối</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Chơi với máy tính?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Thông báo trên máy tính không khả dụng.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Cho phép thông báo trong cài đặt hệ thống.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Không thể mở cài đặt hệ thống.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Không thể kiểm tra quyền thông báo.</translation>
         </message>
     </context>
 </TS>

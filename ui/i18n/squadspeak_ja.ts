@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>通知</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>未接続</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>コンピュータと対戦しますか？</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>デスクトップ通知は利用できません。</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>システム設定で通知を許可してください。</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>システム設定を開けませんでした。</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>通知の許可を確認できませんでした。</translation>
         </message>
     </context>
 </TS>

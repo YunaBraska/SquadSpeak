@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>Notifications</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Non connecté</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Jouer contre l’ordinateur ?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Les notifications du bureau ne sont pas disponibles.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Autorisez les notifications dans les réglages système.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Impossible d’ouvrir les réglages système.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Impossible de vérifier l’autorisation des notifications.</translation>
         </message>
     </context>
 </TS>

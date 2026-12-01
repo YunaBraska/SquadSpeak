@@ -162,6 +162,7 @@ TestCase {
     }
 
     function init() {
+        fixtures.resetDesktopNotifications()
         session.setTextScale(100)
         systemAppearance.reducedMotion = false
         systemAppearance.textScale = 1
@@ -3017,6 +3018,121 @@ TestCase {
             const point = address.mapToItem(dialog.contentItem, 0, 0)
             verify(point.y >= 0 && point.y + address.height <= dialog.contentItem.height)
             if (imageDirectory.length > 0) verify(fixtures.saveWindow(view, imageDirectory + "/add-channel-scroll-" + size[0] + ".png"))
+        }
+    }
+
+    function test_desktopNotificationToggleWaitsForPermission_data() {
+        return [{tag: "compact", width: 360, height: 440, scale: 100},
+                {tag: "large", width: 1100, height: 820, scale: 100},
+                {tag: "accessible", width: 400, height: 600, scale: 150}]
+    }
+    function test_desktopNotificationToggleWaitsForPermission(data) {
+        view.width = data.width; view.height = data.height
+        session.setTextScale(data.scale)
+        const toggle = findChild(view, "desktopNotificationsToggle")
+        reveal(toggle)
+        verify(toggle.visible)
+        verify(toggle.Accessible.checkable, "Assistive technology must expose an on/off state")
+        verify(!toggle.Accessible.checked)
+        verify(!toggle.checked)
+        fixtures.deferNotificationPermission(true)
+        mouseClick(toggle)
+        compare(fixtures.desktopNotificationState().requests, 1)
+        verify(!toggle.checked, "The switch stays off while macOS has not granted access")
+        verify(!toggle.enabled)
+        verify(fixtures.completeNotificationPermission(false))
+        tryCompare(toggle, "enabled", true)
+        verify(!toggle.checked)
+        compare(fixtures.desktopNotificationState().settings, 1)
+        const error = findChild(view, "desktopNotificationsError")
+        verify(error.visible)
+        if (imageDirectory.length) verify(fixtures.saveWindow(view, imageDirectory + "/notifications-denied-" + data.tag + ".png"))
+        // Returning from Settings observes the current permission without another prompt.
+        verify(fixtures.completeNotificationPermission(true))
+        tryCompare(toggle, "checked", true)
+        verify(toggle.Accessible.checked)
+        verify(!error.visible)
+        compare(fixtures.desktopNotificationState().requests, 1)
+        if (imageDirectory.length) verify(fixtures.saveWindow(view, imageDirectory + "/notifications-enabled-" + data.tag + ".png"))
+        verify(fixtures.completeNotificationPermission(false))
+        tryCompare(toggle, "checked", false)
+        compare(fixtures.desktopNotificationState().settings, 1, "Revocation does not reopen Settings")
+        verify(fixtures.completeNotificationPermission(true))
+        verify(fixtures.toggleAccessible(toggle))
+        tryCompare(toggle, "checked", false)
+        verify(!session.desktopNotifications)
+    }
+
+    function test_desktopBannersUseFreshChatsAndInvitationsWithVoiceAndSoundsMuted() {
+        const events = session.eventSounds, deafened = session.deafened
+        try {
+            verify(session.setEventSounds(false)); verify(session.setDeafened(true))
+            verify(fixtures.bindFeedback())
+            verify(desktopNotifications.setEnabled(true))
+            verify(fixtures.startHost())
+            verify(channel.decide(remoteChannel.ownId, true))
+            verify(channel.joinSaved(channel.ownId))
+            verify(remoteChannel.join(channel.ownId, "127.0.0.1", channel.servicePort))
+            tryVerify(() => channel.chatReady && remoteChannel.chatReady && channel.joined && remoteChannel.joined)
+            const banners = () => fixtures.desktopNotificationState().banners
+            compare(banners().length, 0, "Joining is not an ordinary desktop message")
+            verify(remoteChannel.sendChat("**Hello** from another person"))
+            tryVerify(() => banners().length === 1)
+            compare(banners()[0].body, "Hello from another person")
+            verify(channel.sendChat("My reply")); tryCompare(channel, "chatPending", false)
+            verify(channel.refreshChat()); tryCompare(channel, "historyLoading", false)
+            compare(banners().length, 1, "Own messages and history are silent")
+            verify(channel.leave()); tryCompare(channel, "joined", false)
+            verify(remoteChannel.sendChat("Text without voice"))
+            tryVerify(() => banners().length === 2)
+            verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+            verify(remoteChannel.gameAction("start", {id: "", round: 0}))
+            tryVerify(() => channel.games.length === 1 && banners().length === 3)
+            compare(banners()[2].title, "Elements")
+            verify(banners()[2].body.includes(remoteSession.userName))
+            const game = channel.games[0]
+            verify(channel.gameAction("join", {id: game.id, round: 1}))
+            tryVerify(() => channel.currentGame.players && channel.currentGame.players.length === 2)
+            compare(banners().length, 3, "Game updates do not repeat the invitation")
+            verify(channel.gameAction("leave", {id: game.id, round: 1}))
+            tryVerify(() => channel.currentGame.phase === "finished")
+            verify(desktopNotifications.setEnabled(false))
+            verify(remoteChannel.sendChat("Notifications are off")); tryCompare(remoteChannel, "chatPending", false)
+            tryVerify(() => channel.messages.some(m => m.text === "Notifications are off"))
+            compare(banners().length, 3)
+        } finally {
+            fixtures.unbindFeedback()
+            session.setEventSounds(events); session.setDeafened(deafened)
+        }
+    }
+
+    function test_desktopBannersIncludeRequestsAndTheirDecisions_data() {
+        return [{tag: "accepted", accepted: true}, {tag: "rejected", accepted: false}]
+    }
+    function test_desktopBannersIncludeRequestsAndTheirDecisions(data) {
+        const events = session.eventSounds
+        try {
+            verify(session.setEventSounds(false))
+            verify(fixtures.bindFeedback()); verify(desktopNotifications.setEnabled(true))
+            verify(fixtures.startHost())
+            verify(channel.decide(remoteChannel.ownId, false))
+            verify(remoteChannel.openChat(channel.ownId, "127.0.0.1", channel.servicePort))
+            const banners = () => fixtures.desktopNotificationState().banners
+            tryVerify(() => channel.requests.length === 1 && banners().length === 1)
+            verify(banners()[0].body.includes(remoteSession.userName))
+            verify(channel.decide(remoteChannel.ownId, data.accepted))
+            tryVerify(() => banners().length === 2)
+            verify(banners()[1].body.includes(data.accepted ? "approved" : "Rejected"))
+            // Verify the same decision at the requester, through the other real host.
+            verify(fixtures.startRemoteHost())
+            verify(remoteChannel.decide(channel.ownId, false))
+            verify(channel.openChat(remoteChannel.ownId, "127.0.0.1", remoteChannel.servicePort))
+            tryVerify(() => remoteChannel.requests.length === 1)
+            verify(remoteChannel.decide(channel.ownId, data.accepted))
+            tryVerify(() => banners().length === 3)
+            verify(banners()[2].body.includes(data.accepted ? "approved" : "Rejected"))
+        } finally {
+            fixtures.unbindFeedback(); session.setEventSounds(events)
         }
     }
 

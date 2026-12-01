@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>Notifiki</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Mhux konness</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Tilgħab kontra l-kompjuter?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>In-notifiki tad-desktop mhumiex disponibbli.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Ħalli n-notifiki fis-settings tas-sistema.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Is-settings tas-sistema ma setgħux jinfetħu.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Il-permess tan-notifiki ma setax jiġi kkontrollat.</translation>
         </message>
     </context>
 </TS>

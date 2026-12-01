@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>Aviseringar</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Inte ansluten</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Spela mot datorn?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Skrivbordsaviseringar är inte tillgängliga.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Tillåt aviseringar i systeminställningarna.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Systeminställningarna kunde inte öppnas.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Aviseringsbehörigheten kunde inte kontrolleras.</translation>
         </message>
     </context>
 </TS>

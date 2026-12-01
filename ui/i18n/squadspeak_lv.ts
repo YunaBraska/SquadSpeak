@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>Paziņojumi</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Nav savienojuma</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Spēlēt pret datoru?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Darbvirsmas paziņojumi nav pieejami.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Atļaujiet paziņojumus sistēmas iestatījumos.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Neizdevās atvērt sistēmas iestatījumus.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Neizdevās pārbaudīt paziņojumu atļauju.</translation>
         </message>
     </context>
 </TS>

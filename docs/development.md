@@ -289,7 +289,7 @@ Use the existing suites, not another manual chat/kick/ban checklist:
 | Noise, speech retention, clipping, echo drift and double-talk models | `audio_contract`, `mixer_contract`, `audio_corpus` | Short listening observation on the actual microphone/headset; simulated acoustics do not certify a room |
 | Discovery changes, loss, quality adaptation, media load and lifetime | `discovery-network.sh`, media/channel/video contracts and the longer runs below | None for synthetic load/impairment; do not ask someone to create 64 clients |
 | Packaged startup, native backends and leaks | Native CI, runtime-only package checks, sanitizers and leak probes | Windows 10 startup on an available PC; Server 2022 is not Windows 10 |
-| Chat sound routing and notifications | Channel/UI/PCM contracts | Actual Apple notification and Focus behavior |
+| Chat sound routing and notifications | `desktop_notifications`, channel/UI/PCM contracts, TS and Mumble chat ingress | Actual Apple notification and Focus behavior |
 
 On macOS, prepare two isolated copies with `tests/prepare_two_apps.py`. Launch
 each installed `.app` through Finder or `/usr/bin/open`, as the generated launcher

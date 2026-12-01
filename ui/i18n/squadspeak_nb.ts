@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>Varsler</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Ikke tilkoblet</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Spille mot datamaskinen?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Skrivebordsvarsler er ikke tilgjengelige.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Tillat varsler i systeminnstillingene.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Systeminnstillingene kunne ikke åpnes.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Varselstillatelsen kunne ikke kontrolleres.</translation>
         </message>
     </context>
 </TS>
