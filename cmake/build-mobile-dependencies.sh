@@ -125,7 +125,7 @@ validate_static_library() {
     library=$1
     test -f "$library" || return 1
     if test "$ios" = true; then
-        lipo -verify_arch "$architecture" "$library" || return 1
+        xcrun lipo "$library" -verify_arch "$architecture" || return 1
         load_commands=$(xcrun otool -arch "$architecture" -l "$library") || return 1
         printf '%s\n' "$load_commands" | awk -v expected="$apple_platform" '
             function check_member() {
