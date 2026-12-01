@@ -309,6 +309,7 @@ jobs:
         printf '%s\n' "$HOME/.cargo/bin" >> "$GITHUB_PATH"
         export PATH="$HOME/.cargo/bin:$PATH"
         sh tests/macos-ci.sh auto build/macos-ci prepare
+        python3 tests/release_version_tests.py ReleaseVersionTests.test_ios_device_dependencies_reject_any_arm64_simulator_member
       build_command: sh tests/macos-ci.sh auto build/macos-ci build
       test_command: |
         set -eu

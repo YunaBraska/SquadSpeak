@@ -37,7 +37,7 @@ if test "$ios" = true; then
         openssl_target="iossimulator-${architecture}-xcrun"
         marker="$prefix/.squadspeak-ios-simulator-dependencies"
         platform_label='iOS Simulator'
-        apple_platform=IOSSIMULATOR
+        apple_platform=7 # PLATFORM_IOSSIMULATOR
         deployment_flag=-mios-simulator-version-min
     else
         config_revision=1
@@ -49,7 +49,7 @@ if test "$ios" = true; then
         openssl_target=ios64-xcrun
         marker="$prefix/.squadspeak-ios-device-dependencies"
         platform_label='iOS Device'
-        apple_platform=IOS
+        apple_platform=2 # PLATFORM_IOS
         deployment_flag=-miphoneos-version-min
     fi
     sysroot=$(xcrun --sdk "$sdk" --show-sdk-path)
@@ -124,20 +124,35 @@ fi
 validate_static_library() {
     library=$1
     test -f "$library" || return 1
+    if test "$ios" = true; then
+        lipo -verify_arch "$architecture" "$library" || return 1
+        load_commands=$(xcrun otool -arch "$architecture" -l "$library") || return 1
+        printf '%s\n' "$load_commands" | awk -v expected="$apple_platform" '
+            function check_member() {
+                if (member != "" && !seen) {
+                    print member " missing an Apple platform load command"
+                    invalid = 1
+                }
+            }
+            /\):$/ { check_member(); member = $0; seen = 0 }
+            $1 == "platform" && member != "" {
+                seen = 1
+                if ($2 != expected) {
+                    print member " Apple platform " $2 ", expected " expected
+                    invalid = 1
+                }
+            }
+            END { check_member(); if (member == "" || invalid) exit 1 }
+        ' >&2
+        return
+    fi
     check_dir=$(mktemp -d "${TMPDIR:-/tmp}/squad-mobile-library.XXXXXX")
     member=$("$archive_tool" -t "$library" | awk '$0 !~ /^(__\.SYMDEF|\/)/ { print; exit }')
     test -n "$member" || { rm -rf "$check_dir"; return 1; }
-    if test "$ios" = true; then
-        lipo -verify_arch "$architecture" "$library" >/dev/null 2>&1 || { rm -rf "$check_dir"; return 1; }
-        if ! (cd "$check_dir" && "$archive_tool" -x "$library" "$member" && xcrun vtool -show-build "$check_dir/$member" 2>/dev/null | grep -q "platform $apple_platform"); then
-            rm -rf "$check_dir"; return 1
-        fi
-    else
-        expected='AArch64'
-        test "$architecture" = x86_64 && expected='X86-64'
-        if ! (cd "$check_dir" && "$archive_tool" -x "$library" "$member" && "$llvm_readelf" -h "$member" 2>/dev/null | grep -q "Machine:.*$expected"); then
-            rm -rf "$check_dir"; return 1
-        fi
+    expected='AArch64'
+    test "$architecture" = x86_64 && expected='X86-64'
+    if ! (cd "$check_dir" && "$archive_tool" -x "$library" "$member" && "$llvm_readelf" -h "$member" 2>/dev/null | grep -q "Machine:.*$expected"); then
+        rm -rf "$check_dir"; return 1
     fi
     rm -rf "$check_dir"
 }
@@ -155,13 +170,13 @@ validate_shared_library() {
 }
 validate_prefix() {
     for header in $headers; do
-        test -f "$prefix/$header" || return 1
+        test -f "$prefix/$header" || { printf 'Missing dependency header: %s\n' "$prefix/$header" >&2; return 1; }
     done
     for library_name in $libraries; do
         case "$library_name" in
-            *.so) validate_shared_library "$prefix/lib/$library_name" || return 1 ;;
-            *) validate_static_library "$prefix/lib/$library_name" || return 1 ;;
-        esac
+            *.so) validate_shared_library "$prefix/lib/$library_name" ;;
+            *) validate_static_library "$prefix/lib/$library_name" ;;
+        esac || { printf 'Invalid dependency library: %s\n' "$prefix/lib/$library_name" >&2; return 1; }
     done
 }
 
