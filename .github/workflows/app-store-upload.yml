@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   macos:
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_macos_app_store.yml@c50354ba274461b06a13b961d219629d3bb57ae2
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_macos_app_store.yml@a82a11748741ed00274ecda9f9063e071bf3914f
     with:
       app_name: SquadSpeak
       bundle_id: berlin.yuna.squadspeak
@@ -22,13 +22,13 @@ jobs:
 
   macos-upload:
     needs: macos
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_macos_app_store_upload.yml@ae39d5fc06cfe92e903872f97ab96548ddf3736a
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_macos_app_store_upload.yml@a82a11748741ed00274ecda9f9063e071bf3914f
     with:
       app_name: SquadSpeak
     secrets: inherit
 
   ios:
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_ios_app_store.yml@c50354ba274461b06a13b961d219629d3bb57ae2
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_ios_app_store.yml@a82a11748741ed00274ecda9f9063e071bf3914f
     with:
       app_name: SquadSpeak
       bundle_id: berlin.yuna.squadspeak
@@ -37,7 +37,7 @@ jobs:
 
   ios-upload:
     needs: ios
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_macos_app_store_upload.yml@ae39d5fc06cfe92e903872f97ab96548ddf3736a
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_macos_app_store_upload.yml@a82a11748741ed00274ecda9f9063e071bf3914f
     with:
       app_name: SquadSpeak
       artifact_name: ios-app-store-package

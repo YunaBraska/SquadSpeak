@@ -93,7 +93,7 @@ jobs:
     permissions:
       actions: read
       contents: write
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_github_create_release.yml@c50354ba274461b06a13b961d219629d3bb57ae2
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_github_create_release.yml@a82a11748741ed00274ecda9f9063e071bf3914f
     with:
       artifact_name: release-assets-${{ inputs.commit_sha }}
       artifact_path: release-assets

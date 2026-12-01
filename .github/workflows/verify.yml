@@ -238,7 +238,7 @@ jobs:
             mode: store
           - runner: ubuntu-24.04
             mode: sanitizers
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@c50354ba274461b06a13b961d219629d3bb57ae2
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@a82a11748741ed00274ecda9f9063e071bf3914f
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -299,7 +299,7 @@ jobs:
 
   macos:
     needs: prepare
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@c50354ba274461b06a13b961d219629d3bb57ae2
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@a82a11748741ed00274ecda9f9063e071bf3914f
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -355,7 +355,7 @@ jobs:
 
   windows:
     needs: prepare
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@c50354ba274461b06a13b961d219629d3bb57ae2
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@a82a11748741ed00274ecda9f9063e071bf3914f
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
