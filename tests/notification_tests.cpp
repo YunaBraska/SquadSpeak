@@ -128,6 +128,22 @@ private slots:
         QVERIFY(!notifications.enabled()); QVERIFY(!notifications.error().isEmpty());
     }
 
+    void systemWithoutPermissionPromptRequiresAnAvailableService() {
+        VoiceSession session;
+        System system;
+        N notifications(session, system.platform());
+        notifications.refresh(); system.answer(N::Permission::NotRequired);
+        QVERIFY(!notifications.enabled());
+        QVERIFY(!notifications.post("1", "Title", "Body"));
+        QVERIFY(notifications.setEnabled(true)); system.answer(N::Permission::NotRequired);
+        QVERIFY(notifications.enabled()); QCOMPARE(system.settings, 0);
+        QVERIFY(notifications.post("2", "Title", "Body"));
+        notifications.refresh(); system.answer(N::Permission::Unavailable);
+        QVERIFY(!notifications.enabled()); QVERIFY(!notifications.post("3", "Title", "Body"));
+        notifications.refresh(); system.answer(N::Permission::NotRequired);
+        QVERIFY(notifications.enabled()); QCOMPARE(system.banners.size(), 1);
+    }
+
     void onlyEnabledNotificationsReachTheSystemWithBoundedPlainText() {
         VoiceSession session;
         System system;

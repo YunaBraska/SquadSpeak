@@ -1,4 +1,4 @@
-#include "apple_notifications.hpp"
+#include "native_notifications.hpp"
 
 #include <QDebug>
 #include <QDesktopServices>
@@ -32,7 +32,7 @@ UNUserNotificationCenter* center() {
 }
 }
 
-DesktopNotifications::Platform AppleNotifications::platform() {
+DesktopNotifications::Platform NativeNotifications::platform() {
     using N = DesktopNotifications;
     return {
         [](bool request, N::Reply reply) {

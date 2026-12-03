@@ -54,6 +54,7 @@ TestCase {
     }
     QtObject {
         id: captureDisplay
+        property bool captureAvailable: true
         property bool active: false
         property bool watching: false
         property bool audioAvailable: true
@@ -169,6 +170,7 @@ TestCase {
         view.touchControls = Qt.platform.os === "ios" || Qt.platform.os === "android"
         controllerView.touchControls = view.touchControls
         licenseDisplay.reset()
+        captureDisplay.captureAvailable = true
         captureDisplay.error = ""
         captureDisplay.permissionRequired = false; captureDisplay.settingsCalls = 0
         captureDisplay.refreshCalls = 0; captureDisplay.startCalls = 0
@@ -365,6 +367,20 @@ TestCase {
             radio.stop()
             for (const id of stations) verify(radio.removeStation(id))
         }
+    }
+
+    function test_screenSharingRequiresCaptureSupport() {
+        verify(fixtures.startHost())
+        openOwnChatActions()
+        const share = findChild(view, "shareScreen")
+        compare(share.visible, screenShare.captureAvailable)
+        view.screen = captureDisplay
+        tryCompare(share, "visible", true)
+        captureDisplay.captureAvailable = false
+        tryCompare(share, "visible", false)
+        verify(findChild(view, "browseStations").visible)
+        compare(captureDisplay.refreshCalls, 0)
+        compare(captureDisplay.startCalls, 0)
     }
 
     function test_hostUtilitiesRemainAvailableWithoutChat() {
@@ -3165,9 +3181,10 @@ TestCase {
 
     function test_platformSpecificLanguageControls() {
         const apple = Qt.platform.os === "osx" || Qt.platform.os === "ios"
-        compare(audio.speechAvailable, apple)
+        const speech = apple || Qt.platform.os === "windows"
+        compare(audio.speechAvailable, speech)
         compare(audio.language.supported, apple)
-        if (!apple) {
+        if (!speech) {
             compare(audio.language.voices.length, 0)
             verify(!audio.readBotMessages)
             verify(!audio.setReadBotMessages(true))
@@ -3176,8 +3193,8 @@ TestCase {
         view.openSettings(2)
         const settings = findChild(view, "settingsDialog")
         tryCompare(settings, "opened", true)
-        compare(findChild(settings, "readBotMessages").visible, apple)
-        if (!apple) {
+        compare(findChild(settings, "readBotMessages").visible, speech)
+        if (!speech) {
             for (const name of ["botVoiceChoice", "botVoiceName", "botVoiceDownloadHint", "botVoiceSettings"])
                 verify(!findChild(settings, name).visible, name + " must be hidden without native speech")
         }
@@ -3375,7 +3392,7 @@ TestCase {
             const button = findChild(settings, "botVoiceSettings")
             for (const language of ["en", "pcm"]) {
                 verify(session.setLanguage(language))
-                compare(hint.visible, !(audio.botVoice.quality >= 2))
+                compare(hint.visible, Qt.platform.os !== "windows" && !(audio.botVoice.quality >= 2))
                 compare(name.visible, !!audio.botVoice.name)
                 if (name.visible) verify(name.text.indexOf(audio.botVoice.name) !== -1)
                 if (!audio.botVoice.id) verify(!fixtures.acceptsBotMessage("Ari joined.", true, false))
@@ -3394,6 +3411,7 @@ TestCase {
             tryCompare(openedLinks, "count", 1)
             compare(openedLinks.signalArguments[0][0], Qt.platform.os === "ios"
                 ? "https://support.apple.com/111798"
+                : Qt.platform.os === "windows" ? "ms-settings:speech"
                 : "x-apple.systempreferences:com.apple.preference.universalaccess?SpokenContent")
             verify(audio.setReadBotMessages(false))
             verify(!hint.visible && !name.visible && !button.visible)

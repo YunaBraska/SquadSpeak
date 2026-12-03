@@ -275,6 +275,8 @@ alongside the runtime libraries to cover the offered scripts. The language-switc
 test checks shaped glyphs for language names and settings tabs, including font
 fallback; it does not certify every ligature or natural wording.
 
+Native notification tests must use an isolated package or desktop identity. Android tests grant `POST_NOTIFICATIONS` only to `app.squadspeak.androidnotificationtests`, then check the real channel, silent payload and disabled-channel suppression. They do not change the normal app permission. Windows tests remove their own Start-menu shortcut and toast history. Linux tests start a separate D-Bus session, leaving the user's notification service untouched.
+
 Tests use isolated identities, local TLS/HTTP servers and synthetic media. They do not need a purchase account or access to a real microphone. Native permission prompts, device drivers, external radio uptime and subjective listening quality still need separate platform evidence.
 
 ### Device checks with limited human time
@@ -289,7 +291,7 @@ Use the existing suites, not another manual chat/kick/ban checklist:
 | Noise, speech retention, clipping, echo drift and double-talk models | `audio_contract`, `mixer_contract`, `audio_corpus` | Short listening observation on the actual microphone/headset; simulated acoustics do not certify a room |
 | Discovery changes, loss, quality adaptation, media load and lifetime | `discovery-network.sh`, media/channel/video contracts and the longer runs below | None for synthetic load/impairment; do not ask someone to create 64 clients |
 | Packaged startup, native backends and leaks | Native CI, runtime-only package checks, sanitizers and leak probes | Windows 10 startup on an available PC; Server 2022 is not Windows 10 |
-| Chat sound routing and notifications | `desktop_notifications`, channel/UI/PCM contracts, TS and Mumble chat ingress | Actual Apple notification and Focus behavior |
+| Chat sound routing and notifications | `desktop_notifications`, `linux_notifications` (isolated D-Bus service), `windows_notifications` (native registration and toast history), `android_notifications` (isolated installed package), channel/UI/PCM contracts and external-provider chat ingress | Actual desktop banner presentation and Focus/DND behavior |
 
 On macOS, prepare two isolated copies with `tests/prepare_two_apps.py`. Launch
 each installed `.app` through Finder or `/usr/bin/open`, as the generated launcher
@@ -916,7 +918,7 @@ The game and voice connection survive switching
 back to chat. Simulator results cover this interface journey, not physical audio
 quality or sustained device performance.
 
-The x86_64 Simulator codec disables x86 SIMD after color round trips exposed corruption under translation on Apple Silicon. These tests establish correctness, not native arm64 device performance. The remaining mobile work includes broader safe-area and touch review, local-network permission handling, notification integration and background lifecycle review. Native screen capture, microphone permissions, background hosting and physical hardware remain unsupported by this Simulator smoke path.
+The x86_64 Simulator codec disables x86 SIMD after color round trips exposed corruption under translation on Apple Silicon. These tests establish correctness, not native arm64 device performance. The remaining mobile work includes broader safe-area and touch review, local-network permission handling, native notification qualification and background lifecycle review. Native screen capture, microphone permissions, background hosting and physical hardware remain unsupported by this Simulator smoke path. The current Qt screen-capture backend does not support iOS, so the sending action is hidden there. Receiving shared screens remains available. Android screen sending uses the Qt MediaProjection service and native capture consent, with the required foreground-service permissions declared. Native capture execution needs its own Android device or emulator evidence.
 
 The iOS 26 runtime used here fails the Chinese glyph assertion. A standalone CoreText probe reproduces missing glyphs with both x86_64 and arm64 binaries. Keep the language assertion enabled. A font-family alias does not fix the runtime's LastResort substitution. Verify another runtime or a physical device before claiming complete mobile font coverage.
 
@@ -988,7 +990,6 @@ first. Qt's [post-routine contract](https://doc.qt.io/qt-6/qcoreapplication.html
 ties that cleanup to QCoreApplication destruction, not process-wide static
 destruction. Keep the process crash log as well as Qt Test results.
 
-Bounded image decoding needs its own Android decision. Native capture,
-notifications, background hosting and hardware audio remain outside this
-emulator acceptance. Functional assertions alone do not pass the mobile
+Bounded image decoding needs its own Android decision. Native capture, background hosting and hardware audio remain outside this
+emulator acceptance. Notification permission state, silent delivery and disabled-channel suppression have a separate API 36 native test. Functional assertions alone do not pass the mobile
 release gate.

@@ -1,6 +1,6 @@
 #include "audio_model.hpp"
 #include "app_feedback.hpp"
-#include "desktop_notifications.hpp"
+#include "native_notifications.hpp"
 #include "tray_menu.hpp"
 #include "voice_session.hpp"
 #include "local_channel.hpp"
@@ -14,7 +14,6 @@
 #include "app_updates.hpp"
 #endif
 #if defined(Q_OS_MACOS) || defined(Q_OS_IOS)
-#include "apple_notifications.hpp"
 #include "system_appearance.hpp"
 #endif
 
@@ -107,11 +106,7 @@ int main(int argc, char** argv) {
     QTranslator translation, baseTranslation, controlsTranslation;
     try {
         VoiceSession session(settingsFile + ".session.json");
-#if defined(Q_OS_MACOS) || defined(Q_OS_IOS)
-        DesktopNotifications notifications(session, AppleNotifications::platform());
-#else
-        DesktopNotifications notifications(session, {});
-#endif
+        DesktopNotifications notifications(session, NativeNotifications::platform());
         QObject::connect(&app, &QGuiApplication::applicationStateChanged, &notifications, [&](Qt::ApplicationState state) {
             if (state == Qt::ApplicationActive && !bootstrap.isSet("smoke-test")) notifications.refresh();
         });

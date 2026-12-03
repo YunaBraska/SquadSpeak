@@ -1,6 +1,6 @@
 # Release readiness
 
-Updated: 2026-11-01. Behavior: [specification](specs/voice-chat.md).
+Updated: 2026-12-03. Behavior: [specification](specs/voice-chat.md).
 
 Under U139, the first regular desktop release follows successful automated
 platform and package checks; physical device observations follow the public
@@ -8,6 +8,24 @@ download. The qualification work and known limitations below remain visible.
 Mobile and Store delivery follow the agreed desktop-first order. `Done` means
 the named contract has implementation and automated evidence on the tested
 configuration, not certification of every platform or physical setup.
+
+## Platform parity qualification
+
+The shared application owns voice, chat, approval/moderation, radio, games,
+remote control, persistence and notification event selection. Native capabilities
+must be qualified separately from the shared UI tests.
+
+| Capability | Available implementation | Remaining evidence or platform constraint |
+| --- | --- | --- |
+| Opt-in system notifications | Apple UserNotifications, Windows toasts, Linux D-Bus and Android channels | Shared permission/event contracts, Linux D-Bus tests and Android API 36 native delivery/disabled-channel checks pass. Windows native CI remains pending. Actual banners still depend on desktop presentation and Focus/DND settings |
+| Screen sending | macOS, Windows, Linux and Android Qt capture | Android service declaration added, native capture execution still needs verification. iOS Qt capture is unsupported and its sending action is hidden. Receiving remains shared |
+| Read-aloud | Apple native PCM, Windows system-voice adapter under verification | No bundled voices. Linux and Android remain unavailable without an installed engine that meets selected-output, gain and cancellation requirements |
+| Translation | Supported Apple runtime only, experimental | Hidden on unsupported devices. No cross-platform translation provider is implemented |
+| Global PTT | Desktop native hooks | Linux depends on the display session. Mobile uses touch PTT or voice activation |
+| Background delivery and hosting | Desktop while running | Local mobile notifications require no server for already received events. Suspension/termination prevents a guarantee of new-event delivery without background transport or push infrastructure |
+| Updates | Signed direct macOS update path | Store/package-manager delivery and portable Windows/Linux self-update are distinct distribution paths, not a shared native updater |
+
+This review does not certify every physical device or mark mobile release-ready.
 
 ## Completed contracts
 
