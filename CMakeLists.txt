@@ -63,6 +63,9 @@ if(APPLE)
     target_sources(squad_audio PRIVATE src/speech_output_apple.mm)
     set_source_files_properties(src/speech_output_apple.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
     target_link_libraries(squad_audio PRIVATE "-framework AVFoundation")
+elseif(WIN32)
+    target_sources(squad_audio PRIVATE src/speech_output_windows.cpp)
+    target_link_libraries(squad_audio PRIVATE windowsapp runtimeobject)
 endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     target_sources(squad_audio PRIVATE src/output_monitor_mac.mm)
@@ -225,6 +228,27 @@ if(NOT SQUADSPEAK_IOS)
     target_link_libraries(squad_image_worker PRIVATE squad_content Qt6::Core)
 endif()
 
+add_library(squad_notifications src/desktop_notifications.cpp src/desktop_notifications.hpp src/native_notifications.hpp)
+target_link_libraries(squad_notifications PUBLIC squad_session PRIVATE Qt6::Gui)
+if(APPLE)
+    target_sources(squad_notifications PRIVATE src/apple_notifications.mm)
+    set_source_files_properties(src/apple_notifications.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(squad_notifications PRIVATE "-framework UserNotifications")
+elseif(WIN32)
+    target_sources(squad_notifications PRIVATE src/windows_notifications.cpp)
+    target_link_libraries(squad_notifications PRIVATE windowsapp runtimeobject shell32 propsys)
+elseif(ANDROID)
+    target_sources(squad_notifications PRIVATE src/android_notifications.cpp)
+    find_package(Qt6 REQUIRED COMPONENTS CorePrivate)
+    target_link_libraries(squad_notifications PRIVATE Qt6::CorePrivate)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    target_sources(squad_notifications PRIVATE src/linux_notifications.cpp)
+    target_link_libraries(squad_notifications PRIVATE Qt6::DBus)
+else()
+    message(FATAL_ERROR "No notification adapter for ${CMAKE_SYSTEM_NAME}")
+endif()
+
 # Keep production QML scanning inside the UI tree, away from tests and build outputs.
 include(cmake/Updates.cmake)
 if(ANDROID)
@@ -236,9 +260,17 @@ if(ANDROID)
         squad_android_manifest "${squad_android_manifest}")
     string(REPLACE "android:launchMode=\"singleTop\"" "android:launchMode=\"singleTop\" android:windowSoftInputMode=\"adjustResize\""
         squad_android_manifest "${squad_android_manifest}")
+    string(REPLACE "<application" "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/><uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\"/><uses-permission android:name=\"android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION\"/><application"
+        squad_android_manifest "${squad_android_manifest}")
+    string(REPLACE "</application>" "<service android:name=\"org.qtproject.qt.android.multimedia.QtScreenCaptureService\" android:foregroundServiceType=\"mediaProjection\" android:exported=\"false\"/></application>"
+        squad_android_manifest "${squad_android_manifest}")
     file(CONFIGURE OUTPUT "${squad_android_package}/AndroidManifest.xml" CONTENT "${squad_android_manifest}" @ONLY)
     configure_file(ui/android/src/app/squadspeak/Activity.java
         "${squad_android_package}/src/app/squadspeak/Activity.java" COPYONLY)
+    configure_file(ui/android/src/app/squadspeak/Notifications.java
+        "${squad_android_package}/src/app/squadspeak/Notifications.java" COPYONLY)
+    configure_file(ui/android/res/drawable/notification.xml
+        "${squad_android_package}/res/drawable/notification.xml" COPYONLY)
 endif()
 add_subdirectory(ui)
 
@@ -261,7 +293,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         # Preserve Sparkle's nested helper apps/XPC services before deployment
         # resolves the framework through the app's installed runtime path.
         install(DIRECTORY "${sparkle_SOURCE_DIR}/Sparkle.framework"
-            DESTINATION squadspeak.app/Contents/Frameworks)
+            DESTINATION squadspeak.app/Contents/Frameworks USE_SOURCE_PERMISSIONS)
     endif()
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/third-party/"
         DESTINATION squadspeak.app/Contents/Resources/THIRD_PARTY_NOTICES
@@ -493,6 +525,7 @@ if(BUILD_TESTING)
             -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_channel_controls.qml"
             DirectChannelControls::test_botVoiceCanBeSelectedAndReturnedToAutomatic
             DirectChannelControls::test_botVoiceDownloadSettingsAndOptIn
+            DirectChannelControls::test_screenSharingRequiresCaptureSupport
             DirectChannelControls::test_platformSpecificLanguageControls
             DirectChannelControls::test_channelLanguageOptionsAreExplicitAndLocal
             DirectChannelControls::test_missingLanguagesAskInAppAndWaitForDownload
@@ -565,6 +598,11 @@ if(BUILD_TESTING)
             if(NOT target STREQUAL "controls_tests")
                 set_property(TARGET ${target} PROPERTY QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
             endif()
+            set(pre_test_adb)
+            if(target STREQUAL "android_notification_tests")
+                set(pre_test_adb --pre-test-adb-command
+                    "shell pm grant app.squadspeak.${package_name} android.permission.POST_NOTIFICATIONS")
+            endif()
             get_target_property(output ${target} BINARY_DIR)
             set(package "${output}/android-build-${target}")
             add_test(NAME ${test_name} COMMAND "${Python3_EXECUTABLE}"
@@ -573,15 +611,18 @@ if(BUILD_TESTING)
                 --log "${CMAKE_BINARY_DIR}/android-logs/${test_name}.log"
                 "${SQUAD_ANDROID_TEST_RUNNER}"
                 --path "${package}" --adb "${SQUAD_ADB}" --timeout 180
-                --apk "${package}/${target}.apk" --show-logcat --skip-install-root
+                --apk "${package}/${target}.apk" --show-logcat --skip-install-root ${pre_test_adb}
                 --make "\"${CMAKE_COMMAND}\" --build \"${CMAKE_BINARY_DIR}\" --target ${target}_make_apk"
                 -- ${ARGN})
             set_tests_properties(${test_name} PROPERTIES TIMEOUT 300 RESOURCE_LOCK android_emulator
                 ENVIRONMENT "QT_ANDROID_NO_EXIT_CALL=1"
                 FAIL_REGULAR_EXPRESSION "FAIL!|QFATAL|FORTIFY:|Fatal signal")
         endfunction()
+        squad_add_android_test(notification_tests desktop_notifications)
+        squad_add_android_test(android_notification_tests android_notifications)
         squad_add_android_test(controls_tests channel_controls
             -input :/tests/tst_channel_controls.qml
+            DirectChannelControls::test_screenSharingRequiresCaptureSupport
             DirectChannelControls::test_platformSpecificLanguageControls
             DirectChannelControls::test_dockPreferenceIsMacOnlyAndKeepsVoiceState
             DirectChannelControls::test_chatSendsOnlyAfterHostReceiptAndKeepsVoiceAvailable:English
@@ -670,8 +711,12 @@ if(BUILD_TESTING)
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/release_publication_tests.py")
     endif()
     if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+        set(macos_updater_test_arguments)
+        if(TARGET squad_updater)
+            list(APPEND macos_updater_test_arguments --sparkle "${sparkle_SOURCE_DIR}")
+        endif()
         add_test(NAME macos_package_permissions COMMAND ${Python3_EXECUTABLE}
-            "${CMAKE_CURRENT_SOURCE_DIR}/tests/macos_permissions_tests.py")
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/macos_permissions_tests.py" ${macos_updater_test_arguments})
         set_tests_properties(macos_package_permissions PROPERTIES TIMEOUT 90)
     endif()
     add_test(NAME update_feeds COMMAND ${Python3_EXECUTABLE}

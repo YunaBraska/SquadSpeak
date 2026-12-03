@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>Ειδοποιήσεις</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Δεν υπάρχει σύνδεση</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Παιχνίδι εναντίον του υπολογιστή;</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Οι ειδοποιήσεις επιφάνειας εργασίας δεν είναι διαθέσιμες.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Επιτρέψτε τις ειδοποιήσεις στις ρυθμίσεις συστήματος.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Δεν ήταν δυνατό το άνοιγμα των ρυθμίσεων συστήματος.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Δεν ήταν δυνατός ο έλεγχος της άδειας ειδοποιήσεων.</translation>
         </message>
     </context>
 </TS>

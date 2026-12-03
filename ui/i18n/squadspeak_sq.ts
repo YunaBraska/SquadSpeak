@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>Njoftimet</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Nuk është lidhur</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Të luash kundër kompjuterit?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Njoftimet e desktopit nuk janë të disponueshme.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Lejoni njoftimet në cilësimet e sistemit.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Cilësimet e sistemit nuk u hapën.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Leja e njoftimeve nuk mund të kontrollohej.</translation>
         </message>
     </context>
 </TS>

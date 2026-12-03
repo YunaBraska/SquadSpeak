@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>Oznámenia</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Nepripojené</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Hrať proti počítaču?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Oznámenia na pracovnej ploche nie sú dostupné.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Povoľte oznámenia v systémových nastaveniach.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Systémové nastavenia sa nepodarilo otvoriť.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Povolenie oznámení sa nepodarilo overiť.</translation>
         </message>
     </context>
 </TS>

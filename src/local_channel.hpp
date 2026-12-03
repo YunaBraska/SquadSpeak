@@ -294,6 +294,7 @@ signals:
     void chatChanged();
     void chatSent(const QString& text, const QString& hostId);
     void chatNotification(const QString& hostId, const QVariantMap& message);
+    void gameInvitation(const QString& hostId, const QVariantMap& game);
     void imagesChanged();
     void channelEvent(const QString& kind, const QString& text = {});
 private:
@@ -682,7 +683,7 @@ private:
         QHash<QSslSocket*, Probe> probes_;
     } discovery_{*this};
     bool hostGameAction(QSslSocket* socket, const QJsonObject& command);
-    bool applyGame(Client& client, const QJsonObject& state, const QString& removed = {});
+    bool applyGame(Client& client, const QJsonObject& state, const QString& removed = {}, bool invitation = false);
     static bool validGameState(const QJsonObject& state);
     void sendGames(QSslSocket* socket);
     void publishGame(const QString& id, QSslSocket* actor = nullptr, const QString& receipt = {});

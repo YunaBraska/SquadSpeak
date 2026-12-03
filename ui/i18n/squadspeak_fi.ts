@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>Ilmoitukset</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Ei yhteyttä</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Pelataanko tietokonetta vastaan?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Työpöytäilmoitukset eivät ole käytettävissä.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Salli ilmoitukset järjestelmäasetuksissa.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Järjestelmäasetuksia ei voitu avata.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Ilmoituslupaa ei voitu tarkistaa.</translation>
         </message>
     </context>
 </TS>

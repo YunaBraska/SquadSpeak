@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>सूचना</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>कनेक्ट केलेले नाही</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>संगणकाविरुद्ध खेळायचे?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>डेस्कटॉप सूचना उपलब्ध नाहीत.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>सिस्टम सेटिंग्जमध्ये सूचनांना परवानगी द्या.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>सिस्टम सेटिंग्ज उघडता आल्या नाहीत.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>सूचना परवानगी तपासता आली नाही.</translation>
         </message>
     </context>
 </TS>

@@ -65,7 +65,7 @@ VoiceSession::VoiceSession(QString settingsFile, QObject* parent)
     preferences_.insert("userName", savedName(object.value("userName").toString(), "userName"));
     if (object.contains("channelName")) legacyChannelName_ = savedName(object.value("channelName").toString(), "channelName");
     preferences_.insert("muted", object.value("muted"));
-    for (const auto* key : {"deafened", "eventSounds", "showInDock"}) {
+    for (const auto* key : {"deafened", "eventSounds", "showInDock", "desktopNotifications"}) {
         if (!object.contains(key)) continue;
         if (!object.value(key).isBool()) throw invalid(key);
         preferences_.insert(key, object.value(key));
@@ -365,6 +365,7 @@ bool VoiceSession::setAvatar(const QString& avatar) {
 }
 bool VoiceSession::setDeafened(bool deafened) { return edit("deafened", deafened); }
 bool VoiceSession::setEventSounds(bool enabled) { return edit("eventSounds", enabled); }
+bool VoiceSession::setDesktopNotifications(bool enabled) { return edit("desktopNotifications", enabled); }
 bool VoiceSession::setShowInDock(bool enabled) { return edit("showInDock", enabled); }
 
 bool VoiceSession::setPushToTalk(bool enabled) { return edit("pushToTalk", enabled); }

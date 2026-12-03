@@ -54,6 +54,7 @@ TestCase {
     }
     QtObject {
         id: captureDisplay
+        property bool captureAvailable: true
         property bool active: false
         property bool watching: false
         property bool audioAvailable: true
@@ -162,12 +163,14 @@ TestCase {
     }
 
     function init() {
+        fixtures.resetDesktopNotifications()
         session.setTextScale(100)
         systemAppearance.reducedMotion = false
         systemAppearance.textScale = 1
         view.touchControls = Qt.platform.os === "ios" || Qt.platform.os === "android"
         controllerView.touchControls = view.touchControls
         licenseDisplay.reset()
+        captureDisplay.captureAvailable = true
         captureDisplay.error = ""
         captureDisplay.permissionRequired = false; captureDisplay.settingsCalls = 0
         captureDisplay.refreshCalls = 0; captureDisplay.startCalls = 0
@@ -364,6 +367,20 @@ TestCase {
             radio.stop()
             for (const id of stations) verify(radio.removeStation(id))
         }
+    }
+
+    function test_screenSharingRequiresCaptureSupport() {
+        verify(fixtures.startHost())
+        openOwnChatActions()
+        const share = findChild(view, "shareScreen")
+        compare(share.visible, screenShare.captureAvailable)
+        view.screen = captureDisplay
+        tryCompare(share, "visible", true)
+        captureDisplay.captureAvailable = false
+        tryCompare(share, "visible", false)
+        verify(findChild(view, "browseStations").visible)
+        compare(captureDisplay.refreshCalls, 0)
+        compare(captureDisplay.startCalls, 0)
     }
 
     function test_hostUtilitiesRemainAvailableWithoutChat() {
@@ -838,7 +855,23 @@ TestCase {
             verify(position.y >= 0 && position.y + leave.height <= view.contentItem.height,
                    "Leave must be reachable immediately without opening channel details")
             if (imageDirectory.length) verify(fixtures.saveWindow(view, imageDirectory + "/channel-actions-" + data.tag + ".png"))
+            const draft = findChild(view, "chatDraft")
+            draft.text = "Keep this for later"
             mouseClick(leave); tryCompare(channel, "joined", false)
+            tryCompare(findChild(view, "conversation"), "visible", false)
+            tryCompare(findChild(view, "channelsScroll"), "visible", true)
+            verify(channel.chatReady, "Leaving voice preserves text chat")
+            if (imageDirectory.length) { verify(waitForPolish(view)); verify(waitForFrame(view.contentItem));
+                verify(fixtures.saveWindow(view, imageDirectory + "/channel-list-after-leave-" + data.tag + ".png")) }
+            const row = visualChild(view.contentItem, "channelRow_" + channel.ownId)
+            verify(row !== null && row.visible)
+            mouseClick(row, 35, row.height / 2)
+            tryCompare(findChild(view, "chatPanel"), "visible", true)
+            verify(!channel.joined, "Opening the retained chat must not rejoin voice")
+            compare(draft.text, "Keep this for later")
+            tryCompare(channel, "historyLoading", false)
+            compare(channel.messages.length, 1)
+            compare(channel.messages[0].text, "Ready when you are.")
             verify(join.visible && join.enabled); verify(!leave.visible)
             compare(surface.color.toString(), chatOnlyColor)
             verify(channel.chatReady, "Leaving voice preserves text chat")
@@ -1391,6 +1424,7 @@ TestCase {
         verify(fixtures.pressAccessible(confirmation.standardButton(Dialog.Cancel)))
         tryCompare(confirmation, "opened", false)
         verify(channel.joined && ownGame().phase === "playing")
+        verify(board.visible, "Cancelling departure keeps the current game open")
         if (data.exit === "quit") {
             verify(fixtures.bindFeedback())
             view.quitConfirmed.connect(fixtures.shutdownFeedback)
@@ -1421,6 +1455,11 @@ TestCase {
             verify(channel.joined && remoteChannel.joined, "Leaving a game alone preserves voice")
             tryVerify(function() { return !channel.currentGame.id }, 5000, "Closing discards the acknowledged result")
         } else if (data.exit === "channel") {
+            tryCompare(channel, "joined", false)
+            tryCompare(findChild(view, "conversation"), "visible", false)
+            verify(findChild(view, "channelsScroll").visible)
+            verify(view.openHostChat(channel.ownId))
+            verify(tab("gamePlayTab"))
             tryCompare(findChild(board, "gameResult"), "visible", true)
             boardWindow(board).requestActivate(); tryCompare(boardWindow(board), "active", true)
             if (imageDirectory.length) verify(fixtures.saveWindow(boardWindow(board), imageDirectory + "/defeat-" + data.tag + ".png"))
@@ -1456,6 +1495,11 @@ TestCase {
             tryCompare(dialog, "opened", true)
             verify(fixtures.pressAccessible(dialog.standardButton(Dialog.Ok)))
             tryCompare(channel, "joined", false)
+            tryCompare(findChild(view, "conversation"), "visible", false)
+            verify(findChild(view, "channelsScroll").visible)
+            verify(view.openHostChat(channel.ownId))
+            verify(waitForPolish(view))
+            mouseClick(visualChild(findChild(view, "gameViewTabs"), "gamePlayTab"))
             const result = findChild(pane, "gameResult")
             tryCompare(result, "visible", true)
             view.update(); verify(waitForRendering(result))
@@ -3020,11 +3064,134 @@ TestCase {
         }
     }
 
+    function test_desktopNotificationToggleWaitsForPermission_data() {
+        return [{tag: "compact", width: 360, height: 440, scale: 100},
+                {tag: "large", width: 1100, height: 820, scale: 100},
+                {tag: "accessible", width: 400, height: 600, scale: 150}]
+    }
+    function test_desktopNotificationToggleWaitsForPermission(data) {
+        view.width = data.width; view.height = data.height
+        session.setTextScale(data.scale)
+        const toggle = findChild(view, "desktopNotificationsToggle")
+        reveal(toggle)
+        verify(toggle.visible)
+        verify(fixtures.activateAccessibility(), "Activate assistive access after creating the control")
+        compare(fixtures.accessibleToggleState(toggle).role, Accessible.CheckBox,
+            "The native accessibility role must expose this as an on/off control")
+        verify(fixtures.accessibleToggleState(toggle).checkable)
+        verify(!fixtures.accessibleToggleState(toggle).checked)
+        verify(toggle.Accessible.checkable, "Assistive technology must expose an on/off state")
+        verify(!toggle.Accessible.checked)
+        verify(!toggle.checked)
+        fixtures.deferNotificationPermission(true)
+        mouseClick(toggle)
+        compare(fixtures.desktopNotificationState().requests, 1)
+        verify(!toggle.checked, "The switch stays off while macOS has not granted access")
+        verify(!toggle.enabled)
+        verify(fixtures.completeNotificationPermission(false))
+        tryCompare(toggle, "enabled", true)
+        verify(!toggle.checked)
+        compare(fixtures.desktopNotificationState().settings, 1)
+        const error = findChild(view, "desktopNotificationsError")
+        verify(error.visible)
+        if (imageDirectory.length) verify(fixtures.saveWindow(view, imageDirectory + "/notifications-denied-" + data.tag + ".png"))
+        // Returning from Settings observes the current permission without another prompt.
+        verify(fixtures.completeNotificationPermission(true))
+        tryCompare(toggle, "checked", true)
+        verify(fixtures.accessibleToggleState(toggle).checked,
+            "Screen readers must receive the authorized on state")
+        verify(toggle.Accessible.checked)
+        verify(!error.visible)
+        compare(fixtures.desktopNotificationState().requests, 1)
+        if (imageDirectory.length) verify(fixtures.saveWindow(view, imageDirectory + "/notifications-enabled-" + data.tag + ".png"))
+        verify(fixtures.completeNotificationPermission(false))
+        tryCompare(toggle, "checked", false)
+        compare(fixtures.desktopNotificationState().settings, 1, "Revocation does not reopen Settings")
+        verify(fixtures.completeNotificationPermission(true))
+        verify(fixtures.toggleAccessible(toggle))
+        tryCompare(toggle, "checked", false)
+        verify(!session.desktopNotifications)
+    }
+
+    function test_desktopBannersUseFreshChatsAndInvitationsWithVoiceAndSoundsMuted() {
+        const events = session.eventSounds, deafened = session.deafened
+        try {
+            verify(session.setEventSounds(false)); verify(session.setDeafened(true))
+            verify(fixtures.bindFeedback())
+            verify(desktopNotifications.setEnabled(true))
+            verify(fixtures.startHost())
+            verify(channel.decide(remoteChannel.ownId, true))
+            verify(channel.joinSaved(channel.ownId))
+            verify(remoteChannel.join(channel.ownId, "127.0.0.1", channel.servicePort))
+            tryVerify(() => channel.chatReady && remoteChannel.chatReady && channel.joined && remoteChannel.joined)
+            const banners = () => fixtures.desktopNotificationState().banners
+            compare(banners().length, 0, "Joining is not an ordinary desktop message")
+            verify(remoteChannel.sendChat("**Hello** from another person"))
+            tryVerify(() => banners().length === 1)
+            compare(banners()[0].body, "Hello from another person")
+            verify(channel.sendChat("My reply")); tryCompare(channel, "chatPending", false)
+            verify(channel.refreshChat()); tryCompare(channel, "historyLoading", false)
+            compare(banners().length, 1, "Own messages and history are silent")
+            verify(channel.leave()); tryCompare(channel, "joined", false)
+            verify(remoteChannel.sendChat("Text without voice"))
+            tryVerify(() => banners().length === 2)
+            verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+            verify(remoteChannel.gameAction("start", {id: "", round: 0}))
+            tryVerify(() => channel.games.length === 1 && banners().length === 3)
+            compare(banners()[2].title, "Elements")
+            verify(banners()[2].body.includes(remoteSession.userName))
+            const game = channel.games[0]
+            verify(channel.gameAction("join", {id: game.id, round: 1}))
+            tryVerify(() => channel.currentGame.players && channel.currentGame.players.length === 2)
+            compare(banners().length, 3, "Game updates do not repeat the invitation")
+            verify(channel.gameAction("leave", {id: game.id, round: 1}))
+            tryVerify(() => channel.currentGame.phase === "finished")
+            verify(desktopNotifications.setEnabled(false))
+            verify(remoteChannel.sendChat("Notifications are off")); tryCompare(remoteChannel, "chatPending", false)
+            tryVerify(() => channel.messages.some(m => m.text === "Notifications are off"))
+            compare(banners().length, 3)
+        } finally {
+            fixtures.unbindFeedback()
+            session.setEventSounds(events); session.setDeafened(deafened)
+        }
+    }
+
+    function test_desktopBannersIncludeRequestsAndTheirDecisions_data() {
+        return [{tag: "accepted", accepted: true}, {tag: "rejected", accepted: false}]
+    }
+    function test_desktopBannersIncludeRequestsAndTheirDecisions(data) {
+        const events = session.eventSounds
+        try {
+            verify(session.setEventSounds(false))
+            verify(fixtures.bindFeedback()); verify(desktopNotifications.setEnabled(true))
+            verify(fixtures.startHost())
+            verify(channel.decide(remoteChannel.ownId, false))
+            verify(remoteChannel.openChat(channel.ownId, "127.0.0.1", channel.servicePort))
+            const banners = () => fixtures.desktopNotificationState().banners
+            tryVerify(() => channel.requests.length === 1 && banners().length === 1)
+            verify(banners()[0].body.includes(remoteSession.userName))
+            verify(channel.decide(remoteChannel.ownId, data.accepted))
+            tryVerify(() => banners().length === 2)
+            verify(banners()[1].body.includes(data.accepted ? "approved" : "Rejected"))
+            // Verify the same decision at the requester, through the other real host.
+            verify(fixtures.startRemoteHost())
+            verify(remoteChannel.decide(channel.ownId, false))
+            verify(channel.openChat(remoteChannel.ownId, "127.0.0.1", remoteChannel.servicePort))
+            tryVerify(() => remoteChannel.requests.length === 1)
+            verify(remoteChannel.decide(channel.ownId, data.accepted))
+            tryVerify(() => banners().length === 3)
+            verify(banners()[2].body.includes(data.accepted ? "approved" : "Rejected"))
+        } finally {
+            fixtures.unbindFeedback(); session.setEventSounds(events)
+        }
+    }
+
     function test_platformSpecificLanguageControls() {
         const apple = Qt.platform.os === "osx" || Qt.platform.os === "ios"
-        compare(audio.speechAvailable, apple)
+        const speech = apple || Qt.platform.os === "windows"
+        compare(audio.speechAvailable, speech)
         compare(audio.language.supported, apple)
-        if (!apple) {
+        if (!speech) {
             compare(audio.language.voices.length, 0)
             verify(!audio.readBotMessages)
             verify(!audio.setReadBotMessages(true))
@@ -3033,8 +3200,8 @@ TestCase {
         view.openSettings(2)
         const settings = findChild(view, "settingsDialog")
         tryCompare(settings, "opened", true)
-        compare(findChild(settings, "readBotMessages").visible, apple)
-        if (!apple) {
+        compare(findChild(settings, "readBotMessages").visible, speech)
+        if (!speech) {
             for (const name of ["botVoiceChoice", "botVoiceName", "botVoiceDownloadHint", "botVoiceSettings"])
                 verify(!findChild(settings, name).visible, name + " must be hidden without native speech")
         }
@@ -3232,7 +3399,7 @@ TestCase {
             const button = findChild(settings, "botVoiceSettings")
             for (const language of ["en", "pcm"]) {
                 verify(session.setLanguage(language))
-                compare(hint.visible, !(audio.botVoice.quality >= 2))
+                compare(hint.visible, Qt.platform.os !== "windows" && !(audio.botVoice.quality >= 2))
                 compare(name.visible, !!audio.botVoice.name)
                 if (name.visible) verify(name.text.indexOf(audio.botVoice.name) !== -1)
                 if (!audio.botVoice.id) verify(!fixtures.acceptsBotMessage("Ari joined.", true, false))
@@ -3251,6 +3418,7 @@ TestCase {
             tryCompare(openedLinks, "count", 1)
             compare(openedLinks.signalArguments[0][0], Qt.platform.os === "ios"
                 ? "https://support.apple.com/111798"
+                : Qt.platform.os === "windows" ? "ms-settings:speech"
                 : "x-apple.systempreferences:com.apple.preference.universalaccess?SpokenContent")
             verify(audio.setReadBotMessages(false))
             verify(!hint.visible && !name.visible && !button.visible)
@@ -3978,6 +4146,12 @@ TestCase {
         verify(!remoteSession.transmissionAllowed)
         mouseRelease(ptt)
         tryCompare(session, "pttHeld", false)
+        const leave = findChild(controllerView, "leaveViewedChannel")
+        tryCompare(leave, "visible", true)
+        verify(fixtures.pressAccessible(leave))
+        tryCompare(channel, "joined", false)
+        tryCompare(findChild(controllerView, "conversation"), "visible", false)
+        verify(findChild(controllerView, "channelsScroll").visible)
         tryVerify(function() { return remoteChannel.setRemoteMode(false) }, 5000, "Wait for the target's release acknowledgement before leaving remote mode")
         controllerView.close()
         view.openSettings(1); reveal(setup); mouseClick(setup)

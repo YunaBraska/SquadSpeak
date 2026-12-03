@@ -190,7 +190,7 @@ void LocalChannel::publishGame(const QString& id, QSslSocket* actor, const QStri
         if (invitation && !participant) peer.gameInvitations.insert(id);
         writeChat(socket, {{"kind", "game"}, {"now", std::max(history_->time(), clock_())},
             {"state", participant || invitation ? state : QJsonObject{}}, {"removed", participant || invitation ? QString{} : id},
-            {"request", socket == actor ? receipt : QString{}}});
+            {"request", socket == actor ? receipt : QString{}}, {"invitation", invitation && !participant && !removed}});
     }
     if (!snapshot.active()) hostGames_.remove(id);
     refreshComputerTimer();
@@ -230,7 +230,7 @@ void LocalChannel::endGames(const QString& identity, const QString& reason) {
     }
 }
 
-bool LocalChannel::applyGame(Client& c, const QJsonObject& state, const QString& removed) {
+bool LocalChannel::applyGame(Client& c, const QJsonObject& state, const QString& removed, bool invitation) {
     if (!removed.isEmpty()) {
         if (!state.isEmpty() || QUuid(removed).isNull() || removed == c.gameId) return false;
         for (qsizetype i = c.games.size(); i > 0; --i) if (c.games[i - 1].toObject().value("id") == removed) c.games.removeAt(i - 1);
@@ -265,6 +265,8 @@ bool LocalChannel::applyGame(Client& c, const QJsonObject& state, const QString&
         c.games[i] = state; return true;
     }
     c.games.append(state);
+    if (invitation && !personal && c.accepted && c.voice && c.id == joinedHostId_ && !hostOnly_ && !remoteMode())
+        emit gameInvitation(c.id, state.toVariantMap());
     return true;
 }
 

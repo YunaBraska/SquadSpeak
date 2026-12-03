@@ -1,5 +1,6 @@
 #include "audio_model.hpp"
 #include "app_feedback.hpp"
+#include "native_notifications.hpp"
 #include "tray_menu.hpp"
 #include "voice_session.hpp"
 #include "local_channel.hpp"
@@ -13,7 +14,6 @@
 #include "app_updates.hpp"
 #endif
 #if defined(Q_OS_MACOS) || defined(Q_OS_IOS)
-#include "apple_notifications.hpp"
 #include "system_appearance.hpp"
 #endif
 
@@ -106,6 +106,10 @@ int main(int argc, char** argv) {
     QTranslator translation, baseTranslation, controlsTranslation;
     try {
         VoiceSession session(settingsFile + ".session.json");
+        DesktopNotifications notifications(session, NativeNotifications::platform());
+        QObject::connect(&app, &QGuiApplication::applicationStateChanged, &notifications, [&](Qt::ApplicationState state) {
+            if (state == Qt::ApplicationActive && !bootstrap.isSet("smoke-test")) notifications.refresh();
+        });
         QString appliedLanguage;
         const auto applyLanguage = [&] {
             if (appliedLanguage == session.language()) return false;
@@ -201,6 +205,7 @@ int main(int argc, char** argv) {
 #endif
         engine.rootContext()->setContextProperty("audio", &audio);
         engine.rootContext()->setContextProperty("session", &session);
+        engine.rootContext()->setContextProperty("desktopNotifications", &notifications);
         engine.rootContext()->setContextProperty("channel", &channel);
         engine.rootContext()->setContextProperty("chatContent", &chatContent);
         engine.rootContext()->setContextProperty("pttKey", &pttKey);
@@ -247,28 +252,8 @@ int main(int argc, char** argv) {
             QMetaObject::invokeMethod(channels, "confirmQuit");
         });
         QObject::connect(channels, SIGNAL(quitConfirmed()), &feedback, SLOT(shutdown()));
-        QObject::connect(&channel, &LocalChannel::chatNotification, &app, [&](const QString& hostId, const QVariantMap& message) {
-#if defined(Q_OS_MACOS) || defined(Q_OS_IOS)
-            QString name;
-            for (const auto& entry : channel.savedChannels())
-                if (entry.toMap().value("id").toString() == hostId) name = entry.toMap().value("name").toString();
-            const auto title = name + " - " + message.value("name").toString();
-            const auto text = message.value("text").toString().simplified();
-            const auto body = text.isEmpty() ? QCoreApplication::translate("Tray", "New image") : text.left(160);
-            AppleNotifications::show(hostId + '/' + message.value("sequence").toString(), title, body);
-#else
-            Q_UNUSED(hostId);
-            Q_UNUSED(message);
-#endif
-        });
-#if defined(Q_OS_MACOS) || defined(Q_OS_IOS)
-        QObject::connect(&channel, &LocalChannel::stateChanged, &app, [&channel, notificationsPrepared = false]() mutable {
-            if (!notificationsPrepared && channel.joined()) {
-                notificationsPrepared = true;
-                AppleNotifications::prepare();
-            }
-        });
-#endif
+        QObject::connect(&feedback, &AppFeedback::notificationRequested, &notifications, &DesktopNotifications::post);
+        if (!arguments.isSet("smoke-test")) notifications.refresh();
         QObject::connect(&audio, &AudioModel::activityChanged, &channel, [&] {
             auto levels = audio.playbackLevels(); levels.insert(channel.ownId(), audio.transmitLevel());
             channel.publishLevels(levels);

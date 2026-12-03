@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>Fógraí</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Gan cheangal</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Imirt in aghaidh an ríomhaire?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Níl fógraí deisce ar fáil.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Ceadaigh fógraí i socruithe an chórais.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Níorbh fhéidir socruithe an chórais a oscailt.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Níorbh fhéidir cead na bhfógraí a sheiceáil.</translation>
         </message>
     </context>
 </TS>

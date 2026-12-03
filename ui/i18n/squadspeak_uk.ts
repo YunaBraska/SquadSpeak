@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Notifications</source>
+            <translation>Сповіщення</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Не підключено</translation>
         </message>
@@ -3507,6 +3511,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Зіграти проти комп’ютера?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Сповіщення робочого столу недоступні.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Дозвольте сповіщення в системних налаштуваннях.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Не вдалося відкрити системні налаштування.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Не вдалося перевірити дозвіл на сповіщення.</translation>
         </message>
     </context>
 </TS>

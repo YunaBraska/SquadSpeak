@@ -491,7 +491,7 @@ Item {
                             text: root.sharingHere ? qsTranslate("Channels", "Stop sharing") : qsTranslate("Channels", "Share screen")
                             glyph: root.sharingHere ? "stop" : "screen"
                             destructive: root.sharingHere
-                            visible: !root.remote && !!root.hostedChannel && !!root.screenShare
+                            visible: !root.remote && !!root.hostedChannel && !!root.screenShare && root.screenShare.captureAvailable
                             enabled: root.sharingHere || (root.hostedChannel && root.hostedChannel.hosting && root.screenShare && !root.screenShare.active && !root.screenShare.watching)
                             onTriggered: root.screenRequested()
                         }
