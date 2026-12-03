@@ -499,6 +499,11 @@ public slots:
         }
         return true;
     }
+    bool activateAccessibility() {
+        QAccessible::setActive(false);
+        QAccessible::setActive(true);
+        return QAccessible::isActive();
+    }
     QVariantMap accessibleToggleState(QObject* object) {
         auto* interface = QAccessible::queryAccessibleInterface(object);
         if (!interface) return {};

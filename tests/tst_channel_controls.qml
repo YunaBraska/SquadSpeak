@@ -3075,6 +3075,7 @@ TestCase {
         const toggle = findChild(view, "desktopNotificationsToggle")
         reveal(toggle)
         verify(toggle.visible)
+        verify(fixtures.activateAccessibility(), "Activate assistive access after creating the control")
         compare(fixtures.accessibleToggleState(toggle).role, Accessible.CheckBox,
             "The native accessibility role must expose this as an on/off control")
         verify(fixtures.accessibleToggleState(toggle).checkable)

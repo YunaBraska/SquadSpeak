@@ -1407,6 +1407,8 @@ PanelWindow {
                             checkable: false
                             Accessible.role: Accessible.CheckBox
                             Accessible.checkable: true
+                            // Qt resynchronizes this from checkable when assistive access starts.
+                            Accessible.onCheckableChanged: if (!Accessible.checkable) Accessible.checkable = true
                             Accessible.checked: checked
                             enabled: !!root.notificationSettings && !root.notificationSettings.busy
                             Accessible.onPressAction: desktopNotificationSwitch.click()
