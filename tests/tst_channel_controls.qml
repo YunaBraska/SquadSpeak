@@ -3075,6 +3075,10 @@ TestCase {
         const toggle = findChild(view, "desktopNotificationsToggle")
         reveal(toggle)
         verify(toggle.visible)
+        compare(fixtures.accessibleToggleState(toggle).role, Accessible.CheckBox,
+            "The native accessibility role must expose this as an on/off control")
+        verify(fixtures.accessibleToggleState(toggle).checkable)
+        verify(!fixtures.accessibleToggleState(toggle).checked)
         verify(toggle.Accessible.checkable, "Assistive technology must expose an on/off state")
         verify(!toggle.Accessible.checked)
         verify(!toggle.checked)
@@ -3093,6 +3097,8 @@ TestCase {
         // Returning from Settings observes the current permission without another prompt.
         verify(fixtures.completeNotificationPermission(true))
         tryCompare(toggle, "checked", true)
+        verify(fixtures.accessibleToggleState(toggle).checked,
+            "Screen readers must receive the authorized on state")
         verify(toggle.Accessible.checked)
         verify(!error.visible)
         compare(fixtures.desktopNotificationState().requests, 1)

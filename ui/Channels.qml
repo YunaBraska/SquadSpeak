@@ -1405,6 +1405,7 @@ PanelWindow {
                             text: qsTr("Notifications")
                             checked: !!root.notificationSettings && root.notificationSettings.enabled
                             checkable: false
+                            Accessible.role: Accessible.CheckBox
                             Accessible.checkable: true
                             Accessible.checked: checked
                             enabled: !!root.notificationSettings && !root.notificationSettings.busy

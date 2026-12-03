@@ -499,6 +499,12 @@ public slots:
         }
         return true;
     }
+    QVariantMap accessibleToggleState(QObject* object) {
+        auto* interface = QAccessible::queryAccessibleInterface(object);
+        if (!interface) return {};
+        return {{"role", int(interface->role())}, {"checked", bool(interface->state().checked)},
+            {"checkable", bool(interface->state().checkable)}};
+    }
     bool pressAccessible(QObject* object) {
         auto* accessible = QAccessible::queryAccessibleInterface(object);
         auto* action = accessible ? accessible->actionInterface() : nullptr;
