@@ -831,7 +831,12 @@ the public key. Archive and architecture-specific feed signatures are required
 before installation. An unconfigured preview starts no updater. Store builds
 exclude Sparkle and headless never initializes it. Checks are automatic;
 installation and restart require a click. Draft prereleases are deliberately
-excluded from the stable `releases/latest` feeds.
+excluded from the stable `releases/latest` feeds. Isolated A/B test copies remove
+Sparkle update configuration, so a public release cannot replace their separate
+identities. The CMake install preserves the framework's original permissions.
+The package gate checks all four installer helpers for execute permission before
+notarization and after archive extraction. `macos_package_permissions` exercises
+that install/archive path and rejects even correctly signed, nonexecutable helpers.
 
 Update signing is separate from Apple's Developer ID and notarization. The
 preflight fails on a mismatched pair or missing keys before native builds. Keep a private backup

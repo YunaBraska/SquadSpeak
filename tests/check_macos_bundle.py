@@ -32,7 +32,7 @@ def main():
     parser.add_argument("--report", required=True, type=Path)
     parser.add_argument("--qml-reference", type=Path)
     parser.add_argument("--permissions-only", action="store_true",
-                        help="Verify signed microphone and QML capabilities before notarization.")
+                        help="Verify signed capabilities and updater executable permissions before notarization.")
     args = parser.parse_args()
     app = args.app.resolve(strict=True)
     environment = {k: v for k, v in os.environ.items() if not k.startswith(("QT_", "QML", "DYLD_"))}
@@ -68,6 +68,16 @@ def main():
     usage = metadata.get("NSMicrophoneUsageDescription")
     if not isinstance(usage, str) or not usage.strip():
         errors.append({"check": "microphone_usage_description"})
+    # codesign does not reject missing execute bits. CMake directory installs
+    # can therefore produce a signed app whose update installer cannot launch.
+    framework = app / "Contents/Frameworks/Sparkle.framework"
+    if framework.exists() or "SUPublicEDKey" in metadata:
+        for helper in ("Autoupdate", "Updater.app/Contents/MacOS/Updater",
+                       "XPCServices/Installer.xpc/Contents/MacOS/Installer",
+                       "XPCServices/Downloader.xpc/Contents/MacOS/Downloader"):
+            executable = framework / "Versions/B" / helper
+            if not executable.is_file() or not os.access(executable, os.X_OK):
+                errors.append({"check": "updater_executable", "path": str(executable.relative_to(app))})
     if args.permissions_only:
         report = dict(app=str(app), errors=errors)
         args.report.parent.mkdir(parents=True, exist_ok=True)
