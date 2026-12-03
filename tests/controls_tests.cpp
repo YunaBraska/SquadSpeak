@@ -505,10 +505,10 @@ public slots:
         return QAccessible::isActive();
     }
     QVariantMap accessibleToggleState(QObject* object) {
-        auto* interface = QAccessible::queryAccessibleInterface(object);
-        if (!interface) return {};
-        return {{"role", int(interface->role())}, {"checked", bool(interface->state().checked)},
-            {"checkable", bool(interface->state().checkable)}};
+        auto* accessible = QAccessible::queryAccessibleInterface(object);
+        if (!accessible) return {};
+        return {{"role", int(accessible->role())}, {"checked", bool(accessible->state().checked)},
+            {"checkable", bool(accessible->state().checkable)}};
     }
     bool pressAccessible(QObject* object) {
         auto* accessible = QAccessible::queryAccessibleInterface(object);
@@ -689,6 +689,7 @@ public slots:
         QDesktopServices::setUrlHandler("https", this, "captureOpenedUrl");
         QDesktopServices::setUrlHandler("x-apple.systempreferences", this, "captureOpenedUrl");
         QDesktopServices::setUrlHandler("app-settings", this, "captureOpenedUrl");
+        QDesktopServices::setUrlHandler("ms-settings", this, "captureOpenedUrl");
         QCoreApplication::setApplicationVersion(QStringLiteral(SQUADSPEAK_VERSION));
         station_ = std::make_unique<RadioStation>();
         qputenv("QT_SSL_USE_TEMPORARY_KEYCHAIN", "1");
