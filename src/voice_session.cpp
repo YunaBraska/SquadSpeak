@@ -14,6 +14,7 @@
 #include <QtEndian>
 #include <array>
 #include <stdexcept>
+#include <system_error>
 #include <utility>
 
 namespace {
@@ -251,7 +252,10 @@ bool VoiceSession::save(QJsonObject preferences) {
     const auto data = QJsonDocument(preferences).toJson(QJsonDocument::Compact);
     if (!settingsFile_.isEmpty()) {
         // Never commit a profile that the next launch would refuse to read.
-        if (data.size() > maxPreferencesBytes) return fail(tr("Settings exceed %1 bytes.").arg(maxPreferencesBytes));
+        if (data.size() > maxPreferencesBytes) {
+            const auto reason = std::make_error_code(std::errc::file_too_large).message();
+            return fail(tr("Settings could not be saved: %1").arg(QString::fromStdString(reason)));
+        }
         QSaveFile file(settingsFile_);
         if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit())
             return fail(tr("Settings could not be saved: %1").arg(file.errorString()));
