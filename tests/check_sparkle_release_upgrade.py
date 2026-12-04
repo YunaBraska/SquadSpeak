@@ -38,14 +38,17 @@ def trusted(app):
             for key, value in [line.split("=", 1)]}
 
 
-def launch(app, executable, profile, reports, stage):
+def launch(app, reports, stage):
     stdout = reports / f"{stage}-launch.txt"
     stderr = reports / f"{stage}-stderr.txt"
-    run("open", "-nW", "--stdout", stdout, "--stderr", stderr, app,
-        "--args", "--smoke-test", "--settings-file", profile)
+    run("open", "-nW", "--stdout", stdout, "--stderr", stderr, app, "--args", "--smoke-test")
     require(any("UI smoke: complete" in path.read_text(errors="replace") for path in (stdout, stderr) if path.exists()),
             f"{stage} app did not finish its smoke journey")
-    help_text = run(executable, "--help", "--settings-file", profile)
+
+
+def verify_language(app, stage):
+    executable = app / "Contents/MacOS" / metadata(app)["CFBundleExecutable"]
+    help_text = run(executable, "--help")
     require("Alternative Datei für Audioprofile." in help_text, f"{stage} app did not load the saved language")
 
 
@@ -94,14 +97,21 @@ def main():
             helper.chmod(helper.stat().st_mode | 0o100)
         require(trusted(app)["CDHash"] == baseline_identity["CDHash"], "Repair invalidated the original signature")
 
-        profile = root / "profile/audio.ini"
-        profile.parent.mkdir()
-        preferences = Path(f"{profile}.session.json")
-        saved = {"version": 1, "userName": "Release QA", "muted": True, "language": "de", "theme": "dark",
-                 "animatedAvatars": False}
-        preferences.write_text(json.dumps(saved), encoding="utf-8")
-        executable = app / "Contents/MacOS" / baseline["CFBundleExecutable"]
-        launch(app, executable, profile, reports, "before")
+        # Use the product's actual profile location, not --settings-file. A
+        # changed default storage path must make this regression fail.
+        profile_root = Path.home() / "Library/Preferences/SquadSpeak"
+        require(not profile_root.exists(), "Expected a fresh runner without a SquadSpeak profile")
+        launch(app, reports, "first-start")
+        profiles = list(profile_root.rglob("audio.ini.session.json"))
+        require(len(profiles) == 1, "The baseline did not create its default session profile")
+        preferences = profiles[0]
+        saved = {"userName": "Release QA", "muted": True, "language": "de", "theme": "dark"}
+        initial = json.loads(preferences.read_text())
+        initial.update(saved, animatedAvatars=False)
+        initial.pop("avatarAnimation", None)
+        preferences.write_text(json.dumps(initial), encoding="utf-8")
+        launch(app, reports, "before")
+        verify_language(app, "before")
 
         driver = root / "driver.app/Contents/MacOS/probe"
         driver.parent.mkdir(parents=True)
@@ -124,7 +134,8 @@ def main():
         require(json.loads(result.read_text())["event"] == "installed", "Sparkle did not report installation")
         require(metadata(app)["CFBundleVersion"] == version and trusted(app)["CDHash"] == target_identity["CDHash"],
                 "The installed app is not the unchanged signed candidate")
-        launch(app, executable, profile, reports, "after")
+        launch(app, reports, "after")
+        verify_language(app, "after")
         restored = json.loads(preferences.read_text())
         for key in ("userName", "muted", "language", "theme"):
             require(restored.get(key) == saved[key], f"Saved preference changed: {key}")
