@@ -118,7 +118,7 @@ def main():
         (driver.parent.parent / "Info.plist").write_bytes(plistlib.dumps({
             "CFBundleIdentifier": "app.squadspeak.release-upgrade-probe", "CFBundleExecutable": "probe",
             "CFBundlePackageType": "APPL", "CFBundleVersion": "1"}))
-        run("xcrun", "clang", "-fobjc-arc", "-framework", "Cocoa", "-framework", "Sparkle",
+        run("xcrun", "clang++", "-fobjc-arc", "-framework", "Cocoa", "-framework", "Sparkle",
             "-F", frameworks, "-Wl,-rpath," + str(frameworks),
             Path(__file__).with_name("sparkle_replacement_fixture.mm"), "-o", driver)
         result = reports / "sparkle-result.json"
