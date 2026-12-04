@@ -1,10 +1,11 @@
 #import <Cocoa/Cocoa.h>
 #import <Sparkle/Sparkle.h>
 
+static NSString *resultPath;
+
 static void record(NSDictionary *proof) {
-    NSString *path = [NSBundle.mainBundle objectForInfoDictionaryKey:@"FixtureResult"];
     NSData *data = [NSJSONSerialization dataWithJSONObject:proof options:0 error:nil];
-    [data writeToFile:path atomically:YES];
+    [data writeToFile:resultPath atomically:YES];
 }
 
 static void rejected(NSError *error) {
@@ -18,6 +19,7 @@ static void rejected(NSError *error) {
 }
 
 @interface FixtureDriver : NSObject <SPUUserDriver>
+@property BOOL externalUpdate;
 @end
 @implementation FixtureDriver
 - (void)showUpdatePermissionRequest:(SPUUpdatePermissionRequest *)request reply:(void (^)(SUUpdatePermissionResponse *))reply { reply([[SUUpdatePermissionResponse alloc] initWithAutomaticUpdateChecks:YES sendSystemProfile:NO]); }
@@ -34,27 +36,49 @@ static void rejected(NSError *error) {
 - (void)showExtractionReceivedProgress:(double)progress {}
 - (void)showReadyToInstallAndRelaunch:(void (^)(SPUUserUpdateChoice))reply { reply(SPUUserUpdateChoiceInstall); }
 - (void)showInstallingUpdateWithApplicationTerminated:(BOOL)terminated retryTerminatingApplication:(void (^)(void))retry { if (!terminated) retry(); }
-- (void)showUpdateInstalledAndRelaunched:(BOOL)relaunched acknowledgement:(void (^)(void))acknowledgement { acknowledgement(); }
+- (void)showUpdateInstalledAndRelaunched:(BOOL)relaunched acknowledgement:(void (^)(void))acknowledgement {
+    acknowledgement();
+    if (self.externalUpdate) {
+        record(@{@"event": @"installed"});
+        dispatch_async(dispatch_get_main_queue(), ^{ [NSApp terminate:nil]; });
+    }
+}
 - (void)dismissUpdateInstallation {}
 - (void)showUpdateInFocus {}
 @end
 
-int main() {
+@interface FixtureFeed : NSObject <SPUUpdaterDelegate>
+@property(copy) NSString *url;
+@end
+@implementation FixtureFeed
+- (NSString *)feedURLStringForUpdater:(SPUUpdater *)updater { return self.url; }
+@end
+
+int main(int argc, const char* argv[]) {
     @autoreleasepool {
+        if (argc != 1 && argc != 4) return 2;
         NSApplication *application = NSApplication.sharedApplication;
         application.activationPolicy = NSApplicationActivationPolicyProhibited;
-        NSBundle *bundle = NSBundle.mainBundle;
+        const BOOL external = argc == 4;
+        // Exercise the real installed app's framework and signing policy. This
+        // driver only replaces user interaction and chooses the loopback feed.
+        NSBundle *bundle = external ? [NSBundle bundleWithPath:@(argv[1])] : NSBundle.mainBundle;
+        resultPath = external ? @(argv[3]) : [bundle objectForInfoDictionaryKey:@"FixtureResult"];
+        if (!bundle || !resultPath) return 2;
         NSString *markerPath = [bundle pathForResource:@"replacement-proof" ofType:@"txt"];
-        if (markerPath) {
+        if (!external && markerPath) {
             NSString *marker = [NSString stringWithContentsOfFile:markerPath encoding:NSUTF8StringEncoding error:nil];
             record(@{@"event": @"relaunched", @"version": [bundle objectForInfoDictionaryKey:@"CFBundleVersion"], @"marker": marker});
             return 0;
         }
         FixtureDriver *driver = [FixtureDriver new];
-        SPUUpdater *updater = [[SPUUpdater alloc] initWithHostBundle:bundle applicationBundle:bundle userDriver:driver delegate:nil];
+        driver.externalUpdate = external;
+        __attribute__((objc_precise_lifetime)) FixtureFeed *feed = external ? [FixtureFeed new] : nil;
+        if (external) feed.url = @(argv[2]);
+        SPUUpdater *updater = [[SPUUpdater alloc] initWithHostBundle:bundle applicationBundle:bundle userDriver:driver delegate:feed];
         NSError *error = nil;
         if (![updater startUpdater:&error]) { rejected(error); return 2; }
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 40 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (external ? 120 : 40) * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
             record(@{@"event": @"timeout"});
             [application terminate:nil];
         });

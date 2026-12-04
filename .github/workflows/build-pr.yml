@@ -4,6 +4,11 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   workflow_dispatch:
+    inputs:
+      macos_preflight_run:
+        description: Run ID of a signed macOS preflight to exercise on a disposable runner.
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -14,6 +19,49 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch' || inputs.macos_preflight_run == ''
     uses: ./.github/workflows/verify.yml
     with:
       ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  macos-upgrade:
+    if: github.event_name == 'workflow_dispatch' && inputs.macos_preflight_run != ''
+    runs-on: macos-15
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch signed baseline and candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PREFLIGHT_RUN: ${{ inputs.macos_preflight_run }}
+        shell: sh
+        run: |
+          set -eu
+          case "$PREFLIGHT_RUN" in ''|*[!0-9]*) exit 2 ;; esac
+          gh api "repos/$GH_REPO/actions/runs/$PREFLIGHT_RUN" --jq \
+            '[.head_branch, .event, .path] | @tsv' | grep -Eq '^main[[:space:]]+workflow_dispatch[[:space:]]+\.github/workflows/release\.yml$'
+          root="$RUNNER_TEMP/macos-signed-upgrade"
+          gh release download 2026.11.16 --dir "$root/baseline" \
+            --pattern squadspeak-macos-arm64.zip --pattern SHA256SUMS
+          (cd "$root/baseline" && awk '$2 == "squadspeak-macos-arm64.zip"' SHA256SUMS | shasum -a 256 -c)
+          gh run download "$PREFLIGHT_RUN" --name release-macos-ARM64 --dir "$root/candidate"
+      - name: Verify Sparkle install and saved settings
+        shell: sh
+        run: |
+          set -eu
+          root="$RUNNER_TEMP/macos-signed-upgrade"
+          python3 tests/check_sparkle_release_upgrade.py \
+            --baseline "$root/baseline/squadspeak-macos-arm64.zip" \
+            --candidate-dir "$root/candidate" --report-dir "$root/proof"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: macos-signed-upgrade-proof
+          path: ${{ runner.temp }}/macos-signed-upgrade/proof
+          retention-days: 7
