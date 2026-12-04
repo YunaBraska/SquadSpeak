@@ -705,6 +705,17 @@ The `yuna-release: true` marker lets the central weekly dispatcher invoke
 `release.yml` when product sources changed. Manual dispatch uses the same path.
 Homebrew and automatic update checks follow stable releases only.
 
+For update verification, run `release.yml` manually on the default branch with
+`force=false` and `macos_preflight=true`. It uses the normal Developer ID,
+notarization and Sparkle signing steps and retains the macOS CI artifacts for
+one day. Nothing goes to the public update feed, Git tags, Chocolatey or Apple
+App Store Connect. Download the matching macOS archive and appcast. In the
+isolated test account, serve that directory with
+`python3 -m http.server 8765 --bind 127.0.0.1`. Set the installed app's `SUFeedURL`
+in the test account's preferences to the matching loopback appcast. Do not edit
+the bundle. Remove the override after the test. An app with a broken installer
+must be recovered manually before its next Sparkle update can be verified.
+
 Snapshot distribution differs between the reference projects. The shared Swift
 and .NET workflows retain native build artifacts. The [NATS workflow contract](https://github.com/nats-io/spring-nats/blob/32999e8e2eb0fd3b8c4b59170fed767e1c2a4b14/doc/spec/ci-workflows.md)
 publishes Maven snapshots after a merge. SquadSpeak publishes its desktop
