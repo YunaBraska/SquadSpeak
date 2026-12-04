@@ -50,10 +50,10 @@ let identifier = CommandLine.arguments[2]
 let version = CommandLine.arguments[3]
 let openApp = Process()
 openApp.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-openApp.arguments = ["-n", path.path, "--args", "--settings"]
+openApp.arguments = ["-n", path.path]
 try openApp.run()
 openApp.waitUntilExit()
-guard openApp.terminationStatus == 0 else { fail("LaunchServices couldn't open settings") }
+guard openApp.terminationStatus == 0 else { fail("LaunchServices couldn't open the signed app") }
 
 func running() -> NSRunningApplication? {
     NSRunningApplication.runningApplications(withBundleIdentifier: identifier).first {
@@ -63,8 +63,8 @@ func running() -> NSRunningApplication? {
 
 guard let original = wait(15, running) else { fail("The signed baseline didn't start") }
 let application = AXUIElementCreateApplication(original.processIdentifier)
-press(application, ["Über", "About", "settingsTab_3"])
-press(application, ["Jetzt prüfen", "Check now", "checkUpdates"])
+// A clean preference domain schedules the first check at startup. The old
+// release does not need a product-specific settings or menu automation path.
 press(application, ["Install Update", "Installieren"])
 
 let replaced = wait(75) { () -> Bool? in
