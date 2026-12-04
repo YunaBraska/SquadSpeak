@@ -31,14 +31,22 @@ func wait<T>(_ seconds: TimeInterval, _ find: () -> T?) -> T? {
     return nil
 }
 
-func press(_ application: AXUIElement, _ labels: Set<String>) {
-    let windows = { attribute(application, kAXWindowsAttribute) as? [AXUIElement] ?? [] }
-    guard let button = wait(15, { windows().flatMap { buttons($0) }.first { labels.contains($0.1) } }) else {
-        fail("Missing button \(labels.sorted()). Present: \(windows().flatMap { buttons($0) }.map(\.1))")
-    }
+func controls(_ application: AXUIElement) -> [(AXUIElement, String)] {
+    let windows = attribute(application, kAXWindowsAttribute) as? [AXUIElement] ?? []
+    return windows.flatMap { buttons($0) }
+}
+
+func press(_ button: (AXUIElement, String)) {
     let result = AXUIElementPerformAction(button.0, kAXPressAction as CFString)
     guard result == .success else { fail("Couldn't press \(button.1): \(result.rawValue)") }
     print("Pressed \(button.1)")
+}
+
+func press(_ application: AXUIElement, _ labels: Set<String>) {
+    guard let button = wait(20, { controls(application).first { labels.contains($0.1) } }) else {
+        fail("Missing button \(labels.sorted()). Present: \(controls(application).map(\.1))")
+    }
+    press(button)
 }
 
 guard ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true",
@@ -50,7 +58,7 @@ let identifier = CommandLine.arguments[2]
 let version = CommandLine.arguments[3]
 let openApp = Process()
 openApp.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-openApp.arguments = ["-n", path.path]
+openApp.arguments = ["-n", path.path, "--args", "--settings"]
 try openApp.run()
 openApp.waitUntilExit()
 guard openApp.terminationStatus == 0 else { fail("LaunchServices couldn't open the signed app") }
@@ -63,18 +71,30 @@ func running() -> NSRunningApplication? {
 
 guard let original = wait(15, running) else { fail("The signed baseline didn't start") }
 let application = AXUIElementCreateApplication(original.processIdentifier)
-// A clean preference domain schedules the first check at startup. The old
-// release does not need a product-specific settings or menu automation path.
+_ = original.activate(options: [])
+// Some Sparkle versions defer showing the scheduled update while no app
+// window is active. Opening the About tab keeps the actual app in focus.
+press(application, ["Über", "About", "settingsTab_3"])
 press(application, ["Install Update", "Installieren"])
 
+var confirmedRelaunch = false
 let replaced = wait(75) { () -> Bool? in
+    if !original.isTerminated && !confirmedRelaunch,
+       let button = controls(application).first(where: {
+           ["Install and Relaunch", "Installieren und neu starten", "SUStatusInstallAndRelaunch"].contains($0.1)
+       }) {
+        press(button)
+        confirmedRelaunch = true
+    }
     let info = path.appendingPathComponent("Contents/Info.plist")
     guard let bytes = try? Data(contentsOf: info),
           let metadata = (try? PropertyListSerialization.propertyList(from: bytes, format: nil)) as? [String: Any],
           metadata["CFBundleVersion"] as? String == version else { return nil }
     return true
 }
-guard replaced == true else { fail("Sparkle didn't replace the installed bundle") }
+guard replaced == true else {
+    fail("Sparkle didn't replace the installed bundle. Present: \(controls(application).map(\.1))")
+}
 if let relaunched = wait(10, running) {
     _ = relaunched.terminate()
     guard wait(10, { running() == nil ? true : nil }) == true else { fail("Updated app didn't quit") }
