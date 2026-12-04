@@ -56,7 +56,7 @@ def verify_archive(archive: pathlib.Path, expected_key: str, version: str):
 
 def make_feed(version: str, repository: str, architecture: str,
               archive: pathlib.Path, archive_signature: str,
-              expected_public_key: str) -> ET.ElementTree:
+              expected_public_key: str, preflight: bool = False) -> ET.ElementTree:
     if not re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", version):
         raise ValueError("version must be YYYY.M.D-style numeric components")
     if architecture not in {"arm64", "x86_64"}:
@@ -80,8 +80,11 @@ def make_feed(version: str, repository: str, architecture: str,
     ET.SubElement(item, f"{{{SPARKLE}}}version").text = version
     ET.SubElement(item, f"{{{SPARKLE}}}shortVersionString").text = version
     ET.SubElement(item, f"{{{SPARKLE}}}minimumSystemVersion").text = "13.0"
+    # Test the original signed ZIP without uploading it or editing the app bundle.
+    archive_root = ("http://127.0.0.1:8765" if preflight else
+                    f"https://github.com/{repository}/releases/download/{version}")
     ET.SubElement(item, "enclosure", {
-        "url": f"https://github.com/{repository}/releases/download/{version}/{archive.name}",
+        "url": f"{archive_root}/{archive.name}",
         "length": str(archive.stat().st_size),
         "type": "application/octet-stream",
         f"{{{SPARKLE}}}edSignature": signature_value,
@@ -99,6 +102,7 @@ def main() -> int:
     parser.add_argument("--x86-archive", type=pathlib.Path)
     parser.add_argument("--x86-signature")
     parser.add_argument("--public-key", required=True)
+    parser.add_argument("--preflight", action="store_true", help="Serve the signed archive on the isolated test Mac.")
     args = parser.parse_args()
     expected_public_key = public_key(args.public_key)
     feeds = []
@@ -111,7 +115,7 @@ def main() -> int:
         if archive is None or archive_signature is None:
             raise ValueError(f"{architecture} requires both archive and signature")
         feed = make_feed(args.version, args.repository, architecture, archive, archive_signature,
-                          expected_public_key)
+                          expected_public_key, preflight=args.preflight)
         feeds.append((args.output_dir / f"appcast-macos-{architecture}.xml", feed))
     if not feeds:
         raise ValueError("at least one archive and signature pair is required")

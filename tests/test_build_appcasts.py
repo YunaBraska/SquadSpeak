@@ -37,12 +37,12 @@ class AppcastBuilderTests(unittest.TestCase):
                 "CFBundleIdentifier": APP_ID, "SUPublicEDKey": public_key,
                 "CFBundleVersion": "2026.10.4", "CFBundleShortVersionString": "2026.10.4", **metadata}))
 
-    def build(self, **overrides):
+    def build(self, *flags, **overrides):
         options = {"version": "2026.10.4", "repository": "YunaBraska/SquadSpeak", "output-dir": self.output,
                    "public-key": PUBLIC_KEY, "arm-archive": self.archives["arm64"], "arm-signature": SIGNATURE,
                    "x86-archive": self.archives["x86_64"], "x86-signature": SIGNATURE}
         options.update(overrides)
-        return subprocess.run([sys.executable, str(BUILDER)] +
+        return subprocess.run([sys.executable, str(BUILDER), *flags] +
                               [argument for key, value in options.items() if value is not None
                                for argument in (f"--{key}", str(value))],
                               capture_output=True, text=True)
@@ -66,6 +66,16 @@ class AppcastBuilderTests(unittest.TestCase):
             self.assertEqual(enclosure.attrib[f"{{{SPARKLE}}}edSignature"], SIGNATURE)
             self.assertEqual(tree.findtext(f"./channel/item/{{{SPARKLE}}}version"), "2026.10.4")
             self.assertEqual(tree.findtext(f"./channel/item/{{{SPARKLE}}}minimumSystemVersion"), "13.0")
+
+    def test_preflight_fetches_the_same_archive_only_from_the_test_mac(self):
+        result = self.build("--preflight")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for architecture, archive in self.archives.items():
+            tree = ET.parse(self.output / f"appcast-macos-{architecture}.xml")
+            enclosure = tree.find("./channel/item/enclosure")
+            self.assertEqual(enclosure.attrib["url"], f"http://127.0.0.1:8765/{archive.name}")
+            self.assertEqual(enclosure.attrib["length"], str(archive.stat().st_size))
+            self.assertEqual(enclosure.attrib[f"{{{SPARKLE}}}edSignature"], SIGNATURE)
 
     def test_each_native_job_can_sign_its_own_feed(self):
         for omitted, architecture in (("x86", "arm64"), ("arm", "x86_64")):

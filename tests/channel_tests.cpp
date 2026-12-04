@@ -619,6 +619,8 @@ private slots:
         QVERIFY(controller.channel.setRemoteMode(false));
         QVERIFY(controller.channel.gameView(id, gameId.toString(), host.channel.ownId()).isEmpty());
         QVERIFY(!controller.channel.gameAction("leave", {{"id", gameId}, {"round", 1}}, id, host.channel.ownId()));
+        // Guest and owner receive the final state on separate connections.
+        QTRY_COMPARE(host.channel.gameView(id, gameId.toString()).value("phase").toString(), QString("finished"));
         QVERIFY(host.channel.gameAction("dismiss", {{"id", gameId}}));
         if (!additionalChannel) host.channel.leave();
         QVERIFY(host.join(host.channel));

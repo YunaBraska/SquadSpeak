@@ -8,7 +8,7 @@ on:
         type: string
         default: ''
       release_mode:
-        description: Build only, publish a snapshot, or resolve a stable release.
+        description: Build only, publish a snapshot, or resolve a stable release or macOS preflight.
         type: string
         default: build
       force:
@@ -33,7 +33,7 @@ on:
         description: Tested source revision.
         value: ${{ jobs.prepare.outputs.commit_sha }}
       release_mode:
-        description: Build, snapshot, or release after checking branch and source changes.
+        description: Build, snapshot, release, or preflight after checking branch and source changes.
         value: ${{ jobs.prepare.outputs.release_mode }}
       version:
         description: Version shared by every package.
@@ -57,6 +57,7 @@ jobs:
     outputs:
       commit_sha: ${{ steps.mode.outputs.commit_sha }}
       release_mode: ${{ steps.mode.outputs.release_mode }}
+      sign_macos: ${{ steps.mode.outputs.sign_macos }}
       version: ${{ steps.resolve.outputs.version }}
     steps:
       - name: "🧑‍💻 Checkout"
@@ -109,20 +110,27 @@ jobs:
           FORCE: ${{ inputs.force }}
           SOURCE_REF: ${{ github.ref }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          TRIGGER: ${{ github.event_name }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         shell: sh
         run: |
           set -eu
           case "$REQUEST_MODE" in
-            build|snapshot|release) ;;
+            build|snapshot|release|preflight) ;;
             *) printf 'Unknown release mode: %s\n' "$REQUEST_MODE" >&2; exit 1 ;;
           esac
           commit_sha=$(git rev-parse HEAD)
           git tag --merged HEAD --sort=-creatordate > "$RUNNER_TEMP/reachable-tags.txt"
           latest_tag=$(awk '/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/ { print; exit }' "$RUNNER_TEMP/reachable-tags.txt")
           release_mode=build
-          if test "$SOURCE_REF" = "refs/heads/$DEFAULT_BRANCH"; then
+          if test "$REQUEST_MODE" = preflight; then
+            if test "$SOURCE_REF" != "refs/heads/$DEFAULT_BRANCH" || test "$TRIGGER" != workflow_dispatch; then
+              printf 'Preflight requires a manual run on the default branch.\n' >&2
+              exit 1
+            fi
+            release_mode=preflight
+          elif test "$SOURCE_REF" = "refs/heads/$DEFAULT_BRANCH"; then
             if test "$REQUEST_MODE" = snapshot; then
               release_mode=snapshot
             elif test "$REQUEST_MODE" = release; then
@@ -150,10 +158,13 @@ jobs:
               release_mode=build
             fi
           fi
+          sign_macos=false
+          case "$release_mode" in release|preflight) sign_macos=true ;; esac
           {
             printf 'commit_sha=%s\n' "$commit_sha"
             printf 'latest_tag=%s\n' "$latest_tag"
             printf 'release_mode=%s\n' "$release_mode"
+            printf 'sign_macos=%s\n' "$sign_macos"
           } >> "$GITHUB_OUTPUT"
       - name: "🧾 Read snapshot SemVer"
         id: semver
@@ -171,7 +182,7 @@ jobs:
         shell: sh
         run: |
           set -eu
-          if test "$RELEASE_MODE" != release; then
+          if test "$RELEASE_MODE" != release && test "$RELEASE_MODE" != preflight; then
             case "$SNAPSHOT_VERSION" in
               *-SNAPSHOT) version="$SNAPSHOT_VERSION" ;;
               *) printf 'Missing or invalid snapshot version.\n' >&2; exit 1 ;;
@@ -183,14 +194,14 @@ jobs:
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
       - name: "🔐 Validate update signing"
         env:
-          RELEASE_MODE: ${{ steps.mode.outputs.release_mode }}
+          SIGN_MACOS: ${{ steps.mode.outputs.sign_macos }}
           MACOS_DISTRIBUTION_READY: ${{ secrets.MACOS_SIGNING_CERTIFICATE != '' && secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD != '' && secrets.MACOS_NOTARY_KEY != '' && secrets.MACOS_NOTARY_KEY_ID != '' && secrets.MACOS_NOTARY_ISSUER_ID != '' }}
           UPDATE_PUBLIC_KEY: ${{ vars.SQUADSPEAK_UPDATE_PUBLIC_KEY }}
-          UPDATE_PRIVATE_KEY: ${{ steps.mode.outputs.release_mode == 'release' && secrets.SQUADSPEAK_UPDATE_PRIVATE_KEY || '' }}
+          UPDATE_PRIVATE_KEY: ${{ steps.mode.outputs.sign_macos == 'true' && secrets.SQUADSPEAK_UPDATE_PRIVATE_KEY || '' }}
         shell: sh
         run: |
           set -eu
-          if test "$RELEASE_MODE" != release; then exit 0; fi
+          if test "$SIGN_MACOS" != true; then exit 0; fi
           if test "$MACOS_DISTRIBUTION_READY" != true; then
             printf 'Stable releases require Apple signing and notarization credentials.\n' >&2
             exit 1
@@ -226,6 +237,7 @@ jobs:
 
   linux:
     needs: prepare
+    if: needs.prepare.outputs.release_mode != 'preflight'
     strategy:
       fail-fast: false
       matrix:
@@ -321,7 +333,7 @@ jobs:
         export SQUAD_SOAK_CLIENTS=32 SQUAD_SOAK_SPEAKERS=2 SQUAD_SOAK_PACING=delivery
         export SQUADSPEAK_CTEST_EXCLUDE='^(channel_contract_mediaAdmissionExceeds64AcrossOwnedChannels|channel_contract_sixtyFourClientsHaveOneConsistentRosterAndAudioFanout|channel_contract_sixtyFourVideoViewersKeepIndependentQualityAndVoice)$'
         sh tests/macos-ci.sh auto build/macos-ci test
-      package_command: sh tests/macos-ci.sh auto build/macos-ci package
+      package_command: SQUADSPEAK_PREFLIGHT=${{ needs.prepare.outputs.release_mode == 'preflight' }} sh tests/macos-ci.sh auto build/macos-ci package
       cache_inputs: '["tests/macos-ci.sh", "cmake/Dependencies.cmake", "cmake/AudioProcessing.cmake", "cmake/Media.cmake", "cmake/Updates.cmake", "cmake/audio-processing-echo.patch", "cmake/qt-qml-*.patch", "cmake/source_archives.json", "src/teamspeak_bridge/Cargo.lock", "rust-toolchain.toml", "cmake/TeamSpeak.cmake"]'
       cache_paths: |
         build/macos-ci/toolchain/Qt
@@ -343,18 +355,19 @@ jobs:
         build/macos-ci/artifacts
         !build/macos-ci/artifacts/squadspeak-macos-*.zip
         !build/macos-ci/artifacts/appcast-macos-*.xml
-      sign_updates: ${{ needs.prepare.outputs.release_mode == 'release' }}
+      sign_updates: ${{ needs.prepare.outputs.sign_macos == 'true' }}
       update_public_key: ${{ vars.SQUADSPEAK_UPDATE_PUBLIC_KEY }}
     secrets:
-      MACOS_SIGNING_CERTIFICATE: ${{ needs.prepare.outputs.release_mode == 'release' && secrets.MACOS_SIGNING_CERTIFICATE || '' }}
-      MACOS_SIGNING_CERTIFICATE_PASSWORD: ${{ needs.prepare.outputs.release_mode == 'release' && secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD || '' }}
-      MACOS_NOTARY_KEY: ${{ needs.prepare.outputs.release_mode == 'release' && secrets.MACOS_NOTARY_KEY || '' }}
-      MACOS_NOTARY_KEY_ID: ${{ needs.prepare.outputs.release_mode == 'release' && secrets.MACOS_NOTARY_KEY_ID || '' }}
-      MACOS_NOTARY_ISSUER_ID: ${{ needs.prepare.outputs.release_mode == 'release' && secrets.MACOS_NOTARY_ISSUER_ID || '' }}
-      UPDATE_PRIVATE_KEY: ${{ needs.prepare.outputs.release_mode == 'release' && secrets.SQUADSPEAK_UPDATE_PRIVATE_KEY || '' }}
+      MACOS_SIGNING_CERTIFICATE: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_SIGNING_CERTIFICATE || '' }}
+      MACOS_SIGNING_CERTIFICATE_PASSWORD: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD || '' }}
+      MACOS_NOTARY_KEY: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_NOTARY_KEY || '' }}
+      MACOS_NOTARY_KEY_ID: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_NOTARY_KEY_ID || '' }}
+      MACOS_NOTARY_ISSUER_ID: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_NOTARY_ISSUER_ID || '' }}
+      UPDATE_PRIVATE_KEY: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.SQUADSPEAK_UPDATE_PRIVATE_KEY || '' }}
 
   windows:
     needs: prepare
+    if: needs.prepare.outputs.release_mode != 'preflight'
     uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@c50354ba274461b06a13b961d219629d3bb57ae2
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
@@ -445,6 +458,7 @@ jobs:
   sources:
     name: "📚 Dependency Sources"
     needs: prepare
+    if: needs.prepare.outputs.release_mode != 'preflight'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

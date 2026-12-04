@@ -9,6 +9,10 @@ on:
         required: true
         default: false
         type: boolean
+      macos_preflight:
+        description: Build signed macOS test archives without publishing a release.
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -22,7 +26,7 @@ jobs:
     uses: ./.github/workflows/verify.yml
     with:
       ref: ${{ github.sha }}
-      release_mode: release
+      release_mode: ${{ inputs.macos_preflight && 'preflight' || 'release' }}
       force: ${{ inputs.force }}
     secrets: inherit
 

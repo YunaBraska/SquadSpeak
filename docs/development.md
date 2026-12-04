@@ -30,6 +30,14 @@ never repaired or overwritten after a failed load.
 An unavailable device identity keeps its diagnostic visible. Retry loads the
 same credential-store entry without replacing identities or approvals.
 
+Keep the profile path and the `SquadSpeak` device-identity keychain namespace
+stable across versions. Profile slots are separate entries in that namespace,
+not separate vaults. Keep secrets out of preference JSON. Use flat, optional
+preference keys with defaults. Read a renamed field's legacy key only when the
+canonical key is absent. Changing one setting must preserve unknown fields
+from a compatible newer version. Invalid loads and failed saves must leave
+the original profile intact.
+
 ## Chat persistence
 
 Default profile paths come from `QStandardPaths::AppConfigLocation` on each OS;
@@ -697,6 +705,17 @@ The `yuna-release: true` marker lets the central weekly dispatcher invoke
 `release.yml` when product sources changed. Manual dispatch uses the same path.
 Homebrew and automatic update checks follow stable releases only.
 
+For update verification, run `release.yml` manually on the default branch with
+`force=false` and `macos_preflight=true`. It uses the normal Developer ID,
+notarization and Sparkle signing steps and retains the macOS CI artifacts for
+one day. Nothing goes to the public update feed, Git tags, Chocolatey or Apple
+App Store Connect. Download the matching macOS archive and appcast. In the
+isolated test account, serve that directory with
+`python3 -m http.server 8765 --bind 127.0.0.1`. Set the installed app's `SUFeedURL`
+in the test account's preferences to the matching loopback appcast. Do not edit
+the bundle. Remove the override after the test. An app with a broken installer
+must be recovered manually before its next Sparkle update can be verified.
+
 Snapshot distribution differs between the reference projects. The shared Swift
 and .NET workflows retain native build artifacts. The [NATS workflow contract](https://github.com/nats-io/spring-nats/blob/32999e8e2eb0fd3b8c4b59170fed767e1c2a4b14/doc/spec/ci-workflows.md)
 publishes Maven snapshots after a merge. SquadSpeak publishes its desktop
@@ -799,10 +818,15 @@ actual signature before notarization. The full package check repeats this on
 the staged app and extracted archive, including ad-hoc builds. An enabled macOS
 Microphone switch cannot compensate for a missing `audio-input` entitlement.
 `macos_package_permissions` tests real signatures with missing, disabled and
-invalid capabilities, a missing usage description, and a modified bundle. These
-checks cover package requirements, not user consent or hardware capture. Verify
-the installed app through LaunchServices with microphone preview, mute/unmute,
-and restart when changing its signing or capture path.
+invalid capabilities, a missing usage description, and a modified bundle. It
+also exercises the production Sparkle install rule through ZIP extraction.
+These checks do not prove consent or hardware capture. In an isolated macOS
+user profile, launch the last public signed app through LaunchServices and
+save a distinctive preference. Exercise microphone, local network and screen
+sharing, including denial and recovery, then install the unchanged signed
+candidate through Sparkle. Confirm the new version relaunches, the preference
+and device identity survive, and previously granted features still work.
+For the Store build, repeat the reviewer journey in the installed Store app.
 Without those secrets, packages use ad-hoc signatures. Quit running copies before replacing their bundles. An ad-hoc code identity changes with the build, so privacy permissions can require renewed approval even when System Settings still shows an enabled entry. Reuse a consistent signing identity. Apple specifically requires an Apple-issued identity for reliable Local Network tracking. A local self-signed identity alone does not guarantee that macOS will avoid duplicate Local Network rows across builds. For the local A/B copies, `tests/prepare_two_apps.py` defaults to the existing `SquadSpeak Local Development` identity. For Local Network tests, pass an existing Apple Development identity with
 `--sign-identity`. A free Personal Team in Xcode can provision this identity
 through automatic signing without paid Developer Program enrollment. Reuse it
@@ -829,7 +853,11 @@ the public key. Archive and architecture-specific feed signatures are required
 before installation. An unconfigured preview starts no updater. Store builds
 exclude Sparkle and headless never initializes it. Checks are automatic;
 installation and restart require a click. Draft prereleases are deliberately
-excluded from the stable `releases/latest` feeds.
+excluded from the stable `releases/latest` feeds. The package check requires
+executable Sparkle helpers before notarization and after ZIP extraction.
+A release with a broken installer needs one manual replacement of the `.app`
+in the same location, without deleting application data. This recovery is not
+an automatic-update pass. Verify the next update from the corrected version.
 
 Update signing is separate from Apple's Developer ID and notarization. The
 preflight fails on a mismatched pair or missing keys before native builds. Keep a private backup
