@@ -93,8 +93,13 @@ def main():
         require(baseline["CFBundleShortVersionString"] == "2026.11.16", "Unexpected recovery baseline")
         for name in helpers:
             helper = sparkle / name
-            require(helper.is_file() and not os.access(helper, os.X_OK), f"Expected broken helper: {name}")
-            helper.chmod(helper.stat().st_mode | 0o100)
+            mode = helper.stat().st_mode & 0o777
+            require(helper.is_file() and mode == 0o644, f"Expected broken helper: {name}")
+            # Sparkle checks owner, group and other execute bits, not just
+            # whether the user running this probe can execute the file.
+            helper.chmod(mode | 0o111)
+            target_helper = expected / "Contents/Frameworks/Sparkle.framework/Versions/Current" / name
+            require(target_helper.stat().st_mode & 0o111 == 0o111, f"Candidate helper is not executable: {name}")
         require(trusted(app)["CDHash"] == baseline_identity["CDHash"], "Repair invalidated the original signature")
 
         # Use the product's actual profile location, not --settings-file. A
@@ -131,7 +136,14 @@ def main():
             finally:
                 server.shutdown()
                 thread.join()
-        require(json.loads(result.read_text())["event"] == "installed", "Sparkle did not report installation")
+        event = json.loads(result.read_text())
+        if event["event"] != "installed":
+            logs = subprocess.run(["/usr/bin/log", "show", "--last", "3m", "--style", "compact", "--predicate",
+                                   'process IN {"Autoupdate", "Updater", "probe"} OR '
+                                   '(process == "amfid" AND eventMessage CONTAINS "Autoupdate")'],
+                                  text=True, capture_output=True, timeout=30)
+            (reports / "installer.txt").write_text(logs.stdout[-24000:] + logs.stderr, encoding="utf-8")
+            raise RuntimeError(f"Sparkle did not install: {event}")
         require(metadata(app)["CFBundleVersion"] == version and trusted(app)["CDHash"] == target_identity["CDHash"],
                 "The installed app is not the unchanged signed candidate")
         launch(app, reports, "after")
