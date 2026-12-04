@@ -258,10 +258,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     install(TARGETS squad_image_worker RUNTIME DESTINATION squadspeak.app/Contents/MacOS)
     install(FILES LICENSE DESTINATION squadspeak.app/Contents/Resources)
     if(TARGET squad_updater)
-        # Preserve Sparkle's nested helper apps/XPC services before deployment
-        # resolves the framework through the app's installed runtime path.
+        # A valid signature does not require the Sparkle installer to be executable.
+        # Preserve the source modes when staging its nested apps and XPC services.
         install(DIRECTORY "${sparkle_SOURCE_DIR}/Sparkle.framework"
-            DESTINATION squadspeak.app/Contents/Frameworks)
+            DESTINATION squadspeak.app/Contents/Frameworks USE_SOURCE_PERMISSIONS)
     endif()
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/third-party/"
         DESTINATION squadspeak.app/Contents/Resources/THIRD_PARTY_NOTICES
@@ -670,8 +670,12 @@ if(BUILD_TESTING)
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/release_publication_tests.py")
     endif()
     if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+        set(macos_updater_test_arguments)
+        if(TARGET squad_updater)
+            list(APPEND macos_updater_test_arguments --sparkle "${sparkle_SOURCE_DIR}")
+        endif()
         add_test(NAME macos_package_permissions COMMAND ${Python3_EXECUTABLE}
-            "${CMAKE_CURRENT_SOURCE_DIR}/tests/macos_permissions_tests.py")
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/macos_permissions_tests.py" ${macos_updater_test_arguments})
         set_tests_properties(macos_package_permissions PROPERTIES TIMEOUT 90)
     endif()
     add_test(NAME update_feeds COMMAND ${Python3_EXECUTABLE}

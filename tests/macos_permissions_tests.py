@@ -3,10 +3,37 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
+
+
+def check_sparkle_install(sparkle_source):
+    # Exercise the production install rule on the pinned framework, not a
+    # separate copy implementation, and check the extracted ZIP users get.
+    rules = re.findall(r'install\(DIRECTORY "\$\{sparkle_SOURCE_DIR\}/Sparkle.framework"[^)]*\)',
+                       (Path(__file__).resolve().parents[1] / "CMakeLists.txt").read_text())
+    if len(rules) != 1:
+        raise AssertionError("Expected one Sparkle install rule")
+    with tempfile.TemporaryDirectory(prefix="squadspeak-installer-mode-") as temporary:
+        root = Path(temporary)
+        (root / "CMakeLists.txt").write_text(
+            'cmake_minimum_required(VERSION 3.24)\nproject(InstallerMode NONE)\n' + rules[0] + '\n')
+        for command in (["cmake", "-S", str(root), "-B", str(root / "build"),
+                         "-Dsparkle_SOURCE_DIR=" + str(sparkle_source)],
+                        ["cmake", "--install", str(root / "build"), "--prefix", str(root / "installed")],
+                        ["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent",
+                         str(root / "installed/squadspeak.app"), str(root / "app.zip")],
+                        ["ditto", "-x", "-k", str(root / "app.zip"), str(root / "downloaded")]):
+            subprocess.run(command, check=True, capture_output=True, timeout=30)
+        framework = root / "downloaded/squadspeak.app/Contents/Frameworks/Sparkle.framework"
+        for helper in ("Autoupdate", "Updater.app/Contents/MacOS/Updater",
+                       "XPCServices/Installer.xpc/Contents/MacOS/Installer",
+                       "XPCServices/Downloader.xpc/Contents/MacOS/Downloader"):
+            if not os.access(framework / "Versions/Current" / helper, os.X_OK):
+                raise AssertionError(f"Sparkle helper is not executable after ZIP extraction: {helper}")
 
 
 class MacPermissionsTests(unittest.TestCase):
@@ -86,4 +113,7 @@ class MacPermissionsTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 2 and sys.argv[1] == "--sparkle":
+        check_sparkle_install(Path(sys.argv[2]).resolve(strict=True))
+        del sys.argv[1:3]
     unittest.main()

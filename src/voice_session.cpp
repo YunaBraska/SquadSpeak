@@ -16,6 +16,10 @@
 #include <stdexcept>
 #include <utility>
 
+namespace {
+constexpr qsizetype maxPreferencesBytes = 8192;
+}
+
 VoiceSession::VoiceSession(QString settingsFile, QObject* parent)
     : QObject(parent), settingsFile_(std::move(settingsFile)) {
     static const auto initialized = [] {
@@ -32,7 +36,7 @@ VoiceSession::VoiceSession(QString settingsFile, QObject* parent)
         preferences_.insert("userName", suggestedName(false));
         return;
     }
-    if (!file.open(QIODevice::ReadOnly) || file.size() > 8192)
+    if (!file.open(QIODevice::ReadOnly) || file.size() > maxPreferencesBytes)
         throw std::runtime_error(tr("Session settings could not be read.").toUtf8().constData());
     QJsonParseError error;
     const auto document = QJsonDocument::fromJson(file.readAll(), &error);
@@ -170,6 +174,14 @@ VoiceSession::VoiceSession(QString settingsFile, QObject* parent)
             preferences_.insert("pttRevision", revision);
         }
     }
+    // Keep compatible additions intact when an older app changes a known field.
+    // Legacy aliases are consumed above and retired fields must stay retired.
+    for (auto entry = object.constBegin(); entry != object.constEnd(); ++entry) {
+        const auto key = entry.key();
+        if (preferences_.contains(key) || key == "channelName" || key == "animatedAvatars"
+            || key == "remotePttKeyHeld" || key == "remotePttKeyCode" || key == "remotePttKeyName") continue;
+        preferences_.insert(key, entry.value());
+    }
     if (object.contains("remotePttKeyHeld")) {
         // The shared key can differ from the old remote key's held state.
         // Persist a newer revision so a target accepts that change on reconnect.
@@ -238,6 +250,8 @@ bool VoiceSession::save(QJsonObject preferences) {
     }
     const auto data = QJsonDocument(preferences).toJson(QJsonDocument::Compact);
     if (!settingsFile_.isEmpty()) {
+        // Never commit a profile that the next launch would refuse to read.
+        if (data.size() > maxPreferencesBytes) return fail(tr("Settings exceed %1 bytes.").arg(maxPreferencesBytes));
         QSaveFile file(settingsFile_);
         if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit())
             return fail(tr("Settings could not be saved: %1").arg(file.errorString()));

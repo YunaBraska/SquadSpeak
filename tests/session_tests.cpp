@@ -399,6 +399,40 @@ private slots:
         QVERIFY(!saved.contains("animatedAvatars"));
     }
 
+    void changingOnePreferencePreservesFieldsFromNewerVersions() {
+        QTemporaryDir directory;
+        const auto path = directory.filePath("session");
+        const auto original = QJsonDocument(QJsonObject{{"version", 1}, {"userName", "Reader"},
+            {"muted", true}, {"futureSoundProfile", "studio"}, {"futureSoundVolume", 0}}).toJson();
+        QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(file.write(original), original.size()); file.close();
+
+        VoiceSession session(path);
+        QVERIFY(file.open(QIODevice::ReadOnly)); QCOMPARE(file.readAll(), original); file.close();
+        QVERIFY(session.setMuted(false));
+
+        VoiceSession restored(path);
+        QVERIFY(!restored.muted());
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const auto saved = QJsonDocument::fromJson(file.readAll()).object();
+        QCOMPARE(saved.value("futureSoundProfile"), QJsonValue("studio"));
+        QCOMPARE(saved.value("futureSoundVolume"), QJsonValue(0));
+    }
+
+    void oversizedSettingsUpdateLeavesAReadableProfile() {
+        QTemporaryDir directory;
+        const auto path = directory.filePath("session");
+        const auto original = QJsonDocument(QJsonObject{{"version", 1}, {"userName", "Reader"},
+            {"muted", true}, {"futureProfile", QString(8000, 'x')}}).toJson(QJsonDocument::Compact);
+        QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(file.write(original), original.size()); file.close();
+
+        VoiceSession session(path);
+        QVERIFY(!session.setUserName(QString(64, u'\u00e4')));
+        QCOMPARE(session.userName(), QString("Reader"));
+        QVERIFY(file.open(QIODevice::ReadOnly)); QCOMPARE(file.readAll(), original);
+    }
+
     void invalidAvatarAnimationDoesNotRewriteProfile_data() {
         QTest::addColumn<QString>("key"); QTest::addColumn<QJsonValue>("value");
         QTest::newRow("legacy-type") << QString("animatedAvatars") << QJsonValue("on");
