@@ -83,8 +83,7 @@ def main():
         require(tuple(map(int, version.split("."))) > tuple(map(int, baseline["CFBundleVersion"].split("."))),
                 "The candidate is not newer than the installed release")
 
-        frameworks = app / "Contents/Frameworks"
-        sparkle = frameworks / "Sparkle.framework/Versions/Current"
+        sparkle = app / "Contents/Frameworks/Sparkle.framework/Versions/Current"
         helpers = ("Autoupdate", "Updater.app/Contents/MacOS/Updater",
                    "XPCServices/Installer.xpc/Contents/MacOS/Installer",
                    "XPCServices/Downloader.xpc/Contents/MacOS/Downloader")
@@ -118,32 +117,30 @@ def main():
         launch(app, reports, "before")
         verify_language(app, "before")
 
-        driver = root / "driver.app/Contents/MacOS/probe"
-        driver.parent.mkdir(parents=True)
-        (driver.parent.parent / "Info.plist").write_bytes(plistlib.dumps({
-            "CFBundleIdentifier": "app.squadspeak.release-upgrade-probe", "CFBundleExecutable": "probe",
-            "CFBundlePackageType": "APPL", "CFBundleVersion": "1"}))
-        run("xcrun", "clang++", "-fobjc-arc", "-framework", "Cocoa", "-framework", "Sparkle",
-            "-F", frameworks, "-Wl,-rpath," + str(frameworks),
-            Path(__file__).with_name("sparkle_replacement_fixture.mm"), "-o", driver)
-        result = reports / "sparkle-result.json"
+        identifier = baseline["CFBundleIdentifier"]
+        # Sparkle supports this per-user feed override for testing. The real
+        # application starts the installer under its own Developer ID.
+        run("defaults", "write", identifier, "SUFeedURL", f"http://127.0.0.1:8765/{feed}")
+        ui_driver = Path(__file__).with_name("check_sparkle_release_upgrade.swift")
         handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=candidate)
         with http.server.ThreadingHTTPServer(("127.0.0.1", 8765), handler) as server:
             thread = threading.Thread(target=server.serve_forever)
             thread.start()
             try:
-                (reports / "sparkle.txt").write_text(run(driver, app, f"http://127.0.0.1:8765/{feed}", result), encoding="utf-8")
+                result = subprocess.run(["xcrun", "swift", str(ui_driver), str(app), identifier, version],
+                                        text=True, capture_output=True, timeout=160)
+                (reports / "sparkle.txt").write_text(result.stdout + result.stderr, encoding="utf-8")
             finally:
                 server.shutdown()
                 thread.join()
-        event = json.loads(result.read_text())
-        if event["event"] != "installed":
+                run("defaults", "delete", identifier, "SUFeedURL")
+        if result.returncode:
             logs = subprocess.run(["/usr/bin/log", "show", "--last", "3m", "--style", "compact", "--predicate",
-                                   'process IN {"Autoupdate", "Updater", "probe"} OR '
+                                   'process IN {"Autoupdate", "Updater", "squadspeak"} OR '
                                    '(process == "amfid" AND eventMessage CONTAINS "Autoupdate")'],
                                   text=True, capture_output=True, timeout=30)
             (reports / "installer.txt").write_text(logs.stdout[-24000:] + logs.stderr, encoding="utf-8")
-            raise RuntimeError(f"Sparkle did not install: {event}")
+            raise RuntimeError(f"Sparkle did not install through the app UI\n{result.stdout}{result.stderr}")
         require(metadata(app)["CFBundleVersion"] == version and trusted(app)["CDHash"] == target_identity["CDHash"],
                 "The installed app is not the unchanged signed candidate")
         launch(app, reports, "after")
