@@ -42,13 +42,6 @@ func press(_ button: (AXUIElement, String)) {
     print("Pressed \(button.1)")
 }
 
-func press(_ application: AXUIElement, _ labels: Set<String>) {
-    guard let button = wait(20, { controls(application).first { labels.contains($0.1) } }) else {
-        fail("Missing button \(labels.sorted()). Present: \(controls(application).map(\.1))")
-    }
-    press(button)
-}
-
 guard ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true",
       ProcessInfo.processInfo.environment["RUNNER_ENVIRONMENT"] == "github-hosted",
       CommandLine.arguments.count == 4 else { fail("This check requires a disposable GitHub runner") }
@@ -71,11 +64,23 @@ func running() -> NSRunningApplication? {
 
 guard let original = wait(15, running) else { fail("The signed baseline didn't start") }
 let application = AXUIElementCreateApplication(original.processIdentifier)
-_ = original.activate(options: [])
-// Some Sparkle versions defer showing the scheduled update while no app
-// window is active. Opening the About tab keeps the actual app in focus.
-press(application, ["Über", "About", "settingsTab_3"])
-press(application, ["Install Update", "Installieren"])
+let download: () -> (AXUIElement, String)? = {
+    controls(application).first { ["Install Update", "Installieren"].contains($0.1) }
+}
+// Sparkle can defer a scheduled prompt until the app becomes active again.
+// Exercise the real activation edge in the runner's desktop session.
+var installButton = wait(4, download)
+for _ in 0..<4 where installButton == nil {
+    _ = original.hide()
+    _ = wait(2) { original.isHidden ? true : nil }
+    _ = original.unhide()
+    _ = original.activate(options: [])
+    installButton = wait(5, download)
+}
+guard let installButton else {
+    fail("Sparkle didn't show the install prompt. Active: \(original.isActive). Present: \(controls(application).map(\.1))")
+}
+press(installButton)
 
 var confirmedRelaunch = false
 let replaced = wait(75) { () -> Bool? in
