@@ -61,15 +61,25 @@ if(APPLE)
     set_source_files_properties(../src/system_appearance.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     set_source_files_properties(../src/apple_notifications.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     target_link_libraries(squadspeak PRIVATE "-framework UserNotifications")
-    if(IOS)
+    set(squad_icon_build "${CMAKE_CURRENT_BINARY_DIR}/app-icon")
+    if(NOT IOS OR CMAKE_GENERATOR STREQUAL "Xcode")
+        configure_file(icons/AppIcon.icon/icon.json "${squad_icon_build}/AppIcon.icon/icon.json" COPYONLY)
+        configure_file(icons/app-source.png "${squad_icon_build}/AppIcon.icon/Assets/app-source.png" COPYONLY)
+    endif()
+    if(IOS AND CMAKE_GENERATOR STREQUAL "Xcode")
+        # Xcode compiles the same artwork for both device families and merges the icon plist.
+        set(squad_bundle_icon "${squad_icon_build}/AppIcon.icon")
+        set_source_files_properties("${squad_bundle_icon}" PROPERTIES
+            XCODE_EXPLICIT_FILE_TYPE folder.iconcomposer.icon)
+        set_target_properties(squadspeak PROPERTIES
+            XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME AppIcon
+            XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_STANDALONE_ICON_BEHAVIOR all)
+    elseif(IOS)
         set(squad_bundle_icon icons/app.png)
     else()
         set(squad_bundle_icon icons/app.icns)
         # Compile the existing artwork as a native icon stack. Keep app.icns for
         # older macOS releases, and let LaunchServices own the Dock appearance.
-        set(squad_icon_build "${CMAKE_CURRENT_BINARY_DIR}/app-icon")
-        configure_file(icons/AppIcon.icon/icon.json "${squad_icon_build}/AppIcon.icon/icon.json" COPYONLY)
-        configure_file(icons/app-source.png "${squad_icon_build}/AppIcon.icon/Assets/app-source.png" COPYONLY)
         add_custom_command(OUTPUT "${squad_icon_build}/compiled/Assets.car"
             COMMAND ${CMAKE_COMMAND} -E make_directory "${squad_icon_build}/compiled"
             COMMAND xcrun actool "${squad_icon_build}/AppIcon.icon"
@@ -125,8 +135,10 @@ if(IOS)
         <key>UISupportedInterfaceOrientations</key><array>
             <string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string>
             <string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
-        <key>UIBackgroundModes</key><array><string>audio</string></array>
-        <key>CFBundleIconFiles</key><array><string>app.png</string></array>")
+        <key>UIBackgroundModes</key><array><string>audio</string></array>")
+    if(NOT CMAKE_GENERATOR STREQUAL "Xcode")
+        string(APPEND squad_platform_plist "<key>CFBundleIconFiles</key><array><string>app.png</string></array>")
+    endif()
     set_target_properties(squadspeak PROPERTIES XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2")
 else()
     set(squad_platform_plist "<key>CFBundleIconFile</key><string>app.icns</string>

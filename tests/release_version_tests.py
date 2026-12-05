@@ -7,10 +7,12 @@ import json
 import os
 import plistlib
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+from zipfile import ZipFile
 
 
 class ReleaseVersionTests(unittest.TestCase):
@@ -263,7 +265,34 @@ class HomebrewTests(unittest.TestCase):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--compile-commands", type=Path)
+    parser.add_argument("--ios-ipa", type=Path)
     options, arguments = parser.parse_known_args()
+    if options.ios_ipa:
+        class PackagedIosTests(unittest.TestCase):
+            def test_bundle_names_the_compiled_primary_icon(self):
+                bundle = "Payload/SquadSpeak.app/"
+                with ZipFile(options.ios_ipa) as archive:
+                    plist = plistlib.loads(archive.read(bundle + "Info.plist"))
+                    primary = plist.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {})
+                    self.assertEqual(primary.get("CFBundleIconName", plist.get("CFBundleIconName")),
+                                     "AppIcon")
+                    self.assertGreater(archive.getinfo(bundle + "Assets.car").file_size, 0)
+
+            def test_bundle_contains_the_required_phone_and_tablet_icons(self):
+                bundle = "Payload/SquadSpeak.app/"
+                sizes = set()
+                with ZipFile(options.ios_ipa) as archive:
+                    for member in archive.namelist():
+                        if not member.startswith(bundle + "AppIcon") or not member.endswith(".png"):
+                            continue
+                        if "/" in member[len(bundle):]:
+                            continue
+                        with archive.open(member) as icon:
+                            header = icon.read(24)
+                        self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n", member)
+                        sizes.add(struct.unpack(">II", header[16:24]))
+                self.assertTrue({(120, 120), (152, 152)} <= sizes, f"Packaged icon sizes: {sizes}")
+
     if options.compile_commands:
         class CompiledBuildTests(unittest.TestCase):
             def test_large_resources_bypass_cpp_array_compilation(self):
