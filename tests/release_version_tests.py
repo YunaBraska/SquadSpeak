@@ -1,5 +1,7 @@
 """Check release metadata and native compilation commands."""
 import argparse
+import ast
+import configparser
 import hashlib
 import json
 import os
@@ -33,6 +35,32 @@ class ReleaseVersionTests(unittest.TestCase):
         self.assertIn('-DSQUADSPEAK_BUNDLE_ID="$APP_STORE_BUNDLE_ID"',
                       (source / "scripts/package-ios-app-store.sh").read_text(encoding="utf-8"))
         self.assertIn('("CFBundleIdentifier", "app.squadspeak.desktop")', appcast)
+
+    @unittest.skipUnless(sys.platform == "darwin", "requires the Apple SDK tools")
+    def test_ios_audio_processing_links_with_a_named_sdk(self):
+        cmake = Path(__file__).resolve().parents[1] / "cmake/AudioProcessing.cmake"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "CMakeLists.txt").write_text(
+                'cmake_minimum_required(VERSION 3.24)\n'
+                'project(IOSAudioFlags LANGUAGES C CXX)\n'
+                'set(SQUADSPEAK_IOS ON)\n'
+                '# The Xcode generator can retain the SDK name in the CMake cache.\n'
+                'set(CMAKE_OSX_SYSROOT iphoneos)\n'
+                'set(CMAKE_OSX_ARCHITECTURES arm64)\n'
+                'set(CMAKE_OSX_DEPLOYMENT_TARGET 17.0)\n'
+                f'include("{cmake.as_posix()}")\n'
+            )
+            build = root / "out"
+            subprocess.run(["cmake", "-S", root, "-B", build], check=True)
+            machine = configparser.ConfigParser(interpolation=None)
+            machine.read(build / "audio-processing/cross.ini")
+            compiler = ast.literal_eval(machine["binaries"]["cpp"])
+            flags = ast.literal_eval(machine["built-in options"]["cpp_args"])
+            result = subprocess.run([*compiler, *flags, "-x", "c++", "-", "-o", root / "probe"],
+                                    input="#include <cstdint>\nint main() { return std::uint32_t{}; }\n",
+                                    text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     @unittest.skipUnless(sys.platform == "darwin", "requires the Apple SDK tools")
     def test_ios_device_dependencies_reject_any_arm64_simulator_member(self):
