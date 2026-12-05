@@ -288,9 +288,14 @@ if __name__ == "__main__":
                         if "/" in member[len(bundle):]:
                             continue
                         with archive.open(member) as icon:
-                            header = icon.read(24)
-                        self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n", member)
-                        sizes.add(struct.unpack(">II", header[16:24]))
+                            self.assertEqual(icon.read(8), b"\x89PNG\r\n\x1a\n", member)
+                            length, kind = struct.unpack(">I4s", icon.read(8))
+                            # Xcode can add its CgBI chunk before the PNG dimensions.
+                            if kind == b"CgBI":
+                                icon.seek(length + 4, 1)  # Skip the chunk data and CRC.
+                                length, kind = struct.unpack(">I4s", icon.read(8))
+                            self.assertEqual((length, kind), (13, b"IHDR"), member)
+                            sizes.add(struct.unpack(">II", icon.read(8)))
                 self.assertTrue({(120, 120), (152, 152)} <= sizes, f"Packaged icon sizes: {sizes}")
 
     if options.compile_commands:
