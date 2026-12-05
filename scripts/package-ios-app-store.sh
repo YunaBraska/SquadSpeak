@@ -76,4 +76,7 @@ ditto "$app" "$package_root/Payload/SquadSpeak.app"
 test ! -e "$root/dist/app-store/SquadSpeak.ipa" || {
     printf '%s\n' 'Store output already exists. Remove or move it before packaging.' >&2; exit 1;
 }
-(cd "$package_root" && ditto -c -k --sequesterRsrc --keepParent Payload "$root/dist/app-store/SquadSpeak.ipa")
+ipa="$stage/SquadSpeak.ipa"
+(cd "$package_root" && ditto -c -k --sequesterRsrc --keepParent Payload "$ipa")
+python3 "$root/tests/release_version_tests.py" --ios-ipa "$ipa" PackagedIosTests
+mv "$ipa" "$root/dist/app-store/SquadSpeak.ipa"
