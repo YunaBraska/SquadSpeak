@@ -46,11 +46,11 @@ description: Your own voice channels, Markdown chat and animated portraits, with
 </section>
 
 <section class="section">
-  <h2>Desktop downloads and previews.</h2>
-  <p class="section-intro">Existing desktop releases are available on GitHub. Current corrections remain in snapshots while voice and device qualification continues.</p>
+  <h2>Get SquadSpeak for your desktop.</h2>
+  <p class="section-intro">Stable packages are available for macOS, Linux and Windows. On macOS, Homebrew can install and update the app.</p>
   <div class="install-options">
-    <article class="install-option"><h3>GitHub download</h3><p>Choose a published desktop package and check its release notes.</p><a href="https://github.com/YunaBraska/SquadSpeak/releases">View release status</a></article>
-    <article class="install-option"><h3>Homebrew</h3><p>The cask is not yet published in the tap.</p></article>
-    <article class="install-option"><h3>Mac App Store</h3><p>Coming later, after the desktop release channel is established.</p></article>
+    <article class="install-option"><h3>GitHub download</h3><p>Choose a published desktop package and check its release notes.</p><a href="https://github.com/YunaBraska/SquadSpeak/releases">Browse stable releases</a></article>
+    <article class="install-option"><h3>Homebrew</h3><p>Install the published macOS cask from the YunaBraska tap.</p><a href="install.html">See installation instructions</a></article>
+    <article class="install-option"><h3>Mac App Store</h3><p>Not available on the Mac App Store yet.</p></article>
   </div>
 </section>
