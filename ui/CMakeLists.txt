@@ -129,7 +129,9 @@ endif()
 # permission plugin and its request entrypoint. Expand XML fragments now while
 # leaving CMake's ${MACOSX_BUNDLE_*} placeholders for bundle generation.
 if(IOS)
+    # Qt Multimedia links video-capture APIs, but SquadSpeak does not use a camera.
     set(squad_platform_plist "<key>LSRequiresIPhoneOS</key><true/>
+        <key>NSCameraUsageDescription</key><string>SquadSpeak uses its media library for audio. SquadSpeak does not access the camera.</string>
         <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
         <key>UILaunchScreen</key><dict/>
         <key>UISupportedInterfaceOrientations</key><array>
