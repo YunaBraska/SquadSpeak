@@ -269,6 +269,22 @@ if __name__ == "__main__":
     options, arguments = parser.parse_known_args()
     if options.ios_ipa:
         class PackagedIosTests(unittest.TestCase):
+            def test_native_permission_localizations_are_discoverable(self):
+                bundle = "Payload/SquadSpeak.app/"
+                with ZipFile(options.ios_ipa) as archive:
+                    plist = plistlib.loads(archive.read(bundle + "Info.plist"))
+                    declared = set(plist["CFBundleLocalizations"])
+                    root_strings = {
+                        member.removeprefix(bundle).partition("/")[0].removesuffix(".lproj")
+                        for member in archive.namelist()
+                        if member.startswith(bundle) and member.removeprefix(bundle).count("/") == 1
+                        and member.endswith(".lproj/InfoPlist.strings")
+                    }
+                    self.assertIn("en", root_strings)
+                    self.assertNotIn("cnr", declared)
+                    self.assertNotIn("cnr", root_strings)
+                    self.assertEqual(root_strings, declared)
+
             def test_bundle_names_the_compiled_primary_icon(self):
                 bundle = "Payload/SquadSpeak.app/"
                 with ZipFile(options.ios_ipa) as archive:
