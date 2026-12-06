@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Վերջինները</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Ծանուցումներ</translation>
         </message>

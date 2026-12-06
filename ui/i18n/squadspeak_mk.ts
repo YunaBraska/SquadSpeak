@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Неодамнешни</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Известувања</translation>
         </message>

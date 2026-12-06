@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Le déanaí</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Fógraí</translation>
         </message>

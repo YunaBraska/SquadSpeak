@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Hiljutised</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Teavitused</translation>
         </message>

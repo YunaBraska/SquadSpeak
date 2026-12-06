@@ -825,6 +825,9 @@ if(BUILD_TESTING)
     set_tests_properties(radio_contract PROPERTIES TIMEOUT 240 RUN_SERIAL TRUE)
     qt_add_executable(tray_menu_tests tests/tray_menu_tests.cpp src/tray_menu.cpp src/tray_menu.hpp)
     target_link_libraries(tray_menu_tests PRIVATE squad_radio Qt6::Test Qt6::Widgets)
+    qt_add_resources(tray_menu_tests tray_provider_icons PREFIX "/qt/qml/SquadSpeak"
+        BASE "${CMAKE_CURRENT_SOURCE_DIR}"
+        FILES ui/icons/app.png ui/icons/teamspeak.png ui/icons/mumble.png)
     add_test(NAME tray_menu_contract COMMAND tray_menu_tests)
     set_tests_properties(tray_menu_contract PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(channel_game_tests tests/channel_game_tests.cpp src/channel_game.cpp)

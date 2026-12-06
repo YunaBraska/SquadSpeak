@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>حالیہ</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>اطلاعات</translation>
         </message>

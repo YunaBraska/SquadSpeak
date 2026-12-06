@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>履歴</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>通知</translation>
         </message>

@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Za karibuni</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Arifa</translation>
         </message>

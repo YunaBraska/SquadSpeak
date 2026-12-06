@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Соңғылар</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Хабарландырулар</translation>
         </message>

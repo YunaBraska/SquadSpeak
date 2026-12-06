@@ -308,15 +308,19 @@ int main(int argc, char** argv) {
             return icon;
         };
         const auto idleIcon = speechIcon(false), speakingIcon = speechIcon(true);
-        QMenu menu;
+        TrayMenu menu;
         addTrayQuickActions(menu, session, channel, radio, [channels] {
             QMetaObject::invokeMethod(channels, "leaveHost");
+        }, [channels, showChannels](const QString& id) {
+            showChannels();
+            QMetaObject::invokeMethod(channels, "joinHost", Q_ARG(QVariant, id));
         });
         menu.addSeparator();
         auto* channelsAction = menu.addAction(QCoreApplication::translate("Tray", "Channels"), &app, showChannels);
         auto* settingsAction = menu.addAction(QCoreApplication::translate("Tray", "Settings"), &app, showSettings);
         menu.addSeparator();
         auto* quitAction = menu.addAction(QCoreApplication::translate("Tray", "Quit"), &app, &QCoreApplication::quit);
+        quitAction->setProperty("destructive", true);
 #ifdef Q_OS_MACOS
         // A parentless menu bar supplies the native app menu to Qt Quick windows.
         QMenuBar applicationMenuBar;

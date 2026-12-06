@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Naujausi</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Pranešimai</translation>
         </message>

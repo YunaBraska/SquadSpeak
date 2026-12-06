@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Nesenie</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Paziņojumi</translation>
         </message>

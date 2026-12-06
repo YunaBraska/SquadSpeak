@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Na baya-bayan nan</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Sanarwa</translation>
         </message>

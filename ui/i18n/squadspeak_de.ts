@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Zuletzt</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Mitteilungen</translation>
         </message>

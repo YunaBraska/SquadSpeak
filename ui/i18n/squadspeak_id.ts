@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Terbaru</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Notifikasi</translation>
         </message>

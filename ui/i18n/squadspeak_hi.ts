@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>हालिया</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>सूचनाएँ</translation>
         </message>

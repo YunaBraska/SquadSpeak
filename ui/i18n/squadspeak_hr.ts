@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Nedavno</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Obavijesti</translation>
         </message>

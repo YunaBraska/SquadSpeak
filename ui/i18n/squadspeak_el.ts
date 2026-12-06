@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Πρόσφατα</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Ειδοποιήσεις</translation>
         </message>

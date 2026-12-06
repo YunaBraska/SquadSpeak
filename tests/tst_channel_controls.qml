@@ -1665,6 +1665,7 @@ TestCase {
             tryVerify(function() { return helpHistory.contentY > start }, 5000, "Game help must scroll to the remaining figures and rules")
         }
         tap(helpClose); tryCompare(help, "opened", false)
+        compare(findChild(pane, "gameLeave").destructive, true)
         tap(findChild(pane, "gameLeave"))
         const departure = findChild(pane, "gameDepartureConfirmation")
         tryCompare(departure, "opened", true)

@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Nýlegir</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Tilkynningar</translation>
         </message>

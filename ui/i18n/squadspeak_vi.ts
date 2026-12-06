@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Gần đây</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Thông báo</translation>
         </message>

@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>সাম্প্রতিক</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>বিজ্ঞপ্তি</translation>
         </message>

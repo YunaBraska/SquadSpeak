@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Të fundit</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Njoftimet</translation>
         </message>

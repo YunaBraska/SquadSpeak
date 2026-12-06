@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Nylige</translation>
+        </message>
+        <message>
             <source>Notifications</source>
             <translation>Varsler</translation>
         </message>
