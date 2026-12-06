@@ -137,7 +137,8 @@ endif()
 # permission plugin and its request entrypoint. Expand XML fragments now while
 # leaving CMake's ${MACOSX_BUNDLE_*} placeholders for bundle generation.
 if(IOS)
-    set(squad_platform_plist "<key>LSRequiresIPhoneOS</key><true/>
+    set(squad_platform_plist "<key>CFBundleDisplayName</key><string>SquadSpeak</string>
+        <key>LSRequiresIPhoneOS</key><true/>
         <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
         <key>UILaunchScreen</key><dict/>
         <key>UISupportedInterfaceOrientations</key><array>
@@ -146,8 +147,12 @@ if(IOS)
         <key>UIBackgroundModes</key><array><string>audio</string></array>")
     if(CMAKE_GENERATOR STREQUAL "Xcode")
         # Disclose the transitive video APIs without auto-linking Qt's camera permission plugin.
+        # Generated plists take their identity and versions from Xcode settings.
         set_target_properties(squadspeak PROPERTIES
             XCODE_ATTRIBUTE_GENERATE_INFOPLIST_FILE YES
+            XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${SQUADSPEAK_BUNDLE_ID}"
+            XCODE_ATTRIBUTE_MARKETING_VERSION "${PROJECT_VERSION}"
+            XCODE_ATTRIBUTE_CURRENT_PROJECT_VERSION "${SQUADSPEAK_APPLE_BUILD_NUMBER}"
             XCODE_ATTRIBUTE_INFOPLIST_KEY_NSCameraUsageDescription
             "SquadSpeak uses its media library for audio. SquadSpeak does not access the camera.")
     else()
