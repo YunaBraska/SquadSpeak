@@ -21,7 +21,7 @@ jobs:
     secrets: inherit
 
   ios:
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_ios_app_store.yml@eb5526e8cfd4394a047319086f96970e0e9d192b
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_ios_app_store.yml@3101bdf00720d0a9fe92b36473ee02fd13c8e771
     with:
       app_name: SquadSpeak
       bundle_id: berlin.yuna.squadspeak
