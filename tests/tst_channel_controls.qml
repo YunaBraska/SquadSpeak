@@ -311,6 +311,38 @@ TestCase {
         verify(!leave.visible)
     }
 
+    function test_stationBrowserOpensForTheRequestedOwnChannel_data() {
+        return [{tag: "small", width: 360, height: 440}, {tag: "large", width: 1100, height: 820}]
+    }
+    function test_stationBrowserOpensForTheRequestedOwnChannel(data) {
+        view.width = data.width; view.height = data.height
+        verify(fixtures.startHost()); verify(fixtures.startRemoteHost())
+        verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+        verify(channel.openChat(remoteChannel.ownId, "127.0.0.1", remoteChannel.servicePort))
+        const browser = findChild(view, "radioBrowser")
+        verify(!view.showStations(remoteChannel.ownId))
+        verify(!view.showStations("missing"))
+        verify(!browser.opened)
+        verify(view.showStations(channel.ownId))
+        tryCompare(browser, "opened", true)
+        compare(view.selectedHost, channel.ownId)
+        compare(view.hostRadio, radio)
+        verify(channel.joined)
+        verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
+        if (imageDirectory.length) verify(fixtures.saveWindow(view, imageDirectory + "/tray-stations-" + data.tag + ".png"))
+        browser.close(); tryCompare(browser, "opened", false)
+        if (supporterLicense.directDistribution) {
+            verify(fixtures.setSupporter(true))
+            const other = channel.addOwnedChannel("Moon channel")
+            verify(other.length > 0)
+            verify(view.showStations(other))
+            tryCompare(browser, "opened", true)
+            compare(view.selectedHost, other)
+            compare(view.hostRadio, radio.forChannel(other))
+            compare(channel.joinedHostId, channel.ownId)
+        }
+    }
+
     function test_stationTransportUsesTheViewedChannel() {
         verify(fixtures.startHost())
         verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)

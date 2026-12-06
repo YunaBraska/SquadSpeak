@@ -6,6 +6,8 @@
 #include <QCoreApplication>
 #include <QMenu>
 #include <QStyleOptionMenuItem>
+#include <memory>
+#include <algorithm>
 
 void TrayMenu::initStyleOption(QStyleOptionMenuItem* option, const QAction* action) const {
     QMenu::initStyleOption(option, action);
@@ -21,7 +23,8 @@ void TrayMenu::initStyleOption(QStyleOptionMenuItem* option, const QAction* acti
 
 void addTrayQuickActions(TrayMenu& menu, VoiceSession& session, LocalChannel& channel, RadioPlayer& radio,
                          const std::function<void()>& leaveRequested,
-                         const std::function<void(const QString&)>& joinRequested) {
+                         const std::function<void(const QString&)>& joinRequested,
+                         const std::function<void(const QString&)>& stationsRequested) {
     const auto translate = [](const char* text) { return QCoreApplication::translate("Channels", text); };
     auto* mute = menu.addAction(translate("Mute microphone"));
     mute->setObjectName("trayMuteInput");
@@ -35,9 +38,94 @@ void addTrayQuickActions(TrayMenu& menu, VoiceSession& session, LocalChannel& ch
     leave->setObjectName("trayLeaveVoice");
     leave->setProperty("destructive", true);
 
-    auto* radioAction = menu.addAction(translate("Radio"));
-    radioAction->setObjectName("trayRadio");
-    radioAction->setCheckable(true);
+    auto* radioMenu = new TrayMenu(translate("Radio"), &menu);
+    radioMenu->setObjectName("trayRadio");
+    menu.addMenu(radioMenu);
+    auto* stationSeparator = radioMenu->addSeparator();
+    auto* stopRadio = radioMenu->addAction(QCoreApplication::translate("Channels", "Stop"));
+    stopRadio->setObjectName("trayRadioStop");
+    auto* browseStations = radioMenu->addAction(QCoreApplication::translate("Channels", "Browse stations"));
+    browseStations->setObjectName("trayRadioBrowse");
+    const auto currentRadio = [&channel, &radio]() -> RadioPlayer* {
+        return !channel.remoteMode() && channel.joined() ? radio.forChannel(channel.joinedHostId()) : nullptr;
+    };
+    const auto updateRadio = [radioMenu, stationSeparator, stopRadio, browseStations, currentRadio,
+                              &channel, stationsRequested] {
+        auto* player = currentRadio();
+        const auto hostId = player ? channel.joinedHostId() : QString{};
+        radioMenu->setTitle(QCoreApplication::translate("Channels", "Radio"));
+        radioMenu->menuAction()->setVisible(player != nullptr);
+        radioMenu->menuAction()->setData(hostId);
+        if (!player) radioMenu->hide();
+        stopRadio->setText(QCoreApplication::translate("Channels", "Stop"));
+        stopRadio->setEnabled(player && player->active());
+        browseStations->setText(QCoreApplication::translate("Channels", "Browse stations"));
+        browseStations->setEnabled(player && bool(stationsRequested));
+        auto stations = player ? player->stations() : QVariantList{};
+        // A catalog station may be playing without having been saved manually.
+        if (player && !player->selectedId().isEmpty()
+            && std::none_of(stations.cbegin(), stations.cend(), [player](const QVariant& value) {
+                return value.toMap().value("id").toString() == player->selectedId();
+            })) stations.prepend(QVariantMap{{"id", player->selectedId()}, {"name", player->stationName()}});
+        qsizetype index = 0;
+        for (const auto& value : stations) {
+            const auto station = value.toMap();
+            const auto actions = radioMenu->actions();
+            QAction* action = index < actions.indexOf(stationSeparator) ? actions[index] : nullptr;
+            if (!action) {
+                action = new QAction(radioMenu);
+                action->setCheckable(true);
+                radioMenu->insertAction(stationSeparator, action);
+                QObject::connect(action, &QAction::triggered, radioMenu,
+                    [action, &channel, currentRadio, stationsRequested] {
+                        auto* player = currentRadio();
+                        const auto hostId = action->property("hostId").toString();
+                        if (!player || channel.joinedHostId() != hostId) return;
+                        const auto id = action->data().toString();
+                        action->setChecked(player->active() && player->selectedId() == id);
+                        if (action->isChecked()) return;
+                        if (!player->play(id) && stationsRequested) stationsRequested(hostId);
+                    });
+            }
+            const auto id = station.value("id").toString();
+            action->setText(station.value("name").toString().replace('&', "&&"));
+            action->setData(id);
+            action->setProperty("hostId", hostId);
+            action->setChecked(player->active() && player->selectedId() == id);
+            ++index;
+        }
+        const auto actions = radioMenu->actions();
+        for (auto position = index; position < actions.indexOf(stationSeparator); ++position) {
+            radioMenu->removeAction(actions[position]);
+            actions[position]->deleteLater();
+        }
+        stationSeparator->setVisible(index > 0);
+    };
+    // One subscription follows the current channel. The menu owns its lifetime.
+    const auto radioChanged = std::make_shared<QMetaObject::Connection>();
+    const auto bindRadio = [radioMenu, radioChanged, currentRadio, updateRadio] {
+        QObject::disconnect(*radioChanged);
+        if (auto* player = currentRadio())
+            *radioChanged = QObject::connect(player, &RadioPlayer::changed, radioMenu, updateRadio);
+        updateRadio();
+    };
+    QObject::connect(&channel, &LocalChannel::stateChanged, radioMenu, bindRadio);
+    QObject::connect(&channel, &LocalChannel::ownedChannelsChanged, radioMenu, bindRadio);
+    QObject::connect(&channel, &LocalChannel::remoteChanged, radioMenu, bindRadio);
+    QObject::connect(&session, &VoiceSession::preferencesChanged, radioMenu, updateRadio);
+    QObject::connect(stopRadio, &QAction::triggered, radioMenu,
+        [radioMenu, &channel, currentRadio, stationsRequested] {
+            auto* player = currentRadio();
+            const auto hostId = radioMenu->menuAction()->data().toString();
+            if (player && channel.joinedHostId() == hostId && !player->stop() && stationsRequested)
+                stationsRequested(hostId);
+        });
+    QObject::connect(browseStations, &QAction::triggered, radioMenu,
+        [radioMenu, &channel, currentRadio, stationsRequested] {
+            const auto hostId = radioMenu->menuAction()->data().toString();
+            if (currentRadio() && channel.joinedHostId() == hostId && stationsRequested) stationsRequested(hostId);
+        });
+    bindRadio();
 
     auto* recent = menu.addMenu(QCoreApplication::translate("Channels", "Recent"));
     recent->setObjectName("trayRecent");
@@ -107,7 +195,7 @@ void addTrayQuickActions(TrayMenu& menu, VoiceSession& session, LocalChannel& ch
     QObject::connect(&session, &VoiceSession::preferencesChanged, recent, updateRecent);
     updateRecent();
 
-    const auto update = [mute, deafen, leave, radioAction, &session, &channel, &radio, translate] {
+    const auto update = [mute, deafen, leave, &session, &channel, translate] {
         const bool remote = channel.remoteMode();
         const auto remoteView = channel.remoteView();
         const bool muted = remote ? remoteView.value("muted").toBool() : session.muted();
@@ -124,9 +212,6 @@ void addTrayQuickActions(TrayMenu& menu, VoiceSession& session, LocalChannel& ch
         leave->setText(translate("Leave"));
         leave->setVisible(joined);
         leave->setEnabled(!remote || channel.remoteAllowed());
-        radioAction->setText(translate("Radio"));
-        radioAction->setChecked(radio.active());
-        radioAction->setEnabled(!remote && (radio.active() || !radio.selectedId().isEmpty()));
     };
     QObject::connect(mute, &QAction::triggered, &menu, [&session, &channel, update](bool checked) {
         const bool accepted = channel.remoteMode()
@@ -145,15 +230,9 @@ void addTrayQuickActions(TrayMenu& menu, VoiceSession& session, LocalChannel& ch
         const bool accepted = channel.remoteMode() ? channel.remoteAction("leave") : channel.leave();
         if (!accepted) update();
     });
-    QObject::connect(radioAction, &QAction::triggered, &menu, [&channel, &radio, update](bool checked) {
-        if (channel.remoteMode()) { update(); return; }
-        const bool accepted = checked ? radio.play(radio.selectedId()) : radio.stop();
-        if (!accepted) update();
-    });
     QObject::connect(&menu, &QMenu::aboutToShow, &menu, update);
     QObject::connect(&session, &VoiceSession::preferencesChanged, &menu, update);
     QObject::connect(&channel, &LocalChannel::stateChanged, &menu, update);
     QObject::connect(&channel, &LocalChannel::remoteChanged, &menu, update);
-    QObject::connect(&radio, &RadioPlayer::changed, &menu, update);
     update();
 }

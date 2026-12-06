@@ -314,9 +314,11 @@ int main(int argc, char** argv) {
         }, [channels, showChannels](const QString& id) {
             showChannels();
             QMetaObject::invokeMethod(channels, "joinHost", Q_ARG(QVariant, id));
+        }, [channels, showChannels](const QString& id) {
+            showChannels();
+            QMetaObject::invokeMethod(channels, "showStations", Q_ARG(QVariant, id));
         });
         menu.addSeparator();
-        auto* channelsAction = menu.addAction(QCoreApplication::translate("Tray", "Channels"), &app, showChannels);
         auto* settingsAction = menu.addAction(QCoreApplication::translate("Tray", "Settings"), &app, showSettings);
         menu.addSeparator();
         auto* quitAction = menu.addAction(QCoreApplication::translate("Tray", "Quit"), &app, &QCoreApplication::quit);
@@ -349,7 +351,6 @@ int main(int argc, char** argv) {
         });
 #endif
         QObject::connect(&session, &VoiceSession::preferencesChanged, &menu, [&] {
-            channelsAction->setText(QCoreApplication::translate("Tray", "Channels"));
             settingsAction->setText(QCoreApplication::translate("Tray", "Settings"));
             quitAction->setText(QCoreApplication::translate("Tray", "Quit"));
         });

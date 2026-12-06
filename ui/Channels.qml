@@ -562,6 +562,12 @@ PanelWindow {
     minimumHeight: 360
     visible: false
     title: "SquadSpeak"
+    function showStations(id) {
+        if (remote || !network.ownChannel(id)) return false
+        selectedHost = id
+        radioBrowser.open()
+        return true
+    }
     function joinHost(id) {
         if (!network.ready) return false
         if (id === activeHost) return openHostChat(id)
@@ -2379,10 +2385,7 @@ PanelWindow {
                         network: root.network; animatedAvatars: root.animateAvatars
                         hostedChannel: root.inspectedOwner
                         screenShare: root.screen
-                        onStationsRequested: {
-                            root.selectedHost = root.inspectedHost
-                            radioBrowser.open()
-                        }
+                        onStationsRequested: root.showStations(root.inspectedHost)
                         onScreenRequested: {
                             if (root.screen.active) root.screen.stop()
                             else { root.selectedHost = root.inspectedHost; root.screen.refreshSources(); screenPicker.open() }
