@@ -2,26 +2,27 @@
 layout: default
 title: Release availability
 description: SquadSpeak desktop release availability and the planned installation channels.
+planned_channels: [apple-store, chocolatey, fdroid, flathub, google-play, microsoft-store, opendmg, winget]
 ---
 
 <header class="page-heading">
   <p class="eyebrow">Release availability</p>
-  <h1>Choose your desktop package.</h1>
-  <p>Install on macOS with Homebrew or download a stable package for macOS, Linux or Windows.</p>
+  <h1>Install SquadSpeak on macOS, Windows or Linux.</h1>
+  <p>Install with Homebrew on macOS or Linux, or download a package for macOS, Linux or Windows.</p>
 </header>
 
 <section class="install-step">
-  <h2>GitHub download</h2>
-  <p>Choose the package for your operating system and processor. CI snapshots are test artifacts, not public GitHub releases.</p>
+  <h2>{% include distribution-icon.html channel="github" %} GitHub download</h2>
+  <p>Choose the package for your operating system and processor.</p>
   <p><a class="button" href="https://github.com/YunaBraska/SquadSpeak/releases">View releases</a></p>
 </section>
 
-<section class="install-step">
-  <h2>Homebrew for macOS</h2>
+<section id="homebrew" class="install-step">
+  <h2>{% include distribution-icon.html channel="homebrew" %} Homebrew</h2>
+  <h3>macOS</h3>
   <pre><code>brew install --cask yunabraska/tap/squadspeak</code></pre>
+  <h3>Linux</h3>
+  <pre><code>brew install --formula yunabraska/tap/squadspeak</code></pre>
 </section>
 
-<section class="install-step">
-  <h2>Mac App Store</h2>
-  <p>Not available on the Mac App Store yet. Use Homebrew or a GitHub download.</p>
-</section>
+{% include distribution-plans.html %}
