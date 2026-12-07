@@ -6,7 +6,7 @@ description: SquadSpeak desktop release availability and the planned installatio
 
 <header class="page-heading">
   <p class="eyebrow">Release availability</p>
-  <h1>Choose your desktop package.</h1>
+  <h1>Install SquadSpeak on macOS, Windows or Linux.</h1>
   <p>Install on macOS with Homebrew or download a stable package for macOS, Linux or Windows.</p>
 </header>
 
