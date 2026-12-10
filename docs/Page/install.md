@@ -2,7 +2,7 @@
 layout: default
 title: Release availability
 description: SquadSpeak desktop release availability and the planned installation channels.
-planned_channels: [apple-store, chocolatey, fdroid, flathub, google-play, microsoft-store, opendmg, winget]
+planned_channels: [apple-store, chocolatey, fdroid, flathub, google-play, microsoft-store, winget]
 ---
 
 <header class="page-heading">
@@ -23,6 +23,12 @@ planned_channels: [apple-store, chocolatey, fdroid, flathub, google-play, micros
   <pre><code>brew install --cask yunabraska/tap/squadspeak</code></pre>
   <h3>Linux</h3>
   <pre><code>brew install --formula yunabraska/tap/squadspeak</code></pre>
+</section>
+
+<section id="opendmg" class="install-step">
+  <h2>{% include distribution-icon.html channel="opendmg" %} OpenDMG for macOS</h2>
+  <p>On macOS 14 or later, open OpenDMG, search for <strong>SquadSpeak</strong>, and choose Get. OpenDMG installs the published GitHub release.</p>
+  <p><a class="button" href="https://opendmg.app/#get">Get OpenDMG</a></p>
 </section>
 
 {% include distribution-plans.html %}
