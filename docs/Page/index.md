@@ -47,8 +47,8 @@ description: Host your own voice chat, share your screen or join friends on Team
 
 <section class="section">
   <h2>Get SquadSpeak for your desktop.</h2>
-  <p class="section-intro">Stable packages are available for macOS, Linux and Windows. Homebrew is available on macOS and Linux.</p>
   <div class="install-options">
+    <article class="install-option"><h3>{% include distribution-icon.html channel="microsoft-store" %} Windows</h3><p>Install Squad Speak from the Microsoft Store.</p><a href="{{ site.microsoft_store_url }}">Get Squad Speak for Windows</a></article>
     <article class="install-option"><h3>{% include distribution-icon.html channel="github" %} GitHub download</h3><p>Choose a published desktop package and check its release notes.</p><a href="https://github.com/YunaBraska/SquadSpeak/releases">Browse stable releases</a></article>
     <article class="install-option"><h3>{% include distribution-icon.html channel="homebrew" %} Homebrew</h3><p>Install on macOS or Linux with the YunaBraska tap.</p><a href="install.html#homebrew">Install with Homebrew</a></article>
   </div>

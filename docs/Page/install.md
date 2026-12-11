@@ -2,14 +2,19 @@
 layout: default
 title: Release availability
 description: SquadSpeak desktop release availability and the planned installation channels.
-planned_channels: [apple-store, chocolatey, fdroid, flathub, google-play, microsoft-store, winget]
+planned_channels: [apple-store, chocolatey, fdroid, flathub, google-play, winget]
 ---
 
 <header class="page-heading">
   <p class="eyebrow">Release availability</p>
   <h1>Install SquadSpeak on macOS, Windows or Linux.</h1>
-  <p>Install with Homebrew on macOS or Linux, or download a package for macOS, Linux or Windows.</p>
+  <p>Use the Microsoft Store on Windows or Homebrew on macOS and Linux. You can also download a package directly from GitHub.</p>
 </header>
+
+<section id="microsoft-store" class="install-step">
+  <h2>{% include distribution-icon.html channel="microsoft-store" %} Microsoft Store for Windows</h2>
+  <p><a class="button" href="{{ site.microsoft_store_url }}">Get Squad Speak from the Microsoft Store</a></p>
+</section>
 
 <section class="install-step">
   <h2>{% include distribution-icon.html channel="github" %} GitHub download</h2>
