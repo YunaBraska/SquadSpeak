@@ -36,6 +36,7 @@ jobs:
           printf 'value=%s\n' "$version" >> "$GITHUB_OUTPUT"
 
   build:
+    name: Windows Store build
     needs: version
     uses: ./.github/workflows/verify.yml
     with:
