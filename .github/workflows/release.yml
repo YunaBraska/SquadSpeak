@@ -46,6 +46,12 @@ jobs:
       commit_sha: ${{ needs.verify.outputs.commit_sha }}
       version: ${{ needs.verify.outputs.version }}
 
+  windows_store:
+    needs: [verify, publish]
+    uses: ./.github/workflows/windows-store.yml
+    with:
+      version: ${{ needs.verify.outputs.version }}
+
   chocolatey:
     needs: [verify, publish]
     if: ${{ !cancelled() && (needs.publish.result == 'success' || inputs.chocolatey_version != '') }}
