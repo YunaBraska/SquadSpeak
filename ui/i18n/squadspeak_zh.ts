@@ -990,6 +990,10 @@
             <translation>版本 %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>安装方式</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>代码仓库</translation>
         </message>

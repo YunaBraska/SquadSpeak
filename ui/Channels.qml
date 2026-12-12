@@ -1244,6 +1244,7 @@ PanelWindow {
                             columns: 2; Layout.fillWidth: true
                             Repeater {
                                 model: [
+                                    {key: "installation", label: qsTr("Installation options"), url: "https://yunabraska.github.io/SquadSpeak/install.html"},
                                     {key: "repository", label: qsTr("Repository"), url: "https://github.com/YunaBraska/SquadSpeak"},
                                     {key: "privacy", label: qsTr("Privacy policy"), url: "https://yunabraska.github.io/SquadSpeak/privacy.html"},
                                     {key: "issues", label: qsTr("Report an issue"), url: "https://github.com/YunaBraska/SquadSpeak/issues/new"}

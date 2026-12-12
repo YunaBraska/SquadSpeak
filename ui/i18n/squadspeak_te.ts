@@ -990,6 +990,10 @@
             <translation>వెర్షన్ %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>ఇన్‌స్టాల్ చేసే మార్గాలు</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>నిల్వ స్థానం</translation>
         </message>

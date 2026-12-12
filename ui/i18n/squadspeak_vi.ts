@@ -990,6 +990,10 @@
             <translation>Phiên bản %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Tùy chọn cài đặt</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Kho mã nguồn</translation>
         </message>

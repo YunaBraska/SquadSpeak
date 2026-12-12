@@ -990,6 +990,10 @@
             <translation>Version %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Installationsmuligheder</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Kildekode</translation>
         </message>
