@@ -2,7 +2,7 @@
 layout: default
 title: Release availability
 description: SquadSpeak desktop release availability and the planned installation channels.
-planned_channels: [apple-store, chocolatey, fdroid, flathub, google-play]
+planned_channels: [apple-store, chocolatey, fdroid, flathub, google-play, winget]
 ---
 
 <header class="page-heading">
@@ -14,8 +14,6 @@ planned_channels: [apple-store, chocolatey, fdroid, flathub, google-play]
 <section id="microsoft-store" class="install-step">
   <h2>{% include distribution-icon.html channel="microsoft-store" %} Microsoft Store for Windows</h2>
   <p><a class="button" href="{{ site.microsoft_store_url }}">Get Squad Speak from the Microsoft Store</a></p>
-  <p>Prefer the command line? Install the same app with WinGet:</p>
-  <pre><code>winget install --id {{ site.microsoft_store_url | split: '/' | last }} --source msstore</code></pre>
 </section>
 
 <section class="install-step">
