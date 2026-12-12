@@ -1,5 +1,6 @@
 title: SquadSpeak
 product: SquadSpeak
+opendmg_url: https://opendmg.app/apps/squadspeak/
 description: Host your own voice chat, share your screen or join friends on TeamSpeak 3 and Mumble. A command-line host can keep a channel online.
 repository: https://github.com/YunaBraska/SquadSpeak
 support: https://github.com/YunaBraska/SquadSpeak/issues
