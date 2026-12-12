@@ -8,6 +8,7 @@ description: Help for joining channels, making voice clear and hosting a convers
   <p class="eyebrow">Documentation</p>
   <h1>Join a voice channel or host your own.</h1>
   <p>Join or host a channel, tune voice and chat without handing your conversation to a chat account.</p>
+  <p>Get SquadSpeak for <a href="{{ site.opendmg_url }}">macOS on OpenDMG</a> or <a href="{{ site.microsoft_store_url }}">Windows on the Microsoft Store</a>.</p>
 </header>
 
 <section class="section">
