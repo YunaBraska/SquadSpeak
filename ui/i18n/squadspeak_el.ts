@@ -990,6 +990,10 @@
             <translation>Έκδοση %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Επιλογές εγκατάστασης</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Αποθετήριο</translation>
         </message>

@@ -990,6 +990,10 @@
             <translation>Версія %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Варіанти встановлення</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Репозиторій</translation>
         </message>

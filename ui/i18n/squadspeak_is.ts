@@ -990,6 +990,10 @@
             <translation>Útgáfa %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Uppsetningarvalkostir</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Geymsla</translation>
         </message>

@@ -5082,6 +5082,7 @@ TestCase {
             verify(session.available && session.transmissionAllowed)
         }
         const expected = {
+            installation: "https://yunabraska.github.io/SquadSpeak/install.html",
             repository: "https://github.com/YunaBraska/SquadSpeak",
             privacy: "https://yunabraska.github.io/SquadSpeak/privacy.html",
             issues: "https://github.com/YunaBraska/SquadSpeak/issues/new"
