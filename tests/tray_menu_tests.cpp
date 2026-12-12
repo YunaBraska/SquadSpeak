@@ -428,6 +428,41 @@ private slots:
         QCOMPARE(requested, channel.ownId());
     }
 
+    void radioStartThatFailsAfterSelectionShowsTheErrorUntilAudioReturns() {
+        QTemporaryDir directory;
+        RadioStation stream;
+        VoiceSession session(directory.filePath("session"));
+        LocalChannel channel(session, directory.filePath("channel"), TlsIdentity::create());
+        RadioPlayer radio(directory.filePath("radio"));
+        QVERIFY(radio.bind(channel));
+        QVERIFY(channel.listen(QHostAddress::LocalHost, 0));
+        QVERIFY(channel.joinSaved(channel.ownId()));
+        QTRY_VERIFY(channel.joined());
+        QVERIFY(radio.saveStation("", "Forest", stream.url()));
+        QTRY_COMPARE_WITH_TIMEOUT(radio.stations().size(), 1, 15000);
+        const auto id = radio.stations().first().toMap().value("id").toString();
+
+        TrayMenu menu;
+        QStringList opened;
+        addTrayQuickActions(menu, session, channel, radio, {}, {},
+            [&opened](const QString& host) { opened.append(host); });
+        auto* submenu = menu.findChild<QMenu*>("trayRadio");
+        QVERIFY(submenu);
+        auto* station = submenu->actions().first();
+        stream.audio = false;
+        stream.drop();
+        station->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(!radio.error().isEmpty(), 16000);
+        QCOMPARE(radio.selectedId(), id);
+        QVERIFY(!station->isChecked());
+        QCOMPARE(opened, QStringList{channel.ownId()});
+
+        stream.audio = true;
+        QTRY_COMPARE_WITH_TIMEOUT(radio.state(), QString("playing"), 15000);
+        QVERIFY(station->isChecked());
+        QCOMPARE(opened.size(), 1);
+    }
+
     void radioSelectionAndStopAreIsolatedBetweenOwnedChannels() {
 #if SQUADSPEAK_STORE_BUILD
         QSKIP("Multiple owned channels require the direct distribution.");

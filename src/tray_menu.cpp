@@ -49,10 +49,14 @@ void addTrayQuickActions(TrayMenu& menu, VoiceSession& session, LocalChannel& ch
     const auto currentRadio = [&channel, &radio]() -> RadioPlayer* {
         return !channel.remoteMode() && channel.joined() ? radio.forChannel(channel.joinedHostId()) : nullptr;
     };
+    struct TrayRadioStart { QString host; QString station; };
+    const auto pendingStart = std::make_shared<TrayRadioStart>();
     const auto updateRadio = [radioMenu, stationSeparator, stopRadio, browseStations, currentRadio,
-                              &channel, stationsRequested] {
+                              &channel, stationsRequested, pendingStart] {
         auto* player = currentRadio();
         const auto hostId = player ? channel.joinedHostId() : QString{};
+        const auto selected = player ? player->selectedId() : QString{};
+        const auto state = player ? player->state() : QString{};
         radioMenu->setTitle(QCoreApplication::translate("Channels", "Radio"));
         radioMenu->menuAction()->setVisible(player != nullptr);
         radioMenu->menuAction()->setData(hostId);
@@ -63,10 +67,9 @@ void addTrayQuickActions(TrayMenu& menu, VoiceSession& session, LocalChannel& ch
         browseStations->setEnabled(player && bool(stationsRequested));
         auto stations = player ? player->stations() : QVariantList{};
         // A catalog station may be playing without having been saved manually.
-        if (player && !player->selectedId().isEmpty()
-            && std::none_of(stations.cbegin(), stations.cend(), [player](const QVariant& value) {
-                return value.toMap().value("id").toString() == player->selectedId();
-            })) stations.prepend(QVariantMap{{"id", player->selectedId()}, {"name", player->stationName()}});
+        if (!selected.isEmpty() && std::none_of(stations.cbegin(), stations.cend(), [&selected](const QVariant& value) {
+            return value.toMap().value("id").toString() == selected;
+        })) stations.prepend(QVariantMap{{"id", selected}, {"name", player->stationName()}});
         qsizetype index = 0;
         for (const auto& value : stations) {
             const auto station = value.toMap();
@@ -77,21 +80,26 @@ void addTrayQuickActions(TrayMenu& menu, VoiceSession& session, LocalChannel& ch
                 action->setCheckable(true);
                 radioMenu->insertAction(stationSeparator, action);
                 QObject::connect(action, &QAction::triggered, radioMenu,
-                    [action, &channel, currentRadio, stationsRequested] {
+                    [action, &channel, currentRadio, stationsRequested, pendingStart] {
                         auto* player = currentRadio();
                         const auto hostId = action->property("hostId").toString();
                         if (!player || channel.joinedHostId() != hostId) return;
                         const auto id = action->data().toString();
-                        action->setChecked(player->active() && player->selectedId() == id);
-                        if (action->isChecked()) return;
-                        if (!player->play(id) && stationsRequested) stationsRequested(hostId);
+                        const bool alreadySelected = player->active() && player->selectedId() == id;
+                        action->setChecked(alreadySelected && player->state() == "playing");
+                        if (alreadySelected) return;
+                        *pendingStart = {hostId, id};
+                        if (!player->play(id)) {
+                            *pendingStart = {};
+                            if (stationsRequested) stationsRequested(hostId);
+                        }
                     });
             }
             const auto id = station.value("id").toString();
             action->setText(station.value("name").toString().replace('&', "&&"));
             action->setData(id);
             action->setProperty("hostId", hostId);
-            action->setChecked(player->active() && player->selectedId() == id);
+            action->setChecked(state == "playing" && selected == id);
             ++index;
         }
         const auto actions = radioMenu->actions();
@@ -100,6 +108,15 @@ void addTrayQuickActions(TrayMenu& menu, VoiceSession& session, LocalChannel& ch
             actions[position]->deleteLater();
         }
         stationSeparator->setVisible(index > 0);
+        // Only a failed start from this menu opens the browser. Background
+        // retries after a successful start continue without taking focus.
+        if (pendingStart->host.isEmpty()) return;
+        if (!player || hostId != pendingStart->host || selected != pendingStart->station
+            || !player->active() || state == "playing") *pendingStart = {};
+        else if (state == "reconnecting" || state == "unavailable") {
+            *pendingStart = {};
+            if (stationsRequested) stationsRequested(hostId);
+        }
     };
     // One subscription follows the current channel. The menu owns its lifetime.
     const auto radioChanged = std::make_shared<QMetaObject::Connection>();

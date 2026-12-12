@@ -64,7 +64,7 @@ private:
     QJsonObject selectedStation() const;
     bool persist(QJsonObject next);
     void startStream();
-    void reconnect(const QString& error);
+    void reconnect(QString error);
     void halt();
     void receive(const QAudioBuffer& buffer);
     void finishStationCheck(bool valid, QString error = {});
