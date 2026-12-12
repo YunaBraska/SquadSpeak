@@ -254,7 +254,7 @@ jobs:
             mode: store
           - runner: ubuntu-24.04
             mode: sanitizers
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@8b9bd6d60a770c8abe2fcf09d0cb5594ffab17d9
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@6608f2307427e5d7cd22928f886c584547733116
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -316,7 +316,7 @@ jobs:
   macos:
     needs: prepare
     if: inputs.windows_store_version == ''
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@8b9bd6d60a770c8abe2fcf09d0cb5594ffab17d9
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@6608f2307427e5d7cd22928f886c584547733116
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -375,7 +375,7 @@ jobs:
   windows:
     needs: prepare
     if: needs.prepare.outputs.release_mode != 'preflight'
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@8b9bd6d60a770c8abe2fcf09d0cb5594ffab17d9
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@6608f2307427e5d7cd22928f886c584547733116
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ inputs.windows_store_version || needs.prepare.outputs.version }}

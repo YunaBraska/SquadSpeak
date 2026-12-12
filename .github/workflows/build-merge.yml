@@ -26,7 +26,7 @@ jobs:
 
   testflight:
     needs: build
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_apple_testflight.yml@8b9bd6d60a770c8abe2fcf09d0cb5594ffab17d9
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_apple_testflight.yml@6608f2307427e5d7cd22928f886c584547733116
     with:
       app_name: SquadSpeak
       bundle_id: berlin.yuna.squadspeak
