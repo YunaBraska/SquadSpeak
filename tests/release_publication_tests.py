@@ -329,6 +329,19 @@ else: sys.exit(7)
         self.assertIn("RUN_SERIAL TRUE", properties[1])
         self.assertNotIn("TIMEOUT", properties[1])
 
+    def test_apple_preparation_reuses_installed_tools_without_homebrew_upgrades(self):
+        tools = self.root / "bin"
+        for name in ("cmake", "ninja", "meson", "pkg-config", "protoc", "nasm", "qmake", "brew"):
+            tool = tools / name
+            tool.write_text({"qmake": "#!/bin/sh\necho 6.11.3\n", "brew": "#!/bin/sh\nexit 91\n",
+                             "nasm": "#!/bin/sh\necho 'NASM version 3.02'\n"}.get(name, "#!/bin/sh\nexit 0\n"))
+            tool.chmod(0o755)
+        for phase in ("prepare", "tools"):
+            with self.subTest(phase=phase):
+                subprocess.run(["sh", str(self.repo / "tests/macos-ci.sh"), str(self.root),
+                                str(self.root / "build"), phase], check=True,
+                               env=dict(os.environ, PATH=f"{tools}:/usr/bin:/bin"))
+
     def test_windows_bootstrap_retries_transient_protobuf_download_failures(self):
         workflow = (self.repo / ".github/workflows/verify.yml").read_text()
         protobuf_install = re.search(

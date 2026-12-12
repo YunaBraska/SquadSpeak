@@ -3,21 +3,43 @@
 set -eu
 
 test "$#" -ge 2 && test "$#" -le 3 || {
-    printf 'Usage: sh tests/macos-ci.sh QT_PREFIX|auto BUILD_DIRECTORY [prepare|build|test|package|all]\n' >&2; exit 2;
+    printf 'Usage: sh tests/macos-ci.sh QT_PREFIX|auto BUILD_DIRECTORY [tools|prepare|build|test|package|all]\n' >&2; exit 2;
 }
 phase=${3:-all}
 SQUADSPEAK_VERSION=${SQUADSPEAK_VERSION:-${VERSION:-}}
 if test -n "$SQUADSPEAK_VERSION"; then export SQUADSPEAK_VERSION; else unset SQUADSPEAK_VERSION; fi
 export SQUADSPEAK_UPDATE_PUBLIC_KEY="${SQUADSPEAK_UPDATE_PUBLIC_KEY:-${UPDATE_PUBLIC_KEY:-}}"
-case "$phase" in prepare|build|test|package|all) ;; *) printf 'Unknown phase: %s\n' "$phase" >&2; exit 2 ;; esac
+case "$phase" in tools|prepare|build|test|package|all) ;; *) printf 'Unknown phase: %s\n' "$phase" >&2; exit 2 ;; esac
 qt_prefix=$1
 mkdir -p "$2"
 build_root=$(cd "$2" && pwd)
 source_root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
 if test "$qt_prefix" = auto; then qt_prefix="$build_root/toolchain/Qt/6.11.3/macos"; fi
-if test "$phase" = prepare; then
-    brew install cmake ninja meson pkgconf nasm ccache protobuf
-    ccache --zero-stats
+host="$build_root/toolchain/host"
+export PATH="$host/bin:$PATH"
+if test "$phase" = tools || test "$phase" = prepare; then
+    # Avoid Homebrew upgrades and source builds of Python and LLVM on Intel.
+    cmake --version
+    ninja --version
+    pkg-config --version
+    if ! command -v meson >/dev/null; then
+        python3 -m venv "$host"
+        "$host/bin/python" -m pip install --only-binary=:all: meson==1.12.1
+    fi
+    if ! command -v protoc >/dev/null; then
+        mkdir -p "$host"
+        curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
+            -o "$host/protoc.zip" https://github.com/protocolbuffers/protobuf/releases/download/v33.0/protoc-33.0-osx-universal_binary.zip
+        (cd "$host" && printf '%s  protoc.zip\n' 88c0a52f048827d6892cd3403e3ae4181208ab261f93428c86d1736f536a60ec | shasum -a 256 -c -)
+        unzip -oq "$host/protoc.zip" 'bin/protoc' 'include/*' -d "$host"
+    fi
+    if ! nasm -v 2>/dev/null | grep -Eq '^NASM version [2-9]\.'; then
+        HOMEBREW_NO_AUTO_UPDATE=1 brew install nasm
+    fi
+    meson --version
+    protoc --version
+    nasm -v
+    if test "$phase" = tools; then exit 0; fi
     if test ! -x "$qt_prefix/bin/qmake"; then
         python3 -m venv "$build_root/toolchain/aqt"
         "$build_root/toolchain/aqt/bin/pip" install --disable-pip-version-check \
