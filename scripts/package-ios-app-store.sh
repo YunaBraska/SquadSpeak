@@ -20,9 +20,9 @@ ios_qt="$qt_root/6.11.3/ios"
 host_qt="$qt_root/6.11.3/macos"
 deps="$stage/dependencies/ios-device"
 
-command -v brew >/dev/null || { printf '%s\n' 'Homebrew is required on the macOS runner.' >&2; exit 2; }
-brew install cmake ninja meson pkgconf nasm protobuf
-for command in cmake ninja meson pkg-config nasm protoc python3 rustup xcrun; do
+sh "$root/tests/macos-ci.sh" auto "$stage" tools
+export PATH="$toolchain/host/bin:$PATH"
+for command in python3 rustup xcrun; do
     command -v "$command" >/dev/null || { printf '%s is required.\n' "$command" >&2; exit 2; }
 done
 test -f "$IOS_APP_STORE_PROFILE_PATH"

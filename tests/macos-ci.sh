@@ -3,21 +3,56 @@
 set -eu
 
 test "$#" -ge 2 && test "$#" -le 3 || {
-    printf 'Usage: sh tests/macos-ci.sh QT_PREFIX|auto BUILD_DIRECTORY [prepare|build|test|package|all]\n' >&2; exit 2;
+    printf 'Usage: sh tests/macos-ci.sh QT_PREFIX|auto BUILD_DIRECTORY [tools|prepare|build|test|package|all]\n' >&2; exit 2;
 }
 phase=${3:-all}
 SQUADSPEAK_VERSION=${SQUADSPEAK_VERSION:-${VERSION:-}}
 if test -n "$SQUADSPEAK_VERSION"; then export SQUADSPEAK_VERSION; else unset SQUADSPEAK_VERSION; fi
 export SQUADSPEAK_UPDATE_PUBLIC_KEY="${SQUADSPEAK_UPDATE_PUBLIC_KEY:-${UPDATE_PUBLIC_KEY:-}}"
-case "$phase" in prepare|build|test|package|all) ;; *) printf 'Unknown phase: %s\n' "$phase" >&2; exit 2 ;; esac
+case "$phase" in tools|prepare|build|test|package|all) ;; *) printf 'Unknown phase: %s\n' "$phase" >&2; exit 2 ;; esac
 qt_prefix=$1
 mkdir -p "$2"
 build_root=$(cd "$2" && pwd)
 source_root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
 if test "$qt_prefix" = auto; then qt_prefix="$build_root/toolchain/Qt/6.11.3/macos"; fi
-if test "$phase" = prepare; then
-    brew install cmake ninja meson pkgconf nasm ccache protobuf
-    ccache --zero-stats
+host_tools="$build_root/toolchain/host"
+export PATH="$host_tools/bin:$PATH"
+if test "$phase" = tools || test "$phase" = prepare; then
+    for tool in cmake ninja pkg-config python3; do
+        command -v "$tool" >/dev/null || { printf 'Missing macOS build tool: %s\n' "$tool" >&2; exit 1; }
+    done
+    # Keep build tools out of the runner's shared Homebrew prefix. In particular,
+    # Intel runners can rebuild LLVM and relink Python when installing ccache.
+    if ! command -v meson >/dev/null; then
+        python3 -m venv "$host_tools"
+        "$host_tools/bin/python3" -m pip install --only-binary=:all: --disable-pip-version-check meson==1.12.1
+    fi
+    meson --version
+    install_tool() {
+        tool_name=$1 tool_url=$2 tool_digest=$3 tool_member=$4
+        mkdir -p "$host_tools/bin"
+        tool_zip="$host_tools/$tool_name.zip"
+        tool_target="$host_tools/bin/$tool_name"
+        curl --fail --location --connect-timeout 20 --max-time 120 --retry 2 --output "$tool_zip" "$tool_url"
+        printf '%s  %s\n' "$tool_digest" "$tool_zip" | shasum -a 256 --check
+        unzip -p "$tool_zip" "$tool_member" > "$tool_target.part"
+        test -s "$tool_target.part"
+        chmod 755 "$tool_target.part"
+        mv "$tool_target.part" "$tool_target"
+        rm "$tool_zip"
+    }
+    if ! command -v protoc >/dev/null; then
+        install_tool protoc https://github.com/protocolbuffers/protobuf/releases/download/v33.0/protoc-33.0-osx-universal_binary.zip \
+            88c0a52f048827d6892cd3403e3ae4181208ab261f93428c86d1736f536a60ec bin/protoc
+    fi
+    protoc --version
+    if test "$(uname -m)" = x86_64 && ! nasm -v 2>/dev/null | grep -Eq '^NASM version [2-9]\.'; then
+        install_tool nasm https://www.nasm.us/pub/nasm/releasebuilds/3.02/macosx/nasm-3.02-macosx.zip \
+            4c1bbb09853f5f5ffc9b7832cbc9366c4761bc79ce7ffb148b0e427e5f3fa114 nasm-3.02/nasm
+        nasm -v
+    fi
+    if test "$phase" = tools; then exit 0; fi
+    if command -v ccache >/dev/null 2>&1; then ccache --zero-stats; fi
     if test ! -x "$qt_prefix/bin/qmake"; then
         python3 -m venv "$build_root/toolchain/aqt"
         "$build_root/toolchain/aqt/bin/pip" install --disable-pip-version-check \
