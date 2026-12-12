@@ -236,7 +236,8 @@ member owns multicast membership, scan sockets and cancellation. Chat/image and
 remote-control handlers live in separate implementation files and share the
 same framing, validation and peer state; there is no second protocol model.
 
-For macOS, install CMake, Ninja, Meson, pkg-config and NASM. The reproducible
+For macOS, install CMake, Ninja, pkg-config and Python. The prepare phase
+installs Meson, protoc and Intel NASM in the build directory. The reproducible
 package path builds deployment-compatible audio, TLS and FFmpeg libraries.
 FFmpeg 7.1.5 includes VideoToolbox dropped-frame and failed-initialization
 cleanup recorded in `cmake/Dependencies.cmake`. Build-tree tests and the installed
@@ -246,6 +247,7 @@ Keep dependency compiler settings in that file or its dependency modules so CI
 can reuse native libraries when only application code, tests or versions change.
 
 ```sh
+sh tests/macos-ci.sh /path/to/Qt/6.11.3/macos build/macos-ci prepare
 sh tests/macos-ci.sh /path/to/Qt/6.11.3/macos build/macos-ci
 ```
 

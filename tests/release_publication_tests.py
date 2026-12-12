@@ -330,6 +330,11 @@ else: sys.exit(7)
         self.assertIn("RUN_SERIAL TRUE", properties[1])
         self.assertNotIn("TIMEOUT", properties[1])
 
+    def test_macos_bootstrap_does_not_upgrade_runner_packages(self):
+        source = (self.repo / "tests/macos-ci.sh").read_text()
+        self.assertIsNone(re.search(r"(?m)^\s*brew\s+(?:install|upgrade|link)\b", source),
+                          "The macOS build must not reinstall or relink global runner packages.")
+
     def test_windows_bootstrap_retries_transient_protobuf_download_failures(self):
         workflow = (self.repo / ".github/workflows/verify.yml").read_text()
         protobuf_install = re.search(

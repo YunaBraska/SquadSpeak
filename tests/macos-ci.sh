@@ -15,9 +15,37 @@ mkdir -p "$2"
 build_root=$(cd "$2" && pwd)
 source_root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
 if test "$qt_prefix" = auto; then qt_prefix="$build_root/toolchain/Qt/6.11.3/macos"; fi
+host_tools="$build_root/toolchain/host"
+export PATH="$host_tools/bin:$PATH"
 if test "$phase" = prepare; then
-    brew install cmake ninja meson pkgconf nasm ccache protobuf
-    ccache --zero-stats
+    for tool in cmake ninja pkg-config python3; do
+        command -v "$tool" >/dev/null || { printf 'Missing macOS build tool: %s\n' "$tool" >&2; exit 1; }
+    done
+    # Keep build tools out of the runner's shared Homebrew prefix. In particular,
+    # Intel runners can rebuild LLVM and relink Python when installing ccache.
+    python3 -m venv "$host_tools"
+    "$host_tools/bin/python3" -m pip install --disable-pip-version-check meson==1.12.1
+    install_tool() {
+        tool_name=$1 tool_url=$2 tool_digest=$3 tool_member=$4
+        tool_zip="$host_tools/$tool_name.zip"
+        tool_target="$host_tools/bin/$tool_name"
+        curl --fail --location --connect-timeout 20 --max-time 120 --retry 2 --output "$tool_zip" "$tool_url"
+        printf '%s  %s\n' "$tool_digest" "$tool_zip" | shasum -a 256 --check
+        unzip -p "$tool_zip" "$tool_member" > "$tool_target.part"
+        test -s "$tool_target.part"
+        chmod 755 "$tool_target.part"
+        mv "$tool_target.part" "$tool_target"
+        rm "$tool_zip"
+    }
+    install_tool protoc https://github.com/protocolbuffers/protobuf/releases/download/v33.0/protoc-33.0-osx-universal_binary.zip \
+        88c0a52f048827d6892cd3403e3ae4181208ab261f93428c86d1736f536a60ec bin/protoc
+    protoc --version
+    if test "$(uname -m)" = x86_64; then
+        install_tool nasm https://www.nasm.us/pub/nasm/releasebuilds/3.02/macosx/nasm-3.02-macosx.zip \
+            4c1bbb09853f5f5ffc9b7832cbc9366c4761bc79ce7ffb148b0e427e5f3fa114 nasm-3.02/nasm
+        nasm -v
+    fi
+    if command -v ccache >/dev/null 2>&1; then ccache --zero-stats; fi
     if test ! -x "$qt_prefix/bin/qmake"; then
         python3 -m venv "$build_root/toolchain/aqt"
         "$build_root/toolchain/aqt/bin/pip" install --disable-pip-version-check \
