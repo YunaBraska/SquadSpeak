@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: squadspeak-merge
+  group: squadspeak-merge-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
