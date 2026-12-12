@@ -66,7 +66,8 @@ else: sys.exit(7)
                    GH_REPO="owner/project", GH_TOKEN="test-token", SOURCE_REF="refs/heads/main",
                    RELEASE_VERSION="2026.10.4", SOURCE_REVISION="a" * 40,
                    REQUEST_MODE="release", FORCE="false", DEFAULT_BRANCH="main",
-                   RELEASE_MODE="release", SNAPSHOT_VERSION="2026.10.4-SNAPSHOT", GITHUB_RUN_ID="17")
+                   RELEASE_MODE="release", SNAPSHOT_VERSION="2026.10.4-SNAPSHOT", GITHUB_RUN_ID="17",
+                   SIGN_MACOS="true", TRIGGER="workflow_dispatch")
         env.update(values)
         return subprocess.run(["sh", "-eu", "-c", "\n".join(script)], cwd=self.root, env=env,
                               encoding="utf-8", capture_output=True)
@@ -103,6 +104,7 @@ else: sys.exit(7)
             with self.subTest(values=values):
                 mode = self.mode(**values)
                 self.assertEqual(mode["release_mode"], "build")
+                self.assertEqual(mode["sign_macos"], "false")
                 self.assertEqual(mode["commit_sha"], self.git("rev-parse", "HEAD"))
         self.assertFalse((self.root / "trace.jsonl").exists())
 
@@ -112,6 +114,28 @@ else: sys.exit(7)
         self.assertEqual(self.mode(REQUEST_MODE="snapshot")["release_mode"], "snapshot")
         self.assertEqual(self.mode(REQUEST_MODE="snapshot", DEFAULT_BRANCH="trunk",
                                   SOURCE_REF="refs/heads/trunk")["release_mode"], "snapshot")
+
+    def test_signed_preflight_uses_default_branch_without_reserving_a_release(self):
+        self.repository()
+        self.git("tag", "2026.10.3")
+        mode = self.mode(REQUEST_MODE="preflight", TRIGGER="workflow_dispatch", SCENARIO="tag")
+        self.assertEqual(mode["release_mode"], "preflight")
+        self.assertEqual(mode["sign_macos"], "true")
+        self.assertFalse((self.root / "trace.jsonl").exists())
+        result = self.run_step("Resolve build version", "verify.yml", RELEASE_MODE="preflight")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.outputs()["version"], "2026.10.4")
+
+    def test_signed_preflight_rejects_non_manual_and_non_default_refs(self):
+        self.repository()
+        for trigger, ref in (("pull_request", "refs/heads/main"),
+                             ("workflow_dispatch", "refs/heads/feature/test")):
+            with self.subTest(trigger=trigger, ref=ref):
+                result = self.run_step("Read build mode", "verify.yml", REQUEST_MODE="preflight",
+                                       TRIGGER=trigger, SOURCE_REF=ref)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Preflight requires a manual run on the default branch", result.stderr)
+                self.assertFalse((self.root / "output").exists())
 
     def test_unknown_release_mode_fails_before_publication(self):
         self.repository()
@@ -248,13 +272,12 @@ else: sys.exit(7)
         public = bytes.fromhex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")
         private_key = base64.b64encode(seed).decode()
         public_key = base64.b64encode(public).decode()
-        for mode in ("build", "snapshot"):
-            result = self.run_step("Validate update signing", "verify.yml", RELEASE_MODE=mode,
-                                   UPDATE_PRIVATE_KEY="", UPDATE_PUBLIC_KEY="")
-            self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.run_step("Validate update signing", "verify.yml", SIGN_MACOS="false",
+                               UPDATE_PRIVATE_KEY="", UPDATE_PUBLIC_KEY="")
+        self.assertEqual(result.returncode, 0, result.stderr)
         for configured in ("", "false"):
             with self.subTest(apple_distribution=configured):
-                result = self.run_step("Validate update signing", "verify.yml", RELEASE_MODE="release",
+                result = self.run_step("Validate update signing", "verify.yml",
                                        MACOS_DISTRIBUTION_READY=configured,
                                        UPDATE_PRIVATE_KEY=private_key, UPDATE_PUBLIC_KEY=public_key)
                 self.assertNotEqual(result.returncode, 0, "A stable release needs Apple signing and notarization")
@@ -264,7 +287,7 @@ else: sys.exit(7)
                 ("invalid", public_key, False), (private_key, base64.b64encode(bytes(32)).decode(), False),
                 (private_key, public_key, True), (private_key + "\n", public_key, True)):
             with self.subTest(valid=succeeds):
-                result = self.run_step("Validate update signing", "verify.yml", RELEASE_MODE="release",
+                result = self.run_step("Validate update signing", "verify.yml",
                                        MACOS_DISTRIBUTION_READY="true",
                                        UPDATE_PRIVATE_KEY=private, UPDATE_PUBLIC_KEY=pub)
                 self.assertEqual(result.returncode == 0, succeeds, result.stderr)

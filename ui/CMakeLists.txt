@@ -50,23 +50,41 @@ endif()
 if(APPLE)
     set(squad_bundle_localizations "")
     foreach(language en ${squad_languages})
+        # App Store Connect rejects cnr as a native iOS localization. Its Qt catalog ships separately.
+        if(IOS AND language STREQUAL "cnr")
+            continue()
+        endif()
         string(APPEND squad_bundle_localizations "<string>${language}</string>")
         set(permission_text "i18n/${language}.lproj/InfoPlist.strings")
-        set_source_files_properties("${permission_text}" PROPERTIES
-            MACOSX_PACKAGE_LOCATION "Resources/${language}.lproj")
+        # Xcode's resource copy already supplies the .lproj level.
+        set(permission_location "Resources")
+        if(NOT CMAKE_GENERATOR STREQUAL "Xcode")
+            string(APPEND permission_location "/${language}.lproj")
+        endif()
+        set_source_files_properties("${permission_text}" PROPERTIES MACOSX_PACKAGE_LOCATION "${permission_location}")
         target_sources(squadspeak PRIVATE "${permission_text}")
     endforeach()
     target_sources(squadspeak PRIVATE ../src/system_appearance.mm ../src/system_appearance.hpp)
     set_source_files_properties(../src/system_appearance.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-    if(IOS)
+    set(squad_icon_build "${CMAKE_CURRENT_BINARY_DIR}/app-icon")
+    if(NOT IOS OR CMAKE_GENERATOR STREQUAL "Xcode")
+        configure_file(icons/AppIcon.icon/icon.json "${squad_icon_build}/AppIcon.icon/icon.json" COPYONLY)
+        configure_file(icons/app-source.png "${squad_icon_build}/AppIcon.icon/Assets/app-source.png" COPYONLY)
+    endif()
+    if(IOS AND CMAKE_GENERATOR STREQUAL "Xcode")
+        # Xcode compiles the same artwork for both device families and merges the icon plist.
+        set(squad_bundle_icon "${squad_icon_build}/AppIcon.icon")
+        set_source_files_properties("${squad_bundle_icon}" PROPERTIES
+            XCODE_EXPLICIT_FILE_TYPE folder.iconcomposer.icon)
+        set_target_properties(squadspeak PROPERTIES
+            XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME AppIcon
+            XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_STANDALONE_ICON_BEHAVIOR all)
+    elseif(IOS)
         set(squad_bundle_icon icons/app.png)
     else()
         set(squad_bundle_icon icons/app.icns)
         # Compile the existing artwork as a native icon stack. Keep app.icns for
         # older macOS releases, and let LaunchServices own the Dock appearance.
-        set(squad_icon_build "${CMAKE_CURRENT_BINARY_DIR}/app-icon")
-        configure_file(icons/AppIcon.icon/icon.json "${squad_icon_build}/AppIcon.icon/icon.json" COPYONLY)
-        configure_file(icons/app-source.png "${squad_icon_build}/AppIcon.icon/Assets/app-source.png" COPYONLY)
         add_custom_command(OUTPUT "${squad_icon_build}/compiled/Assets.car"
             COMMAND ${CMAKE_COMMAND} -E make_directory "${squad_icon_build}/compiled"
             COMMAND xcrun actool "${squad_icon_build}/AppIcon.icon"
@@ -116,14 +134,27 @@ endif()
 # permission plugin and its request entrypoint. Expand XML fragments now while
 # leaving CMake's ${MACOSX_BUNDLE_*} placeholders for bundle generation.
 if(IOS)
-    set(squad_platform_plist "<key>LSRequiresIPhoneOS</key><true/>
+    set(squad_platform_plist "<key>CFBundleDisplayName</key><string>SquadSpeak</string>
+        <key>LSRequiresIPhoneOS</key><true/>
         <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
         <key>UILaunchScreen</key><dict/>
         <key>UISupportedInterfaceOrientations</key><array>
             <string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string>
             <string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
-        <key>UIBackgroundModes</key><array><string>audio</string></array>
-        <key>CFBundleIconFiles</key><array><string>app.png</string></array>")
+        <key>UIBackgroundModes</key><array><string>audio</string></array>")
+    if(CMAKE_GENERATOR STREQUAL "Xcode")
+        # Disclose the transitive video APIs without auto-linking Qt's camera permission plugin.
+        # Generated plists take their identity and versions from Xcode settings.
+        set_target_properties(squadspeak PROPERTIES
+            XCODE_ATTRIBUTE_GENERATE_INFOPLIST_FILE YES
+            XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${SQUADSPEAK_BUNDLE_ID}"
+            XCODE_ATTRIBUTE_MARKETING_VERSION "${PROJECT_VERSION}"
+            XCODE_ATTRIBUTE_CURRENT_PROJECT_VERSION "${SQUADSPEAK_APPLE_BUILD_NUMBER}"
+            XCODE_ATTRIBUTE_INFOPLIST_KEY_NSCameraUsageDescription
+            "SquadSpeak uses its media library for audio. SquadSpeak does not access the camera.")
+    else()
+        string(APPEND squad_platform_plist "<key>CFBundleIconFiles</key><array><string>app.png</string></array>")
+    endif()
     set_target_properties(squadspeak PROPERTIES XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2")
 else()
     set(squad_platform_plist "<key>CFBundleIconFile</key><string>app.icns</string>

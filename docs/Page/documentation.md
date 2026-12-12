@@ -6,7 +6,7 @@ description: Help for joining channels, making voice clear and hosting a convers
 
 <header class="page-heading">
   <p class="eyebrow">Documentation</p>
-  <h1>Understand the channel before you join it.</h1>
+  <h1>Join a voice channel or host your own.</h1>
   <p>Join or host a channel, tune voice and chat without handing your conversation to a chat account.</p>
 </header>
 

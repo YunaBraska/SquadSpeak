@@ -1,14 +1,18 @@
 """Check release metadata and native compilation commands."""
 import argparse
+import ast
+import configparser
 import hashlib
 import json
 import os
 import plistlib
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+from zipfile import ZipFile
 
 
 class ReleaseVersionTests(unittest.TestCase):
@@ -33,6 +37,32 @@ class ReleaseVersionTests(unittest.TestCase):
         self.assertIn('-DSQUADSPEAK_BUNDLE_ID="$APP_STORE_BUNDLE_ID"',
                       (source / "scripts/package-ios-app-store.sh").read_text(encoding="utf-8"))
         self.assertIn('("CFBundleIdentifier", "app.squadspeak.desktop")', appcast)
+
+    @unittest.skipUnless(sys.platform == "darwin", "requires the Apple SDK tools")
+    def test_ios_audio_processing_links_with_a_named_sdk(self):
+        cmake = Path(__file__).resolve().parents[1] / "cmake/AudioProcessing.cmake"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "CMakeLists.txt").write_text(
+                'cmake_minimum_required(VERSION 3.24)\n'
+                'project(IOSAudioFlags LANGUAGES C CXX)\n'
+                'set(SQUADSPEAK_IOS ON)\n'
+                '# The Xcode generator can retain the SDK name in the CMake cache.\n'
+                'set(CMAKE_OSX_SYSROOT iphoneos)\n'
+                'set(CMAKE_OSX_ARCHITECTURES arm64)\n'
+                'set(CMAKE_OSX_DEPLOYMENT_TARGET 17.0)\n'
+                f'include("{cmake.as_posix()}")\n'
+            )
+            build = root / "out"
+            subprocess.run(["cmake", "-S", root, "-B", build], check=True)
+            machine = configparser.ConfigParser(interpolation=None)
+            machine.read(build / "audio-processing/cross.ini")
+            compiler = ast.literal_eval(machine["binaries"]["cpp"])
+            flags = ast.literal_eval(machine["built-in options"]["cpp_args"])
+            result = subprocess.run([*compiler, *flags, "-x", "c++", "-", "-o", root / "probe"],
+                                    input="#include <cstdint>\nint main() { return std::uint32_t{}; }\n",
+                                    text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     @unittest.skipUnless(sys.platform == "darwin", "requires the Apple SDK tools")
     def test_ios_device_dependencies_reject_any_arm64_simulator_member(self):
@@ -235,7 +265,55 @@ class HomebrewTests(unittest.TestCase):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--compile-commands", type=Path)
+    parser.add_argument("--ios-ipa", type=Path)
     options, arguments = parser.parse_known_args()
+    if options.ios_ipa:
+        class PackagedIosTests(unittest.TestCase):
+            def test_native_permission_localizations_are_discoverable(self):
+                bundle = "Payload/SquadSpeak.app/"
+                with ZipFile(options.ios_ipa) as archive:
+                    plist = plistlib.loads(archive.read(bundle + "Info.plist"))
+                    declared = set(plist["CFBundleLocalizations"])
+                    root_strings = {
+                        member.removeprefix(bundle).partition("/")[0].removesuffix(".lproj")
+                        for member in archive.namelist()
+                        if member.startswith(bundle) and member.removeprefix(bundle).count("/") == 1
+                        and member.endswith(".lproj/InfoPlist.strings")
+                    }
+                    self.assertIn("en", root_strings)
+                    self.assertNotIn("cnr", declared)
+                    self.assertNotIn("cnr", root_strings)
+                    self.assertEqual(root_strings, declared)
+
+            def test_bundle_names_the_compiled_primary_icon(self):
+                bundle = "Payload/SquadSpeak.app/"
+                with ZipFile(options.ios_ipa) as archive:
+                    plist = plistlib.loads(archive.read(bundle + "Info.plist"))
+                    primary = plist.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {})
+                    self.assertEqual(primary.get("CFBundleIconName", plist.get("CFBundleIconName")),
+                                     "AppIcon")
+                    self.assertGreater(archive.getinfo(bundle + "Assets.car").file_size, 0)
+
+            def test_bundle_contains_the_required_phone_and_tablet_icons(self):
+                bundle = "Payload/SquadSpeak.app/"
+                sizes = set()
+                with ZipFile(options.ios_ipa) as archive:
+                    for member in archive.namelist():
+                        if not member.startswith(bundle + "AppIcon") or not member.endswith(".png"):
+                            continue
+                        if "/" in member[len(bundle):]:
+                            continue
+                        with archive.open(member) as icon:
+                            self.assertEqual(icon.read(8), b"\x89PNG\r\n\x1a\n", member)
+                            length, kind = struct.unpack(">I4s", icon.read(8))
+                            # Xcode can add its CgBI chunk before the PNG dimensions.
+                            if kind == b"CgBI":
+                                icon.seek(length + 4, 1)  # Skip the chunk data and CRC.
+                                length, kind = struct.unpack(">I4s", icon.read(8))
+                            self.assertEqual((length, kind), (13, b"IHDR"), member)
+                            sizes.add(struct.unpack(">II", icon.read(8)))
+                self.assertTrue({(120, 120), (152, 152)} <= sizes, f"Packaged icon sizes: {sizes}")
+
     if options.compile_commands:
         class CompiledBuildTests(unittest.TestCase):
             def test_large_resources_bypass_cpp_array_compilation(self):

@@ -251,9 +251,11 @@ PYKEY
     signature=$("$signer" --ed-key-file "$key" -p "$archive")
     "$signer" --ed-key-file "$key" --verify "$archive" "$signature"
     case "$architecture" in arm64) flag=arm ;; x86_64) flag=x86 ;; esac
+    set --
+    if test "${SQUADSPEAK_PREFLIGHT:-false}" = true; then set -- --preflight; fi
     python3 "$source_root/cmake/build_appcasts.py" --version "$SQUADSPEAK_VERSION" \
         --repository YunaBraska/SquadSpeak --output-dir "$build_root/artifacts" \
-        --public-key "$SQUADSPEAK_UPDATE_PUBLIC_KEY" "--$flag-archive" "$archive" "--$flag-signature" "$signature"
+        --public-key "$SQUADSPEAK_UPDATE_PUBLIC_KEY" "--$flag-archive" "$archive" "--$flag-signature" "$signature" "$@"
     feed="$build_root/artifacts/appcast-macos-$architecture.xml"
     "$signer" --ed-key-file "$key" "$feed"
     "$signer" --ed-key-file "$key" --verify "$feed"

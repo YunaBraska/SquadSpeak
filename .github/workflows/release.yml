@@ -9,6 +9,14 @@ on:
         required: true
         default: false
         type: boolean
+      macos_preflight:
+        description: Build signed macOS test archives without publishing a release.
+        default: false
+        type: boolean
+      chocolatey_version:
+        description: Retry Chocolatey for an existing stable GitHub release. Feature branches only test the package.
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -19,10 +27,11 @@ concurrency:
 
 jobs:
   verify:
+    if: inputs.chocolatey_version == ''
     uses: ./.github/workflows/verify.yml
     with:
       ref: ${{ github.sha }}
-      release_mode: release
+      release_mode: ${{ inputs.macos_preflight && 'preflight' || 'release' }}
       force: ${{ inputs.force }}
     secrets: inherit
 
@@ -37,17 +46,24 @@ jobs:
       commit_sha: ${{ needs.verify.outputs.commit_sha }}
       version: ${{ needs.verify.outputs.version }}
 
+  windows_store:
+    needs: [verify, publish]
+    uses: ./.github/workflows/windows-store.yml
+    with:
+      version: ${{ needs.verify.outputs.version }}
+
   chocolatey:
     needs: [verify, publish]
-    if: needs.publish.result == 'success'
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_chocolatey_publish.yml@c50354ba274461b06a13b961d219629d3bb57ae2
+    if: ${{ !cancelled() && (needs.publish.result == 'success' || inputs.chocolatey_version != '') }}
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_chocolatey_publish.yml@cc8efd5863d97df29d3505750257cc9719d7dd16
     with:
       package_id: squadspeak
       display_name: SquadSpeak
-      version: ${{ needs.verify.outputs.version }}
-      release_tag: ${{ needs.verify.outputs.version }}
+      version: ${{ inputs.chocolatey_version || needs.verify.outputs.version }}
+      release_tag: ${{ inputs.chocolatey_version || needs.verify.outputs.version }}
       asset_name: squadspeak-windows-x86_64.zip
       executable_path: bin/squadspeak.exe
       project_url: https://yunabraska.github.io/SquadSpeak/
       license_expression: GPL-3.0-only
-    secrets: inherit
+    secrets:
+      CHOCOLATEY_API_KEY: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && secrets.CHOCOLATEY_API_KEY || '' }}

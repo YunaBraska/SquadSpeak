@@ -290,8 +290,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     install(TARGETS squad_image_worker RUNTIME DESTINATION squadspeak.app/Contents/MacOS)
     install(FILES LICENSE DESTINATION squadspeak.app/Contents/Resources)
     if(TARGET squad_updater)
-        # Preserve Sparkle's nested helper apps/XPC services before deployment
-        # resolves the framework through the app's installed runtime path.
+        # A valid signature does not require the Sparkle installer to be executable.
+        # Preserve the source modes when staging its nested apps and XPC services.
         install(DIRECTORY "${sparkle_SOURCE_DIR}/Sparkle.framework"
             DESTINATION squadspeak.app/Contents/Frameworks USE_SOURCE_PERMISSIONS)
     endif()

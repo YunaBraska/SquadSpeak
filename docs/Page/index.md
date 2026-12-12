@@ -1,14 +1,14 @@
 ---
 layout: default
-title: Voice and chat for your own channels
-description: Your own voice channels, Markdown chat and animated portraits, with TeamSpeak 3 and Mumble connections in one desktop app.
+title: Host or join a voice chat
+description: Host your own voice chat, share your screen or join friends on TeamSpeak 3 and Mumble. A command-line host can keep a channel online.
 ---
 
 <section class="hero">
   <div class="hero-copy">
-    <p class="eyebrow">Private voice and chat</p>
-    <h1>Keep the conversation yours.</h1>
-    <p class="lead">Your voice channels, conversations and friends in one desktop app. Host your own space, or connect to TeamSpeak 3 and Mumble.</p>
+    <p class="eyebrow">Voice chat and screen sharing</p>
+    <h1>Talk and share your screen in a channel you host.</h1>
+    <p class="lead">Join a nearby SquadSpeak channel or host one for your group. You can also join TeamSpeak 3 and Mumble servers. To keep your own channel online without an open app window, run the server from the command line.</p>
     <p class="actions"><a class="button" href="documentation.html">Explore SquadSpeak</a><a class="button secondary" href="install.html">Release availability</a></p>
   </div>
   <figure class="hero-art">
@@ -18,7 +18,7 @@ description: Your own voice channels, Markdown chat and animated portraits, with
 </section>
 
 <section class="section">
-  <h2>Talk directly. Keep the account out of it.</h2>
+  <h2>Start a channel without creating an account.</h2>
   <p class="section-intro">Use a local-network host name or an address you control. Each running app can host a channel. No general chat account is required.</p>
   <div class="feature-grid">
     <article class="feature"><h3>Your space, your host</h3><p>Discover nearby channels or enter a server address. Channel owners decide who can join their SquadSpeak host.</p></article>
@@ -28,7 +28,7 @@ description: Your own voice channels, Markdown chat and animated portraits, with
 </section>
 
 <section class="section">
-  <h2>Room for the conversation.</h2>
+  <h2>Keep the chat beside your game.</h2>
   <p class="section-intro">Use a small window beside your game, or give chat more room. Collapse host groups, find a channel and keep your voice connection visible in the footer.</p>
   <div class="screenshot-grid workspace-gallery">
     <figure><a href="{{ '/assets/screenshots/workspace-compact.png' | relative_url }}"><img src="{{ '/assets/screenshots/workspace-compact.png' | relative_url }}" width="390" height="760" loading="lazy" alt="Example Campfire conversation with Mira's active speaker portrait and the current voice channel in the footer."></a><figcaption>An example chat and its active speaker stay visible in a compact window.</figcaption></figure>
@@ -38,7 +38,7 @@ description: Your own voice channels, Markdown chat and animated portraits, with
 
 <section class="section audio-showcase">
   <div>
-    <h2>Your microphone. Your sound.</h2>
+    <h2>Adjust your microphone and listening levels.</h2>
     <p class="section-intro">Start with automatic settings. Adjust echo, gain, noise reduction and frequency filters when you need to. Switch each filter off to compare.</p>
     <p class="section-intro">Personal listening levels help with quiet friends. Music, voices and app sounds have separate volume controls.</p>
   </div>
@@ -46,11 +46,11 @@ description: Your own voice channels, Markdown chat and animated portraits, with
 </section>
 
 <section class="section">
-  <h2>Desktop downloads and previews.</h2>
-  <p class="section-intro">Existing desktop releases are available on GitHub. Current corrections remain in snapshots while voice and device qualification continues.</p>
+  <h2>Get SquadSpeak for your desktop.</h2>
+  <p class="section-intro">Stable packages are available for macOS, Linux and Windows. Homebrew is available on macOS and Linux.</p>
   <div class="install-options">
-    <article class="install-option"><h3>GitHub download</h3><p>Choose a published desktop package and check its release notes.</p><a href="https://github.com/YunaBraska/SquadSpeak/releases">View release status</a></article>
-    <article class="install-option"><h3>Homebrew</h3><p>The cask is not yet published in the tap.</p></article>
-    <article class="install-option"><h3>Mac App Store</h3><p>Coming later, after the desktop release channel is established.</p></article>
+    <article class="install-option"><h3>{% include distribution-icon.html channel="github" %} GitHub download</h3><p>Choose a published desktop package and check its release notes.</p><a href="https://github.com/YunaBraska/SquadSpeak/releases">Browse stable releases</a></article>
+    <article class="install-option"><h3>{% include distribution-icon.html channel="homebrew" %} Homebrew</h3><p>Install on macOS or Linux with the YunaBraska tap.</p><a href="install.html#homebrew">Install with Homebrew</a></article>
   </div>
+  <p><a href="install.html#planned-distribution">Planned distribution</a></p>
 </section>

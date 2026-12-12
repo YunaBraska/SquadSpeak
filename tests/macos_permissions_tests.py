@@ -98,7 +98,7 @@ class MacUpdaterTests(MacBundleFixture):
         self.framework = self.app / "Contents/Frameworks/Sparkle.framework"
         shutil.copytree(sparkle_source / "Sparkle.framework", self.framework, symlinks=True)
         self.sign(self.entitlements)
-        self.helpers = [self.framework / "Versions/B" / relative for relative in (
+        self.helpers = [self.framework / "Versions/Current" / relative for relative in (
             "Autoupdate", "Updater.app/Contents/MacOS/Updater",
             "XPCServices/Installer.xpc/Contents/MacOS/Installer",
             "XPCServices/Downloader.xpc/Contents/MacOS/Downloader")]
@@ -185,7 +185,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--sparkle", type=Path)
     args, remaining = parser.parse_known_args()
-    sparkle_source = args.sparkle.resolve() if args.sparkle else None
+    sparkle_source = args.sparkle.resolve(strict=True) if args.sparkle else None
     if sparkle_source is None:
         del MacUpdaterTests
     unittest.main(argv=[sys.argv[0]] + remaining)

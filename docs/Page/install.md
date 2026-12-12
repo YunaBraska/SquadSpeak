@@ -2,26 +2,27 @@
 layout: default
 title: Release availability
 description: SquadSpeak desktop release availability and the planned installation channels.
+planned_channels: [apple-store, chocolatey, fdroid, flathub, google-play, microsoft-store, opendmg, winget]
 ---
 
 <header class="page-heading">
   <p class="eyebrow">Release availability</p>
-  <h1>Choose your desktop package.</h1>
-  <p>Desktop packages are available on GitHub. Current corrections are delivered as snapshots while voice and device qualification continues.</p>
+  <h1>Install SquadSpeak on macOS, Windows or Linux.</h1>
+  <p>Install with Homebrew on macOS or Linux, or download a package for macOS, Linux or Windows.</p>
 </header>
 
 <section class="install-step">
-  <h2>GitHub download</h2>
-  <p>The release page distinguishes stable packages from snapshot previews. Read the known limitations for your version before installing.</p>
+  <h2>{% include distribution-icon.html channel="github" %} GitHub download</h2>
+  <p>Choose the package for your operating system and processor.</p>
   <p><a class="button" href="https://github.com/YunaBraska/SquadSpeak/releases">View releases</a></p>
 </section>
 
-<section class="install-step">
-  <h2>Homebrew</h2>
-  <p>The SquadSpeak cask is not yet published in the YunaBraska tap. Use the macOS release archive for now.</p>
+<section id="homebrew" class="install-step">
+  <h2>{% include distribution-icon.html channel="homebrew" %} Homebrew</h2>
+  <h3>macOS</h3>
+  <pre><code>brew install --cask yunabraska/tap/squadspeak</code></pre>
+  <h3>Linux</h3>
+  <pre><code>brew install --formula yunabraska/tap/squadspeak</code></pre>
 </section>
 
-<section class="install-step">
-  <h2>Mac App Store</h2>
-  <p>Coming later, after the direct desktop release channel is established.</p>
-</section>
+{% include distribution-plans.html %}

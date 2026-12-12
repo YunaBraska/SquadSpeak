@@ -31,6 +31,10 @@
 #endif
 
 namespace {
+// Stable app-owned keychain namespace. Slots distinguish profiles. Renaming
+// this service would make existing device identities look missing after update.
+constexpr auto deviceIdentityService = "SquadSpeak";
+
 template<class T, auto Free> using Owned = std::unique_ptr<T, decltype(Free)>;
 void require(bool okay) {
     if (!okay) throw std::runtime_error(QCoreApplication::translate("TlsIdentity", "The encrypted device identity could not be created.").toStdString());
@@ -257,7 +261,7 @@ TlsIdentity TlsIdentity::loadFile(const QString& path, bool createIfMissing) {
 
 bool TlsIdentity::load(const QString& slot, QObject* context,
                        std::function<void(std::optional<TlsIdentity>, QString)> completion) {
-    auto* job = new QKeychain::ReadPasswordJob("SquadSpeak", context);
+    auto* job = new QKeychain::ReadPasswordJob(deviceIdentityService, context);
     job->setKey(slot);
     job->setInsecureFallback(false);
     QObject::connect(job, &QKeychain::Job::finished, context,
@@ -276,7 +280,7 @@ bool TlsIdentity::load(const QString& slot, QObject* context,
         }
         try {
             const auto identity = create();
-            auto* write = new QKeychain::WritePasswordJob("SquadSpeak", context);
+            auto* write = new QKeychain::WritePasswordJob(deviceIdentityService, context);
             write->setKey(slot);
             write->setInsecureFallback(false);
             write->setBinaryData(identity.pem());

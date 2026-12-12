@@ -64,9 +64,16 @@ test "$app_count" = 1 || { printf '%s\n' 'Expected exactly one signed iPhone and
 app=$(find "$stage/build" -type d -name squadspeak.app -print -quit)
 plist="$app/Info.plist"
 test -f "$plist"
-test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = "$APP_STORE_BUNDLE_ID"
-test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "$1"
-test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "$2"
+check_bundle_value() {
+    actual=$(/usr/libexec/PlistBuddy -c "Print :$1" "$plist") &&
+        test "$actual" = "$2" || {
+            printf 'Unexpected %s in the built iOS app bundle.\n' "$1" >&2
+            exit 1
+        }
+}
+check_bundle_value CFBundleIdentifier "$APP_STORE_BUNDLE_ID"
+check_bundle_value CFBundleShortVersionString "$1"
+check_bundle_value CFBundleVersion "$2"
 test -f "$app/embedded.mobileprovision"
 codesign --verify --deep --strict --verbose=2 "$app"
 
@@ -76,4 +83,7 @@ ditto "$app" "$package_root/Payload/SquadSpeak.app"
 test ! -e "$root/dist/app-store/SquadSpeak.ipa" || {
     printf '%s\n' 'Store output already exists. Remove or move it before packaging.' >&2; exit 1;
 }
-(cd "$package_root" && ditto -c -k --sequesterRsrc --keepParent Payload "$root/dist/app-store/SquadSpeak.ipa")
+ipa="$stage/SquadSpeak.ipa"
+(cd "$package_root" && ditto -c -k --sequesterRsrc --keepParent Payload "$ipa")
+python3 "$root/tests/release_version_tests.py" --ios-ipa "$ipa" PackagedIosTests
+mv "$ipa" "$root/dist/app-store/SquadSpeak.ipa"
