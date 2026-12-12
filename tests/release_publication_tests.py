@@ -99,7 +99,7 @@ else: sys.exit(7)
         self.repository()
         for values in ({"REQUEST_MODE": "build"}, {"SOURCE_REF": "refs/heads/feature/test"},
                        {"SOURCE_REF": "refs/heads/feature/test", "FORCE": "true"},
-                       {"SOURCE_REF": "refs/heads/feature/test", "REQUEST_MODE": "snapshot"},
+                       {"SOURCE_REF": "refs/heads/feature/test", "REQUEST_MODE": "build"},
                        {"SOURCE_REF": "refs/pull/1/merge", "FORCE": "true"}):
             with self.subTest(values=values):
                 mode = self.mode(**values)
@@ -108,12 +108,17 @@ else: sys.exit(7)
                 self.assertEqual(mode["commit_sha"], self.git("rev-parse", "HEAD"))
         self.assertFalse((self.root / "trace.jsonl").exists())
 
-    def test_default_branch_snapshot_is_publishable_without_force(self):
-        self.repository()
-        self.git("tag", "2026.10.3")
-        self.assertEqual(self.mode(REQUEST_MODE="snapshot")["release_mode"], "snapshot")
-        self.assertEqual(self.mode(REQUEST_MODE="snapshot", DEFAULT_BRANCH="trunk",
-                                  SOURCE_REF="refs/heads/trunk")["release_mode"], "snapshot")
+    def test_snapshot_verifies_without_signing_secrets_before_shared_testflight(self):
+        workflows = self.repo / ".github/workflows"
+        snapshot = (workflows / "build-merge.yml").read_text()
+        build, delivery = snapshot.split("\n  testflight:\n")
+        self.assertIn("uses: ./.github/workflows/verify.yml", build)
+        self.assertNotRegex(build, r"release_mode:|secrets:|contents: write|publish\.yml")
+        self.assertIn("needs: build", delivery)
+        self.assertRegex(delivery, r"wc_apple_testflight\.yml@[0-9a-f]{40}")
+        self.assertIn("ios: true", delivery)
+        self.assertNotIn("if:", delivery)
+        self.assertNotIn("concurrency:", (workflows / "verify.yml").read_text())
 
     def test_signed_preflight_uses_default_branch_without_reserving_a_release(self):
         self.repository()
@@ -198,13 +203,12 @@ else: sys.exit(7)
         self.assertEqual(mode["release_mode"], "release")
 
     def test_snapshot_version_is_reused_across_workflow_runs(self):
-        for mode in ("build", "snapshot"):
-            for run_id in ("17", "18"):
-                with self.subTest(mode=mode, run_id=run_id):
-                    result = self.run_step("Resolve build version", "verify.yml", RELEASE_MODE=mode,
-                                           GITHUB_RUN_ID=run_id)
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertEqual(self.outputs()["version"], "2026.10.4-SNAPSHOT")
+        for run_id in ("17", "18"):
+            with self.subTest(run_id=run_id):
+                result = self.run_step("Resolve build version", "verify.yml", RELEASE_MODE="build",
+                                       GITHUB_RUN_ID=run_id)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.outputs()["version"], "2026.10.4-SNAPSHOT")
 
     def test_deleted_source_is_a_product_change(self):
         self.repository()
@@ -260,7 +264,7 @@ else: sys.exit(7)
         self.assertFalse((self.root / "output").exists())
 
     def test_snapshot_resolution_accepts_replacement_without_api_calls(self):
-        result = self.run_step("Resolve build version", "verify.yml", RELEASE_MODE="snapshot",
+        result = self.run_step("Resolve build version", "verify.yml", RELEASE_MODE="build",
                                SCENARIO="release", COLLISION_VERSION="2026.10.4-SNAPSHOT")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.outputs()["version"], "2026.10.4-SNAPSHOT")
@@ -328,6 +332,19 @@ else: sys.exit(7)
         self.assertIsNotNone(properties)
         self.assertIn("RUN_SERIAL TRUE", properties[1])
         self.assertNotIn("TIMEOUT", properties[1])
+
+    def test_apple_preparation_reuses_installed_tools_without_homebrew_upgrades(self):
+        tools = self.root / "bin"
+        for name in ("cmake", "ninja", "meson", "pkg-config", "protoc", "nasm", "qmake", "brew"):
+            tool = tools / name
+            tool.write_text({"qmake": "#!/bin/sh\necho 6.11.3\n", "brew": "#!/bin/sh\nexit 91\n",
+                             "nasm": "#!/bin/sh\necho 'NASM version 3.02'\n"}.get(name, "#!/bin/sh\nexit 0\n"))
+            tool.chmod(0o755)
+        for phase in ("prepare", "tools"):
+            with self.subTest(phase=phase):
+                subprocess.run(["sh", str(self.repo / "tests/macos-ci.sh"), str(self.root),
+                                str(self.root / "build"), phase], check=True,
+                               env=dict(os.environ, PATH=f"{tools}:/usr/bin:/bin"))
 
     def test_windows_bootstrap_retries_transient_protobuf_download_failures(self):
         workflow = (self.repo / ".github/workflows/verify.yml").read_text()
