@@ -15,6 +15,10 @@ on:
         description: Release unchanged source. Never replaces a stable release.
         type: boolean
         default: false
+      windows_store_version:
+        description: Run only the Windows Store build for this date SemVer.
+        type: string
+        default: ''
     secrets:
       MACOS_SIGNING_CERTIFICATE:
         required: false
@@ -46,7 +50,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.workflow }}-${{ github.ref }}
+  group: verify-${{ github.workflow }}-${{ github.ref }}${{ inputs.windows_store_version != '' && '-windows-store' || '' }}
   cancel-in-progress: ${{ inputs.release_mode == '' || inputs.release_mode == 'build' }}
 
 jobs:
@@ -237,7 +241,7 @@ jobs:
 
   linux:
     needs: prepare
-    if: needs.prepare.outputs.release_mode != 'preflight'
+    if: inputs.windows_store_version == '' && needs.prepare.outputs.release_mode != 'preflight'
     strategy:
       fail-fast: false
       matrix:
@@ -311,6 +315,7 @@ jobs:
 
   macos:
     needs: prepare
+    if: inputs.windows_store_version == ''
     uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@c50354ba274461b06a13b961d219629d3bb57ae2
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
@@ -370,10 +375,11 @@ jobs:
   windows:
     needs: prepare
     if: needs.prepare.outputs.release_mode != 'preflight'
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@c50354ba274461b06a13b961d219629d3bb57ae2
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@e5f63688370ec00b27c71d8767597fc138f5273f
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
-      version: ${{ needs.prepare.outputs.version }}
+      version: ${{ inputs.windows_store_version || needs.prepare.outputs.version }}
+      store_build: ${{ inputs.windows_store_version != '' }}
       qt_version: '6.11.3'
       qt_modules: qtmultimedia qtimageformats
       prepare_command: |
@@ -437,9 +443,9 @@ jobs:
         } finally { Move-Item "$prefix/include/openssl/ssl.h.saved" "$prefix/include/openssl/ssl.h" }
         # Both expected child-process failures were validated above.
         $global:LASTEXITCODE = 0
-      build_command: ./tests/windows-ci.ps1 -QtRoot $env:QT_ROOT_DIR -BuildRoot "$env:GITHUB_WORKSPACE/build/windows-ci" -Phase build
-      test_command: ./tests/windows-ci.ps1 -QtRoot $env:QT_ROOT_DIR -BuildRoot "$env:GITHUB_WORKSPACE/build/windows-ci" -Phase test
-      package_command: ./tests/windows-ci.ps1 -QtRoot $env:QT_ROOT_DIR -BuildRoot "$env:GITHUB_WORKSPACE/build/windows-ci" -Phase package
+      build_command: ./tests/windows-ci.ps1 -QtRoot $env:QT_ROOT_DIR -BuildRoot "$env:GITHUB_WORKSPACE/build/windows-ci" -Phase build ${{ inputs.windows_store_version != '' && '-Store' || '' }}
+      test_command: ./tests/windows-ci.ps1 -QtRoot $env:QT_ROOT_DIR -BuildRoot "$env:GITHUB_WORKSPACE/build/windows-ci" -Phase test ${{ inputs.windows_store_version != '' && '-Store' || '' }}
+      package_command: ./tests/windows-ci.ps1 -QtRoot $env:QT_ROOT_DIR -BuildRoot "$env:GITHUB_WORKSPACE/build/windows-ci" -Phase package ${{ inputs.windows_store_version != '' && '-Store' || '' }}
       cache_inputs: '["tests/windows-ci.ps1", "cmake/Dependencies.cmake", "cmake/AudioProcessing.cmake", "cmake/Media.cmake", "cmake/Updates.cmake", "cmake/audio-processing-echo.patch", "cmake/qt-qml-*.patch", "cmake/source_archives.json", "src/teamspeak_bridge/Cargo.lock", "rust-toolchain.toml", "cmake/TeamSpeak.cmake"]'
       cache_paths: |
         build/windows-ci/dependencies/prefix
@@ -460,7 +466,7 @@ jobs:
   sources:
     name: "📚 Dependency Sources"
     needs: prepare
-    if: needs.prepare.outputs.release_mode != 'preflight'
+    if: inputs.windows_store_version == '' && needs.prepare.outputs.release_mode != 'preflight'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

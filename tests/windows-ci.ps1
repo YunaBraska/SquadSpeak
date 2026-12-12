@@ -2,6 +2,7 @@ param(
     [string]$QtRoot = $env:QT_ROOT_DIR,
     [string]$BuildRoot = "$PSScriptRoot/../build/windows-ci",
     [switch]$DependenciesOnly,
+    [switch]$Store,
     [ValidateSet("all", "build", "test", "package")]
     [string]$Phase = "all"
 )
@@ -134,7 +135,8 @@ foreach ($library in @(@("avcodec-61.dll", "avcodec"), @("avutil-59.dll", "avuti
 
 $version = @()
 if ($env:SQUADSPEAK_VERSION) { $version += "-DSQUADSPEAK_VERSION=$env:SQUADSPEAK_VERSION" }
-Invoke-Checked cmake (@("-S", $repo, "-B", $appBuild, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=ON", "-DCMAKE_PREFIX_PATH=$QtRoot", "-DOPENSSL_ROOT_DIR=$prefix", "-DSQUADSPEAK_AUDIO_DEPS_ROOT=$prefix", "-DSQUADSPEAK_FFMPEG_ROOT=$ffmpegStage") + $version)
+$storeBuild = if ($Store) { "ON" } else { "OFF" }
+Invoke-Checked cmake (@("-S", $repo, "-B", $appBuild, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=ON", "-DCMAKE_PREFIX_PATH=$QtRoot", "-DOPENSSL_ROOT_DIR=$prefix", "-DSQUADSPEAK_AUDIO_DEPS_ROOT=$prefix", "-DSQUADSPEAK_FFMPEG_ROOT=$ffmpegStage", "-DSQUADSPEAK_STORE_BUILD=$storeBuild") + $version)
 Invoke-Checked cmake @("--build", $appBuild, "--parallel", "3")
 }
 if ($Phase -eq "build") { Stop-Transcript | Out-Null; exit 0 }
@@ -214,11 +216,32 @@ foreach ($record in Get-ChildItem "$notices/QT-SBOM/*.spdx") {
 }
 $qtModules = Get-ChildItem "$package/bin/Qt6*.dll" | ForEach-Object { $_.BaseName.Substring(3) }
 Invoke-Checked python (@("$repo/tests/check_dependency_notices.py", $notices, "--qt-modules") + $qtModules)
+if ($Store) {
+    # Store customers must not have to run another installer. Use the same
+    # redistributable runtime as the compiler, deployed beside the executable.
+    if (!$env:VCToolsRedistDir) { throw "The MSVC redistribution directory is unavailable." }
+    $runtime = @(Get-ChildItem "$env:VCToolsRedistDir/x64/Microsoft.VC*.CRT" -Directory)
+    if ($runtime.Count -ne 1) { throw "Expected one official x64 MSVC runtime directory." }
+    foreach ($dll in Get-ChildItem -LiteralPath $runtime[0].FullName -Filter "*.dll" -File) {
+        $signature = Get-AuthenticodeSignature -LiteralPath $dll.FullName
+        if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "Microsoft Corporation") {
+            throw "Unverified Microsoft redist: $($dll.Name)"
+        }
+        Copy-Item -LiteralPath $dll.FullName -Destination "$package/bin" -Force
+    }
+    Remove-Item -LiteralPath "$package/bin/vc_redist.x64.exe"
+}
 $archive = "$BuildRoot/squadspeak-windows-x86_64.zip"
 Compress-Archive -Path "$package/*" -DestinationPath $archive -Force
 $archivePackage = "$BuildRoot/archive-check"
 if (Test-Path $archivePackage) { Remove-Item $archivePackage -Recurse -Force }
 Expand-Archive -LiteralPath $archive -DestinationPath $archivePackage -Force
+if ($Store) {
+    $env:PATH = "$archivePackage/bin;$env:SystemRoot\System32;$env:SystemRoot"
+    Invoke-Checked "$archivePackage/bin/squadspeak.exe" @("--smoke-test", "--settings-file", "$BuildRoot/archive-settings.ini")
+    Stop-Transcript | Out-Null
+    exit 0
+}
 $revision = (& git -C $repo rev-parse HEAD).Trim()
 if ($LASTEXITCODE -ne 0) { throw "Cannot identify the Windows test package revision" }
 Invoke-Checked python @("$repo/tests/acceptance.py", "--platform", "windows", "--setup=",
