@@ -22,6 +22,10 @@ apps:
       LD_LIBRARY_PATH: $SNAP/lib:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/pulseaudio:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/libproxy:$SNAP_LIBRARY_PATH
       QT_PLUGIN_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/qt6/plugins
       QML_IMPORT_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/qt6/qml
+      # PipeWire's compiled search paths point outside the staged package.
+      SPA_PLUGIN_DIR: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/spa-0.2
+      PIPEWIRE_MODULE_DIR: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/pipewire-0.3
+      PIPEWIRE_CONFIG_DIR: $SNAP/usr/share/pipewire
       XKB_CONFIG_ROOT: $SNAP/usr/share/X11/xkb
       XDG_DATA_HOME: $SNAP_USER_COMMON/data
       XDG_CONFIG_HOME: $SNAP_USER_COMMON/config
@@ -54,6 +58,9 @@ parts:
       - libopus0
       - libsamplerate0
       - libpulse0
+      - libpipewire-0.3-modules
+      - libspa-0.2-modules
+      - libpipewire-0.3-common
       - libsecret-1-0
       - libavcodec62
       - libavformat62
