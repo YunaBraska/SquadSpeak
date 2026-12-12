@@ -105,7 +105,9 @@ if(APPLE)
 elseif(WIN32)
     set_property(TARGET squad_teamspeak PROPERTY INTERFACE_LINK_LIBRARIES "ws2_32;bcrypt;userenv;ntdll;crypt32;secur32;ncrypt;iphlpapi")
 else()
-    set_property(TARGET squad_teamspeak PROPERTY INTERFACE_LINK_LIBRARIES "dl;pthread;m")
+    # Android supplies pthread APIs in libc. Let CMake select the thread linker flags.
+    find_package(Threads REQUIRED)
+    set_property(TARGET squad_teamspeak PROPERTY INTERFACE_LINK_LIBRARIES "${CMAKE_DL_LIBS};Threads::Threads;m")
 endif()
 
 if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
