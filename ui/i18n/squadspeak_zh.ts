@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>最近</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>通知</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>未连接</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>要与电脑对战吗？</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>桌面通知不可用。</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>请在系统设置中允许通知。</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>无法打开系统设置。</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>无法检查通知权限。</translation>
         </message>
     </context>
 </TS>

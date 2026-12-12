@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Recente</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Notificări</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Neconectat</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Joci împotriva calculatorului?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Notificările desktop nu sunt disponibile.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Permite notificările în setările sistemului.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Setările sistemului nu au putut fi deschise.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Permisiunea pentru notificări nu a putut fi verificată.</translation>
         </message>
     </context>
 </TS>

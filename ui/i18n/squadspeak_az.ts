@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Son</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Bildirişlər</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Qoşulmayıb</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Kompüterə qarşı oynamaq istəyirsən?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Masaüstü bildirişləri əlçatan deyil.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Bildirişlərə sistem ayarlarından icazə verin.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Sistem ayarları açıla bilmədi.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Bildiriş icazəsi yoxlanıla bilmədi.</translation>
         </message>
     </context>
 </TS>

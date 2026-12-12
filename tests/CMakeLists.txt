@@ -4,7 +4,8 @@ set_source_files_properties(controls_tests.cpp PROPERTIES
 # repository root also reads unrelated QML from local dependency builds.
 qt_add_executable(controls_tests controls_tests.cpp
     ../src/ptt_key.cpp ../src/ptt_key.hpp
-    ../src/audio_model.cpp ../src/audio_model.hpp ../src/app_feedback.hpp)
+    ../src/audio_model.cpp ../src/audio_model.hpp ../src/app_feedback.hpp
+    ../src/desktop_notifications.cpp ../src/desktop_notifications.hpp)
 if(IOS)
     set_source_files_properties(controls_tests.cpp PROPERTIES LANGUAGE OBJCXX)
 endif()
@@ -31,4 +32,28 @@ target_link_libraries(controls_tests PRIVATE squad_video squad_radio squad_audio
     Qt6::Multimedia ${squad_ptt_platform_libraries})
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     target_link_libraries(controls_tests PRIVATE "-framework CoreAudio")
+endif()
+
+qt_add_executable(notification_tests notification_tests.cpp)
+target_link_libraries(notification_tests PRIVATE squad_notifications Qt6::Test)
+if(NOT SQUADSPEAK_IOS AND NOT ANDROID)
+    add_test(NAME desktop_notifications COMMAND notification_tests)
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    qt_add_executable(linux_notification_tests linux_notification_tests.cpp)
+    target_link_libraries(linux_notification_tests PRIVATE squad_notifications Qt6::DBus Qt6::Gui Qt6::Test)
+    find_program(SQUAD_DBUS_RUN_SESSION dbus-run-session REQUIRED)
+    add_test(NAME linux_notifications COMMAND "${SQUAD_DBUS_RUN_SESSION}" -- $<TARGET_FILE:linux_notification_tests>)
+    set_tests_properties(linux_notifications PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+if(WIN32)
+    qt_add_executable(windows_notification_tests windows_notification_tests.cpp)
+    target_link_libraries(windows_notification_tests PRIVATE squad_notifications Qt6::Gui Qt6::Test windowsapp shell32 propsys)
+    add_test(NAME windows_notifications COMMAND windows_notification_tests)
+    set_tests_properties(windows_notifications PROPERTIES TIMEOUT 30)
+endif()
+if(ANDROID)
+    qt_add_executable(android_notification_tests android_notification_tests.cpp)
+    target_link_libraries(android_notification_tests PRIVATE squad_notifications Qt6::Gui Qt6::Test)
 endif()

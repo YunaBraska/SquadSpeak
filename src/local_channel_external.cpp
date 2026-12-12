@@ -604,7 +604,7 @@ void LocalChannel::externalEvent(const QJsonObject& event) {
     c->lastChatSequence = std::max(c->lastChatSequence, sequence);
     c->unreadExpires = now + ChatHistory::lifetime;
     while (c->messages.size() > maximumWindowMessages) c->messages.removeFirst();
-    if (c->voice) emit chatNotification(c->id, c->messages.last().toObject().toVariantMap());
+    if (!hostOnly_ && !remoteMode()) emit chatNotification(c->id, c->messages.last().toObject().toVariantMap());
     emit chatChanged();
     if (!unreadBefore) emit hostsChanged();
 }

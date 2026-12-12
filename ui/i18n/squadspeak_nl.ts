@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Recent</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Meldingen</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Niet verbonden</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Tegen de computer spelen?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Bureaubladmeldingen zijn niet beschikbaar.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Sta meldingen toe in de systeeminstellingen.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>De systeeminstellingen konden niet worden geopend.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>De toestemming voor meldingen kon niet worden gecontroleerd.</translation>
         </message>
     </context>
 </TS>

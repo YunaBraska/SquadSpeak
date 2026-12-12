@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Seneste</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Notifikationer</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Ikke forbundet</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Spil mod computeren?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Skrivebordsnotifikationer er ikke tilgængelige.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Tillad notifikationer i systemindstillingerne.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Systemindstillingerne kunne ikke åbnes.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Notifikationstilladelsen kunne ikke kontrolleres.</translation>
         </message>
     </context>
 </TS>

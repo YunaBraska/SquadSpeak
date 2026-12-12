@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Hiljutised</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Teavitused</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Pole ühendatud</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Kas mängida arvuti vastu?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Töölauateavitused pole saadaval.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Luba teavitused süsteemiseadetes.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Süsteemiseadeid ei saanud avada.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Teavituste luba ei saanud kontrollida.</translation>
         </message>
     </context>
 </TS>

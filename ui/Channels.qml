@@ -8,6 +8,7 @@ import "AvatarAtlas.js" as Atlas
 PanelWindow {
     id: root
     property var language: audio.language
+    property var notificationSettings: typeof desktopNotifications !== "undefined" ? desktopNotifications : null
     property bool gameSelected: false
     signal quitConfirmed()
     function confirmQuit() {
@@ -561,6 +562,12 @@ PanelWindow {
     minimumHeight: 360
     visible: false
     title: "SquadSpeak"
+    function showStations(id) {
+        if (remote || !network.ownChannel(id)) return false
+        selectedHost = id
+        radioBrowser.open()
+        return true
+    }
     function joinHost(id) {
         if (!network.ready) return false
         if (id === activeHost) return openHostChat(id)
@@ -578,7 +585,11 @@ PanelWindow {
     }
     function leaveHost() {
         gamePane.confirmDeparture(function() {
-            if (root.remote) root.network.remoteAction("leave", {}); else root.network.leave()
+            const left = root.remote ? root.network.remoteAction("leave", {}) : root.network.leave()
+            if (left) {
+                root.gameSelected = false
+                root.showChannelList()
+            }
         })
         return true
     }
@@ -1114,7 +1125,7 @@ PanelWindow {
             Label { text: root.remote ? qsTr("Settings for this device") : qsTr("Settings"); font.pixelSize: Theme.fontSize(20); font.weight: Font.DemiBold; Layout.fillWidth: true; Layout.leftMargin: 16 }
             ActionButton { text: qsTr("Done"); glyph: "close"; flat: true; Layout.rightMargin: 8; onClicked: settings.close() }
         }
-        onOpened: { settingsScroll.contentItem.contentY = 0; teamSpeakIdentity.currentUid = root.network.teamSpeakIdentityId(); if (root.settingsPage === 3) root.pickAboutSentence() }
+        onOpened: { if (root.notificationSettings) root.notificationSettings.refresh(); settingsScroll.contentItem.contentY = 0; teamSpeakIdentity.currentUid = root.network.teamSpeakIdentityId(); if (root.settingsPage === 3) root.pickAboutSentence() }
         onClosed: { audio.stop(); teamSpeakIdentity.cancel(); teamSpeakIdentity.feedback = "" }
         contentItem: ColumnLayout {
             TabBar {
@@ -1391,6 +1402,38 @@ PanelWindow {
                             currentIndex: ["plum", "ocean", "forest", "graphite"].indexOf(root.voice.palette)
                             Accessible.name: qsTr("Colour palette")
                             onActivated: { root.voice.setPalette(["plum", "ocean", "forest", "graphite"][currentIndex]); currentIndex = Qt.binding(function() { return ["plum", "ocean", "forest", "graphite"].indexOf(root.voice.palette) }) }
+                        }
+                        SettingToggle {
+                            id: desktopNotificationSwitch
+                            objectName: "desktopNotificationsToggle"
+                            Layout.fillWidth: true
+                            visible: !!root.notificationSettings && root.notificationSettings.supported
+                            text: qsTr("Notifications")
+                            checked: !!root.notificationSettings && root.notificationSettings.enabled
+                            checkable: false
+                            Accessible.role: Accessible.CheckBox
+                            Accessible.checkable: true
+                            // Qt resynchronizes this from checkable when assistive access starts.
+                            Accessible.onCheckableChanged: if (!Accessible.checkable) Accessible.checkable = true
+                            Accessible.checked: checked
+                            enabled: !!root.notificationSettings && !root.notificationSettings.busy
+                            Accessible.onPressAction: desktopNotificationSwitch.click()
+                            Accessible.onToggleAction: desktopNotificationSwitch.click()
+                            onClicked: root.notificationSettings.setEnabled(!root.notificationSettings.enabled)
+                        }
+                        Label {
+                            objectName: "desktopNotificationsError"
+                            Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText
+                            text: root.notificationSettings ? root.notificationSettings.error : ""
+                            visible: desktopNotificationSwitch.visible && text.length > 0
+                            color: Theme.muted
+                        }
+                        ActionButton {
+                            objectName: "cancelDesktopNotifications"
+                            visible: desktopNotificationSwitch.visible && root.voice.desktopNotifications && !desktopNotificationSwitch.checked
+                            text: qsTr("Cancel")
+                            Accessible.name: desktopNotificationSwitch.text + ": " + text
+                            onClicked: if (root.notificationSettings.setEnabled(false)) desktopNotificationSwitch.forceActiveFocus()
                         }
                         OptionCheck { text: qsTr("Notification sounds"); checked: root.voice.eventSounds; onClicked: { root.voice.setEventSounds(checked); checked = Qt.binding(function() { return root.voice.eventSounds }) } }
                         RowLayout {
@@ -2349,10 +2392,7 @@ PanelWindow {
                         network: root.network; animatedAvatars: root.animateAvatars
                         hostedChannel: root.inspectedOwner
                         screenShare: root.screen
-                        onStationsRequested: {
-                            root.selectedHost = root.inspectedHost
-                            radioBrowser.open()
-                        }
+                        onStationsRequested: root.showStations(root.inspectedHost)
                         onScreenRequested: {
                             if (root.screen.active) root.screen.stop()
                             else { root.selectedHost = root.inspectedHost; root.screen.refreshSources(); screenPicker.open() }

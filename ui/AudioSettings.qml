@@ -368,7 +368,8 @@ Item {
                     Label {
                         objectName: "botVoiceDownloadHint"
                         Layout.fillWidth: true
-                        visible: audio.readBotMessages && (audio.botVoiceId ? !audio.botVoice.id : !(audio.botVoice.quality >= 2))
+                        visible: audio.readBotMessages && Qt.platform.os !== "windows"
+                            && (audio.botVoiceId ? !audio.botVoice.id : !(audio.botVoice.quality >= 2))
                         text: Qt.platform.os === "ios"
                             ? qsTr("Download voices in your device's Accessibility speech settings.")
                             : qsTr("Download a high-quality voice for this language in macOS settings.")

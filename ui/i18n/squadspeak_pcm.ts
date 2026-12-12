@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Recent</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Notifikeshon dem</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>E no connect</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>You wan play against computer?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Desktop notifications no dey available.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Allow notifications for system settings.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>System settings no fit open.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Notification permission no fit check.</translation>
         </message>
     </context>
 </TS>

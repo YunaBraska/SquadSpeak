@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Za karibuni</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Arifa</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Haijaunganishwa</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Ucheze dhidi ya kompyuta?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Arifa za eneo-kazi hazipatikani.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Ruhusu arifa katika mipangilio ya mfumo.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Mipangilio ya mfumo haikuweza kufunguliwa.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Ruhusa ya arifa haikuweza kukaguliwa.</translation>
         </message>
     </context>
 </TS>

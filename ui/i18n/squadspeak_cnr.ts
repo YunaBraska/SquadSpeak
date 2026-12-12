@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Nedavno</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Obavještenja</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Nije povezano</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Igrati protiv računara?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Obavještenja radne površine nijesu dostupna.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Dozvolite obavještenja u sistemskim postavkama.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Sistemske postavke nije moguće otvoriti.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Nije moguće provjeriti dozvolu za obavještenja.</translation>
         </message>
     </context>
 </TS>

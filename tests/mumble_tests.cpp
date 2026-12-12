@@ -636,9 +636,12 @@ private slots:
         QTRY_COMPARE(a.channel.joinedHostId(), studio); QTRY_COMPARE(b.channel.joinedHostId(), studio);
         QTRY_VERIFY(!memberNamed(a.channel, "Chat B").isEmpty());
         const auto bId = memberNamed(a.channel, "Chat B");
+        QSignalSpy received(&b.channel, &LocalChannel::chatNotification), own(&a.channel, &LocalChannel::chatNotification);
         QVERIFY(a.channel.sendChat("Channel hello"));
         QTRY_VERIFY(!b.channel.messages().isEmpty());
         QCOMPARE(b.channel.messages().last().toMap().value("text").toString(), QString("Channel hello"));
+        QCOMPARE(received.size(), 1); QCOMPARE(received.last().at(0).toString(), studio);
+        QCOMPARE(own.size(), 0);
         QVERIFY(a.channel.canPrivateChat(studio, bId)); QVERIFY(a.channel.openPrivateChat(studio, bId));
         QVERIFY(a.channel.sendChat("Private hello"));
         QTRY_COMPARE(b.channel.privateChats().size(), 1);
@@ -646,8 +649,11 @@ private slots:
         QVERIFY(b.channel.openSavedChat(conversation.value("id").toString()));
         QTRY_VERIFY(!b.channel.messages().isEmpty());
         QCOMPARE(b.channel.messages().last().toMap().value("text").toString(), QString("Private hello"));
+        QCOMPARE(received.size(), 2); QCOMPARE(received.last().at(0).toString(), conversation.value("id").toString());
+        QCOMPARE(own.size(), 0);
         QVERIFY(b.channel.sendChat("Private reply"));
         QTRY_COMPARE(a.channel.messages().last().toMap().value("text").toString(), QString("Private reply"));
+        QCOMPARE(own.size(), 1); QCOMPARE(received.size(), 2);
         QVERIFY(a.channel.leave());
         QTRY_VERIFY(!b.channel.privateChats().first().toMap().value("peerOnline").toBool());
         QVERIFY(!b.channel.sendChat("Offline must fail"));

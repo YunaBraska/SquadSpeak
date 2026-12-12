@@ -506,9 +506,10 @@ void RadioPlayer::startStream() {
     received_.start(); tick_.start(); emit changed();
     player_.setSource(QUrl(selectedStation().value("url").toString())); player_.play();
 }
-void RadioPlayer::reconnect(const QString& error) {
+void RadioPlayer::reconnect(QString error) {
     if (stopping_ || !active() || !available_ || retry_.isActive()) return;
-    halt(); error_ = error; state_ = "reconnecting";
+    // Resetting Qt's source can clear the error string from its signal.
+    halt(); error_ = std::move(error); state_ = "reconnecting";
     retry_.start(std::min(60000, 1000 * (1 << attempts_)));
     attempts_ = std::min(attempts_ + 1, 6);
     emit changed();

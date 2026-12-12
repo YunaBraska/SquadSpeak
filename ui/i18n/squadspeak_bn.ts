@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>সাম্প্রতিক</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>বিজ্ঞপ্তি</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>সংযুক্ত নয়</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>কম্পিউটারের বিরুদ্ধে খেলবে?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>ডেস্কটপ বিজ্ঞপ্তি উপলভ্য নয়।</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>সিস্টেম সেটিংসে বিজ্ঞপ্তির অনুমতি দিন।</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>সিস্টেম সেটিংস খোলা যায়নি।</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>বিজ্ঞপ্তির অনুমতি পরীক্ষা করা যায়নি।</translation>
         </message>
     </context>
 </TS>

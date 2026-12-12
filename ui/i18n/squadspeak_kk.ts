@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Соңғылар</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Хабарландырулар</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Қосылмаған</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Компьютерге қарсы ойнайсың ба?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Жұмыс үстелі хабарландырулары қолжетімді емес.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Жүйе параметрлерінде хабарландыруларға рұқсат беріңіз.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Жүйе параметрлерін ашу мүмкін болмады.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Хабарландыруларға берілген рұқсатты тексеру мүмкін болмады.</translation>
         </message>
     </context>
 </TS>

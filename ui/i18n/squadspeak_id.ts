@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Terbaru</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Notifikasi</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Tidak terhubung</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Main melawan komputer?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Notifikasi desktop tidak tersedia.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Izinkan notifikasi di pengaturan sistem.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Pengaturan sistem tidak dapat dibuka.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Izin notifikasi tidak dapat diperiksa.</translation>
         </message>
     </context>
 </TS>

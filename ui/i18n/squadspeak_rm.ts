@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Recents</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Notificaziuns</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Betg collià</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Giugar cunter il computer?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Las notificaziuns dal desktop na stattan betg a disposiziun.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Permetta notificaziuns en las configuraziuns dal sistem.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Las configuraziuns dal sistem n'han betg pudì vegnir avertas.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>L'autorisaziun per notificaziuns n'ha betg pudì vegnir verifitgada.</translation>
         </message>
     </context>
 </TS>

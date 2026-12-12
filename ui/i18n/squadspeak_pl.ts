@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Ostatnie</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Powiadomienia</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Brak połączenia</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Zagrać z komputerem?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Powiadomienia na pulpicie są niedostępne.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Zezwól na powiadomienia w ustawieniach systemu.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Nie można otworzyć ustawień systemu.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Nie można sprawdzić uprawnień do powiadomień.</translation>
         </message>
     </context>
 </TS>

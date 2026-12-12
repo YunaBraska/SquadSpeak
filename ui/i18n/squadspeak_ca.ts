@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Recents</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Notificacions</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Sense connexió</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Vols jugar contra l’ordinador?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Les notificacions d'escriptori no estan disponibles.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Permet les notificacions a la configuració del sistema.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>No s'ha pogut obrir la configuració del sistema.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>No s'ha pogut comprovar el permís de notificacions.</translation>
         </message>
     </context>
 </TS>

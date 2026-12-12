@@ -23,6 +23,7 @@ class VoiceSession final : public QObject {
     Q_PROPERTY(QString palette READ palette NOTIFY preferencesChanged)
     Q_PROPERTY(bool deafened READ deafened NOTIFY preferencesChanged)
     Q_PROPERTY(bool eventSounds READ eventSounds NOTIFY preferencesChanged)
+    Q_PROPERTY(bool desktopNotifications READ desktopNotifications NOTIFY preferencesChanged)
     Q_PROPERTY(QString userName READ userName NOTIFY preferencesChanged)
     Q_PROPERTY(bool muted READ muted NOTIFY preferencesChanged)
     Q_PROPERTY(bool pushToTalk READ pushToTalk NOTIFY preferencesChanged)
@@ -61,6 +62,8 @@ public:
     Q_INVOKABLE bool setPalette(const QString& palette);
     [[nodiscard]] bool deafened() const { return preferences_.value("deafened").toBool(); }
     [[nodiscard]] bool eventSounds() const { return preferences_.value("eventSounds").toBool(); }
+    [[nodiscard]] bool desktopNotifications() const { return preferences_.value("desktopNotifications").toBool(false); }
+    bool setDesktopNotifications(bool enabled);
     [[nodiscard]] static bool validAvatar(const QString& avatar);
     Q_INVOKABLE static QString avatarFallback(const QString& avatar);
     Q_INVOKABLE bool setAvatar(const QString& avatar);

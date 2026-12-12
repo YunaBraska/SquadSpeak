@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Na baya-bayan nan</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Sanarwa</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Ba a haɗa ba</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>A yi wasa da kwamfuta?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Ba a samun sanarwar tebur.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Ba da izinin sanarwa a saitunan tsarin.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>An kasa buɗe saitunan tsarin.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>An kasa duba izinin sanarwa.</translation>
         </message>
     </context>
 </TS>

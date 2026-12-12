@@ -274,6 +274,7 @@ private slots:
         QTemporaryDir dir;
         VoiceSession session(dir.filePath("session"));
         LocalChannel channel(session, dir.filePath("channel"), TlsIdentity::create());
+        QVERIFY(channel.startService(QHostAddress::LocalHost, 0));
         QVERIFY(channel.initialize());
         QVERIFY(!channel.addTeamSpeak("http://not-team-speak", {}));
         QVERIFY(!channel.externalChat());
@@ -288,6 +289,7 @@ private slots:
         QTemporaryDir dir;
         VoiceSession session(dir.filePath("session"));
         LocalChannel channel(session, dir.filePath("channel"), TlsIdentity::create());
+        QVERIFY(channel.startService(QHostAddress::LocalHost, 0));
         QVERIFY(channel.initialize());
         QVERIFY(channel.addTeamSpeak("ts3://127.0.0.1:9987", {}));
         QTRY_VERIFY_WITH_TIMEOUT(channel.chatReady(), 1000);
@@ -568,6 +570,7 @@ private slots:
         QTemporaryDir dir;
         VoiceSession session(dir.filePath("session"));
         LocalChannel channel(session, dir.filePath("channel"), TlsIdentity::create());
+        QVERIFY(channel.startService(QHostAddress::LocalHost, 0));
         QVERIFY(channel.initialize());
         QVERIFY(channel.addTeamSpeak("ts3://127.0.0.1:9987", {}));
         QTRY_VERIFY_WITH_TIMEOUT(channel.chatReady(), 1000);
@@ -585,6 +588,7 @@ private slots:
         QTemporaryDir dir;
         VoiceSession session(dir.filePath("session"));
         LocalChannel channel(session, dir.filePath("channel"), TlsIdentity::create());
+        QVERIFY(channel.startService(QHostAddress::LocalHost, 0));
         QVERIFY(channel.initialize());
         QVERIFY(channel.addTeamSpeak("ts3://127.0.0.1:9987", {}));
         QTRY_VERIFY_WITH_TIMEOUT(channel.chatReady(), 1000);
@@ -612,6 +616,7 @@ private slots:
         VoiceSession session(dir.filePath("session"));
         QVERIFY(session.setUserName("Tester"));
         LocalChannel channel(session, dir.filePath("channel"), TlsIdentity::create());
+        QVERIFY(channel.startService(QHostAddress::LocalHost, 0));
         QVERIFY(channel.initialize());
         QVERIFY(channel.addTeamSpeak("ts3://127.0.0.1:9987", {}));
         QTRY_VERIFY_WITH_TIMEOUT(channel.chatReady(), 1000);
@@ -636,10 +641,12 @@ private slots:
         QTemporaryDir dir;
         VoiceSession session(dir.filePath("session"));
         LocalChannel channel(session, dir.filePath("channel"), TlsIdentity::create());
+        QVERIFY(channel.startService(QHostAddress::LocalHost, 0));
         QVERIFY(channel.initialize());
         QVERIFY(channel.addTeamSpeak("127.0.0.1:9987"));
         QTRY_VERIFY_WITH_TIMEOUT(channel.chatReady(), 1000);
         const auto host = channel.joinedHostId();
+        QSignalSpy banners(&channel, &LocalChannel::chatNotification);
         QString peer;
         for (const auto& value : channel.participants())
             if (value.toMap().value("providerUid") == "remote-uid") peer = value.toMap().value("id").toString();
@@ -655,6 +662,7 @@ private slots:
         fakeEvents.enqueue(QJsonDocument(QJsonObject{{"type", "message"}, {"mode", mode}, {"channel", "1"},
             {"fromId", "7"}, {"fromUid", "remote-uid"}, {"fromName", "Remote"}, {"text", "new"}}).toJson(QJsonDocument::Compact));
         QTRY_VERIFY_WITH_TIMEOUT(unread(host), 1000);
+        QCOMPARE(banners.size(), 1); QCOMPARE(banners.last().at(0).toString(), host);
         const auto sequence = channel.messages().first().toMap().value("sequence").toLongLong();
         QVERIFY(sequence > 0);
         QVERIFY(!channel.markChatRead(host, -1));
@@ -669,6 +677,7 @@ private slots:
         acknowledgePendingChat();
         QTRY_VERIFY_WITH_TIMEOUT(!channel.messages().isEmpty(), 1000);
         QVERIFY(!unread(host));
+        QCOMPARE(banners.size(), 1); // No banner for an acknowledged own message.
 
         QVERIFY(channel.openPrivateChat(host, peer));
         QTRY_VERIFY_WITH_TIMEOUT(channel.chatReady(), 1000);
@@ -676,6 +685,7 @@ private slots:
             {"fromUid", "remote-uid"}, {"fromName", "Remote"}, {"text", "private"}}).toJson(QJsonDocument::Compact));
         QTRY_VERIFY_WITH_TIMEOUT(channel.messages().size() == 1 && unread(channel.chatHostId()), 1000);
         const auto privateHost = channel.chatHostId();
+        QCOMPARE(banners.size(), 2); QCOMPARE(banners.last().at(0).toString(), privateHost);
         const auto privateSequence = channel.messages().first().toMap().value("sequence").toLongLong();
         QVERIFY(!channel.markChatRead(host, privateSequence));
         QVERIFY(channel.markChatRead(privateHost, privateSequence));
@@ -698,6 +708,7 @@ private slots:
         QTemporaryDir dir;
         VoiceSession session(dir.filePath("session"));
         LocalChannel channel(session, dir.filePath("channel"), TlsIdentity::create());
+        QVERIFY(channel.startService(QHostAddress::LocalHost, 0));
         QVERIFY(channel.initialize());
         QVERIFY(channel.addTeamSpeak("ts3://127.0.0.1:9987", {}));
         QTRY_VERIFY_WITH_TIMEOUT(channel.chatReady(), 1000);
@@ -1177,6 +1188,7 @@ private slots:
         VoiceSession session(dir.filePath("session"));
         QVERIFY(session.setMuted(true));
         LocalChannel channel(session, dir.filePath("channel"), TlsIdentity::create());
+        QVERIFY(channel.startService(QHostAddress::LocalHost, 0));
         QVERIFY(channel.initialize());
         QVERIFY(channel.addTeamSpeak("ts3://127.0.0.1:9987", {}));
         QTRY_VERIFY_WITH_TIMEOUT(channel.chatReady(), 1000);

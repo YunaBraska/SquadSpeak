@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Nýlegir</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Tilkynningar</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Ekki tengt</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Spila á móti tölvunni?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Tilkynningar á skjáborði eru ekki tiltækar.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Leyfðu tilkynningar í kerfisstillingum.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Ekki tókst að opna kerfisstillingar.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Ekki tókst að kanna heimild fyrir tilkynningum.</translation>
         </message>
     </context>
 </TS>

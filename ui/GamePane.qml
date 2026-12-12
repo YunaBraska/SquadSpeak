@@ -185,7 +185,7 @@ Pane {
             z: 2
             ActionButton { objectName: "gameInfo"; text: qsTranslate("GamePane", "Information"); glyph: "info"; iconOnly: true; flat: true; onClicked: help.open() }
             Item { Layout.fillWidth: true }
-            ActionButton { objectName: "gameLeave"; text: root.playing ? qsTranslate("GameCard", "Leave") : qsTranslate("Channels", "Close"); glyph: "leave"; iconOnly: true; flat: true; onClicked: root.close() }
+            ActionButton { objectName: "gameLeave"; destructive: root.playing; text: root.playing ? qsTranslate("GameCard", "Leave") : qsTranslate("Channels", "Close"); glyph: "leave"; iconOnly: true; flat: true; onClicked: root.close() }
         }
         RowLayout {
             id: gamePlayers

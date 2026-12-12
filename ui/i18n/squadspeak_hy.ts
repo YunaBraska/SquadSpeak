@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Վերջինները</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Ծանուցումներ</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Միացված չէ</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Խաղա՞լ համակարգչի դեմ։</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Աշխատասեղանի ծանուցումները հասանելի չեն։</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Թույլատրեք ծանուցումները համակարգի կարգավորումներում։</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Համակարգի կարգավորումները չհաջողվեց բացել։</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Չհաջողվեց ստուգել ծանուցումների թույլտվությունը։</translation>
         </message>
     </context>
 </TS>

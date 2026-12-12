@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Неодамнешни</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Известувања</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Не е поврзано</translation>
         </message>
@@ -3507,6 +3515,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Игра против компјутерот?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Известувањата на работната површина не се достапни.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Дозволете известувања во системските поставки.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Системските поставки не можеа да се отворат.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Дозволата за известувања не може да се провери.</translation>
         </message>
     </context>
 </TS>
