@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   macos:
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_macos_app_store.yml@c50354ba274461b06a13b961d219629d3bb57ae2
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_macos_app_store.yml@6608f2307427e5d7cd22928f886c584547733116
     with:
       app_name: SquadSpeak
       bundle_id: berlin.yuna.squadspeak
@@ -21,7 +21,7 @@ jobs:
     secrets: inherit
 
   ios:
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_ios_app_store.yml@3101bdf00720d0a9fe92b36473ee02fd13c8e771
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_ios_app_store.yml@6608f2307427e5d7cd22928f886c584547733116
     with:
       app_name: SquadSpeak
       bundle_id: berlin.yuna.squadspeak
