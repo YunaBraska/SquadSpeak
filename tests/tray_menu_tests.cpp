@@ -463,10 +463,8 @@ private slots:
         QCOMPARE(opened.size(), 1);
     }
 
+#if !SQUADSPEAK_STORE_BUILD
     void radioSelectionAndStopAreIsolatedBetweenOwnedChannels() {
-#if SQUADSPEAK_STORE_BUILD
-        QSKIP("Multiple owned channels require the direct distribution.");
-#else
         QTemporaryDir directory;
         RadioStation stream;
         VoiceSession session(directory.filePath("session"));
@@ -519,8 +517,8 @@ private slots:
         QVERIFY(channel.removeOwnedChannel(second));
         stop->trigger();
         QVERIFY(!radio.active());
-#endif
     }
+#endif
 
 };
 
