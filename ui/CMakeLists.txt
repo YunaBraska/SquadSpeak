@@ -117,10 +117,20 @@ if(WIN32)
     target_include_directories(squadspeak PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/icons")
 endif()
 if(ANDROID)
+    if(PROJECT_VERSION_MINOR GREATER 999 OR PROJECT_VERSION_PATCH GREATER 999)
+        message(FATAL_ERROR "Android release versions require minor and patch components below 1000.")
+    endif()
+    math(EXPR squad_android_version_code "${PROJECT_VERSION_MAJOR} * 1000000 + ${PROJECT_VERSION_MINOR} * 1000 + ${PROJECT_VERSION_PATCH}")
+    if(squad_android_version_code LESS 1 OR squad_android_version_code GREATER 2100000000)
+        message(FATAL_ERROR "SQUADSPEAK_VERSION cannot produce a valid Android version code.")
+    endif()
     set_target_properties(squadspeak PROPERTIES
         QT_ANDROID_PACKAGE_NAME "app.squadspeak.mobile"
         QT_ANDROID_APP_NAME "SquadSpeak"
+        QT_ANDROID_MIN_SDK_VERSION "${ANDROID_PLATFORM_LEVEL}"
         QT_ANDROID_TARGET_SDK_VERSION 36
+        QT_ANDROID_VERSION_NAME "${SQUADSPEAK_NUMERIC_VERSION}"
+        QT_ANDROID_VERSION_CODE "${squad_android_version_code}"
         QT_ANDROID_APP_ICON "@drawable/icon"
         QT_ANDROID_PACKAGE_SOURCE_DIR "${squad_android_package}"
         QT_ANDROID_EXTRA_LIBS "${squad_android_libraries}")
