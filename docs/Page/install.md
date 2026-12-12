@@ -2,13 +2,13 @@
 layout: default
 title: Release availability
 description: SquadSpeak desktop release availability and the planned installation channels.
-planned_channels: [apple-store, chocolatey, fdroid, flathub, google-play, winget]
+planned_channels: [apple-store, fdroid, flathub, google-play, winget]
 ---
 
 <header class="page-heading">
   <p class="eyebrow">Release availability</p>
   <h1>Install SquadSpeak on macOS, Windows or Linux.</h1>
-  <p>Use the Microsoft Store or Scoop on Windows, or Homebrew on macOS and Linux. You can also download a package directly from GitHub.</p>
+  <p>Use the Microsoft Store, Scoop or Chocolatey on Windows, Homebrew or OpenDMG on macOS, and Snap or Homebrew on Linux. Direct downloads are available on GitHub.</p>
 </header>
 
 <section id="microsoft-store" class="install-step">
@@ -25,6 +25,13 @@ scoop install nanonative/squadspeak</code></pre>
   <p>To update Squad Speak, run <code>scoop update squadspeak</code>.</p>
 </section>
 
+<section id="chocolatey" class="install-step">
+  <h2>{% include distribution-icon.html channel="chocolatey" %} Chocolatey for Windows</h2>
+  <p>In an administrator PowerShell window with Chocolatey installed, run:</p>
+  <pre><code>choco install squadspeak</code></pre>
+  <p><a class="button" href="https://community.chocolatey.org/packages/squadspeak">View SquadSpeak on Chocolatey</a></p>
+</section>
+
 <section class="install-step">
   <h2>{% include distribution-icon.html channel="github" %} GitHub download</h2>
   <p>Choose the package for your operating system and processor.</p>
@@ -37,6 +44,13 @@ scoop install nanonative/squadspeak</code></pre>
   <pre><code>brew install --cask yunabraska/tap/squadspeak</code></pre>
   <h3>Linux</h3>
   <pre><code>brew install --formula yunabraska/tap/squadspeak</code></pre>
+</section>
+
+<section id="snap-store" class="install-step">
+  <h2>Snap Store for Linux</h2>
+  <p>On a Linux system with Snap installed, run:</p>
+  <pre><code>sudo snap install squadspeak</code></pre>
+  <p><a class="button" href="https://snapcraft.io/squadspeak">View SquadSpeak in the Snap Store</a></p>
 </section>
 
 <section id="opendmg" class="install-step">

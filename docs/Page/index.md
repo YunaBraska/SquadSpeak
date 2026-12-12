@@ -53,6 +53,7 @@ description: Host your own voice chat, share your screen or join friends on Team
     <article class="install-option"><h3>Scoop</h3><p>Install Squad Speak on Windows from the NanoNative bucket.</p><a href="install.html#scoop">Install with Scoop</a></article>
     <article class="install-option"><h3>{% include distribution-icon.html channel="github" %} GitHub download</h3><p>Choose a published desktop package and check its release notes.</p><a href="https://github.com/YunaBraska/SquadSpeak/releases">Browse stable releases</a></article>
     <article class="install-option"><h3>{% include distribution-icon.html channel="homebrew" %} Homebrew</h3><p>Install on macOS or Linux with the YunaBraska tap.</p><a href="install.html#homebrew">Install with Homebrew</a></article>
+    <article class="install-option"><h3>Snap Store</h3><p>Install SquadSpeak on Linux with Snap.</p><a href="install.html#snap-store">Install with Snap</a></article>
   </div>
   <p><a href="install.html#planned-distribution">Planned distribution</a></p>
 </section>
