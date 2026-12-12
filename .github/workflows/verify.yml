@@ -8,7 +8,7 @@ on:
         type: string
         default: ''
       release_mode:
-        description: Build only, publish a snapshot, or resolve a stable release or macOS preflight.
+        description: Build, stable release or signed macOS preflight.
         type: string
         default: build
       force:
@@ -37,7 +37,7 @@ on:
         description: Tested source revision.
         value: ${{ jobs.prepare.outputs.commit_sha }}
       release_mode:
-        description: Build, snapshot, release, or preflight after checking branch and source changes.
+        description: Build, release or preflight after checking branch and source changes.
         value: ${{ jobs.prepare.outputs.release_mode }}
       version:
         description: Version shared by every package.
@@ -48,10 +48,6 @@ env:
 
 permissions:
   contents: read
-
-concurrency:
-  group: verify-${{ github.workflow }}-${{ inputs.release_mode == 'snapshot' && github.sha || github.ref }}${{ inputs.windows_store_version != '' && '-windows-store' || '' }}
-  cancel-in-progress: ${{ inputs.release_mode == '' || inputs.release_mode == 'build' }}
 
 jobs:
   prepare:
@@ -110,7 +106,7 @@ jobs:
       - name: "🧾 Read build mode"
         id: mode
         env:
-          REQUEST_MODE: ${{ inputs.release_mode || 'build' }}
+          REQUEST_MODE: ${{ inputs.release_mode }}
           FORCE: ${{ inputs.force }}
           SOURCE_REF: ${{ github.ref }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
@@ -121,7 +117,7 @@ jobs:
         run: |
           set -eu
           case "$REQUEST_MODE" in
-            build|snapshot|release|preflight) ;;
+            build|release|preflight) ;;
             *) printf 'Unknown release mode: %s\n' "$REQUEST_MODE" >&2; exit 1 ;;
           esac
           commit_sha=$(git rev-parse HEAD)
@@ -134,24 +130,20 @@ jobs:
               exit 1
             fi
             release_mode=preflight
-          elif test "$SOURCE_REF" = "refs/heads/$DEFAULT_BRANCH"; then
-            if test "$REQUEST_MODE" = snapshot; then
-              release_mode=snapshot
-            elif test "$REQUEST_MODE" = release; then
-              if test "$FORCE" = true || test -z "$latest_tag"; then
-                release_mode=release
-              else
-                git diff --name-only "$latest_tag" HEAD -- > "$RUNNER_TEMP/changed-files.txt"
-                while IFS= read -r path; do
-                  case "$path" in
-                    README*|*/README*|docs/*|*/docs/*|*.md|.github/*|.editorconfig|.gitignore|LICENSE*|*/LICENSE*|\
-                    test/*|tests/*|spec/*|specs/*|Tests/*|*/test/*|*/tests/*|*/spec/*|*/specs/*|\
-                    example/*|examples/*|benchmark/*|benchmarks/*|*/example/*|*/examples/*|*/benchmark/*|*/benchmarks/*)
-                      ;;
-                    *) release_mode=release; break ;;
-                  esac
-                done < "$RUNNER_TEMP/changed-files.txt"
-              fi
+          elif test "$REQUEST_MODE" = release && test "$SOURCE_REF" = "refs/heads/$DEFAULT_BRANCH"; then
+            if test "$FORCE" = true || test -z "$latest_tag"; then
+              release_mode=release
+            else
+              git diff --name-only "$latest_tag" HEAD -- > "$RUNNER_TEMP/changed-files.txt"
+              while IFS= read -r path; do
+                case "$path" in
+                  README*|*/README*|docs/*|*/docs/*|*.md|.github/*|.editorconfig|.gitignore|LICENSE*|*/LICENSE*|\
+                  test/*|tests/*|spec/*|specs/*|Tests/*|*/test/*|*/tests/*|*/spec/*|*/specs/*|\
+                  example/*|examples/*|benchmark/*|benchmarks/*|*/example/*|*/examples/*|*/benchmark/*|*/benchmarks/*)
+                    ;;
+                  *) release_mode=release; break ;;
+                esac
+              done < "$RUNNER_TEMP/changed-files.txt"
             fi
           fi
           if test "$release_mode" = release; then
