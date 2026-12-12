@@ -1428,6 +1428,13 @@ PanelWindow {
                             visible: desktopNotificationSwitch.visible && text.length > 0
                             color: Theme.muted
                         }
+                        ActionButton {
+                            objectName: "cancelDesktopNotifications"
+                            visible: desktopNotificationSwitch.visible && root.voice.desktopNotifications && !desktopNotificationSwitch.checked
+                            text: qsTr("Cancel")
+                            Accessible.name: desktopNotificationSwitch.text + ": " + text
+                            onClicked: if (root.notificationSettings.setEnabled(false)) desktopNotificationSwitch.forceActiveFocus()
+                        }
                         OptionCheck { text: qsTr("Notification sounds"); checked: root.voice.eventSounds; onClicked: { root.voice.setEventSounds(checked); checked = Qt.binding(function() { return root.voice.eventSounds }) } }
                         RowLayout {
                             Layout.fillWidth: true

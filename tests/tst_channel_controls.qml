@@ -3146,6 +3146,27 @@ TestCase {
         verify(!session.desktopNotifications)
     }
 
+    function test_desktopNotificationsCanBeCancelledWhileSystemAccessIsRevoked() {
+        const toggle = findChild(view, "desktopNotificationsToggle")
+        reveal(toggle)
+        mouseClick(toggle)
+        tryCompare(toggle, "checked", true)
+        verify(fixtures.completeNotificationPermission(false))
+        tryCompare(toggle, "checked", false)
+        verify(session.desktopNotifications, "The app opt-in survives a system permission change")
+
+        const cancel = findChild(view, "cancelDesktopNotifications")
+        verify(cancel && cancel.visible, "The user must be able to cancel the saved opt-in")
+        reveal(cancel)
+        mouseClick(cancel)
+        verify(!session.desktopNotifications)
+        verify(!cancel.visible)
+        verify(fixtures.completeNotificationPermission(true))
+        verify(!toggle.checked, "A later system grant must not restore a cancelled opt-in")
+        compare(fixtures.desktopNotificationState().requests, 1)
+        compare(fixtures.desktopNotificationState().settings, 0)
+    }
+
     function test_desktopBannersUseFreshChatsAndInvitationsWithVoiceAndSoundsMuted() {
         const events = session.eventSounds, deafened = session.deafened
         try {
