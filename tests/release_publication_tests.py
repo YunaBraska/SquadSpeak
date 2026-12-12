@@ -1,6 +1,7 @@
 """Exercise build and publication shell entrypoints at their CLI boundaries."""
 import json
 import os
+import platform
 import re
 import shlex
 import shutil
@@ -434,13 +435,14 @@ else: sys.exit(38)
 ''')
         cargo.chmod(0o700)
         (self.root / "CMakeLists.txt").write_text('''cmake_minimum_required(VERSION 3.24)
-project(BuildContract NONE)
+project(BuildContract LANGUAGES C)
 include(CTest)
 include(cmake/TeamSpeak.cmake)
 add_custom_target(consumer ALL DEPENDS squad_teamspeak_build)
 ''')
         for mode, flags in (("native", []), ("production", ["-DBUILD_TESTING=OFF"]),
-                            ("cross", ["-DCMAKE_SYSTEM_NAME=Generic"]),
+                            # An explicit target system exercises CMake cross mode using the installed SDK.
+                            ("cross", ["-DCMAKE_SYSTEM_NAME=" + platform.system()]),
                             ("pinned", ["-DBUILD_TESTING=OFF", "-DOPENSSL_ROOT_DIR=" + str(self.root / "packaged-openssl")])):
             with self.subTest(mode=mode):
                 build = self.root / mode
