@@ -1,5 +1,5 @@
 Rust dependency notices
-Cargo.lock SHA256: 08dc9dd51c73556ffc22d2d37293b703e713a487665f1171749b0928858ebacb
+Cargo.lock SHA256: 1c94f1dffb322291cec2026208844aa338a599a11bf930d0eb75cbe1b54f65bd
 
 Package: aead 0.5.2
 Source: registry+https://github.com/rust-lang/crates.io-index
@@ -118,12 +118,12 @@ License: Unlicense OR MIT
 Notice: 01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f
 Notice: 0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f
 
-Package: bytes 1.12.1
+Package: bytes 1.12.2
 Source: registry+https://github.com/rust-lang/crates.io-index
 License: MIT
 Notice: 45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42
 
-Package: cc 1.11.1
+Package: cc 1.12.0
 Source: registry+https://github.com/rust-lang/crates.io-index
 License: MIT OR Apache-2.0
 Notice: a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2
@@ -373,7 +373,7 @@ License: MIT/Apache-2.0
 Notice: 3708458dee7f359ac6c9c5558023ed481be87e5372c43ebd7f2ca7ad23c12026
 Notice: 8d0c1d1d4b2bebf5b9211f0e883d5a482b7808f3ed31320da14ddee95811f4ef
 
-Package: find-msvc-tools 0.1.15
+Package: find-msvc-tools 0.1.17
 Source: registry+https://github.com/rust-lang/crates.io-index
 License: MIT OR Apache-2.0
 Notice: a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2
