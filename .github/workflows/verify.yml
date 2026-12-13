@@ -239,7 +239,7 @@ jobs:
 
   linux:
     needs: prepare
-    if: inputs.windows_store_version == '' && needs.prepare.outputs.release_mode != 'preflight'
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' && needs.prepare.outputs.release_mode != 'preflight' }}
     strategy:
       fail-fast: false
       matrix:
@@ -313,7 +313,7 @@ jobs:
 
   macos:
     needs: prepare
-    if: inputs.windows_store_version == ''
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' }}
     uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@398f8098808ee024f7b727d052ce1e60d09a6677
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
@@ -373,7 +373,7 @@ jobs:
 
   windows:
     needs: prepare
-    if: needs.prepare.outputs.release_mode != 'preflight'
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.release_mode != 'preflight' }}
     uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@398f8098808ee024f7b727d052ce1e60d09a6677
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
@@ -465,7 +465,7 @@ jobs:
   sources:
     name: "📚 Dependency Sources"
     needs: prepare
-    if: inputs.windows_store_version == '' && needs.prepare.outputs.release_mode != 'preflight'
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' && needs.prepare.outputs.release_mode != 'preflight' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

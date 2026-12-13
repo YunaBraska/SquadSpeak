@@ -117,7 +117,10 @@ else: sys.exit(7)
         self.assertIn("needs: changes", prepare)
         self.assertIn("needs.changes.outputs.docs_only != 'true'", prepare)
         for job in ("linux", "macos", "windows", "sources"):
-            self.assertIn("needs: prepare", verify.split(f"\n  {job}:\n", 1)[1].split("\n    if:", 1)[0])
+            header, condition = verify.split(f"\n  {job}:\n", 1)[1].split("\n    if: ", 1)
+            self.assertIn("needs: prepare", header)
+            # A skipped PR-only ancestor must not suppress the snapshot after prepare succeeds.
+            self.assertIn("!cancelled() && needs.prepare.result == 'success'", condition.splitlines()[0], job)
 
     def test_snapshot_verifies_without_signing_secrets_before_shared_testflight(self):
         workflows = self.repo / ".github/workflows"
