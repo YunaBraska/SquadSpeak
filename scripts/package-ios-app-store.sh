@@ -16,13 +16,14 @@ stage=$(mktemp -d "${RUNNER_TEMP:-/tmp}/squadspeak-ios-store.XXXXXX")
 trap 'rm -rf "$stage"' EXIT HUP INT TERM
 toolchain="$stage/toolchain"
 qt_root="$toolchain/Qt"
-ios_qt="$qt_root/6.11.3/ios"
-host_qt="$qt_root/6.11.3/macos"
+qt_version=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["qt_version"])' < "$root/cmake/source_archives.json")
+ios_qt="$qt_root/$qt_version/ios"
+host_qt="$qt_root/$qt_version/macos"
 deps="$stage/dependencies/ios-device"
 
-command -v brew >/dev/null || { printf '%s\n' 'Homebrew is required on the macOS runner.' >&2; exit 2; }
-brew install cmake ninja meson pkgconf nasm protobuf
-for command in cmake ninja meson pkg-config nasm protoc python3 rustup xcrun; do
+sh "$root/tests/macos-ci.sh" auto "$stage" tools
+export PATH="$toolchain/host/bin:$PATH"
+for command in python3 rustup xcrun; do
     command -v "$command" >/dev/null || { printf '%s is required.\n' "$command" >&2; exit 2; }
 done
 test -f "$IOS_APP_STORE_PROFILE_PATH"
@@ -32,10 +33,10 @@ if test ! -x "$ios_qt/bin/qt-cmake"; then
     python3 -m venv "$toolchain/aqt"
     "$toolchain/aqt/bin/pip" install --disable-pip-version-check \
         'git+https://github.com/miurahr/aqtinstall.git@8c3695d4a4e1ceabf6a74dc6c79681656dc6b74b'
-    "$toolchain/aqt/bin/aqt" install-qt mac ios 6.11.3 ios --autodesktop \
+    "$toolchain/aqt/bin/aqt" install-qt mac ios "$qt_version" ios --autodesktop \
         --base https://master.qt.io --outputdir "$qt_root" -m qtmultimedia qtimageformats
 fi
-test "$("$ios_qt/bin/qmake" -query QT_VERSION)" = 6.11.3
+test "$("$ios_qt/bin/qmake" -query QT_VERSION)" = "$qt_version"
 test -x "$host_qt/bin/qmake"
 
 rustup target add aarch64-apple-ios
