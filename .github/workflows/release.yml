@@ -55,7 +55,7 @@ jobs:
   chocolatey:
     needs: [verify, publish]
     if: ${{ !cancelled() && (needs.publish.result == 'success' || inputs.chocolatey_version != '') }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_chocolatey_publish.yml@6608f2307427e5d7cd22928f886c584547733116
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_chocolatey_publish.yml@629b0133e7ea61a0cbb1d33b44cfb5ac0f36eecf
     with:
       package_id: squadspeak
       display_name: SquadSpeak

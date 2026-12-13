@@ -10,8 +10,8 @@ if(SQUADSPEAK_UPDATE_PUBLIC_KEY)
 endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND NOT SQUADSPEAK_STORE_BUILD)
     FetchContent_Declare(sparkle
-        URL https://github.com/sparkle-project/Sparkle/releases/download/2.10.0/Sparkle-2.10.0.tar.xz
-        URL_HASH SHA256=c2bf58aa8387266ac179357b1415d6f2635f044da8be41042af32425dae6da0c
+        URL https://github.com/sparkle-project/Sparkle/releases/download/2.10.1/Sparkle-2.10.1.tar.xz
+        URL_HASH SHA256=1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
     FetchContent_MakeAvailable(sparkle)
     add_library(squad_updater INTERFACE)

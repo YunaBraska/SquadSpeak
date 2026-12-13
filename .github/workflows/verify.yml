@@ -59,6 +59,7 @@ jobs:
       release_mode: ${{ steps.mode.outputs.release_mode }}
       sign_macos: ${{ steps.mode.outputs.sign_macos }}
       version: ${{ steps.resolve.outputs.version }}
+      qt_version: ${{ steps.sdk.outputs.qt_version }}
     steps:
       - name: "🧑‍💻 Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -103,9 +104,14 @@ jobs:
           python3 tests/acceptance_tests.py
           python3 tests/process_deadline_tests.py
           for script in tests/*.sh; do sh -n "$script"; done
+      - id: date
+        uses: YunaBraska/YunaBraska/.github/actions/app-version@629b0133e7ea61a0cbb1d33b44cfb5ac0f36eecf
+      - id: sdk
+        run: jq -er '"qt_version=" + .qt_version' cmake/source_archives.json >> "$GITHUB_OUTPUT"
       - name: "🧾 Read build mode"
         id: mode
         env:
+          RELEASE_VERSION: ${{ steps.date.outputs.version }}
           REQUEST_MODE: ${{ inputs.release_mode }}
           FORCE: ${{ inputs.force }}
           SOURCE_REF: ${{ github.ref }}
@@ -147,7 +153,7 @@ jobs:
             fi
           fi
           if test "$release_mode" = release; then
-            version=$(cmake -P cmake/Version.cmake 2>&1)
+            version="$RELEASE_VERSION"
             gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name' > "$RUNNER_TEMP/releases.txt"
             gh api "repos/$GH_REPO/git/matching-refs/tags/$version" --jq '.[].ref' > "$RUNNER_TEMP/tags.txt"
             if grep -Fxq "$version" "$RUNNER_TEMP/releases.txt" || grep -Fxq "refs/tags/$version" "$RUNNER_TEMP/tags.txt"; then
@@ -162,19 +168,12 @@ jobs:
             printf 'release_mode=%s\n' "$release_mode"
             printf 'sign_macos=%s\n' "$sign_macos"
           } >> "$GITHUB_OUTPUT"
-      - name: "🧾 Read snapshot SemVer"
-        id: semver
-        uses: YunaBraska/semver-info-action@ca05a57945d954930edd0f9ce87d326ca9c1068b
-        with:
-          semver-a: ${{ steps.mode.outputs.latest_tag }}
-          semver-b: 0.0.1
-          fallback-semver-a: 0.0.1
-          fallback-semver-b: 0.0.1
       - name: "🏷️ Resolve build version"
         id: resolve
         env:
           RELEASE_MODE: ${{ steps.mode.outputs.release_mode }}
-          SNAPSHOT_VERSION: ${{ steps.semver.outputs.next_snapshot }}
+          RELEASE_VERSION: ${{ steps.date.outputs.version }}
+          SNAPSHOT_VERSION: ${{ steps.date.outputs.version }}-SNAPSHOT
         shell: sh
         run: |
           set -eu
@@ -185,7 +184,8 @@ jobs:
             esac
             cmake "-DSQUADSPEAK_VERSION=$version" -P cmake/Version.cmake
           else
-            version=$(cmake -P cmake/Version.cmake 2>&1)
+            version="$RELEASE_VERSION"
+            cmake "-DSQUADSPEAK_VERSION=$version" -P cmake/Version.cmake
           fi
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
       - name: "🔐 Validate update signing"
@@ -246,7 +246,7 @@ jobs:
             mode: store
           - runner: ubuntu-24.04
             mode: sanitizers
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@6608f2307427e5d7cd22928f886c584547733116
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@629b0133e7ea61a0cbb1d33b44cfb5ac0f36eecf
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -308,7 +308,7 @@ jobs:
   macos:
     needs: prepare
     if: inputs.windows_store_version == ''
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@6608f2307427e5d7cd22928f886c584547733116
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@629b0133e7ea61a0cbb1d33b44cfb5ac0f36eecf
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -368,12 +368,12 @@ jobs:
   windows:
     needs: prepare
     if: needs.prepare.outputs.release_mode != 'preflight'
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@6608f2307427e5d7cd22928f886c584547733116
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@629b0133e7ea61a0cbb1d33b44cfb5ac0f36eecf
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ inputs.windows_store_version || needs.prepare.outputs.version }}
       store_build: ${{ inputs.windows_store_version != '' }}
-      qt_version: '6.11.3'
+      qt_version: ${{ needs.prepare.outputs.qt_version }}
       qt_modules: qtmultimedia qtimageformats
       prepare_command: |
         rustup toolchain install 1.96.0 --profile minimal
