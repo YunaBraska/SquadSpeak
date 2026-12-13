@@ -716,17 +716,15 @@ in the test account's preferences to the matching loopback appcast. Do not edit
 the bundle. Remove the override after the test. An app with a broken installer
 must be recovered manually before its next Sparkle update can be verified.
 
-PRs and snapshots use the same build. The pinned `semver-info-action` computes
-`next_snapshot` from the newest reachable stable tag, falling back to `0.0.1`
-when there is no tag. The version has no run suffix. The run identifies the commit.
+PRs and snapshots use the same build. The shared `app-version` action resolves the UTC date once. Test packages use `YYYY.M.D-SNAPSHOT` without a run suffix. The run identifies the commit. The native SDK version and matching source archives live in `cmake/source_archives.json`.
 
 Every app push to `main` and every manual snapshot on `main` runs the shared
 TestFlight workflow after verification succeeds. Only that job receives signing
 secrets in a snapshot. It does not submit for App Review, create a Git tag or
 GitHub release, or change Homebrew or the stable update feed. Changes limited
-to the README, product site and its Pages workflow skip the app snapshot.
+to the README, product site, Store listing and Pages workflow skip the app snapshot.
 
-Stable versions use UTC dates from `cmake/Version.cmake`. Documentation, tests,
+Stable packages reuse the same UTC date without a suffix. `cmake/Version.cmake` validates the passed version. Documentation, tests,
 specs, examples, benchmarks, licenses and `.github` changes alone do not request
 a stable release. Use `force` for packaging-only changes. It never replaces an
 existing version.
@@ -823,7 +821,7 @@ translated speech, run
 The first run offers Apple's model downloads. Later runs reuse those shared
 models and need neither microphone capture nor audible playback.
 
-Direct macOS packages use pinned Sparkle 2.10.0 for updates. Set the repository
+Direct macOS packages use pinned Sparkle 2.10.1 for updates. Set the repository
 variable `SQUADSPEAK_UPDATE_PUBLIC_KEY` to its base64 Ed25519 public key and the
 Actions secret `SQUADSPEAK_UPDATE_PRIVATE_KEY` to the matching base64 32-byte seed.
 The private key is used by stable-release preflight and macOS packaging. App binaries receive
