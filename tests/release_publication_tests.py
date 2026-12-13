@@ -108,6 +108,17 @@ else: sys.exit(7)
                 self.assertEqual(mode["commit_sha"], self.git("rev-parse", "HEAD"))
         self.assertFalse((self.root / "trace.jsonl").exists())
 
+    def test_only_documentation_prs_skip_native_builds(self):
+        workflows = self.repo / ".github/workflows"
+        self.assertNotIn("paths-ignore:", (workflows / "build-pr.yml").read_text())
+        verify = (workflows / "verify.yml").read_text()
+        self.assertRegex(verify, r"wc_app_changes\.yml@[0-9a-f]{40}")
+        prepare = verify.split("\n  prepare:\n", 1)[1].split("\n    steps:", 1)[0]
+        self.assertIn("needs: changes", prepare)
+        self.assertIn("needs.changes.outputs.docs_only != 'true'", prepare)
+        for job in ("linux", "macos", "windows", "sources"):
+            self.assertIn("needs: prepare", verify.split(f"\n  {job}:\n", 1)[1].split("\n    if:", 1)[0])
+
     def test_snapshot_verifies_without_signing_secrets_before_shared_testflight(self):
         workflows = self.repo / ".github/workflows"
         snapshot = (workflows / "build-merge.yml").read_text()
