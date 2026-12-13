@@ -250,6 +250,11 @@ else: sys.exit(7)
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse((self.root / "output").exists())
 
+    def test_release_uses_the_action_date_even_after_midnight(self):
+        result = self.run_step("Resolve build version", "verify.yml", RELEASE_VERSION="2026.10.3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.outputs()["version"], "2026.10.3")
+
     def test_new_version_can_proceed(self):
         result = self.run_step("Resolve build version", "verify.yml")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -335,9 +340,10 @@ else: sys.exit(7)
 
     def test_apple_preparation_reuses_installed_tools_without_homebrew_upgrades(self):
         tools = self.root / "bin"
+        qt_version = json.loads((self.repo / "cmake/source_archives.json").read_text())["qt_version"]
         for name in ("cmake", "ninja", "meson", "pkg-config", "protoc", "nasm", "qmake", "brew"):
             tool = tools / name
-            tool.write_text({"qmake": "#!/bin/sh\necho 6.11.3\n", "brew": "#!/bin/sh\nexit 91\n",
+            tool.write_text({"qmake": f"#!/bin/sh\necho {qt_version}\n", "brew": "#!/bin/sh\nexit 91\n",
                              "nasm": "#!/bin/sh\necho 'NASM version 3.02'\n"}.get(name, "#!/bin/sh\nexit 0\n"))
             tool.chmod(0o755)
         for phase in ("prepare", "tools"):

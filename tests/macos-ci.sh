@@ -14,7 +14,8 @@ qt_prefix=$1
 mkdir -p "$2"
 build_root=$(cd "$2" && pwd)
 source_root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
-if test "$qt_prefix" = auto; then qt_prefix="$build_root/toolchain/Qt/6.11.3/macos"; fi
+qt_version=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["qt_version"])' < "$source_root/cmake/source_archives.json")
+if test "$qt_prefix" = auto; then qt_prefix="$build_root/toolchain/Qt/$qt_version/macos"; fi
 host_tools="$build_root/toolchain/host"
 export PATH="$host_tools/bin:$PATH"
 if test "$phase" = tools || test "$phase" = prepare; then
@@ -57,10 +58,10 @@ if test "$phase" = tools || test "$phase" = prepare; then
         python3 -m venv "$build_root/toolchain/aqt"
         "$build_root/toolchain/aqt/bin/pip" install --disable-pip-version-check \
             'git+https://github.com/miurahr/aqtinstall.git@8c3695d4a4e1ceabf6a74dc6c79681656dc6b74b'
-        "$build_root/toolchain/aqt/bin/aqt" install-qt mac desktop 6.11.3 clang_64 --base https://master.qt.io \
+        "$build_root/toolchain/aqt/bin/aqt" install-qt mac desktop "$qt_version" clang_64 --base https://master.qt.io \
             --outputdir "$build_root/toolchain/Qt" --modules qtmultimedia qtimageformats
     fi
-    test "$("$qt_prefix/bin/qmake" -query QT_VERSION)" = 6.11.3
+    test "$("$qt_prefix/bin/qmake" -query QT_VERSION)" = "$qt_version"
     exit 0
 fi
 qt_prefix=$(cd "$qt_prefix" && pwd)
