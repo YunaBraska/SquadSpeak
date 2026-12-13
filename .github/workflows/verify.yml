@@ -164,7 +164,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
       - name: "🧾 Read snapshot SemVer"
         id: semver
-        uses: YunaBraska/semver-info-action@b37cf79ceeeb481038abd7d820f73d1625e77bd8
+        uses: YunaBraska/semver-info-action@ca05a57945d954930edd0f9ce87d326ca9c1068b
         with:
           semver-a: ${{ steps.mode.outputs.latest_tag }}
           semver-b: 0.0.1
