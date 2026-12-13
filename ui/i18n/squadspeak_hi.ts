@@ -990,6 +990,10 @@
             <translation>संस्करण %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>इंस्टॉलेशन के विकल्प</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>रिपॉजिटरी</translation>
         </message>

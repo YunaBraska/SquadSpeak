@@ -990,6 +990,10 @@
             <translation>バージョン %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>インストール方法</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>リポジトリ</translation>
         </message>

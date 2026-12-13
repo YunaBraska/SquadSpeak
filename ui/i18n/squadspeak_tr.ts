@@ -990,6 +990,10 @@
             <translation>Sürüm %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Kurulum seçenekleri</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Kod deposu</translation>
         </message>

@@ -42,10 +42,11 @@ if test "$phase" = tools || test "$phase" = prepare; then
         mv "$tool_target.part" "$tool_target"
         rm "$tool_zip"
     }
-    if ! command -v protoc >/dev/null; then
+    if ! protoc --version >/dev/null 2>&1; then
         install_tool protoc https://github.com/protocolbuffers/protobuf/releases/download/v33.0/protoc-33.0-osx-universal_binary.zip \
             88c0a52f048827d6892cd3403e3ae4181208ab261f93428c86d1736f536a60ec bin/protoc
     fi
+    hash -r
     protoc --version
     if test "$(uname -m)" = x86_64 && ! nasm -v 2>/dev/null | grep -Eq '^NASM version [2-9]\.'; then
         install_tool nasm https://www.nasm.us/pub/nasm/releasebuilds/3.02/macosx/nasm-3.02-macosx.zip \

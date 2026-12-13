@@ -990,6 +990,10 @@
             <translation>Versio %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Asennusvaihtoehdot</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Arkisto</translation>
         </message>

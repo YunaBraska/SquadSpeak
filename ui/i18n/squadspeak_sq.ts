@@ -990,6 +990,10 @@
             <translation>Versioni %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Mundësitë e instalimit</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Depo</translation>
         </message>

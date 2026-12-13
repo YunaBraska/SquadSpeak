@@ -50,7 +50,13 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    if: github.event_name == 'pull_request'
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_changes.yml@398f8098808ee024f7b727d052ce1e60d09a6677
+
   prepare:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     name: "🧾 Prepare"
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -105,7 +111,7 @@ jobs:
           python3 tests/process_deadline_tests.py
           for script in tests/*.sh; do sh -n "$script"; done
       - id: date
-        uses: YunaBraska/YunaBraska/.github/actions/app-version@b56b8eaf19eb997e99c4efef75580f3b18bd1f0a
+        uses: YunaBraska/YunaBraska/.github/actions/app-version@398f8098808ee024f7b727d052ce1e60d09a6677
       - id: sdk
         run: jq -er '"qt_version=" + .qt_version' cmake/source_archives.json >> "$GITHUB_OUTPUT"
       - name: "🧾 Read build mode"
@@ -233,7 +239,7 @@ jobs:
 
   linux:
     needs: prepare
-    if: inputs.windows_store_version == '' && needs.prepare.outputs.release_mode != 'preflight'
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' && needs.prepare.outputs.release_mode != 'preflight' }}
     strategy:
       fail-fast: false
       matrix:
@@ -246,7 +252,7 @@ jobs:
             mode: store
           - runner: ubuntu-24.04
             mode: sanitizers
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@b56b8eaf19eb997e99c4efef75580f3b18bd1f0a
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@398f8098808ee024f7b727d052ce1e60d09a6677
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -307,8 +313,8 @@ jobs:
 
   macos:
     needs: prepare
-    if: inputs.windows_store_version == ''
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@b56b8eaf19eb997e99c4efef75580f3b18bd1f0a
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' }}
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@398f8098808ee024f7b727d052ce1e60d09a6677
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -367,8 +373,8 @@ jobs:
 
   windows:
     needs: prepare
-    if: needs.prepare.outputs.release_mode != 'preflight'
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@b56b8eaf19eb997e99c4efef75580f3b18bd1f0a
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.release_mode != 'preflight' }}
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@398f8098808ee024f7b727d052ce1e60d09a6677
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ inputs.windows_store_version || needs.prepare.outputs.version }}
@@ -459,7 +465,7 @@ jobs:
   sources:
     name: "📚 Dependency Sources"
     needs: prepare
-    if: inputs.windows_store_version == '' && needs.prepare.outputs.release_mode != 'preflight'
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' && needs.prepare.outputs.release_mode != 'preflight' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
