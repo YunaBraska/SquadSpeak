@@ -54,7 +54,9 @@ foreach(line IN LISTS lines)
         string(APPEND contents "set_tests_properties([=[${name}]=] PROPERTIES TIMEOUT 0)\n")
     endif()
     if(function MATCHES "([Dd]iscovery|^addChannelCandidates|^directJoinUsesDefaultPort)")
-        string(APPEND contents "set_tests_properties([=[${name}]=] PROPERTIES RESOURCE_LOCK channel_fixed_ports)\n")
+        # Parallel media tests can take a discovery port through an ephemeral bind.
+        # A lock shared only by fixed-port tests does not protect against that.
+        string(APPEND contents "set_tests_properties([=[${name}]=] PROPERTIES RUN_SERIAL TRUE)\n")
     endif()
     math(EXPR count "${count} + 1")
 endforeach()
