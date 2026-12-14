@@ -990,6 +990,10 @@
             <translation>Versi %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Pilihan instalasi</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Repositori</translation>
         </message>

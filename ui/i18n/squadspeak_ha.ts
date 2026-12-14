@@ -990,6 +990,10 @@
             <translation>Baje %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Zaɓuɓɓukan shigarwa</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Takardar bayanai</translation>
         </message>

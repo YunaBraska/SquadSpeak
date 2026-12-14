@@ -990,6 +990,10 @@
             <translation>Verzia %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Možnosti inštalácie</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Úložisko</translation>
         </message>

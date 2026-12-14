@@ -109,6 +109,20 @@ else: sys.exit(7)
                 self.assertEqual(mode["commit_sha"], self.git("rev-parse", "HEAD"))
         self.assertFalse((self.root / "trace.jsonl").exists())
 
+    def test_only_documentation_prs_skip_native_builds(self):
+        workflows = self.repo / ".github/workflows"
+        self.assertNotIn("paths-ignore:", (workflows / "build-pr.yml").read_text())
+        verify = (workflows / "verify.yml").read_text()
+        self.assertRegex(verify, r"wc_app_changes\.yml@[0-9a-f]{40}")
+        prepare = verify.split("\n  prepare:\n", 1)[1].split("\n    steps:", 1)[0]
+        self.assertIn("needs: changes", prepare)
+        self.assertIn("needs.changes.outputs.docs_only != 'true'", prepare)
+        for job in ("linux", "macos", "windows", "sources"):
+            header, condition = verify.split(f"\n  {job}:\n", 1)[1].split("\n    if: ", 1)
+            self.assertIn("needs: prepare", header)
+            # A skipped PR-only ancestor must not suppress the snapshot after prepare succeeds.
+            self.assertIn("!cancelled() && needs.prepare.result == 'success'", condition.splitlines()[0], job)
+
     def test_snapshot_verifies_without_signing_secrets_before_shared_testflight(self):
         workflows = self.repo / ".github/workflows"
         snapshot = (workflows / "build-merge.yml").read_text()
@@ -251,6 +265,11 @@ else: sys.exit(7)
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse((self.root / "output").exists())
 
+    def test_release_uses_the_action_date_even_after_midnight(self):
+        result = self.run_step("Resolve build version", "verify.yml", RELEASE_VERSION="2026.10.3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.outputs()["version"], "2026.10.3")
+
     def test_new_version_can_proceed(self):
         result = self.run_step("Resolve build version", "verify.yml")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -336,9 +355,10 @@ else: sys.exit(7)
 
     def test_apple_preparation_reuses_installed_tools_without_homebrew_upgrades(self):
         tools = self.root / "bin"
+        qt_version = json.loads((self.repo / "cmake/source_archives.json").read_text())["qt_version"]
         for name in ("cmake", "ninja", "meson", "pkg-config", "protoc", "nasm", "qmake", "brew"):
             tool = tools / name
-            tool.write_text({"qmake": "#!/bin/sh\necho 6.11.3\n", "brew": "#!/bin/sh\nexit 91\n",
+            tool.write_text({"qmake": f"#!/bin/sh\necho {qt_version}\n", "brew": "#!/bin/sh\nexit 91\n",
                              "nasm": "#!/bin/sh\necho 'NASM version 3.02'\n"}.get(name, "#!/bin/sh\nexit 0\n"))
             tool.chmod(0o755)
         for phase in ("prepare", "tools"):

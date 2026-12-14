@@ -990,6 +990,10 @@
             <translation>Versioun %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Installatiounsméiglechkeeten</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Repository</translation>
         </message>

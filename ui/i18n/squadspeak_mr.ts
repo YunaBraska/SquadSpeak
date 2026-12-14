@@ -990,6 +990,10 @@
             <translation>आवृत्ती %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>इन्स्टॉल करण्याचे पर्याय</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>भांडार</translation>
         </message>
