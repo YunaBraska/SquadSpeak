@@ -994,6 +994,10 @@
             <translation>Verzija %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Opcije instalacije</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Repozitorijum</translation>
         </message>

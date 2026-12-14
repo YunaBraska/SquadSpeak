@@ -998,6 +998,10 @@
             <translation>সংস্করণ %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>ইনস্টল করার বিকল্প</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>ভান্ডার</translation>
         </message>

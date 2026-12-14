@@ -998,6 +998,10 @@
             <translation>Versioon %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Paigaldusvõimalused</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Hoidla</translation>
         </message>

@@ -998,6 +998,10 @@
             <translation>Leagan %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Roghanna suiteála</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Stór</translation>
         </message>

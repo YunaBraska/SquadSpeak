@@ -998,6 +998,10 @@
             <translation>Верзија %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Опции за инсталација</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Репозиториум</translation>
         </message>

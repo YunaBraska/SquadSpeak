@@ -998,6 +998,10 @@
             <translation>versió %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Opcions d’instal·lació</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Repositori</translation>
         </message>

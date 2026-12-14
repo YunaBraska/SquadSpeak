@@ -998,6 +998,10 @@
             <translation>Verzió %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Telepítési lehetőségek</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Tár</translation>
         </message>

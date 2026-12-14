@@ -998,6 +998,10 @@
             <translation>versija %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Instalēšanas iespējas</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Repozitorijs</translation>
         </message>

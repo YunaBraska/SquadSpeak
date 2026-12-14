@@ -998,6 +998,10 @@
             <translation>Нұсқа %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Орнату тәсілдері</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Репозиторий</translation>
         </message>

@@ -998,6 +998,10 @@
             <translation>ورژن %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>تنصیب کے اختیارات</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>مخزن</translation>
         </message>

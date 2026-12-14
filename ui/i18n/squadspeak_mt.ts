@@ -998,6 +998,10 @@
             <translation>Il-verżjoni %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Għażliet ta’ installazzjoni</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Repożitorju</translation>
         </message>

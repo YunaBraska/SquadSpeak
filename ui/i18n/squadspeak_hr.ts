@@ -998,6 +998,10 @@
             <translation>Verzija %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Mogućnosti instalacije</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Repozitorij</translation>
         </message>

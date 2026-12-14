@@ -998,6 +998,10 @@
             <translation>ვერსია %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>დაყენების ვარიანტები</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>საცავი</translation>
         </message>

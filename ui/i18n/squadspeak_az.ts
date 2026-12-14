@@ -998,6 +998,10 @@
             <translation>Versiya %1</translation>
         </message>
         <message>
+            <source>Installation options</source>
+            <translation>Quraşdırma seçimləri</translation>
+        </message>
+        <message>
             <source>Repository</source>
             <translation>Repozitor</translation>
         </message>
