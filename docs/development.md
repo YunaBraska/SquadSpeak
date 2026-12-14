@@ -285,7 +285,7 @@ alongside the runtime libraries to cover the offered scripts. The language-switc
 test checks shaped glyphs for language names and settings tabs, including font
 fallback; it does not certify every ligature or natural wording.
 
-Native notification tests must use an isolated package or desktop identity. Android tests grant `POST_NOTIFICATIONS` only to `app.squadspeak.androidnotificationtests`, then check the real channel, silent payload and disabled-channel suppression. They do not change the normal app permission. Windows tests remove their own Start-menu shortcut, per-user notification identity and toast history. Linux tests start a separate D-Bus session, leaving the user's notification service untouched.
+Native notification tests must use an isolated package or desktop identity. Android tests grant `POST_NOTIFICATIONS` only to `app.squadspeak.androidnotificationtests`, then check the real channel, silent payload and disabled-channel suppression. They do not change the normal app permission. Windows tests verify the shortcut target and application ID, compare the permission with WinRT and exercise delivery when enabled. If WinRT independently reports a missing notifier (0x80070490), only a verified elevated process may pass the unavailable-service case. This does not prove delivery on a standard desktop. The tests remove their own shortcut, per-user notification identity and toast history. Linux tests start a separate D-Bus session, leaving the user's notification service untouched.
 
 Tests use isolated identities, local TLS/HTTP servers and synthetic media. They do not need a purchase account or access to a real microphone. Native permission prompts, device drivers, external radio uptime and subjective listening quality still need separate platform evidence.
 
@@ -301,7 +301,7 @@ Use the existing suites, not another manual chat/kick/ban checklist:
 | Noise, speech retention, clipping, echo drift and double-talk models | `audio_contract`, `mixer_contract`, `audio_corpus` | Short listening observation on the actual microphone/headset; simulated acoustics do not certify a room |
 | Discovery changes, loss, quality adaptation, media load and lifetime | `discovery-network.sh`, media/channel/video contracts and the longer runs below | None for synthetic load/impairment; do not ask someone to create 64 clients |
 | Packaged startup, native backends and leaks | Native CI, runtime-only package checks, sanitizers and leak probes | Windows 10 startup on an available PC; Server 2022 is not Windows 10 |
-| Chat sound routing and notifications | `desktop_notifications`, `linux_notifications` (isolated D-Bus service), `windows_notifications` (native registration and toast history), `android_notifications` (isolated installed package), channel/UI/PCM contracts and external-provider chat ingress | Actual desktop banner presentation and Focus/DND behavior |
+| Chat sound routing and notifications | `desktop_notifications`, `linux_notifications` (isolated D-Bus service), `windows_notifications` (native registration and toast history), `android_notifications` (isolated installed package), channel/UI/PCM contracts and external-provider chat ingress | Windows toast history and banner presentation in a standard user session, Focus/DND behavior |
 
 On macOS, prepare two isolated copies with `tests/prepare_two_apps.py`. Launch
 each installed `.app` through Finder or `/usr/bin/open`, as the generated launcher

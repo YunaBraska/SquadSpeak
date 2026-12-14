@@ -1,6 +1,7 @@
 #include "native_notifications.hpp"
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QSettings>
 #include <QStandardPaths>
@@ -48,31 +49,49 @@ private slots:
     void explicitEnableRegistersNativeIdentityAndChecksSystemPermission() {
         auto platform = NativeNotifications::platform();
         using P = DesktopNotifications::Permission;
-        P permission = P::Unknown;
-        platform.query(true, [&](auto access) { permission = access.permission; });
+        DesktopNotifications::Access result{P::Unknown, {}};
+        const auto receive = [&](auto access) { result = access; };
+        platform.query(true, receive);
         QCOMPARE(identities.value(displayNameKey).toString(), QCoreApplication::applicationName());
-        QVERIFY2(permission == P::Authorized || permission == P::Denied, "Native toast registration must resolve the system permission");
         QVERIFY(QFile::exists(shortcut));
         const auto id = QGuiApplication::desktopFileName().toStdWString();
-        const auto notifier = winrt::Windows::UI::Notifications::ToastNotificationManager::CreateToastNotifier(id);
-        QCOMPARE(permission == P::Authorized,
-            notifier.Setting() == winrt::Windows::UI::Notifications::NotificationSetting::Enabled);
         auto link = winrt::create_instance<IShellLinkW>(CLSID_ShellLink, CLSCTX_INPROC_SERVER);
         QVERIFY(SUCCEEDED(link.as<IPersistFile>()->Load(QDir::toNativeSeparators(shortcut).toStdWString().c_str(), STGM_READ)));
+        wchar_t target[MAX_PATH]{};
+        QVERIFY(SUCCEEDED(link->GetPath(target, MAX_PATH, nullptr, SLGP_RAWPATH)));
+        QCOMPARE(QFileInfo(QString::fromWCharArray(target)), QFileInfo(QCoreApplication::applicationFilePath()));
         PROPVARIANT value{};
         QVERIFY(SUCCEEDED(link.as<IPropertyStore>()->GetValue(PKEY_AppUserModel_ID, &value)));
         QCOMPARE(value.vt, VARTYPE(VT_LPWSTR));
         const QString registered = QString::fromWCharArray(value.pwszVal); PropVariantClear(&value);
         QCOMPARE(registered, QGuiApplication::desktopFileName());
-        const auto existing = permission;
+        // Check the OS independently. A missing notifier on a regular desktop is a failure.
+        try {
+            const auto notifier = winrt::Windows::UI::Notifications::ToastNotificationManager::CreateToastNotifier(id);
+            const bool enabled = notifier.Setting() == winrt::Windows::UI::Notifications::NotificationSetting::Enabled;
+            QCOMPARE(result.permission, enabled ? P::Authorized : P::Denied);
+            QVERIFY(result.error.isEmpty());
+        } catch (const winrt::hresult_error& error) {
+            QCOMPARE(error.code().value, HRESULT_FROM_WIN32(ERROR_NOT_FOUND));
+            TOKEN_ELEVATION elevation{};
+            DWORD length = 0;
+            QVERIFY(GetTokenInformation(GetCurrentProcessToken(), TokenElevation, &elevation, sizeof(elevation), &length));
+            QVERIFY2(elevation.TokenIsElevated, "WinRT must resolve the registered toast identity on a standard desktop");
+            QCOMPARE(result.permission, P::Unavailable);
+            QVERIFY(!result.error.isEmpty());
+            qInfo() << "WinRT notifier unavailable to elevated process. No banner delivered.";
+        }
+        const auto existing = result.permission;
         identities.setValue(displayNameKey, "Existing display name");
-        platform.query(false, [&](auto access) { permission = access.permission; });
-        QCOMPARE(permission, existing);
-        platform.query(true, [&](auto access) { permission = access.permission; });
-        QCOMPARE(permission, existing);
+        result = {P::Unknown, {}};
+        platform.query(false, receive);
+        QCOMPARE(result.permission, existing);
+        result = {P::Unknown, {}};
+        platform.query(true, receive);
+        QCOMPARE(result.permission, existing);
         QCOMPARE(identities.value(displayNameKey).toString(), QStringLiteral("Existing display name"));
         // A quiet test banner exercises real WinRT XML creation, never a microphone.
-        if (permission == P::Authorized) {
+        if (result.permission == P::Authorized) {
             platform.show("native-test", "SquadSpeak test", "<b>Literal & silent</b>");
             QTRY_VERIFY(winrt::Windows::UI::Notifications::ToastNotificationManager::History().GetHistory(id).Size() > 0);
             const auto delivered = winrt::Windows::UI::Notifications::ToastNotificationManager::History().GetHistory(id).GetAt(0);

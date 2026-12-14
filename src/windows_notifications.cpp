@@ -88,11 +88,21 @@ DesktopNotifications::Platform NativeNotifications::platform() {
                         identity.setValue("DisplayName", QCoreApplication::applicationName());
                     if (identity.status() != QSettings::NoError) winrt::throw_hresult(E_ACCESSDENIED);
                 }
+            } catch (const winrt::hresult_error& error) {
+                qWarning() << "Notification registration:" << Qt::hex << quint32(error.code().value);
+                reply({N::Permission::Unknown, {}});
+                return;
+            }
+            try {
                 const auto setting = ToastNotificationManager::CreateToastNotifier(registration->id).Setting();
                 reply({setting == NotificationSetting::Enabled ? N::Permission::Authorized : N::Permission::Denied, {}});
             } catch (const winrt::hresult_error& error) {
                 qWarning() << "Notification authorization:" << Qt::hex << quint32(error.code().value);
-                reply({N::Permission::Unknown, {}});
+                // An unavailable notifier is not a user denial. Do not send the user to Settings.
+                if (error.code().value == HRESULT_FROM_WIN32(ERROR_NOT_FOUND))
+                    reply({N::Permission::Unavailable, QCoreApplication::translate("DesktopNotifications", "Desktop notifications are unavailable.")});
+                else
+                    reply({N::Permission::Unknown, {}});
             }
         },
         [] { return QDesktopServices::openUrl(QUrl("ms-settings:notifications")); },
