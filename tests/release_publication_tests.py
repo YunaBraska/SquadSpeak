@@ -1,6 +1,7 @@
 """Exercise build and publication shell entrypoints at their CLI boundaries."""
 import json
 import os
+import platform
 import re
 import shlex
 import shutil
@@ -417,12 +418,9 @@ else:
             tests = json.loads(result.stdout)["tests"]
             self.assertEqual(len(tests), 7)
             properties = [{p["name"]: p["value"] for p in test["properties"]} for test in tests]
-            self.assertEqual(properties[0]["RESOURCE_LOCK"], ["channel_fixed_ports"])
-            self.assertTrue(properties[1]["RUN_SERIAL"])
-            self.assertTrue(properties[2]["RUN_SERIAL"])
+            for test, options in zip(tests, properties):
+                self.assertTrue(options.get("RUN_SERIAL"), test["name"])
             self.assertEqual(properties[2]["TIMEOUT"], 0.0)
-            for discovery in properties[3:]:
-                self.assertEqual(discovery.get("RESOURCE_LOCK"), ["channel_fixed_ports"])
             result = subprocess.run(["ctest", "--test-dir", str(self.root), "--parallel", "2", "-V"],
                                     capture_output=True, text=True, timeout=15)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -471,13 +469,14 @@ else: sys.exit(38)
 ''')
         cargo.chmod(0o700)
         (self.root / "CMakeLists.txt").write_text('''cmake_minimum_required(VERSION 3.24)
-project(BuildContract NONE)
+project(BuildContract LANGUAGES C)
 include(CTest)
 include(cmake/TeamSpeak.cmake)
 add_custom_target(consumer ALL DEPENDS squad_teamspeak_build)
 ''')
         for mode, flags in (("native", []), ("production", ["-DBUILD_TESTING=OFF"]),
-                            ("cross", ["-DCMAKE_SYSTEM_NAME=Generic"]),
+                            # An explicit target system exercises CMake cross mode using the installed SDK.
+                            ("cross", ["-DCMAKE_SYSTEM_NAME=" + platform.system()]),
                             ("pinned", ["-DBUILD_TESTING=OFF", "-DOPENSSL_ROOT_DIR=" + str(self.root / "packaged-openssl")])):
             with self.subTest(mode=mode):
                 build = self.root / mode

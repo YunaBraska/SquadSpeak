@@ -866,7 +866,7 @@ if(BUILD_TESTING)
         set_tests_properties(mumble_e2e PROPERTIES TIMEOUT 240 RUN_SERIAL TRUE)
     endif()
     # The real transport fixture must not compete with CPU-heavy DSP work.
-    set_tests_properties(teamspeak_contract PROPERTIES TIMEOUT 90 RESOURCE_LOCK channel_fixed_ports RUN_SERIAL TRUE)
+    set_tests_properties(teamspeak_contract PROPERTIES TIMEOUT 90 RUN_SERIAL TRUE)
     qt_add_executable(license_tests tests/license_tests.cpp src/headless.cpp src/headless.hpp)
     target_link_libraries(license_tests PRIVATE squad_radio Qt6::Test qt6keychain)
     add_test(NAME license_contract COMMAND license_tests)
