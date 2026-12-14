@@ -65,7 +65,7 @@ else: sys.exit(7)
                    GITHUB_OUTPUT=str(self.root / "output"), SOURCE_DATE_EPOCH="1791072000",
                    GH_REPO="owner/project", GH_TOKEN="test-token", SOURCE_REF="refs/heads/main",
                    RELEASE_VERSION="2026.10.4", SOURCE_REVISION="a" * 40,
-                   REQUEST_MODE="release", FORCE="false", DEFAULT_BRANCH="main",
+                   REQUEST_MODE="release", FORCE="false", PUBLISH="false", DEFAULT_BRANCH="main",
                    RELEASE_MODE="release", SNAPSHOT_VERSION="2026.10.4-SNAPSHOT", GITHUB_RUN_ID="17",
                    SIGN_MACOS="true", TRIGGER="workflow_dispatch")
         env.update(values)
@@ -164,57 +164,17 @@ else: sys.exit(7)
         self.assertFalse((self.root / "output").exists())
         self.assertFalse((self.root / "trace.jsonl").exists())
 
-    def test_first_release_source_changes_and_explicit_force(self):
+    def test_only_the_shared_action_can_enable_a_stable_build(self):
         self.repository()
-        self.assertEqual(self.mode()["release_mode"], "release")
-        self.git("tag", "2026.10.3")
-        self.assertEqual(self.mode()["release_mode"], "build")
-        self.assertEqual(self.mode(FORCE="true")["release_mode"], "release")
-        (self.root / "source.cpp").write_text("changed\n")
-        self.git("commit", "--quiet", "-am", "Change source")
-        self.assertEqual(self.mode()["release_mode"], "release")
-
-    def test_existing_same_day_stable_version_becomes_a_successful_build(self):
-        self.repository()
-        (self.root / "source.cpp").write_text("changed\n")
-        self.git("commit", "--quiet", "-am", "Change source")
-        for scenario in ("release", "tag"):
-            with self.subTest(collision=scenario):
-                self.assertEqual(self.mode(SCENARIO=scenario, COLLISION_VERSION="2026.10.4")["release_mode"], "build")
-        self.assertTrue((self.root / "trace.jsonl").exists())
-
-    def test_documentation_tests_and_workflows_require_force(self):
-        self.repository()
-        self.git("tag", "2026.10.3")
-        for name in ("README.md", "docs/topic.txt", "tests/case.cpp", "specs/channel.txt",
-                     "examples/sample.cpp", ".github/workflows/build.yml", "LICENSE", ".gitignore"):
-            path = self.root / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("changed\n")
-            self.git("add", name)
-        self.git("commit", "--quiet", "-m", "Non-product changes")
-        self.assertEqual(self.mode()["release_mode"], "build")
-        self.assertEqual(self.mode(FORCE="true")["release_mode"], "release")
-
-    def test_latest_tag_is_reachable_and_sorted_by_creation(self):
-        self.repository()
-        self.git("tag", "-a", "2098.1.1", "-m", "Older tag")
-        self.git("tag", "-a", "2026.10.3", "-m", "Latest tag", date="2026-10-03T13:00:00Z")
-        self.git("checkout", "--quiet", "--orphan", "unmerged")
-        self.git("commit", "--quiet", "-m", "Unrelated source")
-        self.git("tag", "2099.1.1")
-        self.git("checkout", "--quiet", "main")
-        self.assertEqual(self.mode()["latest_tag"], "2026.10.3")
-
-    def test_snapshot_tag_does_not_hide_changes_since_stable_release(self):
-        self.repository()
-        self.git("tag", "2026.10.3")
-        (self.root / "source.cpp").write_text("changed\n")
-        self.git("commit", "--quiet", "-am", "Change source", date="2026-10-04T12:00:00Z")
-        self.git("tag", "2026.10.4-SNAPSHOT")
-        mode = self.mode()
-        self.assertEqual(mode["latest_tag"], "2026.10.3")
-        self.assertEqual(mode["release_mode"], "release")
+        workflow = (self.repo / ".github/workflows/verify.yml").read_text()
+        self.assertIn("PUBLISH: ${{ steps.date.outputs.release }}", workflow)
+        self.assertIn("inputs.release_mode == 'release'", workflow)
+        self.assertNotIn("git tag --merged", workflow)
+        self.assertEqual(self.mode(PUBLISH="true")["release_mode"], "release")
+        self.assertEqual(self.mode(PUBLISH="false", FORCE="true")["release_mode"], "build")
+        self.assertEqual(self.mode(PUBLISH="true", REQUEST_MODE="build")["release_mode"], "build")
+        self.assertEqual(self.mode(PUBLISH="true", SOURCE_REF="refs/heads/topic")["release_mode"], "build")
+        self.assertEqual(self.mode(PUBLISH="true", SOURCE_REF="refs/heads/trunk", DEFAULT_BRANCH="trunk")["release_mode"], "release")
 
     def test_snapshot_version_is_reused_across_workflow_runs(self):
         for run_id in ("17", "18"):
@@ -224,30 +184,7 @@ else: sys.exit(7)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(self.outputs()["version"], "2026.10.4-SNAPSHOT")
 
-    def test_deleted_source_is_a_product_change(self):
-        self.repository()
-        self.git("tag", "2026.10.3")
-        self.git("rm", "source.cpp")
-        self.git("commit", "--quiet", "-m", "Remove source")
-        self.assertEqual(self.mode()["release_mode"], "release")
-
-    def test_default_branch_name_is_not_hardcoded(self):
-        self.repository()
-        self.assertEqual(self.mode(SOURCE_REF="refs/heads/trunk", DEFAULT_BRANCH="trunk")["release_mode"], "release")
-        self.assertEqual(self.mode(SOURCE_REF="refs/heads/main", DEFAULT_BRANCH="trunk")["release_mode"], "build")
-
     def test_git_failure_stops_resolution(self):
-        result = self.run_step("Read build mode", "verify.yml")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse((self.root / "output").exists())
-
-    def test_failed_tag_lookup_does_not_look_like_an_initial_release(self):
-        self.repository()
-        git = self.root / "bin/git"
-        git.write_text("#!" + sys.executable + "\nimport os, sys\n"
-                       "if sys.argv[1] == 'tag': sys.exit(9)\n"
-                       f"os.execv({shutil.which('git')!r}, ['git'] + sys.argv[1:])\n")
-        git.chmod(0o700)
         result = self.run_step("Read build mode", "verify.yml")
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.root / "output").exists())
@@ -273,14 +210,6 @@ else: sys.exit(7)
         result = self.run_step("Resolve build version", "verify.yml")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.outputs()["version"], "2026.10.4")
-
-    def test_release_collision_lookup_failure_stops_before_builds(self):
-        self.repository()
-        (self.root / "source.cpp").write_text("changed\n")
-        self.git("commit", "--quiet", "-am", "Change source")
-        result = self.run_step("Read build mode", "verify.yml", SCENARIO="network")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse((self.root / "output").exists())
 
     def test_snapshot_resolution_accepts_replacement_without_api_calls(self):
         result = self.run_step("Resolve build version", "verify.yml", RELEASE_MODE="build",
