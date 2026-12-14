@@ -16,7 +16,7 @@ class WindowsNotificationTests final : public QObject {
     Q_OBJECT
     QString shortcut;
 private slots:
-    void initTestCase() {
+    void init() {
         const auto suffix = QUuid::createUuid().toString(QUuid::Id128);
         QCoreApplication::setApplicationName("SquadSpeak notification test " + suffix);
         QGuiApplication::setDesktopFileName("app.squadspeak.test." + suffix);
@@ -30,12 +30,11 @@ private slots:
         P permission = P::Unknown;
         platform.query(false, [&](auto access) { permission = access.permission; });
         QCOMPARE(permission, P::NotDetermined); QVERIFY(!QFile::exists(shortcut));
-        QFile foreign(shortcut); QVERIFY(foreign.open(QIODevice::WriteOnly));
+        QFile foreign(shortcut); QVERIFY(foreign.open(QIODevice::WriteOnly | QIODevice::NewOnly));
         QCOMPARE(foreign.write("Keep me"), 7); foreign.close();
         platform.query(true, [&](auto access) { permission = access.permission; });
         QCOMPARE(permission, P::Unknown);
         QVERIFY(foreign.open(QIODevice::ReadOnly)); QCOMPARE(foreign.readAll(), QByteArray("Keep me")); foreign.close();
-        QVERIFY(QFile::remove(shortcut));
     }
     void explicitEnableRegistersNativeIdentityAndChecksSystemPermission() {
         auto platform = NativeNotifications::platform();
@@ -58,6 +57,8 @@ private slots:
         const auto existing = permission;
         platform.query(false, [&](auto access) { permission = access.permission; });
         QCOMPARE(permission, existing);
+        platform.query(true, [&](auto access) { permission = access.permission; });
+        QCOMPARE(permission, existing);
         // A quiet test banner exercises real WinRT XML creation, never a microphone.
         if (permission == P::Authorized) {
             platform.show("native-test", "SquadSpeak test", "<b>Literal & silent</b>");
@@ -68,9 +69,11 @@ private slots:
             QVERIFY(xml.contains("silent=\"true\""));
             winrt::Windows::UI::Notifications::ToastNotificationManager::History().Clear(id);
         }
-        QVERIFY(QFile::remove(shortcut));
     }
-    void cleanupTestCase() { if (QFile::exists(shortcut)) QVERIFY(QFile::remove(shortcut)); }
+    void cleanup() {
+        const auto path = QDir::toNativeSeparators(shortcut).toStdWString();
+        if (!DeleteFileW(path.c_str())) QCOMPARE(GetLastError(), DWORD(ERROR_FILE_NOT_FOUND));
+    }
 };
 QTEST_MAIN(WindowsNotificationTests)
 #include "windows_notification_tests.moc"

@@ -8,11 +8,13 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QUrl>
 #include <memory>
 #include <windows.h>
 #include <roapi.h>
 #include <shobjidl.h>
+#include <shlobj.h>
 #include <propkey.h>
 #include <propvarutil.h>
 #include <winrt/Windows.Foundation.h>
@@ -46,7 +48,8 @@ DesktopNotifications::Platform NativeNotifications::platform() {
                 auto file = link.as<IPersistFile>();
                 const auto shortcut = QDir::toNativeSeparators(registration->shortcut).toStdWString();
                 bool registered = false;
-                if (SUCCEEDED(file->Load(shortcut.c_str(), STGM_READ))) {
+                const bool present = GetFileAttributesW(shortcut.c_str()) != INVALID_FILE_ATTRIBUTES;
+                if (present && SUCCEEDED(file->Load(shortcut.c_str(), STGM_READ))) {
                     PROPVARIANT value{};
                     const auto store = link.as<IPropertyStore>();
                     if (SUCCEEDED(store->GetValue(PKEY_AppUserModel_ID, &value))) {
@@ -55,12 +58,13 @@ DesktopNotifications::Platform NativeNotifications::platform() {
                     }
                 }
                 if (!registered && !request) { reply({N::Permission::NotDetermined, {}}); return; }
-                if (request) {
-                    // Do not overwrite an unrelated shortcut with the same label.
-                    if (QFileInfo::exists(registration->shortcut) && !registered)
-                        winrt::throw_hresult(E_ACCESSDENIED);
-                    if (!QDir().mkpath(QFileInfo(registration->shortcut).absolutePath()))
-                        winrt::throw_hresult(E_ACCESSDENIED);
+                if (!registered) {
+                    // Even a broken .lnk belongs to its owner. Never save over the final path.
+                    if (present) winrt::throw_hresult(E_ACCESSDENIED);
+                    const auto directory = QFileInfo(registration->shortcut).absolutePath();
+                    if (!QDir().mkpath(directory)) winrt::throw_hresult(E_ACCESSDENIED);
+                    QTemporaryDir staging(directory + "/SquadSpeak-XXXXXX");
+                    if (!staging.isValid()) winrt::throw_hresult(E_ACCESSDENIED);
                     const auto executable = QDir::toNativeSeparators(QCoreApplication::applicationFilePath()).toStdWString();
                     winrt::check_hresult(link->SetPath(executable.c_str()));
                     const auto store = link.as<IPropertyStore>();
@@ -69,7 +73,11 @@ DesktopNotifications::Platform NativeNotifications::platform() {
                     const auto saved = store->SetValue(PKEY_AppUserModel_ID, value);
                     PropVariantClear(&value);
                     winrt::check_hresult(saved); winrt::check_hresult(store->Commit());
-                    winrt::check_hresult(file->Save(shortcut.c_str(), TRUE));
+                    const auto staged = QDir::toNativeSeparators(staging.filePath("SquadSpeak.lnk")).toStdWString();
+                    winrt::check_hresult(file->Save(staged.c_str(), FALSE));
+                    // MoveFileW also refuses a collision that appeared after the initial check.
+                    winrt::check_bool(MoveFileW(staged.c_str(), shortcut.c_str()));
+                    SHChangeNotify(SHCNE_CREATE, SHCNF_PATHW | SHCNF_FLUSH, shortcut.c_str(), nullptr);
                 }
                 const auto setting = ToastNotificationManager::CreateToastNotifier(registration->id).Setting();
                 reply({setting == NotificationSetting::Enabled ? N::Permission::Authorized : N::Permission::Denied, {}});
