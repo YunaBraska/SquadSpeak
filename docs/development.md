@@ -285,7 +285,7 @@ alongside the runtime libraries to cover the offered scripts. The language-switc
 test checks shaped glyphs for language names and settings tabs, including font
 fallback; it does not certify every ligature or natural wording.
 
-Native notification tests must use an isolated package or desktop identity. Android tests grant `POST_NOTIFICATIONS` only to `app.squadspeak.androidnotificationtests`, then check the real channel, silent payload and disabled-channel suppression. They do not change the normal app permission. Windows tests remove their own Start-menu shortcut and toast history. Linux tests start a separate D-Bus session, leaving the user's notification service untouched.
+Native notification tests must use an isolated package or desktop identity. Android tests grant `POST_NOTIFICATIONS` only to `app.squadspeak.androidnotificationtests`, then check the real channel, silent payload and disabled-channel suppression. They do not change the normal app permission. Windows tests remove their own Start-menu shortcut, per-user notification identity and toast history. Linux tests start a separate D-Bus session, leaving the user's notification service untouched.
 
 Tests use isolated identities, local TLS/HTTP servers and synthetic media. They do not need a purchase account or access to a real microphone. Native permission prompts, device drivers, external radio uptime and subjective listening quality still need separate platform evidence.
 

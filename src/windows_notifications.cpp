@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QUrl>
@@ -78,6 +79,14 @@ DesktopNotifications::Platform NativeNotifications::platform() {
                     // MoveFileW also refuses a collision that appeared after the initial check.
                     winrt::check_bool(MoveFileW(staged.c_str(), shortcut.c_str()));
                     SHChangeNotify(SHCNE_CREATE, SHCNF_PATHW | SHCNF_FLUSH, shortcut.c_str(), nullptr);
+                }
+                if (request) {
+                    // WinRT can query the portable app before the shell has indexed its shortcut.
+                    QSettings identity(QStringLiteral("HKEY_CURRENT_USER\\Software\\Classes\\AppUserModelId\\")
+                                           + QString::fromStdWString(registration->id), QSettings::NativeFormat);
+                    if (!identity.contains("DisplayName"))
+                        identity.setValue("DisplayName", QCoreApplication::applicationName());
+                    if (identity.status() != QSettings::NoError) winrt::throw_hresult(E_ACCESSDENIED);
                 }
                 const auto setting = ToastNotificationManager::CreateToastNotifier(registration->id).Setting();
                 reply({setting == NotificationSetting::Enabled ? N::Permission::Authorized : N::Permission::Denied, {}});
