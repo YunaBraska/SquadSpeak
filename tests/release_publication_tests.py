@@ -418,12 +418,9 @@ else:
             tests = json.loads(result.stdout)["tests"]
             self.assertEqual(len(tests), 7)
             properties = [{p["name"]: p["value"] for p in test["properties"]} for test in tests]
-            self.assertEqual(properties[0]["RESOURCE_LOCK"], ["channel_fixed_ports"])
-            self.assertTrue(properties[1]["RUN_SERIAL"])
-            self.assertTrue(properties[2]["RUN_SERIAL"])
+            for test, options in zip(tests, properties):
+                self.assertTrue(options.get("RUN_SERIAL"), test["name"])
             self.assertEqual(properties[2]["TIMEOUT"], 0.0)
-            for discovery in properties[3:]:
-                self.assertEqual(discovery.get("RESOURCE_LOCK"), ["channel_fixed_ports"])
             result = subprocess.run(["ctest", "--test-dir", str(self.root), "--parallel", "2", "-V"],
                                     capture_output=True, text=True, timeout=15)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
