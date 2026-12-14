@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Скорошни</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Известия</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Няма връзка</translation>
         </message>
@@ -988,6 +996,10 @@
         <message>
             <source>Version %1</source>
             <translation>Версия %1</translation>
+        </message>
+        <message>
+            <source>Installation options</source>
+            <translation>Опции за инсталиране</translation>
         </message>
         <message>
             <source>Repository</source>
@@ -3507,6 +3519,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Игра срещу компютъра?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Известията на работния плот не са налични.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Разрешете известията в системните настройки.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Системните настройки не можаха да се отворят.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Разрешението за известия не можа да бъде проверено.</translation>
         </message>
     </context>
 </TS>

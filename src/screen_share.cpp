@@ -107,7 +107,7 @@ bool ScreenShare::setAudioEnabled(bool enabled) {
     emit changed(); return true;
 }
 bool ScreenShare::refreshSources() {
-    if (capturing()) return false;
+    if (!captureAvailable() || capturing()) return false;
 #if defined(Q_OS_MACOS) || defined(Q_OS_WIN) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
     return refreshNativeSources();
 #else

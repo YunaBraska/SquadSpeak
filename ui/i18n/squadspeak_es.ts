@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Recientes</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Notificaciones</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Sin conexión</translation>
         </message>
@@ -988,6 +996,10 @@
         <message>
             <source>Version %1</source>
             <translation>Versión %1</translation>
+        </message>
+        <message>
+            <source>Installation options</source>
+            <translation>Opciones de instalación</translation>
         </message>
         <message>
             <source>Repository</source>
@@ -3507,6 +3519,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>¿Jugar contra el ordenador?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Las notificaciones de escritorio no están disponibles.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Permite las notificaciones en los ajustes del sistema.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>No se han podido abrir los ajustes del sistema.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>No se ha podido comprobar el permiso de notificaciones.</translation>
         </message>
     </context>
 </TS>

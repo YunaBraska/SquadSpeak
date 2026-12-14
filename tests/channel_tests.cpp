@@ -554,6 +554,43 @@ private slots:
         QVERIFY(observer.channel.games().isEmpty());
     }
 
+    void gameInvitationsNotifyOnceAndNeverForExistingGamesOrChatOnlyObservers() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Host"), player(dir.filePath("player"), "Player"),
+            reader(dir.filePath("reader"), "Reader"), observer(dir.filePath("observer"), "Observer");
+        QVERIFY(host.listenWithUdp());
+        for (auto* device : {&player, &reader, &observer}) QVERIFY(host.channel.decide(device->channel.ownId(), true));
+        QVERIFY(player.join(host.channel)); QTRY_VERIFY(player.channel.chatReady());
+        QSignalSpy creator(&player.channel, &LocalChannel::gameInvitation);
+        QSignalSpy incoming(&reader.channel, &LocalChannel::gameInvitation);
+        QSignalSpy chatOnly(&observer.channel, &LocalChannel::gameInvitation);
+        QVERIFY(observer.channel.openChat(host.channel.ownId(), "127.0.0.1", host.channel.port()));
+        QTRY_VERIFY(observer.channel.chatReady());
+        QVERIFY(player.channel.gameAction("start", {{"id", ""}, {"round", 0}}));
+        QTRY_VERIFY(!player.channel.gameId().isEmpty());
+        const auto first = player.channel.gameId();
+        QVERIFY(reader.join(host.channel)); QTRY_COMPARE(reader.channel.games().size(), 1);
+        QCOMPARE(incoming.size(), 0); // Joining loads an existing invitation, not a new event.
+        QVERIFY(player.channel.gameAction("leave", {{"id", first}, {"round", 1}}));
+        QTRY_VERIFY(reader.channel.games().isEmpty());
+        QVERIFY(player.channel.gameAction("start", {{"id", ""}, {"round", 0}}));
+        QTRY_COMPARE(incoming.size(), 1);
+        QCOMPARE(incoming.first().at(0).toString(), host.channel.ownId());
+        const auto id = incoming.first().at(1).toMap().value("id").toString();
+        QVERIFY(id != first);
+        QCOMPARE(creator.size(), 0); QCOMPARE(chatOnly.size(), 0);
+        QVERIFY(reader.channel.refreshChat()); QTRY_VERIFY(!reader.channel.historyLoading());
+        QCOMPARE(incoming.size(), 1);
+        QVERIFY(reader.channel.leave());
+        QVERIFY(reader.join(host.channel)); QTRY_COMPARE(reader.channel.games().size(), 1);
+        QCOMPARE(incoming.size(), 1); // Rejoining must not notify for the same waiting game.
+        QVERIFY(reader.channel.gameAction("join", {{"id", id}, {"round", 1}}));
+        QTRY_COMPARE(reader.channel.currentGame().value("players").toList().size(), 2);
+        QVERIFY(reader.channel.gameAction("leave", {{"id", id}, {"round", 1}}));
+        QTRY_COMPARE(player.channel.currentGame().value("phase").toString(), QString("finished"));
+        QCOMPARE(incoming.size(), 1); QCOMPARE(creator.size(), 0); QCOMPARE(chatOnly.size(), 0);
+    }
+
     void gameOwnedChannelsAndRemoteControlShareAuthorization_data() {
         QTest::addColumn<bool>("additionalChannel");
         QTest::newRow("primary") << false;
@@ -6688,7 +6725,7 @@ private slots:
         QTRY_VERIFY(memberMessages(b.channel).isEmpty()); QTRY_VERIFY(!QFile::exists(blob));
         QVERIFY(b.channel.imageSource(hash).isEmpty()); QVERIFY(!b.channel.requestImage(hash));
     }
-    void chatNotificationsFollowVoiceMembershipRatherThanTheSelectedChat() {
+    void chatNotificationsFollowLiveSubscriptionsWithoutReplayingHistory() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "First"), second(dir.filePath("second"), "Second");
         Device reader(dir.filePath("reader"), "Reader"), writer(dir.filePath("writer"), "Writer");
@@ -6725,16 +6762,17 @@ private slots:
         QTRY_VERIFY(writer.channel.chatReady());
         QVERIFY(writer.channel.sendChat("Text-only channel"));
         QTRY_COMPARE(memberMessages(reader.channel).size(), 1);
-        QCOMPARE(notifications.size(), 2);
+        QCOMPARE(notifications.size(), 3);
         QVERIFY(writer.join(host.channel));
         QTRY_COMPARE(reader.channel.participants().size(), 2);
-        QCOMPARE(notifications.size(), 2); // Joining is already covered by its own event sound.
+        QCOMPARE(notifications.size(), 3); // Joining is already covered by its own event sound.
         QVERIFY(reader.join(second.channel));
         QTRY_VERIFY(reader.channel.joined() && reader.channel.joinedHostId() == second.channel.ownId());
         QVERIFY(writer.channel.sendChat("Previous voice channel"));
         QTRY_VERIFY(!writer.channel.chatPending());
+        QTRY_COMPARE(notifications.size(), 4);
         QVERIFY(second.channel.sendSystemMessage("New channel announcement"));
-        QTRY_COMPARE(notifications.size(), 3);
+        QTRY_COMPARE(notifications.size(), 5);
         QCOMPARE(notifications.last().at(0).toString(), second.channel.ownId());
         QCOMPARE(notifications.last().at(1).toMap().value("event").toMap().value("kind").toString(), QString("announcement"));
         QVERIFY(reader.channel.leave());
@@ -6745,9 +6783,9 @@ private slots:
                 return value.toMap().value("text").toString() == "After leaving voice";
             });
         }());
-        QCOMPARE(notifications.size(), 3);
+        QCOMPARE(notifications.size(), 6);
     }
-    void notificationTextContainsOnlyFreshEventsInTheVoiceChannel() {
+    void notificationTextSeparatesFreshChatFromVoiceMembershipEvents() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "Host"), reader(dir.filePath("reader"), "Reader"), member(dir.filePath("member"), "Member");
         QVERIFY(host.channel.listen(QHostAddress::LocalHost));
@@ -6794,7 +6832,7 @@ private slots:
         QVERIFY(host.channel.sendSystemMessage("After leaving"));
         QVERIFY(reader.channel.refreshChat()); QTRY_VERIFY(!reader.channel.historyLoading());
         QCOMPARE(events.size(), count);
-        QCOMPARE(chats.size(), 2);
+        QCOMPARE(chats.size(), 3);
     }
 
     void unreadTracksLiveMessagesAcrossHistoryExpiryAndRemoteReading() {

@@ -236,8 +236,9 @@ member owns multicast membership, scan sockets and cancellation. Chat/image and
 remote-control handlers live in separate implementation files and share the
 same framing, validation and peer state; there is no second protocol model.
 
-For macOS, install CMake, Ninja, Meson, pkg-config and NASM. The reproducible
-package path builds deployment-compatible audio, TLS and FFmpeg libraries.
+For macOS, install CMake, Ninja, pkg-config and Python. The prepare phase
+installs missing tools (Meson, protoc and Intel NASM) in the build directory.
+The reproducible package path builds deployment-compatible audio, TLS and FFmpeg libraries.
 FFmpeg 7.1.5 includes VideoToolbox dropped-frame and failed-initialization
 cleanup recorded in `cmake/Dependencies.cmake`. Build-tree tests and the installed
 Qt multimedia plugin use the same patched runtime; package checks reject duplicate
@@ -246,6 +247,7 @@ Keep dependency compiler settings in that file or its dependency modules so CI
 can reuse native libraries when only application code, tests or versions change.
 
 ```sh
+sh tests/macos-ci.sh /path/to/Qt/6.11.3/macos build/macos-ci prepare
 sh tests/macos-ci.sh /path/to/Qt/6.11.3/macos build/macos-ci
 ```
 
@@ -283,6 +285,8 @@ alongside the runtime libraries to cover the offered scripts. The language-switc
 test checks shaped glyphs for language names and settings tabs, including font
 fallback; it does not certify every ligature or natural wording.
 
+Native notification tests must use an isolated package or desktop identity. Android tests grant `POST_NOTIFICATIONS` only to `app.squadspeak.androidnotificationtests`, then check the real channel, silent payload and disabled-channel suppression. They do not change the normal app permission. Windows tests verify the shortcut target and application ID, compare the permission with WinRT and exercise delivery when enabled. If WinRT independently reports a missing notifier (0x80070490), only a verified elevated process may pass the unavailable-service case. This does not prove delivery on a standard desktop. The tests remove their own shortcut, per-user notification identity and toast history. Linux tests start a separate D-Bus session, leaving the user's notification service untouched.
+
 Tests use isolated identities, local TLS/HTTP servers and synthetic media. They do not need a purchase account or access to a real microphone. Native permission prompts, device drivers, external radio uptime and subjective listening quality still need separate platform evidence.
 
 ### Device checks with limited human time
@@ -297,7 +301,7 @@ Use the existing suites, not another manual chat/kick/ban checklist:
 | Noise, speech retention, clipping, echo drift and double-talk models | `audio_contract`, `mixer_contract`, `audio_corpus` | Short listening observation on the actual microphone/headset; simulated acoustics do not certify a room |
 | Discovery changes, loss, quality adaptation, media load and lifetime | `discovery-network.sh`, media/channel/video contracts and the longer runs below | None for synthetic load/impairment; do not ask someone to create 64 clients |
 | Packaged startup, native backends and leaks | Native CI, runtime-only package checks, sanitizers and leak probes | Windows 10 startup on an available PC; Server 2022 is not Windows 10 |
-| Chat sound routing and notifications | Channel/UI/PCM contracts | Actual Apple notification and Focus behavior |
+| Chat sound routing and notifications | `desktop_notifications`, `linux_notifications` (isolated D-Bus service), `windows_notifications` (native registration and toast history), `android_notifications` (isolated installed package), channel/UI/PCM contracts and external-provider chat ingress | Windows toast history and banner presentation in a standard user session, Focus/DND behavior |
 
 On macOS, prepare two isolated copies with `tests/prepare_two_apps.py`. Launch
 each installed `.app` through Finder or `/usr/bin/open`, as the generated launcher
@@ -716,17 +720,15 @@ in the test account's preferences to the matching loopback appcast. Do not edit
 the bundle. Remove the override after the test. An app with a broken installer
 must be recovered manually before its next Sparkle update can be verified.
 
-PRs and snapshots use the same build. The pinned `semver-info-action` computes
-`next_snapshot` from the newest reachable stable tag, falling back to `0.0.1`
-when there is no tag. The version has no run suffix. The run identifies the commit.
+PRs and snapshots use the same build. The shared `app-version` action resolves the UTC date once. Test packages use `YYYY.M.D-SNAPSHOT` without a run suffix. The run identifies the commit. The native SDK version and matching source archives live in `cmake/source_archives.json`.
 
 Every app push to `main` and every manual snapshot on `main` runs the shared
 TestFlight workflow after verification succeeds. Only that job receives signing
 secrets in a snapshot. It does not submit for App Review, create a Git tag or
 GitHub release, or change Homebrew or the stable update feed. Changes limited
-to the README, product site and its Pages workflow skip the app snapshot.
+to the README, product site, Store listing and Pages workflow skip the app snapshot.
 
-Stable versions use UTC dates from `cmake/Version.cmake`. Documentation, tests,
+Stable packages reuse the same UTC date without a suffix. `cmake/Version.cmake` validates the passed version. Documentation, tests,
 specs, examples, benchmarks, licenses and `.github` changes alone do not request
 a stable release. Use `force` for packaging-only changes. It never replaces an
 existing version.
@@ -823,7 +825,7 @@ translated speech, run
 The first run offers Apple's model downloads. Later runs reuse those shared
 models and need neither microphone capture nor audible playback.
 
-Direct macOS packages use pinned Sparkle 2.10.0 for updates. Set the repository
+Direct macOS packages use pinned Sparkle 2.10.1 for updates. Set the repository
 variable `SQUADSPEAK_UPDATE_PUBLIC_KEY` to its base64 Ed25519 public key and the
 Actions secret `SQUADSPEAK_UPDATE_PRIVATE_KEY` to the matching base64 32-byte seed.
 The private key is used by stable-release preflight and macOS packaging. App binaries receive
@@ -831,8 +833,11 @@ the public key. Archive and architecture-specific feed signatures are required
 before installation. An unconfigured preview starts no updater. Store builds
 exclude Sparkle and headless never initializes it. Checks are automatic;
 installation and restart require a click. Draft prereleases are deliberately
-excluded from the stable `releases/latest` feeds. The package check requires
-executable Sparkle helpers before notarization and after ZIP extraction.
+excluded from the stable `releases/latest` feeds. Isolated A/B test copies remove
+Sparkle update configuration, so a public release cannot replace their separate
+identities. The package check requires executable Sparkle helpers before
+notarization and after ZIP extraction. `macos_package_permissions` exercises
+that install/archive path and rejects even correctly signed, nonexecutable helpers.
 A release with a broken installer needs one manual replacement of the `.app`
 in the same location, without deleting application data. This recovery is not
 an automatic-update pass. Verify the next update from the corrected version.
@@ -922,7 +927,7 @@ The game and voice connection survive switching
 back to chat. Simulator results cover this interface journey, not physical audio
 quality or sustained device performance.
 
-The x86_64 Simulator codec disables x86 SIMD after color round trips exposed corruption under translation on Apple Silicon. These tests establish correctness, not native arm64 device performance. The remaining mobile work includes broader safe-area and touch review, local-network permission handling, notification integration and background lifecycle review. Native screen capture, microphone permissions, background hosting and physical hardware remain unsupported by this Simulator smoke path.
+The x86_64 Simulator codec disables x86 SIMD after color round trips exposed corruption under translation on Apple Silicon. These tests establish correctness, not native arm64 device performance. The remaining mobile work includes broader safe-area and touch review, local-network permission handling, native notification qualification and background lifecycle review. Native screen capture, microphone permissions, background hosting and physical hardware remain unsupported by this Simulator smoke path. The current Qt screen-capture backend does not support iOS, so the sending action is hidden there. Receiving shared screens remains available. Android screen sending uses the Qt MediaProjection service and native capture consent, with the required foreground-service permissions declared. Native capture execution needs its own Android device or emulator evidence.
 
 The iOS 26 runtime used here fails the Chinese glyph assertion. A standalone CoreText probe reproduces missing glyphs with both x86_64 and arm64 binaries. Keep the language assertion enabled. A font-family alias does not fix the runtime's LastResort substitution. Verify another runtime or a physical device before claiming complete mobile font coverage.
 
@@ -994,7 +999,6 @@ first. Qt's [post-routine contract](https://doc.qt.io/qt-6/qcoreapplication.html
 ties that cleanup to QCoreApplication destruction, not process-wide static
 destruction. Keep the process crash log as well as Qt Test results.
 
-Bounded image decoding needs its own Android decision. Native capture,
-notifications, background hosting and hardware audio remain outside this
-emulator acceptance. Functional assertions alone do not pass the mobile
+Bounded image decoding needs its own Android decision. Native capture, background hosting and hardware audio remain outside this
+emulator acceptance. Notification permission state, silent delivery and disabled-channel suppression have a separate API 36 native test. Functional assertions alone do not pass the mobile
 release gate.

@@ -1,6 +1,7 @@
 """Exercise build and publication shell entrypoints at their CLI boundaries."""
 import json
 import os
+import platform
 import re
 import shlex
 import shutil
@@ -107,6 +108,20 @@ else: sys.exit(7)
                 self.assertEqual(mode["sign_macos"], "false")
                 self.assertEqual(mode["commit_sha"], self.git("rev-parse", "HEAD"))
         self.assertFalse((self.root / "trace.jsonl").exists())
+
+    def test_only_documentation_prs_skip_native_builds(self):
+        workflows = self.repo / ".github/workflows"
+        self.assertNotIn("paths-ignore:", (workflows / "build-pr.yml").read_text())
+        verify = (workflows / "verify.yml").read_text()
+        self.assertRegex(verify, r"wc_app_changes\.yml@[0-9a-f]{40}")
+        prepare = verify.split("\n  prepare:\n", 1)[1].split("\n    steps:", 1)[0]
+        self.assertIn("needs: changes", prepare)
+        self.assertIn("needs.changes.outputs.docs_only != 'true'", prepare)
+        for job in ("linux", "macos", "windows", "sources"):
+            header, condition = verify.split(f"\n  {job}:\n", 1)[1].split("\n    if: ", 1)
+            self.assertIn("needs: prepare", header)
+            # A skipped PR-only ancestor must not suppress the snapshot after prepare succeeds.
+            self.assertIn("!cancelled() && needs.prepare.result == 'success'", condition.splitlines()[0], job)
 
     def test_snapshot_verifies_without_signing_secrets_before_shared_testflight(self):
         workflows = self.repo / ".github/workflows"
@@ -250,6 +265,11 @@ else: sys.exit(7)
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse((self.root / "output").exists())
 
+    def test_release_uses_the_action_date_even_after_midnight(self):
+        result = self.run_step("Resolve build version", "verify.yml", RELEASE_VERSION="2026.10.3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.outputs()["version"], "2026.10.3")
+
     def test_new_version_can_proceed(self):
         result = self.run_step("Resolve build version", "verify.yml")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -335,9 +355,10 @@ else: sys.exit(7)
 
     def test_apple_preparation_reuses_installed_tools_without_homebrew_upgrades(self):
         tools = self.root / "bin"
+        qt_version = json.loads((self.repo / "cmake/source_archives.json").read_text())["qt_version"]
         for name in ("cmake", "ninja", "meson", "pkg-config", "protoc", "nasm", "qmake", "brew"):
             tool = tools / name
-            tool.write_text({"qmake": "#!/bin/sh\necho 6.11.3\n", "brew": "#!/bin/sh\nexit 91\n",
+            tool.write_text({"qmake": f"#!/bin/sh\necho {qt_version}\n", "brew": "#!/bin/sh\nexit 91\n",
                              "nasm": "#!/bin/sh\necho 'NASM version 3.02'\n"}.get(name, "#!/bin/sh\nexit 0\n"))
             tool.chmod(0o755)
         for phase in ("prepare", "tools"):
@@ -397,12 +418,9 @@ else:
             tests = json.loads(result.stdout)["tests"]
             self.assertEqual(len(tests), 7)
             properties = [{p["name"]: p["value"] for p in test["properties"]} for test in tests]
-            self.assertEqual(properties[0]["RESOURCE_LOCK"], ["channel_fixed_ports"])
-            self.assertTrue(properties[1]["RUN_SERIAL"])
-            self.assertTrue(properties[2]["RUN_SERIAL"])
+            for test, options in zip(tests, properties):
+                self.assertTrue(options.get("RUN_SERIAL"), test["name"])
             self.assertEqual(properties[2]["TIMEOUT"], 0.0)
-            for discovery in properties[3:]:
-                self.assertEqual(discovery.get("RESOURCE_LOCK"), ["channel_fixed_ports"])
             result = subprocess.run(["ctest", "--test-dir", str(self.root), "--parallel", "2", "-V"],
                                     capture_output=True, text=True, timeout=15)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -451,13 +469,14 @@ else: sys.exit(38)
 ''')
         cargo.chmod(0o700)
         (self.root / "CMakeLists.txt").write_text('''cmake_minimum_required(VERSION 3.24)
-project(BuildContract NONE)
+project(BuildContract LANGUAGES C)
 include(CTest)
 include(cmake/TeamSpeak.cmake)
 add_custom_target(consumer ALL DEPENDS squad_teamspeak_build)
 ''')
         for mode, flags in (("native", []), ("production", ["-DBUILD_TESTING=OFF"]),
-                            ("cross", ["-DCMAKE_SYSTEM_NAME=Generic"]),
+                            # An explicit target system exercises CMake cross mode using the installed SDK.
+                            ("cross", ["-DCMAKE_SYSTEM_NAME=" + platform.system()]),
                             ("pinned", ["-DBUILD_TESTING=OFF", "-DOPENSSL_ROOT_DIR=" + str(self.root / "packaged-openssl")])):
             with self.subTest(mode=mode):
                 build = self.root / mode

@@ -14,7 +14,8 @@ qt_prefix=$1
 mkdir -p "$2"
 build_root=$(cd "$2" && pwd)
 source_root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
-if test "$qt_prefix" = auto; then qt_prefix="$build_root/toolchain/Qt/6.11.3/macos"; fi
+qt_version=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["qt_version"])' < "$source_root/cmake/source_archives.json")
+if test "$qt_prefix" = auto; then qt_prefix="$build_root/toolchain/Qt/$qt_version/macos"; fi
 host_tools="$build_root/toolchain/host"
 export PATH="$host_tools/bin:$PATH"
 if test "$phase" = tools || test "$phase" = prepare; then
@@ -41,10 +42,11 @@ if test "$phase" = tools || test "$phase" = prepare; then
         mv "$tool_target.part" "$tool_target"
         rm "$tool_zip"
     }
-    if ! command -v protoc >/dev/null; then
+    if ! protoc --version >/dev/null 2>&1; then
         install_tool protoc https://github.com/protocolbuffers/protobuf/releases/download/v33.0/protoc-33.0-osx-universal_binary.zip \
             88c0a52f048827d6892cd3403e3ae4181208ab261f93428c86d1736f536a60ec bin/protoc
     fi
+    hash -r
     protoc --version
     if test "$(uname -m)" = x86_64 && ! nasm -v 2>/dev/null | grep -Eq '^NASM version [2-9]\.'; then
         install_tool nasm https://www.nasm.us/pub/nasm/releasebuilds/3.02/macosx/nasm-3.02-macosx.zip \
@@ -57,10 +59,10 @@ if test "$phase" = tools || test "$phase" = prepare; then
         python3 -m venv "$build_root/toolchain/aqt"
         "$build_root/toolchain/aqt/bin/pip" install --disable-pip-version-check \
             'git+https://github.com/miurahr/aqtinstall.git@8c3695d4a4e1ceabf6a74dc6c79681656dc6b74b'
-        "$build_root/toolchain/aqt/bin/aqt" install-qt mac desktop 6.11.3 clang_64 --base https://master.qt.io \
+        "$build_root/toolchain/aqt/bin/aqt" install-qt mac desktop "$qt_version" clang_64 --base https://master.qt.io \
             --outputdir "$build_root/toolchain/Qt" --modules qtmultimedia qtimageformats
     fi
-    test "$("$qt_prefix/bin/qmake" -query QT_VERSION)" = 6.11.3
+    test "$("$qt_prefix/bin/qmake" -query QT_VERSION)" = "$qt_version"
     exit 0
 fi
 qt_prefix=$(cd "$qt_prefix" && pwd)

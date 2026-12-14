@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>ఇటీవలి</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>నోటిఫికేషన్‌లు</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>కనెక్ట్ కాలేదు</translation>
         </message>
@@ -988,6 +996,10 @@
         <message>
             <source>Version %1</source>
             <translation>వెర్షన్ %1</translation>
+        </message>
+        <message>
+            <source>Installation options</source>
+            <translation>ఇన్‌స్టాల్ చేసే మార్గాలు</translation>
         </message>
         <message>
             <source>Repository</source>
@@ -3507,6 +3519,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>కంప్యూటర్‌తో ఆడాలా?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>డెస్క్‌టాప్ నోటిఫికేషన్‌లు అందుబాటులో లేవు.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>సిస్టమ్ సెట్టింగ్‌లలో నోటిఫికేషన్‌లను అనుమతించండి.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>సిస్టమ్ సెట్టింగ్‌లను తెరవడం సాధ్యపడలేదు.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>నోటిఫికేషన్ అనుమతిని తనిఖీ చేయడం సాధ్యపడలేదు.</translation>
         </message>
     </context>
 </TS>

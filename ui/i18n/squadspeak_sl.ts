@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Nedavno</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Obvestila</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Ni povezave</translation>
         </message>
@@ -988,6 +996,10 @@
         <message>
             <source>Version %1</source>
             <translation>Različica %1</translation>
+        </message>
+        <message>
+            <source>Installation options</source>
+            <translation>Možnosti namestitve</translation>
         </message>
         <message>
             <source>Repository</source>
@@ -3507,6 +3519,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Igraš proti računalniku?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Namizna obvestila niso na voljo.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Dovolite obvestila v sistemskih nastavitvah.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>Sistemskih nastavitev ni bilo mogoče odpreti.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Dovoljenja za obvestila ni bilo mogoče preveriti.</translation>
         </message>
     </context>
 </TS>

@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>Legutóbbiak</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>Értesítések</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>Nincs kapcsolat</translation>
         </message>
@@ -988,6 +996,10 @@
         <message>
             <source>Version %1</source>
             <translation>Verzió %1</translation>
+        </message>
+        <message>
+            <source>Installation options</source>
+            <translation>Telepítési lehetőségek</translation>
         </message>
         <message>
             <source>Repository</source>
@@ -3507,6 +3519,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>Játszol a számítógép ellen?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>Az asztali értesítések nem érhetők el.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>Engedélyezze az értesítéseket a rendszerbeállításokban.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>A rendszerbeállítások nem nyithatók meg.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>Az értesítési engedély nem ellenőrizhető.</translation>
         </message>
     </context>
 </TS>

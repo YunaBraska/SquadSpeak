@@ -422,6 +422,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Recent</source>
+            <translation>ბოლო</translation>
+        </message>
+        <message>
+            <source>Notifications</source>
+            <translation>შეტყობინებები</translation>
+        </message>
+        <message>
             <source>Not connected</source>
             <translation>არ არის დაკავშირებული</translation>
         </message>
@@ -988,6 +996,10 @@
         <message>
             <source>Version %1</source>
             <translation>ვერსია %1</translation>
+        </message>
+        <message>
+            <source>Installation options</source>
+            <translation>დაყენების ვარიანტები</translation>
         </message>
         <message>
             <source>Repository</source>
@@ -3507,6 +3519,25 @@
         <message>
             <source>Play against the computer?</source>
             <translation>ითამაშებ კომპიუტერის წინააღმდეგ?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DesktopNotifications</name>
+        <message>
+            <source>Desktop notifications are unavailable.</source>
+            <translation>სამუშაო მაგიდის შეტყობინებები ხელმისაწვდომი არ არის.</translation>
+        </message>
+        <message>
+            <source>Allow notifications in system settings.</source>
+            <translation>დაუშვით შეტყობინებები სისტემის პარამეტრებში.</translation>
+        </message>
+        <message>
+            <source>System settings could not be opened.</source>
+            <translation>სისტემის პარამეტრების გახსნა ვერ მოხერხდა.</translation>
+        </message>
+        <message>
+            <source>Notification permission could not be checked.</source>
+            <translation>შეტყობინებების ნებართვის შემოწმება ვერ მოხერხდა.</translation>
         </message>
     </context>
 </TS>
