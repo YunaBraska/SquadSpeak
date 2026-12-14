@@ -195,6 +195,8 @@ bool LocalLanguage::openSettings(bool speech) {
         : "x-apple.systempreferences:com.apple.Localization-Settings.extension?translation"));
 #elif defined(Q_OS_IOS)
     return speech && QDesktopServices::openUrl(QUrl("https://support.apple.com/111798"));
+#elif defined(Q_OS_WIN)
+    return speech && QDesktopServices::openUrl(QUrl("ms-settings:speech"));
 #else
     Q_UNUSED(speech)
     return false;

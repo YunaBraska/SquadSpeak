@@ -44,6 +44,8 @@ for tag, name, channel, port, avatar, palette in [('A', 'Ari', 'Ari - local test
     plist = app / 'Contents/Info.plist'
     data = plistlib.loads(plist.read_bytes())
     data.update(CFBundleIdentifier='app.squadspeak.test.' + tag.lower(), CFBundleName='SquadSpeak ' + tag, CFBundleDisplayName='SquadSpeak ' + tag)
+    # Isolated identities must never replace themselves from the production feed.
+    data = {key: value for key, value in data.items() if not key.startswith('SU')}
     data.setdefault('LSEnvironment', {})['SQUADSPEAK_SETTINGS_FILE'] = str(profile / 'audio.ini')
     plist.write_bytes(plistlib.dumps(data))
     set_test_uuid(app / "Contents/MacOS" / data["CFBundleExecutable"], data["CFBundleIdentifier"])

@@ -45,7 +45,7 @@ public:
         }
         return best;
     }
-#if defined(Q_OS_MACOS) || defined(Q_OS_IOS)
+#if defined(Q_OS_MACOS) || defined(Q_OS_IOS) || defined(Q_OS_WIN)
     SpeechOutput();
     ~SpeechOutput();
     static constexpr bool supported = true;
