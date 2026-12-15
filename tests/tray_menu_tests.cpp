@@ -17,6 +17,13 @@
 #include <QtTest>
 
 namespace {
+bool joinSavedVoice(LocalChannel& channel, const QString& hostId) {
+    // joinSaved starts the connection. Wait for the same confirmation as the tray.
+    return channel.joinSaved(hostId) && waitForEvents(&channel, &LocalChannel::stateChanged, [&] {
+        return channel.joined() && channel.joinedHostId() == hostId;
+    });
+}
+
 bool waitForStation(RadioPlayer& radio) {
     return waitForEvents(&radio, &RadioPlayer::stationsChanged, [&] { return radio.stations().size() == 1; }, 15000);
 }
@@ -152,8 +159,7 @@ private slots:
         LocalChannel channel(session, directory.filePath("channel"), TlsIdentity::create());
         RadioPlayer radio(directory.filePath("radio"));
         QVERIFY(channel.listen(QHostAddress::LocalHost, 0));
-        QVERIFY(channel.joinSaved(channel.ownId()));
-        QTRY_VERIFY(channel.joined());
+        QVERIFY2(joinSavedVoice(channel, channel.ownId()), qPrintable(channel.status()));
         TrayMenu menu;
         addTrayQuickActions(menu, session, channel, radio);
         auto* leave = menu.findChild<QAction*>("trayLeaveVoice");
@@ -198,8 +204,7 @@ private slots:
         int requested = 0;
         addTrayQuickActions(menu, session, channel, radio, [&requested] { ++requested; });
         QVERIFY(channel.listen(QHostAddress::LocalHost, 0));
-        QVERIFY(channel.joinSaved(channel.ownId()));
-        QTRY_VERIFY(channel.joined());
+        QVERIFY2(joinSavedVoice(channel, channel.ownId()), qPrintable(channel.status()));
         auto* leave = menu.findChild<QAction*>("trayLeaveVoice");
         QVERIFY(leave && leave->isVisible());
         leave->trigger();
@@ -233,8 +238,7 @@ private slots:
         QVERIFY(!radioAction->isVisible());
 
         QVERIFY(channel.listen(QHostAddress::LocalHost, 0));
-        QVERIFY(channel.joinSaved(channel.ownId()));
-        QTRY_VERIFY(channel.joined());
+        QVERIFY2(joinSavedVoice(channel, channel.ownId()), qPrintable(channel.status()));
         QVERIFY(mute->isVisible());
         QVERIFY(deafen->isVisible());
         QVERIFY(leave->isVisible());
@@ -343,8 +347,7 @@ private slots:
         QVERIFY(submenu);
         QVERIFY(!submenu->menuAction()->isVisible());
         QVERIFY(channel.listen(QHostAddress::LocalHost, 0));
-        QVERIFY(channel.joinSaved(channel.ownId()));
-        QTRY_VERIFY(channel.joined());
+        QVERIFY2(joinSavedVoice(channel, channel.ownId()), qPrintable(channel.status()));
         QTRY_VERIFY(submenu->menuAction()->isVisible());
         auto* stop = submenu->findChild<QAction*>("trayRadioStop");
         QVERIFY(stop);
@@ -403,8 +406,7 @@ private slots:
         QTRY_VERIFY(channel.joined());
         QVERIFY(!submenu->menuAction()->isVisible());
         QVERIFY(radio.stop());
-        QVERIFY(channel.joinSaved(channel.ownId()));
-        QTRY_VERIFY(channel.joined() && channel.joinedHostId() == channel.ownId());
+        QVERIFY2(joinSavedVoice(channel, channel.ownId()), qPrintable(channel.status()));
         QTRY_VERIFY(submenu->menuAction()->isVisible());
         QVERIFY(radio.removeStation(stationId));
         QVERIFY(submenu->actions().first()->data().toString() != stationId);
@@ -420,8 +422,7 @@ private slots:
         RadioPlayer radio(path);
         QVERIFY(radio.bind(channel));
         QVERIFY(channel.listen(QHostAddress::LocalHost, 0));
-        QVERIFY(channel.joinSaved(channel.ownId()));
-        QTRY_VERIFY(channel.joined());
+        QVERIFY2(joinSavedVoice(channel, channel.ownId()), qPrintable(channel.status()));
         QVERIFY(radio.saveStation("", "Forest", stream.url()));
         QVERIFY(waitForStation(radio));
         TrayMenu menu;
@@ -447,8 +448,7 @@ private slots:
         RadioPlayer radio(directory.filePath("radio"));
         QVERIFY(radio.bind(channel));
         QVERIFY(channel.listen(QHostAddress::LocalHost, 0));
-        QVERIFY(channel.joinSaved(channel.ownId()));
-        QTRY_VERIFY(channel.joined());
+        QVERIFY2(joinSavedVoice(channel, channel.ownId()), qPrintable(channel.status()));
         QVERIFY(radio.saveStation("", "Forest", stream.url()));
         QVERIFY(waitForStation(radio));
         const auto id = radio.stations().first().toMap().value("id").toString();
@@ -498,14 +498,12 @@ private slots:
             [&requested](const QString& id) { requested = id; });
         auto* submenu = menu.findChild<QMenu*>("trayRadio");
         QVERIFY(submenu);
-        QVERIFY(channel.joinSaved(channel.ownId()));
-        QTRY_VERIFY(channel.joined());
+        QVERIFY2(joinSavedVoice(channel, channel.ownId()), qPrintable(channel.status()));
         QCOMPARE(submenu->actions().first()->text(), QString("Forest"));
         submenu->actions().first()->trigger();
         QVERIFY(waitForPlayback(radio));
         QVERIFY(!child->active());
-        QVERIFY(channel.joinSaved(second));
-        QTRY_VERIFY(channel.joined() && channel.joinedHostId() == second);
+        QVERIFY2(joinSavedVoice(channel, second), qPrintable(channel.status()));
         QCOMPARE(submenu->actions().first()->text(), QString("Moon"));
         auto* browse = submenu->findChild<QAction*>("trayRadioBrowse");
         QVERIFY(browse && browse->isEnabled());
@@ -521,8 +519,7 @@ private slots:
         stop->trigger();
         QVERIFY(!child->active());
         QVERIFY(radio.active());
-        QVERIFY(channel.joinSaved(channel.ownId()));
-        QTRY_VERIFY(channel.joined() && channel.joinedHostId() == channel.ownId());
+        QVERIFY2(joinSavedVoice(channel, channel.ownId()), qPrintable(channel.status()));
         QCOMPARE(submenu->actions().first()->text(), QString("Forest"));
         QVERIFY(submenu->actions().first()->isChecked());
         QVERIFY(channel.removeOwnedChannel(second));
