@@ -5,6 +5,8 @@
 #include "event_wait.hpp"
 #include <QSignalSpy>
 #include <QElapsedTimer>
+#include <QEventLoop>
+#include <QHash>
 #include <QUdpSocket>
 #include <QTcpServer>
 #include <QNetworkDatagram>
@@ -25,6 +27,7 @@
 #include <condition_variable>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <thread>
 #include <vector>
 
@@ -100,7 +103,7 @@ class SendGate final {
         std::vector<int> packetSizes;
         size_t received = 0;
         std::chrono::microseconds sendCost{};
-        std::chrono::microseconds maximumCost{};
+        std::set<std::thread::id> senders;
         std::string boundary = "Protected SRTP packet, size=";
         const std::thread::id owner = std::this_thread::get_id();
     };
@@ -120,6 +123,8 @@ class SendGate final {
             s->packetSizes.push_back(size == std::string::npos ? 0 : std::stoi(message.substr(size + 5)));
             s->changed.notify_all();
             if (s->sendCost.count() > 0) {
+                s->senders.insert(std::this_thread::get_id());
+                if (s->senders.size() > 1) return;
                 const auto cost = s->sendCost;
                 lock.unlock();
                 // Controlled work at the native SRTP boundary. A sleep would
@@ -127,10 +132,6 @@ class SendGate final {
                 const auto started = std::chrono::steady_clock::now();
                 while (std::chrono::steady_clock::now() - started < cost)
                     std::atomic_signal_fence(std::memory_order_seq_cst);
-                const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
-                    std::chrono::steady_clock::now() - started);
-                lock.lock();
-                s->maximumCost = std::max(s->maximumCost, elapsed);
                 return;
             }
             if (s->remaining == 0) return;
@@ -167,9 +168,9 @@ public:
         std::lock_guard lock(state_->mutex);
         state_->sendCost = cost;
     }
-    qint64 maximumCostUs() const {
+    bool bothWorkersSent() const {
         std::lock_guard lock(state_->mutex);
-        return state_->maximumCost.count();
+        return state_->senders.size() == 2 && !state_->senders.contains(state_->owner);
     }
     bool entered() const { std::lock_guard lock(state_->mutex); return state_->entered; }
     std::vector<int> packetSizes() const { std::lock_guard lock(state_->mutex); return state_->packetSizes; }
@@ -875,37 +876,42 @@ private slots:
             pair.atHost->clear(); pair.atClient->clear();
         }
         const auto setupFallback = fallback;
+        int remaining = expectedFrames;
+        QEventLoop delivery;
+        for (auto& pair : peers)
+            for (auto* receiver : {pair.host.get(), pair.client.get()})
+                connect(receiver, &squad::MediaTransport::audio, &delivery, [&] {
+                    if (--remaining == 0) delivery.quit();
+                });
+        // Simulate short sends only until a second native worker helps.
+        // Observe both workers directly instead of inferring them from throughput.
         SendGate gate;
         gate.setSendCost(std::chrono::microseconds(1700));
-        // Six independent connections, two sources each, six queued frames
-        // per source. At 1.7 ms per native send, one worker needs 122.4 ms.
-        // Two finish in 61.2 ms, below speech's 120 ms freshness deadline.
-        // That leaves a real runner room for a brief scheduler interruption
-        // without making the test's two-worker contract optional.
         for (int frame = 0; frame < queuedFrames; ++frame)
             for (auto& pair : peers)
                 for (auto* sender : {pair.host.get(), pair.client.get()}) {
                     QVERIFY(sender->send(first, packet));
                     QVERIFY(sender->send(second, packet));
                 }
-        const bool delivered = waitForEvents([&] {
-            return std::all_of(peers.begin(), peers.end(), [](const auto& pair) {
-                return pair.atHost->size() == framesPerEndpoint && pair.atClient->size() == framesPerEndpoint;
-            });
-        }, 3000);
-        int packets = 0, gaps = 0;
+        if (remaining > 0) {
+            QTimer::singleShot(3000, &delivery, &QEventLoop::quit);
+            delivery.exec();
+        }
+        QVERIFY2(gate.bothWorkersSent(), "A second worker must help drain aging speech queues");
+        QCOMPARE(expectedFrames - remaining, expectedFrames);
         for (const auto& pair : peers)
-            for (const auto* received : {pair.atHost.get(), pair.atClient.get()})
+            for (const auto* received : {pair.atHost.get(), pair.atClient.get()}) {
+                QCOMPARE(received->size(), framesPerEndpoint);
+                QHash<QString, int> counts;
                 for (const auto& event : *received) {
-                    ++packets; gaps += event.at(2).toInt();
+                    ++counts[event.at(0).toString()];
                     QCOMPARE(event.at(1).toByteArray(), packet);
+                    QCOMPARE(event.at(2).toInt(), 0);
                 }
-        qInfo() << "Short native sends delivered" << packets << "of" << expectedFrames << "gaps" << gaps
-                << "maximum controlled native cost us" << gate.maximumCostUs();
+                QCOMPARE(counts.value(first), queuedFrames);
+                QCOMPARE(counts.value(second), queuedFrames);
+            }
         QCOMPARE(fallback, setupFallback);
-        QCOMPARE(gaps, 0);
-        QVERIFY2(delivered, qPrintable(QString("Received %1 / %2 packets despite short native sends")
-            .arg(packets).arg(expectedFrames)));
     }
     void hostProtectsExistingMediaDuringSharedSenderOverload_data() {
         QTest::addColumn<int>("blockedSenders");

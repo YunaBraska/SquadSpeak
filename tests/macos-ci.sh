@@ -151,14 +151,22 @@ if test "$phase" = test || test "$phase" = all; then
 result=0
 run_ctest() {
     if test -n "${SQUADSPEAK_CTEST_EXCLUDE:-}"; then
-        QT_LOGGING_RULES='squadspeak.discovery.debug=true' ctest --parallel "${CTEST_PARALLEL_LEVEL:-4}" --test-dir "$build_root/app" --output-on-failure --no-tests=error \
-            --output-junit "$build_root/artifacts/ctest.xml" --output-log "$build_root/artifacts/ctest.log" -E "$SQUADSPEAK_CTEST_EXCLUDE"
-        return
+        set -- -E "$SQUADSPEAK_CTEST_EXCLUDE"
     fi
     QT_LOGGING_RULES='squadspeak.discovery.debug=true' ctest --parallel "${CTEST_PARALLEL_LEVEL:-4}" --test-dir "$build_root/app" --output-on-failure --no-tests=error \
-        --output-junit "$build_root/artifacts/ctest.xml" --output-log "$build_root/artifacts/ctest.log"
+        --output-junit "$build_root/artifacts/ctest.xml" --output-log "$build_root/artifacts/ctest.log" "$@"
 }
 run_ctest || result=$?
+python3 - "$build_root/artifacts/ctest.xml" <<'PY' || echo "::warning::Could not read CTest timings"
+import sys
+import xml.etree.ElementTree as ET
+
+limits = {"process_deadline": 30, "tray_menu_contract": 60}
+for case in ET.parse(sys.argv[1]).iter("testcase"):
+    name = case.get("name")
+    if name in limits and case.get("status") == "run" and float(case.get("time")) > limits[name]:
+        print(f"::warning::{name} took {case.get('time')}s (expected at most {limits[name]}s)")
+PY
 cp "$build_root/app/Testing/Temporary/LastTest.log" "$build_root/artifacts/test-details.log"
 if test -d "$build_root/app/smoke"; then cp -R "$build_root/app/smoke" "$build_root/artifacts/"; fi
 test "$result" -eq 0

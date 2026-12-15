@@ -889,6 +889,8 @@ TestCase {
             if (imageDirectory.length) verify(fixtures.saveWindow(view, imageDirectory + "/channel-actions-" + data.tag + ".png"))
             const draft = findChild(view, "chatDraft")
             draft.text = "Keep this for later"
+            verify(waitForPolish(view))
+            verify(waitForFrame(leave))
             mouseClick(leave); tryCompare(channel, "joined", false)
             tryCompare(findChild(view, "conversation"), "visible", false)
             tryCompare(findChild(view, "channelsScroll"), "visible", true)
@@ -2311,7 +2313,7 @@ TestCase {
         const automatic = findChild(volume, "automaticControl")
         verify(automatic !== null, "Personal volume has an Auto control")
         verify(automatic.visible, "Auto control is visible, autoAvailable=" + volume.autoAvailable)
-        verify(automatic.checked, "Auto control reflects participantAutomatic=" + audio.participantAutomatic(remoteChannel.ownId))
+        tryCompare(automatic, "checked", true, 5000, "Auto control reflects participantAutomatic=" + audio.participantAutomatic(remoteChannel.ownId))
         const previous = audio.participantVolume(remoteChannel.ownId)
         verify(audio.setParticipantVolume(remoteChannel.ownId, 1))
         view.requestActivate(); tryCompare(view, "active", true)

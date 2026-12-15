@@ -588,6 +588,11 @@ with open(root / "trace.jsonl", "a") as log:
     log.write(json.dumps({"args": sys.argv[1:], "version": os.environ.get("SQUADSPEAK_VERSION")}) + "\\n")
 reports = root / "artifacts"
 (reports / "network.xml").write_text("failure report")
+(reports / "ctest.xml").write_text("""<testsuite>
+    <testcase name="process_deadline" time="30.01" status="run"/>
+    <testcase name="tray_menu_contract" time="60" status="run"/>
+    <testcase name="other" time="90" status="run"/>
+</testsuite>""")
 (reports / pathlib.Path(sys.argv[sys.argv.index("--output-log") + 1]).name).write_text("network failed")
 details = root / "app/Testing/Temporary/LastTest.log"
 details.parent.mkdir(parents=True, exist_ok=True)
@@ -619,6 +624,8 @@ sys.exit(9)
                 self.assertEqual(calls[0]["version"], expected)
                 self.assertEqual((self.root / "artifacts/test-details.log").read_text(), "failed test details")
                 self.assertEqual((self.root / "artifacts/ctest.log").read_text(), "network failed")
+                warnings = [line for line in result.stdout.splitlines() if line.startswith("::warning::")]
+                self.assertEqual(warnings, ["::warning::process_deadline took 30.01s (expected at most 30s)"])
 
     def test_discovery_uses_the_image_built_by_the_linux_workflow(self):
         workflow = (self.repo / ".github/workflows/verify.yml").read_text()

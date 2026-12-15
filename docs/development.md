@@ -225,8 +225,10 @@ without four competing encoders. They process recorded PCM with virtual audio
 time and write separate reports. Intel macOS retains exclusive execution for
 both because concurrent encoding increased their runtime on the hosted runner.
 Native loopback capture, video timing, UI and
-load checks run alone; desktop/audio fixtures share a resource lock. Per-test
-deadlines and all data rows remain unchanged.
+load checks run alone. Desktop fixtures, including tray and startup checks,
+share a resource lock. On macOS, a passing startup suite over 30 seconds or
+tray suite over 60 seconds produces a warning. A missing signal, a hung child
+process or a failed assertion still fails the test.
 Windows also caches its installed OpenSSL/Opus/libsamplerate prefix, keyed by
 compiler, SDK and build-script inputs. CI checks preparation and reuse before
 building the app; incompatible or incomplete prefixes fail explicitly.

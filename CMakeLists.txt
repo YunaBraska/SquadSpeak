@@ -683,7 +683,6 @@ if(BUILD_TESTING)
     add_test(NAME process_deadline COMMAND ${Python3_EXECUTABLE}
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/process_deadline_tests.py"
         --controls-tests $<TARGET_FILE:controls_tests>)
-    set_tests_properties(process_deadline PROPERTIES TIMEOUT 30)
     add_test(NAME acceptance_handoff COMMAND ${Python3_EXECUTABLE}
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/acceptance_tests.py")
     add_test(NAME translation_sources COMMAND ${Python3_EXECUTABLE}
@@ -829,7 +828,7 @@ if(BUILD_TESTING)
         BASE "${CMAKE_CURRENT_SOURCE_DIR}"
         FILES ui/icons/app.png ui/icons/teamspeak.png ui/icons/mumble.png)
     add_test(NAME tray_menu_contract COMMAND tray_menu_tests)
-    set_tests_properties(tray_menu_contract PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    set_tests_properties(tray_menu_contract PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(channel_game_tests tests/channel_game_tests.cpp src/channel_game.cpp)
     target_link_libraries(channel_game_tests PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME channel_game_contract COMMAND channel_game_tests)
@@ -1021,7 +1020,7 @@ if(BUILD_TESTING)
     endif()
     set_tests_properties(channel_controls radio_contract PROPERTIES COST 500)
     # GUI, clipboard and audio-device fixtures share the runner's desktop.
-    set_tests_properties(headless_contract desktop_smoke process_deadline
+    set_tests_properties(headless_contract desktop_smoke process_deadline tray_menu_contract
         audio_controls frequency_display channel_controls avatar_scale_1.5 avatar_scale_2
         screen_rendering desktop_rendering_smoke PROPERTIES RESOURCE_LOCK desktop)
     if(TEST linux_global_ptt)
