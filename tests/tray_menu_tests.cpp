@@ -1,3 +1,4 @@
+#include "event_wait.hpp"
 #include "local_channel.hpp"
 #include "radio_player.hpp"
 #include "radio_station.hpp"
@@ -14,6 +15,16 @@
 #include <QPainter>
 #include <QTemporaryDir>
 #include <QtTest>
+
+namespace {
+bool waitForStation(RadioPlayer& radio) {
+    return waitForEvents(&radio, &RadioPlayer::stationsChanged, [&] { return radio.stations().size() == 1; }, 15000);
+}
+
+bool waitForPlayback(RadioPlayer& radio) {
+    return waitForEvents(&radio, &RadioPlayer::changed, [&] { return radio.state() == "playing"; }, 15000);
+}
+}
 
 class TrayMenuTests final : public QObject {
     Q_OBJECT
@@ -346,7 +357,7 @@ private slots:
 
         RadioStation stream;
         QVERIFY(radio.saveStation("", "Forest & friends", stream.url()));
-        QTRY_COMPARE_WITH_TIMEOUT(radio.stations().size(), 1, 15000);
+        QVERIFY(waitForStation(radio));
         const auto stationId = radio.stations().first().toMap().value("id").toString();
         QTRY_VERIFY(!submenu->actions().isEmpty() && submenu->actions().first()->data().toString() == stationId);
         auto* station = submenu->actions().first();
@@ -357,7 +368,7 @@ private slots:
         QTest::keyClick(&menu, Qt::Key_Right);
         QTRY_VERIFY(submenu->isVisible());
         QTest::mouseClick(submenu, Qt::LeftButton, Qt::NoModifier, submenu->actionGeometry(station).center());
-        QTRY_COMPARE_WITH_TIMEOUT(radio.state(), QString("playing"), 15000);
+        QVERIFY(waitForPlayback(radio));
         QVERIFY(station->isChecked());
         QVERIFY(stop->isEnabled());
         station->trigger();
@@ -412,7 +423,7 @@ private slots:
         QVERIFY(channel.joinSaved(channel.ownId()));
         QTRY_VERIFY(channel.joined());
         QVERIFY(radio.saveStation("", "Forest", stream.url()));
-        QTRY_COMPARE_WITH_TIMEOUT(radio.stations().size(), 1, 15000);
+        QVERIFY(waitForStation(radio));
         TrayMenu menu;
         QString requested;
         addTrayQuickActions(menu, session, channel, radio, {}, {},
@@ -439,7 +450,7 @@ private slots:
         QVERIFY(channel.joinSaved(channel.ownId()));
         QTRY_VERIFY(channel.joined());
         QVERIFY(radio.saveStation("", "Forest", stream.url()));
-        QTRY_COMPARE_WITH_TIMEOUT(radio.stations().size(), 1, 15000);
+        QVERIFY(waitForStation(radio));
         const auto id = radio.stations().first().toMap().value("id").toString();
 
         TrayMenu menu;
@@ -452,13 +463,13 @@ private slots:
         stream.audio = false;
         stream.drop();
         station->trigger();
-        QTRY_VERIFY_WITH_TIMEOUT(!radio.error().isEmpty(), 16000);
+        QVERIFY(waitForEvents(&radio, &RadioPlayer::changed, [&] { return !radio.error().isEmpty(); }, 16000));
         QCOMPARE(radio.selectedId(), id);
         QVERIFY(!station->isChecked());
         QCOMPARE(opened, QStringList{channel.ownId()});
 
         stream.audio = true;
-        QTRY_COMPARE_WITH_TIMEOUT(radio.state(), QString("playing"), 15000);
+        QVERIFY(waitForPlayback(radio));
         QVERIFY(station->isChecked());
         QCOMPARE(opened.size(), 1);
     }
@@ -479,8 +490,8 @@ private slots:
         QVERIFY(child);
         QVERIFY(radio.saveStation("", "Forest", stream.url() + "?first"));
         QVERIFY(child->saveStation("", "Moon", stream.url() + "?second"));
-        QTRY_COMPARE_WITH_TIMEOUT(radio.stations().size(), 1, 15000);
-        QTRY_COMPARE_WITH_TIMEOUT(child->stations().size(), 1, 15000);
+        QVERIFY(waitForStation(radio));
+        QVERIFY(waitForStation(*child));
         TrayMenu menu;
         QString requested;
         addTrayQuickActions(menu, session, channel, radio, {}, {},
@@ -491,7 +502,7 @@ private slots:
         QTRY_VERIFY(channel.joined());
         QCOMPARE(submenu->actions().first()->text(), QString("Forest"));
         submenu->actions().first()->trigger();
-        QTRY_COMPARE_WITH_TIMEOUT(radio.state(), QString("playing"), 15000);
+        QVERIFY(waitForPlayback(radio));
         QVERIFY(!child->active());
         QVERIFY(channel.joinSaved(second));
         QTRY_VERIFY(channel.joined() && channel.joinedHostId() == second);
@@ -502,7 +513,7 @@ private slots:
         QCOMPARE(requested, second);
         QVERIFY(!submenu->actions().first()->isChecked());
         submenu->actions().first()->trigger();
-        QTRY_COMPARE_WITH_TIMEOUT(child->state(), QString("playing"), 15000);
+        QVERIFY(waitForPlayback(*child));
         QVERIFY(radio.active());
         QVERIFY(submenu->actions().first()->isChecked());
         auto* stop = submenu->findChild<QAction*>("trayRadioStop");

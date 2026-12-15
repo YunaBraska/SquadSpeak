@@ -2,9 +2,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Adapted from Qt's allocationDuringSweepKeepsAllItsSlots regression:
 // https://github.com/qt/qtdeclarative/commit/059ee9db91507b8b86cdf4bf033985c9ea41e0d4
+// Reparenting regression adapted from Qt's QTBUG-152364 test:
+// https://github.com/qt/qtdeclarative/commit/7b661c13bacb528f94acbc3159c6f72ef0a11993
 #include <QTest>
 #include <QScopeGuard>
 #include <QJSEngine>
+#include <QPointer>
+#include <QQmlComponent>
+#include <QQmlEngine>
 #include <private/qv4engine_p.h>
 #include <private/qv4mm_p.h>
 #include <private/qv4object_p.h>
@@ -14,6 +19,7 @@ class QtRuntimeTests: public QObject {
     Q_OBJECT
 private slots:
     void allocationDuringSweepKeepsAllItsSlots();
+    void reparentedControlKeepsItsPropertiesAndMethods();
 };
 static void gc(QV4::ExecutionEngine &engine) {
     engine.memoryManager->runFullGC();
@@ -183,6 +189,48 @@ void QtRuntimeTests::allocationDuringSweepKeepsAllItsSlots()
     QCOMPARE(allocatedInsideLiveObject, 0);
 
     QV4::allocatedDuringSweep.clear();
+}
+
+void QtRuntimeTests::reparentedControlKeepsItsPropertiesAndMethods()
+{
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData(R"(
+        import QtQml
+        QtObject {
+            property int volume: 42
+            function currentVolume() { return volume }
+        }
+    )", QUrl());
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+    QObject parent;
+    QPointer<QObject> child = component.create();
+    QVERIFY(child);
+    QJSEngine::setObjectOwnership(child, QJSEngine::JavaScriptOwnership);
+    QCOMPARE(child->property("volume").toInt(), 42);
+    QVERIFY(engine.newQObject(child).property("currentVolume").isCallable());
+
+    // Take ownership after weak references were visited, before destruction.
+    // Drive the collector to that exact state without depending on CPU speed.
+    auto *mm = engine.handle()->memoryManager;
+    QCOMPARE(mm->gcBlocked, QV4::MemoryManager::Unblocked);
+    auto *gc = mm->gcStateMachine.get();
+    gc->reset();
+    mm->gcBlocked = QV4::MemoryManager::NormalBlocked;
+    while (gc->state != QV4::GCState::MarkDrain) {
+        QVERIFY(gc->inProgress());
+        const auto &step = gc->stateInfoMap[int(gc->state)];
+        gc->state = step.execute(gc, gc->stateData);
+    }
+    child->setParent(&parent);
+    QVERIFY(mm->tryForceGCCompletion());
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+    QVERIFY(child);
+    QCOMPARE(child->property("volume").toInt(), 42);
+    const QJSValue wrapper = engine.newQObject(child);
+    QVERIFY(wrapper.property("currentVolume").isCallable());
+    QCOMPARE(wrapper.property("currentVolume").callWithInstance(wrapper).toInt(), 42);
 }
 
 QTEST_GUILESS_MAIN(QtRuntimeTests)
