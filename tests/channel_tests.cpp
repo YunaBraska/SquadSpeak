@@ -4,6 +4,7 @@
 #include "chat_content.hpp"
 #include "license.hpp"
 #include "event_wait.hpp"
+#include "voice_join.hpp"
 #include <QImage>
 #include <QCborValue>
 #include <QElapsedTimer>
@@ -104,6 +105,7 @@ struct Device final {
         if (!session.setUserName(name)) throw std::runtime_error("Fixture name failed");
     }
     bool join(LocalChannel& host) { return channel.join(host.ownId(), "127.0.0.1", host.port()); }
+    bool joinAndWait(LocalChannel& host) { return join(host) && waitForVoiceJoin(channel, host.ownId()); }
     bool listenWithUdp(const QHostAddress& address = QHostAddress::LocalHost, quint16 firstPort = 0) {
         if (!firstPort) {
             QTcpServer reservation;
@@ -503,7 +505,7 @@ private slots:
         for (auto* d : {&host, &first, &second, &fourth, &observer, &late})
             QVERIFY(host.channel.decide(d->channel.ownId(), true));
         for (auto* d : {&host, &first, &second, &fourth}) {
-            QVERIFY(d->join(host.channel)); QTRY_VERIFY(d->channel.joined());
+            QVERIFY(d->joinAndWait(host.channel));
             QTRY_VERIFY(d->channel.chatReady());
         }
         QVERIFY(observer.channel.openChat(host.channel.ownId(), "127.0.0.1", host.channel.port()));
@@ -530,7 +532,7 @@ private slots:
         QVERIFY(observer.channel.games().isEmpty());
         QVERIFY(!first.channel.gameAction("join", {{"id", a}, {"round", 1}}));
         QVERIFY(!first.channel.gameAction("join", {{"id", b}, {"round", 1}}));
-        QVERIFY(late.join(host.channel)); QTRY_VERIFY(late.channel.joined()); QTRY_VERIFY(late.channel.chatReady());
+        QVERIFY(late.joinAndWait(host.channel)); QTRY_VERIFY(late.channel.chatReady());
         QVERIFY(late.channel.gameAction("join", {{"id", a}, {"round", 1}}));
         QTRY_VERIFY(!late.channel.chatError().isEmpty());
         QVERIFY(late.channel.games().isEmpty());
@@ -691,7 +693,7 @@ private slots:
         // Actions still address the game after the displayed chat changes.
         QVERIFY(guest.channel.gameAction("leave", {{"id", game.value("id")}, {"round", 1}}, host.channel.ownId()));
         QTRY_COMPARE(guest.channel.currentGame().value("phase").toString(), QString("finished"));
-        QVERIFY(guest.join(guest.channel)); QTRY_VERIFY(guest.channel.joined());
+        QVERIFY(guest.joinAndWait(guest.channel));
         QTRY_VERIFY(guest.channel.canStartGame());
         QVERIFY(guest.channel.gameAction("start", {{"id", ""}, {"round", 0}}));
         QTRY_COMPARE(guest.channel.currentGame().value("hostId").toString(), guest.channel.ownId());
@@ -884,7 +886,8 @@ private slots:
         DelayedLink link(host.channel.port());
         link.videoOnly = true; // Track the primary TLS stream for explicit disconnection.
         QVERIFY(guest.channel.join(host.channel.ownId(), "127.0.0.1", mode == "disconnect" ? link.port() : host.channel.port()));
-        QTRY_VERIFY(guest.channel.chatReady()); QTRY_VERIFY(guest.channel.joined());
+        QVERIFY(waitForVoiceJoin(guest.channel, host.channel.ownId()));
+        QTRY_VERIFY(guest.channel.chatReady());
         QVERIFY(host.channel.gameAction("start", {{"id", ""}, {"round", 0}}));
         QTRY_COMPARE(guest.channel.games().size(), 1);
         const auto id = firstGame(guest.channel).value("id");
@@ -1088,8 +1091,7 @@ private slots:
         const auto store = dir.filePath("host.channel");
         QVERIFY(QFile::rename(store, store + ".saved"));
         QVERIFY(QDir().mkdir(store));
-        QVERIFY(a.join(host.channel));
-        QTRY_VERIFY(a.channel.joined());
+        QVERIFY(a.joinAndWait(host.channel));
         QTRY_VERIFY(host.channel.status().contains("could not be saved"));
         QVERIFY(a.session.setUserName("Alice updated"));
         QTRY_VERIFY(([&] { const auto participants = host.channel.hostParticipants(); return std::any_of(participants.cbegin(), participants.cend(),
@@ -1099,8 +1101,7 @@ private slots:
         bool disconnected = false;
         QObject observation;
         connect(&a.channel, &LocalChannel::stateChanged, &observation, [&] { disconnected |= !a.channel.joined(); });
-        QVERIFY(b.join(host.channel));
-        QTRY_VERIFY(b.channel.joined());
+        QVERIFY(b.joinAndWait(host.channel));
         QTRY_VERIFY(b.channel.canPrivateChat(host.channel.ownId(), a.channel.ownId()));
         QTRY_VERIFY(a.channel.canPrivateChat(host.channel.ownId(), b.channel.ownId()));
         QVERIFY(b.channel.openPrivateChat(host.channel.ownId(), a.channel.ownId()));
@@ -1550,7 +1551,7 @@ private slots:
             QVERIFY(a.channel.joinAddress("127.0.0.1:" + QString::number(host.channel.port())));
             QTRY_VERIFY(a.channel.availableHosts().size() >= 1);
             QVERIFY(a.channel.join(extra, "127.0.0.1", host.channel.port()));
-            QTRY_VERIFY(a.channel.joined());
+            QVERIFY2(waitForVoiceJoin(a.channel, extra), qPrintable(a.channel.status()));
             QCOMPARE(a.channel.joinedHostId(), extra);
             QTRY_VERIFY(a.channel.canPrivateChat(extra, b.channel.ownId()));
             QVERIFY(a.channel.openPrivateChat(extra, b.channel.ownId()));
@@ -1857,8 +1858,7 @@ private slots:
         QVERIFY(host.channel.listen(QHostAddress::LocalHost));
         Device member(dir.filePath("member"), "Member");
         QVERIFY(host.channel.decide(member.channel.ownId(), true));
-        QVERIFY(member.join(host.channel));
-        QTRY_VERIFY(member.channel.joined());
+        QVERIFY(member.joinAndWait(host.channel));
         QTRY_COMPARE(host.channel.hostParticipants().size(), 1);
     }
     void approvalSurvivesClientSourceAddressChangeButNotIdentityReplacement() {
@@ -1906,8 +1906,7 @@ private slots:
             QVERIFY(host.channel.decide(visitorId.id(), true));
             QVERIFY(host.channel.setBlocked(bannedId.id(), true));
             QVERIFY(host.channel.listen(QHostAddress::LocalHost));
-            QVERIFY(visitor.join(host.channel));
-            QTRY_VERIFY(visitor.channel.joined());
+            QVERIFY(visitor.joinAndWait(host.channel));
             QVERIFY(!visitor.channel.savedChannels().isEmpty());
             QVERIFY(host.channel.setRemotePermission(visitorId.id(), true));
             QCOMPARE(host.channel.controllers().size(), 1);
@@ -1939,7 +1938,7 @@ private slots:
         QTRY_COMPARE(host.channel.requests().size(), 1);
         QVERIFY(!visitor.channel.joined());
         QVERIFY(host.channel.decide(visitorId.id(), true));
-        QTRY_VERIFY(visitor.channel.joined());
+        QVERIFY2(waitForVoiceJoin(visitor.channel, host.channel.ownId()), qPrintable(visitor.channel.status()));
         QFile file(dir.filePath("host.channel")); QVERIFY(file.open(QIODevice::ReadOnly));
         const auto stored = QJsonDocument::fromJson(file.readAll()).object();
         QCOMPARE(stored.value("futureOption").toString(), QString("preserved"));
@@ -1953,7 +1952,7 @@ private slots:
         Device host(dir.filePath("host"), "Host", identity, clock), visitor(dir.filePath("visitor"), "Visitor", TlsIdentity::create(), clock);
         QVERIFY(host.channel.listen(QHostAddress::LocalHost));
         QVERIFY(host.channel.decide(visitor.channel.ownId(), true));
-        QVERIFY(visitor.join(host.channel)); QTRY_VERIFY(visitor.channel.joined());
+        QVERIFY(visitor.joinAndWait(host.channel));
         QSignalSpy observed(&host.channel, &LocalChannel::contactsObserved);
         QSignalSpy visitorObserved(&visitor.channel, &LocalChannel::contactsObserved);
         now += 365LL * 86400000;
@@ -1963,7 +1962,7 @@ private slots:
         QVERIFY(visitor.channel.leave());
         QVERIFY(visitor.channel.closeChat(host.channel.ownId()));
         QTRY_VERIFY(host.channel.hostClients().isEmpty());
-        QVERIFY(visitor.join(host.channel)); QTRY_VERIFY(visitor.channel.joined());
+        QVERIFY(visitor.joinAndWait(host.channel));
         QVERIFY(host.channel.requests().isEmpty());
     }
     void contactCleanupWaitsForTheProtectedIdentity() {
@@ -1995,13 +1994,13 @@ private slots:
         now += 365LL * 86400000 - 60000;
         QTRY_VERIFY(!observed.isEmpty()); observed.clear();
         now += 1000;
-        QVERIFY(visitor.join(host.channel)); QTRY_VERIFY(visitor.channel.joined());
+        QVERIFY(visitor.joinAndWait(host.channel));
         QTRY_COMPARE(host.channel.hostClients().size(), 1);
         QVERIFY(visitor.channel.leave()); QVERIFY(visitor.channel.closeChat(host.channel.ownId()));
         QTRY_VERIFY(host.channel.hostClients().isEmpty());
         now += 60000;
         QTRY_VERIFY(!observed.isEmpty());
-        QVERIFY(visitor.join(host.channel)); QTRY_VERIFY(visitor.channel.joined());
+        QVERIFY(visitor.joinAndWait(host.channel));
         QVERIFY(host.channel.requests().isEmpty());
     }
     void olderPermissionsGetOneYearFromFirstLoad_data() {
@@ -2123,8 +2122,7 @@ private slots:
         QVERIFY(waitForEvents(&probe, &QTcpSocket::connected, [&] { return probe.state() == QAbstractSocket::ConnectedState; }));
         probe.disconnectFromHost();
         QVERIFY(waitForEvents(&probe, &QTcpSocket::disconnected, [&] { return probe.state() == QAbstractSocket::UnconnectedState; }));
-        QVERIFY(client.join(host.channel));
-        QTRY_VERIFY(client.channel.joined());
+        QVERIFY(client.joinAndWait(host.channel));
         QVERIFY(host.channel.hosting());
         QCOMPARE(host.channel.status(), statusBefore);
     }
@@ -2351,17 +2349,17 @@ private slots:
         QVERIFY(!host.channel.setScreenAudio(true));
         QVERIFY(host.channel.setScreenSharing(true));
         QVERIFY(other.channel.decide(viewer.channel.ownId(), true));
-        QVERIFY(viewer.join(other.channel)); QTRY_VERIFY(viewer.channel.joined());
+        QVERIFY(viewer.joinAndWait(other.channel));
         for (auto* device : {&voice, &viewer, &preview}) {
             QVERIFY(host.channel.decide(device->channel.ownId(), true));
             QVERIFY(device->channel.openChat(host.channel.ownId(), "127.0.0.1", host.channel.port()));
             QTRY_VERIFY(device->channel.chatReady());
             QTRY_VERIFY(device->channel.screenInfo(host.channel.ownId()).value("available").toBool());
         }
-        QVERIFY(voice.join(host.channel)); QTRY_VERIFY(voice.channel.joined());
+        QVERIFY(voice.joinAndWait(host.channel));
         // The host can reconnect to its own TLS endpoint with its own device
         // identity. It must not receive its own system-audio relay.
-        QVERIFY(host.join(host.channel)); QTRY_VERIFY(host.channel.joined());
+        QVERIFY(host.joinAndWait(host.channel));
         QVERIFY(pending.channel.openChat(host.channel.ownId(), "127.0.0.1", host.channel.port()));
         QTRY_COMPARE(host.channel.requests().size(), 1);
         QVERIFY(!pending.channel.watchScreen(host.channel.ownId(), true, 0, true));
@@ -2403,7 +2401,7 @@ private slots:
         QTest::qWait(50); QCOMPARE(viewerPackets.size(), 1);
         QCOMPARE(viewer.channel.joinedHostId(), other.channel.ownId());
         // A preview is audible once its own channel becomes the voice channel.
-        QVERIFY(preview.join(host.channel)); QTRY_VERIFY(preview.channel.joined());
+        QVERIFY(preview.joinAndWait(host.channel));
         QTRY_VERIFY(hasScreenAudio(preview));
         QVERIFY(host.channel.sendScreenAudio(packet)); QTRY_COMPARE(previewPackets.size(), 1);
         QVERIFY(!host.channel.sendScreenAudio({}));
@@ -2645,7 +2643,7 @@ private slots:
         QTRY_VERIFY(!clients.back()->channel.chatPending());
         // Move one listener back to verify isolation between owned channels.
         QVERIFY(clients[1]->channel.join(secondId, "localhost", host.channel.port()));
-        QTRY_VERIFY(clients[1]->channel.joined());
+        QVERIFY2(waitForVoiceJoin(clients[1]->channel, secondId), qPrintable(clients[1]->channel.status()));
         QSignalSpy same(&clients[4]->channel, &LocalChannel::audioReceived), other(&clients[1]->channel, &LocalChannel::audioReceived);
         QVERIFY(clients[2]->session.setMuted(false));
         QTRY_VERIFY(!participant(clients[4]->channel, clients[2]->channel.ownId()).value("muted", true).toBool());
@@ -2670,7 +2668,7 @@ private slots:
         QVERIFY(host.session.setSupporterEnabled(true));
         const auto secondId = host.channel.addOwnedChannel("Second");
         auto* second = host.channel.ownChannel(secondId); QVERIFY(second);
-        QVERIFY(host.channel.joinSaved(host.channel.ownId())); QTRY_VERIFY(host.channel.joined());
+        QVERIFY(joinSavedVoice(host.channel, host.channel.ownId()));
         QVERIFY(second->setScreenSharing(true));
         QVERIFY(host.channel.decide(guest.channel.ownId(), true));
         QVERIFY(second->decide(guest.channel.ownId(), true));
@@ -2704,9 +2702,7 @@ private slots:
         QVERIFY(host.session.setSupporterEnabled(true));
         const auto id = host.channel.addOwnedChannel("Second");
         QVERIFY(!id.isEmpty());
-        QVERIFY(host.channel.joinSaved(id));
-        QTRY_VERIFY(host.channel.joined());
-        QCOMPARE(host.channel.joinedHostId(), id);
+        QVERIFY(joinSavedVoice(host.channel, id));
         QVERIFY(host.channel.ownChannel(id)->hostClients().size() == 1);
 #endif
     }
@@ -2738,8 +2734,7 @@ private slots:
         QVERIFY(client.channel.remoteAction("mute", {{"value", false}}));
         QTRY_VERIFY(!host.session.muted());
         QVERIFY(client.channel.remoteAction("join", {{"hostId", id}}));
-        QTRY_COMPARE(host.channel.joinedHostId(), id);
-        QTRY_VERIFY(host.channel.joined());
+        QVERIFY(waitForVoiceJoin(host.channel, id));
         QVERIFY(client.channel.remoteAction("openChat", {{"hostId", id}}));
         QTRY_COMPARE(client.channel.remoteView().value("chatHostId").toString(), id);
         QVERIFY(client.channel.removeChannel(host.channel.ownId()));
@@ -3555,7 +3550,7 @@ private slots:
         QVERIFY(video->decide(viewer.channel.ownId(), true));
         DelayedLink audioLink(host.channel.port());
         QVERIFY(viewer.channel.join(host.channel.ownId(), "127.0.0.1", audioLink.port()));
-        QTRY_VERIFY(viewer.channel.joined());
+        QVERIFY2(waitForVoiceJoin(viewer.channel, host.channel.ownId()), qPrintable(viewer.channel.status()));
         audioLink.delay = 400;
         QTRY_VERIFY_WITH_TIMEOUT(viewer.channel.receiveAudioBitrate() < 128, 7000);
         QVERIFY(video->setScreenSharing(true));
@@ -4262,8 +4257,7 @@ private slots:
             return false;
         };
         QTRY_VERIFY(discovered());
-        QVERIFY(client.channel.joinSaved(host.channel.ownId()));
-        QTRY_VERIFY(client.channel.joined());
+        QVERIFY(joinSavedVoice(client.channel, host.channel.ownId()));
         QCOMPARE(client.channel.savedChannels().first().toMap().value("address").toString(), QString("localhost"));
         QVERIFY(client.channel.closeChat(host.channel.ownId()));
         QVERIFY(client.channel.openSavedChat(host.channel.ownId()));
@@ -4394,7 +4388,7 @@ private slots:
         QCOMPARE(request.value("channel").toString(), QString("Client service"));
         QCOMPARE(request.value("port").toInt(), int(client.channel.port()));
         QVERIFY(host.channel.decide(client.channel.ownId(), true));
-        QTRY_VERIFY(client.channel.joined());
+        QVERIFY2(waitForVoiceJoin(client.channel, host.channel.ownId()), qPrintable(client.channel.status()));
     }
 
     void headlessAdmissionIsRuntimeAndDesktopRestartRequiresApproval() {
@@ -4449,8 +4443,7 @@ private slots:
         QVERIFY(host.channel.decide(observer.channel.ownId(), true));
         QVERIFY(observer.channel.openChat(host.channel.ownId(), "127.0.0.1", host.channel.port()));
         QTRY_VERIFY(observer.channel.chatReady());
-        QVERIFY(member.join(host.channel));
-        QTRY_VERIFY(member.channel.joined());
+        QVERIFY(member.joinAndWait(host.channel));
         QTRY_COMPARE(observer.channel.notices().size(), 1);
         QVERIFY(observer.channel.messages().isEmpty());
         QSignalSpy events(&member.channel, &LocalChannel::channelEvent);
@@ -4514,18 +4507,18 @@ private slots:
         QTRY_VERIFY(observer.channel.chatReady() && member.channel.chatReady());
         QVERIFY(observer.channel.messages().isEmpty());
         QVERIFY(observer.channel.property("notices").toList().isEmpty());
-        QVERIFY(member.join(host.channel)); QTRY_VERIFY(member.channel.joined());
+        QVERIFY(member.joinAndWait(host.channel));
         QTRY_COMPARE(observer.channel.property("notices").toList().size(), 1);
         QVERIFY(observer.channel.messages().isEmpty());
         QVERIFY(member.channel.leave()); QTRY_VERIFY(!member.channel.joined());
         QTRY_COMPARE(observer.channel.property("notices").toList().size(), 2);
         QVERIFY(observer.channel.messages().isEmpty());
-        QVERIFY(member.join(host.channel)); QTRY_VERIFY(member.channel.joined());
+        QVERIFY(member.joinAndWait(host.channel));
         QTRY_COMPARE(observer.channel.property("notices").toList().size(), 3);
         QVERIFY(observer.channel.messages().isEmpty());
         QVERIFY(host.channel.kick(member.channel.ownId())); QTRY_VERIFY(!member.channel.joined());
         QTRY_COMPARE(observer.channel.messages().size(), 1);
-        QVERIFY(member.join(host.channel)); QTRY_VERIFY(member.channel.joined());
+        QVERIFY(member.joinAndWait(host.channel));
         QTRY_COMPARE(observer.channel.property("notices").toList().size(), 4);
         QVERIFY(host.channel.setBlocked(member.channel.ownId(), true)); QTRY_VERIFY(!member.channel.joined());
         QTRY_COMPARE(observer.channel.messages().size(), 2);
@@ -4754,7 +4747,7 @@ private slots:
         QTRY_VERIFY(socket->bytesAvailable() > 4); socket->readAll();
         QSignalSpy disconnected(socket, &QSslSocket::disconnected);
         socket->write(wireFrame({{"type", "join"}, {"result", "accepted"}}));
-        QTRY_VERIFY(client.channel.joined());
+        QVERIFY2(waitForVoiceJoin(client.channel, identity.id()), qPrintable(client.channel.status()));
         QJsonObject roster{{"type", "roster"}, {"host", identity.id()}, {"name", "Room"},
             {"members", QJsonArray{QJsonObject{{"id", client.channel.ownId()}, {"name", "Received roster"},
                 {"available", true}, {"muted", true}}}}};
@@ -4809,8 +4802,7 @@ private slots:
         QTRY_COMPARE(second.channel.participants().size(), 3);
         listenerEvents.clear();
         listenerTwoEvents.clear();
-        QVERIFY(first.join(host.channel));
-        QTRY_VERIFY(first.channel.joined());
+        QVERIFY(first.joinAndWait(host.channel));
         QTRY_COMPARE(listener.channel.participants().size(), 4);
         QTRY_COMPARE(listenerTwo.channel.participants().size(), 4);
         QTRY_COMPARE(first.channel.participants().size(), 4);
@@ -4903,8 +4895,8 @@ private slots:
         QVERIFY(!client.channel.remoteMode());
         QVERIFY(first.channel.controlRequests().isEmpty());
         QVERIFY(second.channel.controlRequests().isEmpty());
-        QVERIFY(first.join(first.channel)); QTRY_VERIFY(first.channel.joined());
-        QVERIFY(client.join(client.channel)); QTRY_VERIFY(client.channel.joined());
+        QVERIFY(first.joinAndWait(first.channel));
+        QVERIFY(client.joinAndWait(client.channel));
         QVERIFY(client.channel.sendChat("Personal history")); QTRY_VERIFY(!client.channel.chatPending());
         QVERIFY(!client.channel.messages().isEmpty());
         QVERIFY(client.channel.chooseRemoteOffer(first.channel.ownId()));
@@ -5510,7 +5502,7 @@ private slots:
         QVERIFY(host.channel.listen(QHostAddress::LocalHost));
         QVERIFY(host.channel.decide(source.channel.ownId(), true));
         QVERIFY(host.channel.decide(identity.id(), true));
-        QVERIFY(source.join(host.channel)); QTRY_VERIFY(source.channel.joined());
+        QVERIFY(source.joinAndWait(host.channel));
         QVERIFY(source.session.setMuted(false));
         QSslSocket socket; socket.setSslConfiguration(identity.configuration());
         connect(&socket, &QSslSocket::sslErrors, &socket,
@@ -5994,7 +5986,7 @@ private slots:
         auto* socket = qobject_cast<QSslSocket*>(server.nextPendingConnection()); QVERIFY(socket);
         QTRY_VERIFY(socket->bytesAvailable() > 4); socket->readAll();
         socket->write(wireFrame({{"type", "join"}, {"result", "accepted"}}));
-        QTRY_VERIFY(client.channel.joined());
+        QVERIFY2(waitForVoiceJoin(client.channel, identity.id()), qPrintable(client.channel.status()));
         // Keep socket-event evidence on failure without changing delivery or timing.
         const auto watch = [&trace](QSslSocket* peer, const QString& side) {
             const auto record = [&trace, peer, side](const QString& event) {
@@ -6039,7 +6031,7 @@ private slots:
         if (control) QVERIFY(host.channel.initialize(true));
         QVERIFY(host.channel.decide(identity.id(), true));
         QVERIFY(host.channel.decide(witness.channel.ownId(), true));
-        QVERIFY(witness.join(host.channel)); QTRY_VERIFY(witness.channel.joined());
+        QVERIFY(witness.joinAndWait(host.channel));
         QByteArray received;
         QSslSocket socket; socket.setSslConfiguration(identity.configuration());
         connect(&socket, &QSslSocket::sslErrors, &socket,
@@ -6077,7 +6069,7 @@ private slots:
         QVERIFY(received.isEmpty());
         // The retained device approval is usable by a fresh connection.
         Device next(dir.filePath("next"), "Member", identity);
-        QVERIFY(next.join(host.channel)); QTRY_VERIFY(next.channel.joined());
+        QVERIFY(next.joinAndWait(host.channel));
     }
     void ownerCanKickBanAndUnblockWithoutJoining() {
         QTemporaryDir dir;
@@ -6766,8 +6758,7 @@ private slots:
         QVERIFY(writer.join(host.channel));
         QTRY_COMPARE(reader.channel.participants().size(), 2);
         QCOMPARE(notifications.size(), 3); // Joining is already covered by its own event sound.
-        QVERIFY(reader.join(second.channel));
-        QTRY_VERIFY(reader.channel.joined() && reader.channel.joinedHostId() == second.channel.ownId());
+        QVERIFY(reader.joinAndWait(second.channel));
         QVERIFY(writer.channel.sendChat("Previous voice channel"));
         QTRY_VERIFY(!writer.channel.chatPending());
         QTRY_COMPARE(notifications.size(), 4);
@@ -7180,7 +7171,7 @@ private slots:
         QVERIFY(!controller.channel.remoteAction("ban", {{"id", upstream.channel.ownId()}}));
         QVERIFY(!controller.join(upstream.channel));
         QVERIFY(controller.channel.remoteAction("join", {{"hostId", target.channel.ownId()}}));
-        QTRY_COMPARE(target.channel.joinedHostId(), target.channel.ownId());
+        QVERIFY(waitForVoiceJoin(target.channel, target.channel.ownId()));
         QTRY_VERIFY(target.channel.chatReady());
         QTRY_COMPARE(controller.channel.remoteView().value("joinedHostId").toString(), target.channel.ownId());
         QVERIFY(controller.channel.remoteAction("leave")); QTRY_VERIFY(!target.channel.joined());
@@ -7363,8 +7354,7 @@ private slots:
         QVERIFY(!controller.channel.remoteView().value("joined").toBool());
         QVERIFY(!controller.join(target.channel));
         QTRY_VERIFY(controller.channel.setRemoteMode(false));
-        QVERIFY(controller.join(target.channel));
-        QTRY_VERIFY(controller.channel.joined());
+        QVERIFY(controller.joinAndWait(target.channel));
         QSignalSpy events(&controller.channel, &LocalChannel::channelEvent);
         QVERIFY(controller.session.setAvatar("mechanic"));
         QVERIFY(controller.session.setDeafened(true));
@@ -7591,7 +7581,7 @@ private slots:
         QVERIFY(controller.join(target.channel)); QTRY_VERIFY(controller.channel.status().contains("rejected"));
         QVERIFY(!controller.channel.joined()); QVERIFY(!controller.channel.controlConnected());
         QVERIFY(target.channel.decide(controller.channel.ownId(), true));
-        QVERIFY(controller.join(target.channel)); QTRY_VERIFY(controller.channel.joined());
+        QVERIFY(controller.joinAndWait(target.channel));
         QVERIFY(!controller.channel.controlConnected()); QTRY_COMPARE(controller.channel.participants().size(), 1);
         QVERIFY(target.channel.decide(controller.channel.ownId(), false));
         QTRY_VERIFY(!controller.channel.joined());
@@ -7619,7 +7609,7 @@ private slots:
         QVERIFY(host.channel.listen(QHostAddress::LocalHost));
         const auto endpoint = "127.0.0.1:" + QString::number(host.channel.port());
         QVERIFY(client.channel.joinAddress(endpoint));
-        QTRY_VERIFY(client.channel.joined());
+        QVERIFY2(waitForVoiceJoin(client.channel, host.channel.ownId()), qPrintable(client.channel.status()));
         QVERIFY(!client.channel.hosting());
         QCOMPARE(client.channel.joinedHostId(), host.channel.ownId());
         QVERIFY(host.channel.requests().isEmpty());
@@ -7640,7 +7630,7 @@ private slots:
         QCOMPARE(host.channel.requests().first().toMap().value("id").toString(), client.channel.ownId());
         QVERIFY(!client.channel.joined());
         QVERIFY(host.channel.decide(client.channel.ownId(), true));
-        QTRY_VERIFY(client.channel.joined());
+        QVERIFY2(waitForVoiceJoin(client.channel, host.channel.ownId()), qPrintable(client.channel.status()));
         QVERIFY(host.channel.stopHost());
         QTRY_VERIFY(!client.channel.joined());
         QVERIFY(host.channel.startHost());
@@ -7655,7 +7645,7 @@ private slots:
         QVERIFY(client.channel.joinAddress("LOCALHOST.:" + QString::number(host.channel.port())));
         QTRY_COMPARE(host.channel.requests().size(), 1);
         QVERIFY(host.channel.decide(client.channel.ownId(), true));
-        QTRY_VERIFY(client.channel.joined());
+        QVERIFY2(waitForVoiceJoin(client.channel, host.channel.ownId()), qPrintable(client.channel.status()));
         const auto port = host.channel.port();
         QVERIFY(host.channel.stopHost());
         QTRY_VERIFY(!client.channel.joined());
@@ -7676,7 +7666,7 @@ private slots:
         QVERIFY(target.channel.startHost());
         QVERIFY(target.channel.decide(client.channel.ownId(), true));
         QVERIFY(client.channel.joinAddress(endpoint));
-        QTRY_VERIFY(client.channel.joined());
+        QVERIFY2(waitForVoiceJoin(client.channel, target.channel.ownId()), qPrintable(client.channel.status()));
         QCOMPARE(client.channel.joinedHostId(), target.channel.ownId());
     }
     void directAddressPinRejectsReplacementAfterRestart() {
@@ -7876,7 +7866,7 @@ private slots:
         QVERIFY(a.join(b.channel));
         QTRY_COMPARE_WITH_TIMEOUT(b.channel.requests().size(), 1, 5000);
         QVERIFY(b.channel.decide(a.channel.ownId(), true));
-        QTRY_VERIFY(a.channel.joined());
+        QVERIFY2(waitForVoiceJoin(a.channel, b.channel.ownId()), qPrintable(a.channel.status()));
         QVERIFY(a.channel.hosting());
         QVERIFY(a.channel.decide(b.channel.ownId(), true));
         QVERIFY(a.channel.decide(c.channel.ownId(), true));
@@ -7950,19 +7940,19 @@ private slots:
             QVERIFY(client.join(host.channel));
             QTRY_COMPARE(host.channel.requests().size(), 1);
             QVERIFY(host.channel.decide(client.channel.ownId(), true));
-            QTRY_VERIFY(client.channel.joined());
+            QVERIFY2(waitForVoiceJoin(client.channel, host.channel.ownId()), qPrintable(client.channel.status()));
             QVERIFY(host.channel.setRequestsAllowed(false));
         }
         Device host(dir.filePath("host"), "Host neu", identity, [&] { return now; });
         QVERIFY(!host.channel.requestsAllowed());
         QVERIFY(host.channel.listen(QHostAddress::LocalHost));
-        QVERIFY(client.join(host.channel)); QTRY_VERIFY(client.channel.joined());
+        QVERIFY(client.joinAndWait(host.channel));
         QVERIFY(stranger.join(host.channel));
         QTRY_VERIFY(stranger.channel.status().contains("rejected"));
         QVERIFY(host.channel.requests().isEmpty());
         QVERIFY(!stranger.channel.joined());
         QVERIFY(host.channel.decide(stranger.channel.ownId(), true));
-        QVERIFY(stranger.join(host.channel)); QTRY_VERIFY(stranger.channel.joined());
+        QVERIFY(stranger.joinAndWait(host.channel));
         QVERIFY(host.channel.decide(client.channel.ownId(), false));
         QTRY_VERIFY(!client.channel.joined());
     }
@@ -7975,7 +7965,7 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(client.channel.status().contains("failed"), 5000);
         QVERIFY(!client.channel.joined()); QVERIFY(host.channel.requests().isEmpty());
         QVERIFY(client.session.setMuted(false));
-        QVERIFY(client.join(host.channel)); QTRY_VERIFY(client.channel.joined());
+        QVERIFY(client.joinAndWait(host.channel));
         const auto port = host.channel.port();
         QVERIFY(host.channel.stopHost()); QTRY_VERIFY(!client.channel.joined());
         QVERIFY(host.channel.listen(QHostAddress::LocalHost, port));
@@ -8000,8 +7990,8 @@ private slots:
                newClient(dir.filePath("new"), "Neu", identity);
         QVERIFY(host.channel.listen(QHostAddress::LocalHost));
         QVERIFY(host.channel.decide(identity.id(), true));
-        QVERIFY(oldClient.join(host.channel)); QTRY_VERIFY(oldClient.channel.joined());
-        QVERIFY(newClient.join(host.channel)); QTRY_VERIFY(newClient.channel.joined());
+        QVERIFY(oldClient.joinAndWait(host.channel));
+        QVERIFY(newClient.joinAndWait(host.channel));
         QTRY_VERIFY(!oldClient.channel.joined());
         QTest::qWait(2300);
         QVERIFY(newClient.channel.joined());
@@ -8449,7 +8439,7 @@ private slots:
         sustained.invalidate();
         // Replacing a connection keeps one logical participant.
         QVERIFY(joinHost(*replacement));
-        QTRY_VERIFY(replacement->channel.joined());
+        QVERIFY2(waitForVoiceJoin(replacement->channel, hostId), qPrintable(replacement->channel.status()));
         QTRY_VERIFY(!clients.front()->channel.joined());
         clients.front() = std::move(replacement);
         QTRY_COMPARE(clients.back()->channel.participants().size(), participantCount);
@@ -8599,7 +8589,7 @@ private slots:
         QCOMPARE(requests.size(), 0);
         QCOMPARE(events.size(), 3);
         QVERIFY(host.channel.decide(fourth.channel.ownId(), true));
-        QVERIFY(fourth.join(host.channel)); QTRY_VERIFY(fourth.channel.joined());
+        QVERIFY(fourth.joinAndWait(host.channel));
         QCOMPARE(events.size(), 3);
     }
     void invalidStorageAndAtomicWriteFailure() {

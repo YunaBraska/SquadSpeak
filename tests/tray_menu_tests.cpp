@@ -1,5 +1,4 @@
-#include "event_wait.hpp"
-#include "local_channel.hpp"
+#include "voice_join.hpp"
 #include "radio_player.hpp"
 #include "radio_station.hpp"
 #include "tray_menu.hpp"
@@ -17,13 +16,6 @@
 #include <QtTest>
 
 namespace {
-bool joinSavedVoice(LocalChannel& channel, const QString& hostId) {
-    // joinSaved starts the connection. Wait for the same confirmation as the tray.
-    return channel.joinSaved(hostId) && waitForEvents(&channel, &LocalChannel::stateChanged, [&] {
-        return channel.joined() && channel.joinedHostId() == hostId;
-    });
-}
-
 bool waitForStation(RadioPlayer& radio) {
     return waitForEvents(&radio, &RadioPlayer::stationsChanged, [&] { return radio.stations().size() == 1; }, 15000);
 }
@@ -61,11 +53,11 @@ private slots:
             QVERIFY(recent);
             QVERIFY(!recent->menuAction()->isEnabled());
             QVERIFY(channel.join(first.ownId(), "127.0.0.1", first.port()));
-            QTRY_VERIFY(channel.joined());
+            QVERIFY2(waitForVoiceJoin(channel, first.ownId()), qPrintable(channel.status()));
             QTRY_COMPARE(recent->actions().size(), 1);
             now += 1000;
             QVERIFY(channel.join(second.ownId(), "127.0.0.1", second.port()));
-            QTRY_VERIFY(channel.joined() && channel.joinedHostId() == second.ownId());
+            QVERIFY2(waitForVoiceJoin(channel, second.ownId()), qPrintable(channel.status()));
             QTRY_COMPARE(recent->actions().size(), 2);
             QCOMPARE(recent->actions().first()->data().toString(), second.ownId());
             QVERIFY(recent->actions().first()->isChecked());
@@ -82,7 +74,7 @@ private slots:
             }
             QTest::mouseClick(recent, Qt::LeftButton, Qt::NoModifier,
                              recent->actionGeometry(recent->actions().last()).center());
-            QTRY_VERIFY(channel.joined() && channel.joinedHostId() == first.ownId());
+            QVERIFY2(waitForVoiceJoin(channel, first.ownId()), qPrintable(channel.status()));
             QTRY_COMPARE(recent->actions().first()->data().toString(), first.ownId());
             QVERIFY(channel.leave());
             QTRY_VERIFY(!channel.joined());
@@ -303,7 +295,7 @@ private slots:
         QVERIFY(!radioAction->isVisible());
 
         QVERIFY(controller.remoteAction("join", {{"hostId", target.ownId()}}));
-        QTRY_VERIFY(target.joined());
+        QVERIFY2(waitForVoiceJoin(target, target.ownId()), qPrintable(target.status()));
         QTRY_VERIFY(controller.remoteView().value("joined").toBool());
         QVERIFY(mute->isVisible());
         QVERIFY(deafen->isVisible());
@@ -324,7 +316,7 @@ private slots:
         QTRY_COMPARE(recent->actions().size(), 1);
         QVERIFY(recent->actions().first()->isEnabled());
         recent->actions().first()->trigger();
-        QTRY_VERIFY(target.joined());
+        QVERIFY2(waitForVoiceJoin(target, target.ownId()), qPrintable(target.status()));
         QVERIFY(!controller.joined());
         QVERIFY(target.leave());
         QTRY_VERIFY(!controller.remoteView().value("joined").toBool());
@@ -403,7 +395,7 @@ private slots:
         QVERIFY(other.listen(QHostAddress::LocalHost, 0));
         QVERIFY(other.decide(channel.ownId(), true));
         QVERIFY(channel.join(other.ownId(), "127.0.0.1", other.port()));
-        QTRY_VERIFY(channel.joined());
+        QVERIFY2(waitForVoiceJoin(channel, other.ownId()), qPrintable(channel.status()));
         QVERIFY(!submenu->menuAction()->isVisible());
         QVERIFY(radio.stop());
         QVERIFY2(joinSavedVoice(channel, channel.ownId()), qPrintable(channel.status()));
