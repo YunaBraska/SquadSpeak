@@ -563,7 +563,8 @@ target_link_libraries(consumer PRIVATE squad_apm)
                     finally:
                         path.write_text(original)
             pins = ["cmake/Dependencies.cmake", "cmake/AudioProcessing.cmake", "cmake/Media.cmake",
-                    "cmake/Updates.cmake", "cmake/qt-qml-runtime.patch", "cmake/source_archives.json"]
+                    "cmake/Updates.cmake", "cmake/qt-qml-runtime.patch", "cmake/qt-qml-reparent.patch",
+                    "cmake/source_archives.json"]
             pins += [name for name in json.loads(selection) if name.startswith("tests/")]
             for name in pins:
                 with self.subTest(selection=selection, changed=name):

@@ -100,18 +100,17 @@ if(CMAKE_SYSTEM_NAME MATCHES "^(Darwin|Linux|Windows)$")
             URL https://download.qt.io/archive/qt/6.10/6.10.2/submodules/qtdeclarative-everywhere-src-6.10.2.tar.xz
             URL_HASH SHA256=a249914ff66cdcdbf0df8b5ffad997a2ee6dce01cc17d43c6cc56fdc1d0f4b0f
             SOURCE_SUBDIR unused DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-        set(qt_qml_patches qt-qml-gc.patch qt-qml-runtime.patch)
-        list(APPEND qt_runtime_modules qml)
+        set(qt_qml_patches qt-qml-gc.patch)
     elseif(Qt6_VERSION VERSION_EQUAL "6.11.3")
         FetchContent_Declare(qt_qml
             URL https://master.qt.io/online/qtsdkrepository/all_os/qt/qt6_6113_unix_line_endings_src/qt.qt6.6113.src/6.11.3-0-202610220312qtdeclarative-everywhere-src-6.11.3.tar.xz
             URL_HASH SHA256=90e941624ac1e99c376f9c32ef7a580519915d8d42adf4ad160142918f935ae2
             SOURCE_SUBDIR unused DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-        set(qt_qml_patches qt-qml-runtime.patch)
-        list(APPEND qt_runtime_modules qml)
     else()
         message(FATAL_ERROR "The verified Qt Qml runtime requires Qt 6.10.2 or 6.11.3.")
     endif()
+    list(APPEND qt_qml_patches qt-qml-runtime.patch qt-qml-reparent.patch)
+    list(APPEND qt_runtime_modules qml)
 endif()
 if(qt_runtime_modules)
     find_package(Git REQUIRED)

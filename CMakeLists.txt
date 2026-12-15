@@ -659,6 +659,10 @@ if(BUILD_TESTING)
     set_tests_properties(desktop_window_contract PROPERTIES TIMEOUT 30
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_executable(qt_runtime_tests tests/qt_runtime_tests.cpp)
+    # Use the rebuilt collector's state types, not the SDK's unpatched variant.
+    target_include_directories(qt_runtime_tests BEFORE PRIVATE
+        "${CMAKE_CURRENT_BINARY_DIR}/qt-qml/include/QtQml/${Qt6_VERSION}"
+        "${CMAKE_CURRENT_BINARY_DIR}/qt-qml/include/QtQml/${Qt6_VERSION}/QtQml")
     target_link_libraries(qt_runtime_tests PRIVATE Qt6::QmlPrivate Qt6::Test)
     add_dependencies(qt_runtime_tests squad_qt_qml_build)
     add_test(NAME qt_runtime_contract COMMAND qt_runtime_tests)
