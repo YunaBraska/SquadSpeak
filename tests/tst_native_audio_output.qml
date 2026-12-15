@@ -44,8 +44,7 @@ TestCase {
             // testing natural quit completion. Cold-language shutdown is separate.
             verify(session.setLanguage("de"))
             verify(fixtures.startHost())
-            verify(channel.joinSaved(channel.ownId))
-            tryCompare(channel, "joined", true)
+            verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
             verify(channel.leave())
             tryCompare(channel, "joined", false)
             tryCompare(progress, "count", 9, 15000)
@@ -239,8 +238,7 @@ TestCase {
                 "AudioModel::stop must leave no native output stream open before joining")
             verify(fixtures.bindAudioToChannel())
             verify(fixtures.startHost())
-            verify(channel.joinSaved(channel.ownId))
-            tryCompare(channel, "joined", true)
+            verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
             tryVerify(function() { return fixtures.nativeAudioOutputRunning() === 1 }, 2000,
                 "Joining must create the native voice output stream")
             for (let frame = 0; frame < 6; ++frame) verify(fixtures.queueTestSpeechFrame())

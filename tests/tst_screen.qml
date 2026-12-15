@@ -76,9 +76,7 @@ TestCase {
             verify(fixtures.saveWindow(view, imageDirectory + "/screen-thumbnail.png"))
             verify(fixtures.saveWindow(viewer, imageDirectory + "/screen-viewer.png"))
         }
-        verify(channel.joinSaved(channel.ownId))
-        tryCompare(channel, "joined", true)
-        compare(channel.joinedHostId, channel.ownId)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         tryCompare(preview, "visible", false)
         verify(viewer.visible)
         compare(viewer.hostId, remoteChannel.ownId)

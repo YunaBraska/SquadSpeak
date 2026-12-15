@@ -3,6 +3,7 @@
 #include "local_channel.hpp"
 #include <QTemporaryDir>
 #include "event_wait.hpp"
+#include "voice_join.hpp"
 #include <QSignalSpy>
 #include <QElapsedTimer>
 #include <QEventLoop>
@@ -940,7 +941,8 @@ private slots:
         udp.close();
         QVERIFY2(owner.listen(QHostAddress::LocalHost, port), qPrintable(owner.status()));
         QVERIFY(owner.decide(guest.ownId(), true));
-        QVERIFY(owner.join(owner.ownId(), "127.0.0.1", owner.port())); QTRY_VERIFY(owner.joined());
+        QVERIFY(owner.join(owner.ownId(), "127.0.0.1", owner.port()));
+        QVERIFY2(waitForVoiceJoin(owner, owner.ownId()), qPrintable(owner.status()));
         QVERIFY(owner.setScreenSharing(true));
         QVERIFY(guest.openChat(owner.ownId(), "127.0.0.1", owner.port())); QTRY_VERIFY(guest.chatReady());
         QTRY_VERIFY(guest.screenInfo(owner.ownId()).value("available").toBool());
@@ -974,7 +976,7 @@ private slots:
         if (blockedSenders == 2) {
             QTRY_VERIFY(guest.status().contains("busy"));
             QVERIFY(!guest.joined());
-        } else QTRY_VERIFY(guest.joined());
+        } else QVERIFY2(waitForVoiceJoin(guest, owner.ownId()), qPrintable(guest.status()));
         QVERIFY(owner.joined());
         gate.release();
         if (blockedSenders == 2) {

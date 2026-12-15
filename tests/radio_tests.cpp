@@ -2,6 +2,7 @@
 #include "radio_station.hpp"
 #include "local_channel.hpp"
 #include "event_wait.hpp"
+#include "voice_join.hpp"
 #include <QTemporaryDir>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -343,7 +344,8 @@ private slots:
         QVERIFY(host.configureHost({{"botName", "Clockwork"}}));
         QVERIFY(host.listen(QHostAddress::LocalHost));
         QVERIFY(host.decide(client.ownId(), true));
-        QVERIFY(client.join(host.ownId(), "127.0.0.1", host.port())); QTRY_VERIFY(client.joined());
+        QVERIFY(client.join(host.ownId(), "127.0.0.1", host.port()));
+        QVERIFY2(waitForVoiceJoin(client, host.ownId()), qPrintable(client.status()));
         QCOMPARE(client.notices().size(), 1);
         const auto joined = client.notices().first().toMap().value("event").toMap();
         QCOMPARE(joined.value("kind").toString(), QString("joined"));
