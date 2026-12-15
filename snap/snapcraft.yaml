@@ -1,0 +1,92 @@
+name: squadspeak
+base: core26
+adopt-info: squadspeak
+title: Squad Speak
+summary: Voice channels and screen sharing for your group
+description: |
+  Host your own voice channels with chat and screen sharing, or connect
+  to a TeamSpeak 3 or Mumble server.
+license: GPL-3.0-only
+issues: https://github.com/YunaBraska/SquadSpeak/issues
+source-code: https://github.com/YunaBraska/SquadSpeak
+website: https://yunabraska.github.io/SquadSpeak/
+grade: stable
+confinement: strict
+
+apps:
+  squadspeak:
+    command: bin/squadspeak
+    command-chain: [bin/snap-desktop]
+    environment:
+      # Ubuntu keeps the PulseAudio and libproxy internals in private subdirectories.
+      LD_LIBRARY_PATH: $SNAP/lib:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/pulseaudio:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/libproxy:$SNAP_LIBRARY_PATH
+      QT_PLUGIN_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/qt6/plugins
+      QML_IMPORT_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/qt6/qml
+      # PipeWire's compiled search paths point outside the staged package.
+      SPA_PLUGIN_DIR: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/spa-0.2
+      PIPEWIRE_MODULE_DIR: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/pipewire-0.3
+      PIPEWIRE_CONFIG_DIR: $SNAP/usr/share/pipewire
+      XKB_CONFIG_ROOT: $SNAP/usr/share/X11/xkb
+      XDG_DATA_HOME: $SNAP_USER_COMMON/data
+      XDG_CONFIG_HOME: $SNAP_USER_COMMON/config
+      XDG_CACHE_HOME: $SNAP_USER_DATA/cache
+    plugs:
+      - desktop
+      - desktop-legacy
+      - network
+      - network-bind
+      - opengl
+      - x11
+      - wayland
+      - audio-playback
+      - audio-record
+      - password-manager-service
+
+parts:
+  squadspeak:
+    plugin: dump
+    source: package
+    override-build: |
+      craftctl default
+      craftctl set version="$(cat "$CRAFT_PART_SRC/version")"
+    prime:
+      - -version
+    stage-packages:
+      # Match the runtime packages used to qualify the standalone release.
+      - ca-certificates
+      - libssl3t64
+      - libopus0
+      - libsamplerate0
+      - libpulse0
+      - libpipewire-0.3-modules
+      - libspa-0.2-modules
+      - libpipewire-0.3-common
+      - libsecret-1-0
+      - libavcodec62
+      - libavformat62
+      - libavutil60
+      - libswscale9
+      - libswresample6
+      - libqt6widgets6
+      - libqt6quickcontrols2-6
+      - libqt6sql6-sqlite
+      - qml6-module-qtqml
+      - qml6-module-qtqml-models
+      - qml6-module-qtqml-workerscript
+      - qml6-module-qtquick
+      - qml6-module-qtquick-controls
+      - qml6-module-qtquick-dialogs
+      - qml6-module-qtquick-layouts
+      - qml6-module-qtquick-templates
+      - qml6-module-qtquick-window
+      - qml6-module-qtmultimedia
+      - qt6-image-formats-plugins
+      - qt6-translations-l10n
+      - qt6-qpa-plugins
+      - qt6-wayland
+      - fonts-noto-core
+      - fonts-noto-cjk
+      - libx11-6
+      - libxi6
+      - libxtst6
+      - xkb-data

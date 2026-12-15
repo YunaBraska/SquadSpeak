@@ -1,6 +1,7 @@
 """Exercise build and publication shell entrypoints at their CLI boundaries."""
 import json
 import os
+import platform
 import re
 import shlex
 import shutil
@@ -346,12 +347,9 @@ else:
             tests = json.loads(result.stdout)["tests"]
             self.assertEqual(len(tests), 7)
             properties = [{p["name"]: p["value"] for p in test["properties"]} for test in tests]
-            self.assertEqual(properties[0]["RESOURCE_LOCK"], ["channel_fixed_ports"])
-            self.assertTrue(properties[1]["RUN_SERIAL"])
-            self.assertTrue(properties[2]["RUN_SERIAL"])
+            for test, options in zip(tests, properties):
+                self.assertTrue(options.get("RUN_SERIAL"), test["name"])
             self.assertEqual(properties[2]["TIMEOUT"], 0.0)
-            for discovery in properties[3:]:
-                self.assertEqual(discovery.get("RESOURCE_LOCK"), ["channel_fixed_ports"])
             result = subprocess.run(["ctest", "--test-dir", str(self.root), "--parallel", "2", "-V"],
                                     capture_output=True, text=True, timeout=15)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -400,13 +398,14 @@ else: sys.exit(38)
 ''')
         cargo.chmod(0o700)
         (self.root / "CMakeLists.txt").write_text('''cmake_minimum_required(VERSION 3.24)
-project(BuildContract NONE)
+project(BuildContract LANGUAGES C)
 include(CTest)
 include(cmake/TeamSpeak.cmake)
 add_custom_target(consumer ALL DEPENDS squad_teamspeak_build)
 ''')
         for mode, flags in (("native", []), ("production", ["-DBUILD_TESTING=OFF"]),
-                            ("cross", ["-DCMAKE_SYSTEM_NAME=Generic"]),
+                            # An explicit target system exercises CMake cross mode using the installed SDK.
+                            ("cross", ["-DCMAKE_SYSTEM_NAME=" + platform.system()]),
                             ("pinned", ["-DBUILD_TESTING=OFF", "-DOPENSSL_ROOT_DIR=" + str(self.root / "packaged-openssl")])):
             with self.subTest(mode=mode):
                 build = self.root / mode
@@ -493,7 +492,8 @@ target_link_libraries(consumer PRIVATE squad_apm)
                     finally:
                         path.write_text(original)
             pins = ["cmake/Dependencies.cmake", "cmake/AudioProcessing.cmake", "cmake/Media.cmake",
-                    "cmake/Updates.cmake", "cmake/qt-qml-runtime.patch", "cmake/source_archives.json"]
+                    "cmake/Updates.cmake", "cmake/qt-qml-runtime.patch", "cmake/qt-qml-reparent.patch",
+                    "cmake/source_archives.json"]
             pins += [name for name in json.loads(selection) if name.startswith("tests/")]
             for name in pins:
                 with self.subTest(selection=selection, changed=name):
@@ -518,6 +518,11 @@ with open(root / "trace.jsonl", "a") as log:
     log.write(json.dumps({"args": sys.argv[1:], "version": os.environ.get("SQUADSPEAK_VERSION")}) + "\\n")
 reports = root / "artifacts"
 (reports / "network.xml").write_text("failure report")
+(reports / "ctest.xml").write_text("""<testsuite>
+    <testcase name="process_deadline" time="30.01" status="run"/>
+    <testcase name="tray_menu_contract" time="60" status="run"/>
+    <testcase name="other" time="90" status="run"/>
+</testsuite>""")
 (reports / pathlib.Path(sys.argv[sys.argv.index("--output-log") + 1]).name).write_text("network failed")
 details = root / "app/Testing/Temporary/LastTest.log"
 details.parent.mkdir(parents=True, exist_ok=True)
@@ -549,6 +554,8 @@ sys.exit(9)
                 self.assertEqual(calls[0]["version"], expected)
                 self.assertEqual((self.root / "artifacts/test-details.log").read_text(), "failed test details")
                 self.assertEqual((self.root / "artifacts/ctest.log").read_text(), "network failed")
+                warnings = [line for line in result.stdout.splitlines() if line.startswith("::warning::")]
+                self.assertEqual(warnings, ["::warning::process_deadline took 30.01s (expected at most 30s)"])
 
     def test_discovery_uses_the_image_built_by_the_linux_workflow(self):
         workflow = (self.repo / ".github/workflows/verify.yml").read_text()

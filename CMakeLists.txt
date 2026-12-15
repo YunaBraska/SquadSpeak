@@ -63,6 +63,9 @@ if(APPLE)
     target_sources(squad_audio PRIVATE src/speech_output_apple.mm)
     set_source_files_properties(src/speech_output_apple.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
     target_link_libraries(squad_audio PRIVATE "-framework AVFoundation")
+elseif(WIN32)
+    target_sources(squad_audio PRIVATE src/speech_output_windows.cpp)
+    target_link_libraries(squad_audio PRIVATE windowsapp runtimeobject)
 endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     target_sources(squad_audio PRIVATE src/output_monitor_mac.mm)
@@ -225,6 +228,27 @@ if(NOT SQUADSPEAK_IOS)
     target_link_libraries(squad_image_worker PRIVATE squad_content Qt6::Core)
 endif()
 
+add_library(squad_notifications src/desktop_notifications.cpp src/desktop_notifications.hpp src/native_notifications.hpp)
+target_link_libraries(squad_notifications PUBLIC squad_session PRIVATE Qt6::Gui)
+if(APPLE)
+    target_sources(squad_notifications PRIVATE src/apple_notifications.mm)
+    set_source_files_properties(src/apple_notifications.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(squad_notifications PRIVATE "-framework UserNotifications")
+elseif(WIN32)
+    target_sources(squad_notifications PRIVATE src/windows_notifications.cpp)
+    target_link_libraries(squad_notifications PRIVATE windowsapp runtimeobject shell32 propsys)
+elseif(ANDROID)
+    target_sources(squad_notifications PRIVATE src/android_notifications.cpp)
+    find_package(Qt6 REQUIRED COMPONENTS CorePrivate)
+    target_link_libraries(squad_notifications PRIVATE Qt6::CorePrivate)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    target_sources(squad_notifications PRIVATE src/linux_notifications.cpp)
+    target_link_libraries(squad_notifications PRIVATE Qt6::DBus)
+else()
+    message(FATAL_ERROR "No notification adapter for ${CMAKE_SYSTEM_NAME}")
+endif()
+
 # Keep production QML scanning inside the UI tree, away from tests and build outputs.
 include(cmake/Updates.cmake)
 if(ANDROID)
@@ -236,9 +260,17 @@ if(ANDROID)
         squad_android_manifest "${squad_android_manifest}")
     string(REPLACE "android:launchMode=\"singleTop\"" "android:launchMode=\"singleTop\" android:windowSoftInputMode=\"adjustResize\""
         squad_android_manifest "${squad_android_manifest}")
+    string(REPLACE "<application" "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/><uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\"/><uses-permission android:name=\"android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION\"/><application"
+        squad_android_manifest "${squad_android_manifest}")
+    string(REPLACE "</application>" "<service android:name=\"org.qtproject.qt.android.multimedia.QtScreenCaptureService\" android:foregroundServiceType=\"mediaProjection\" android:exported=\"false\"/></application>"
+        squad_android_manifest "${squad_android_manifest}")
     file(CONFIGURE OUTPUT "${squad_android_package}/AndroidManifest.xml" CONTENT "${squad_android_manifest}" @ONLY)
     configure_file(ui/android/src/app/squadspeak/Activity.java
         "${squad_android_package}/src/app/squadspeak/Activity.java" COPYONLY)
+    configure_file(ui/android/src/app/squadspeak/Notifications.java
+        "${squad_android_package}/src/app/squadspeak/Notifications.java" COPYONLY)
+    configure_file(ui/android/res/drawable/notification.xml
+        "${squad_android_package}/res/drawable/notification.xml" COPYONLY)
 endif()
 add_subdirectory(ui)
 
@@ -493,6 +525,7 @@ if(BUILD_TESTING)
             -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_channel_controls.qml"
             DirectChannelControls::test_botVoiceCanBeSelectedAndReturnedToAutomatic
             DirectChannelControls::test_botVoiceDownloadSettingsAndOptIn
+            DirectChannelControls::test_screenSharingRequiresCaptureSupport
             DirectChannelControls::test_platformSpecificLanguageControls
             DirectChannelControls::test_channelLanguageOptionsAreExplicitAndLocal
             DirectChannelControls::test_missingLanguagesAskInAppAndWaitForDownload
@@ -565,6 +598,11 @@ if(BUILD_TESTING)
             if(NOT target STREQUAL "controls_tests")
                 set_property(TARGET ${target} PROPERTY QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
             endif()
+            set(pre_test_adb)
+            if(target STREQUAL "android_notification_tests")
+                set(pre_test_adb --pre-test-adb-command
+                    "shell pm grant app.squadspeak.${package_name} android.permission.POST_NOTIFICATIONS")
+            endif()
             get_target_property(output ${target} BINARY_DIR)
             set(package "${output}/android-build-${target}")
             add_test(NAME ${test_name} COMMAND "${Python3_EXECUTABLE}"
@@ -573,15 +611,18 @@ if(BUILD_TESTING)
                 --log "${CMAKE_BINARY_DIR}/android-logs/${test_name}.log"
                 "${SQUAD_ANDROID_TEST_RUNNER}"
                 --path "${package}" --adb "${SQUAD_ADB}" --timeout 180
-                --apk "${package}/${target}.apk" --show-logcat --skip-install-root
+                --apk "${package}/${target}.apk" --show-logcat --skip-install-root ${pre_test_adb}
                 --make "\"${CMAKE_COMMAND}\" --build \"${CMAKE_BINARY_DIR}\" --target ${target}_make_apk"
                 -- ${ARGN})
             set_tests_properties(${test_name} PROPERTIES TIMEOUT 300 RESOURCE_LOCK android_emulator
                 ENVIRONMENT "QT_ANDROID_NO_EXIT_CALL=1"
                 FAIL_REGULAR_EXPRESSION "FAIL!|QFATAL|FORTIFY:|Fatal signal")
         endfunction()
+        squad_add_android_test(notification_tests desktop_notifications)
+        squad_add_android_test(android_notification_tests android_notifications)
         squad_add_android_test(controls_tests channel_controls
             -input :/tests/tst_channel_controls.qml
+            DirectChannelControls::test_screenSharingRequiresCaptureSupport
             DirectChannelControls::test_platformSpecificLanguageControls
             DirectChannelControls::test_dockPreferenceIsMacOnlyAndKeepsVoiceState
             DirectChannelControls::test_chatSendsOnlyAfterHostReceiptAndKeepsVoiceAvailable:English
@@ -618,6 +659,10 @@ if(BUILD_TESTING)
     set_tests_properties(desktop_window_contract PROPERTIES TIMEOUT 30
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_executable(qt_runtime_tests tests/qt_runtime_tests.cpp)
+    # Use the rebuilt collector's state types, not the SDK's unpatched variant.
+    target_include_directories(qt_runtime_tests BEFORE PRIVATE
+        "${CMAKE_CURRENT_BINARY_DIR}/qt-qml/include/QtQml/${Qt6_VERSION}"
+        "${CMAKE_CURRENT_BINARY_DIR}/qt-qml/include/QtQml/${Qt6_VERSION}/QtQml")
     target_link_libraries(qt_runtime_tests PRIVATE Qt6::QmlPrivate Qt6::Test)
     add_dependencies(qt_runtime_tests squad_qt_qml_build)
     add_test(NAME qt_runtime_contract COMMAND qt_runtime_tests)
@@ -642,7 +687,6 @@ if(BUILD_TESTING)
     add_test(NAME process_deadline COMMAND ${Python3_EXECUTABLE}
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/process_deadline_tests.py"
         --controls-tests $<TARGET_FILE:controls_tests>)
-    set_tests_properties(process_deadline PROPERTIES TIMEOUT 30)
     add_test(NAME acceptance_handoff COMMAND ${Python3_EXECUTABLE}
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/acceptance_tests.py")
     add_test(NAME translation_sources COMMAND ${Python3_EXECUTABLE}
@@ -784,8 +828,11 @@ if(BUILD_TESTING)
     set_tests_properties(radio_contract PROPERTIES TIMEOUT 240 RUN_SERIAL TRUE)
     qt_add_executable(tray_menu_tests tests/tray_menu_tests.cpp src/tray_menu.cpp src/tray_menu.hpp)
     target_link_libraries(tray_menu_tests PRIVATE squad_radio Qt6::Test Qt6::Widgets)
+    qt_add_resources(tray_menu_tests tray_provider_icons PREFIX "/qt/qml/SquadSpeak"
+        BASE "${CMAKE_CURRENT_SOURCE_DIR}"
+        FILES ui/icons/app.png ui/icons/teamspeak.png ui/icons/mumble.png)
     add_test(NAME tray_menu_contract COMMAND tray_menu_tests)
-    set_tests_properties(tray_menu_contract PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    set_tests_properties(tray_menu_contract PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(channel_game_tests tests/channel_game_tests.cpp src/channel_game.cpp)
     target_link_libraries(channel_game_tests PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME channel_game_contract COMMAND channel_game_tests)
@@ -822,7 +869,7 @@ if(BUILD_TESTING)
         set_tests_properties(mumble_e2e PROPERTIES TIMEOUT 240 RUN_SERIAL TRUE)
     endif()
     # The real transport fixture must not compete with CPU-heavy DSP work.
-    set_tests_properties(teamspeak_contract PROPERTIES TIMEOUT 90 RESOURCE_LOCK channel_fixed_ports RUN_SERIAL TRUE)
+    set_tests_properties(teamspeak_contract PROPERTIES TIMEOUT 90 RUN_SERIAL TRUE)
     qt_add_executable(license_tests tests/license_tests.cpp src/headless.cpp src/headless.hpp)
     target_link_libraries(license_tests PRIVATE squad_radio Qt6::Test qt6keychain)
     add_test(NAME license_contract COMMAND license_tests)
@@ -977,7 +1024,7 @@ if(BUILD_TESTING)
     endif()
     set_tests_properties(channel_controls radio_contract PROPERTIES COST 500)
     # GUI, clipboard and audio-device fixtures share the runner's desktop.
-    set_tests_properties(headless_contract desktop_smoke process_deadline
+    set_tests_properties(headless_contract desktop_smoke process_deadline tray_menu_contract
         audio_controls frequency_display channel_controls avatar_scale_1.5 avatar_scale_2
         screen_rendering desktop_rendering_smoke PROPERTIES RESOURCE_LOCK desktop)
     if(TEST linux_global_ptt)

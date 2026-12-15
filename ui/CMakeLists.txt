@@ -39,7 +39,7 @@ qt_add_qml_module(squadspeak URI SquadSpeak VERSION 1.0
     QML_FILES ${squad_qml_files})
 qt_add_resources(squadspeak portraits BIG_RESOURCES
     PREFIX "/qt/qml/SquadSpeak" FILES ${squad_resource_files})
-target_link_libraries(squadspeak PRIVATE squad_video squad_radio squad_audio squad_session squad_content squad_language Qt6::Widgets Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia ${squad_ptt_platform_libraries})
+target_link_libraries(squadspeak PRIVATE squad_notifications squad_video squad_radio squad_audio squad_session squad_content squad_language Qt6::Widgets Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia ${squad_ptt_platform_libraries})
 if(NOT IOS)
     add_dependencies(squadspeak squad_image_worker)
 endif()
@@ -64,11 +64,8 @@ if(APPLE)
         set_source_files_properties("${permission_text}" PROPERTIES MACOSX_PACKAGE_LOCATION "${permission_location}")
         target_sources(squadspeak PRIVATE "${permission_text}")
     endforeach()
-    target_sources(squadspeak PRIVATE ../src/apple_notifications.mm ../src/apple_notifications.hpp)
     target_sources(squadspeak PRIVATE ../src/system_appearance.mm ../src/system_appearance.hpp)
     set_source_files_properties(../src/system_appearance.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-    set_source_files_properties(../src/apple_notifications.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-    target_link_libraries(squadspeak PRIVATE "-framework UserNotifications")
     set(squad_icon_build "${CMAKE_CURRENT_BINARY_DIR}/app-icon")
     if(NOT IOS OR CMAKE_GENERATOR STREQUAL "Xcode")
         configure_file(icons/AppIcon.icon/icon.json "${squad_icon_build}/AppIcon.icon/icon.json" COPYONLY)
@@ -117,10 +114,20 @@ if(WIN32)
     target_include_directories(squadspeak PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/icons")
 endif()
 if(ANDROID)
+    if(PROJECT_VERSION_MINOR GREATER 999 OR PROJECT_VERSION_PATCH GREATER 999)
+        message(FATAL_ERROR "Android release versions require minor and patch components below 1000.")
+    endif()
+    math(EXPR squad_android_version_code "${PROJECT_VERSION_MAJOR} * 1000000 + ${PROJECT_VERSION_MINOR} * 1000 + ${PROJECT_VERSION_PATCH}")
+    if(squad_android_version_code LESS 1 OR squad_android_version_code GREATER 2100000000)
+        message(FATAL_ERROR "SQUADSPEAK_VERSION cannot produce a valid Android version code.")
+    endif()
     set_target_properties(squadspeak PROPERTIES
         QT_ANDROID_PACKAGE_NAME "app.squadspeak.mobile"
         QT_ANDROID_APP_NAME "SquadSpeak"
+        QT_ANDROID_MIN_SDK_VERSION "${ANDROID_PLATFORM_LEVEL}"
         QT_ANDROID_TARGET_SDK_VERSION 36
+        QT_ANDROID_VERSION_NAME "${SQUADSPEAK_NUMERIC_VERSION}"
+        QT_ANDROID_VERSION_CODE "${squad_android_version_code}"
         QT_ANDROID_APP_ICON "@drawable/icon"
         QT_ANDROID_PACKAGE_SOURCE_DIR "${squad_android_package}"
         QT_ANDROID_EXTRA_LIBS "${squad_android_libraries}")

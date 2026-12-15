@@ -17,6 +17,7 @@
 class ScreenShare final : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool active READ active NOTIFY changed)
+    Q_PROPERTY(bool captureAvailable READ captureAvailable CONSTANT)
     Q_PROPERTY(bool audioAvailable READ audioAvailable CONSTANT)
     Q_PROPERTY(bool audioEnabled READ audioEnabled NOTIFY changed)
     Q_PROPERTY(bool computerAudio READ computerAudio NOTIFY changed)
@@ -35,6 +36,13 @@ public:
     [[nodiscard]] QString error() const { return error_; }
     [[nodiscard]] bool permissionRequired() const { return permissionRequired_; }
     [[nodiscard]] QVariantList sources() const { return sources_; }
+    [[nodiscard]] static constexpr bool captureAvailable() {
+#ifdef Q_OS_IOS
+        return false;
+#else
+        return true;
+#endif
+    }
     [[nodiscard]] bool audioAvailable() const;
     [[nodiscard]] bool audioEnabled() const { return audioEnabled_; }
     [[nodiscard]] bool computerAudio() const { return computerAudio_; }

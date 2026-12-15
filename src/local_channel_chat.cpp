@@ -235,7 +235,8 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
         if (kind == "game") {
             if (!c.privatePeer.isEmpty() || c.external() || !c.capabilities.contains("channel-games")
                 || !payload.value("state").isObject() || (payload.contains("removed") && !payload.value("removed").isString())
-                || !applyGame(c, payload.value("state").toObject(), payload.value("removed").toString()))
+                || (payload.contains("invitation") && !payload.value("invitation").isBool())
+                || !applyGame(c, payload.value("state").toObject(), payload.value("removed").toString(), payload.value("invitation").toBool()))
                 throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid game state."));
             if (c.id == pendingGameHost_ && payload.value("request").toString() == pendingGameRequest_) {
                 pendingGameHost_.clear(); pendingGameRequest_.clear();
@@ -350,7 +351,7 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
             && record.value("expires").toInteger() > now) {
             c.unreadExpires = std::max(c.unreadExpires, record.value("expires").toInteger());
         }
-        if (fresh && !hostOnly_ && !remoteMode() && c.accepted && c.voice && c.id == joinedHostId_
+        if (fresh && !hostOnly_ && !remoteMode() && c.accepted
             && record.value("sender") != ownId() && record.value("expires").toInteger() > c.serverTime) {
             if (event.isEmpty() || event.value("kind") == "announcement")
                 emit chatNotification(c.id, record.toVariantMap());
