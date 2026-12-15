@@ -52,11 +52,11 @@ permissions:
 jobs:
   changes:
     if: github.event_name == 'pull_request'
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_changes.yml@398f8098808ee024f7b727d052ce1e60d09a6677
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_changes.yml@f85648f04fc06c1035c5dda8be03d160a2ab6400
 
   prepare:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && needs.changes.result != 'failure' && needs.changes.outputs.docs_only != 'true' }}
     name: "🧾 Prepare"
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -111,20 +111,19 @@ jobs:
           python3 tests/process_deadline_tests.py
           for script in tests/*.sh; do sh -n "$script"; done
       - id: date
-        uses: YunaBraska/YunaBraska/.github/actions/app-version@398f8098808ee024f7b727d052ce1e60d09a6677
+        uses: YunaBraska/YunaBraska/.github/actions/app-version@f85648f04fc06c1035c5dda8be03d160a2ab6400
+        with:
+          release: ${{ inputs.release_mode == 'release' && (inputs.force && 'force' || 'auto') || '' }}
       - id: sdk
         run: jq -er '"qt_version=" + .qt_version' cmake/source_archives.json >> "$GITHUB_OUTPUT"
       - name: "🧾 Read build mode"
         id: mode
         env:
-          RELEASE_VERSION: ${{ steps.date.outputs.version }}
+          PUBLISH: ${{ steps.date.outputs.release }}
           REQUEST_MODE: ${{ inputs.release_mode }}
-          FORCE: ${{ inputs.force }}
           SOURCE_REF: ${{ github.ref }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           TRIGGER: ${{ github.event_name }}
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         shell: sh
         run: |
           set -eu
@@ -133,8 +132,6 @@ jobs:
             *) printf 'Unknown release mode: %s\n' "$REQUEST_MODE" >&2; exit 1 ;;
           esac
           commit_sha=$(git rev-parse HEAD)
-          git tag --merged HEAD --sort=-creatordate > "$RUNNER_TEMP/reachable-tags.txt"
-          latest_tag=$(awk '/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/ { print; exit }' "$RUNNER_TEMP/reachable-tags.txt")
           release_mode=build
           if test "$REQUEST_MODE" = preflight; then
             if test "$SOURCE_REF" != "refs/heads/$DEFAULT_BRANCH" || test "$TRIGGER" != workflow_dispatch; then
@@ -142,35 +139,13 @@ jobs:
               exit 1
             fi
             release_mode=preflight
-          elif test "$REQUEST_MODE" = release && test "$SOURCE_REF" = "refs/heads/$DEFAULT_BRANCH"; then
-            if test "$FORCE" = true || test -z "$latest_tag"; then
-              release_mode=release
-            else
-              git diff --name-only "$latest_tag" HEAD -- > "$RUNNER_TEMP/changed-files.txt"
-              while IFS= read -r path; do
-                case "$path" in
-                  README*|*/README*|docs/*|*/docs/*|*.md|.github/*|.editorconfig|.gitignore|LICENSE*|*/LICENSE*|\
-                  test/*|tests/*|spec/*|specs/*|Tests/*|*/test/*|*/tests/*|*/spec/*|*/specs/*|\
-                  example/*|examples/*|benchmark/*|benchmarks/*|*/example/*|*/examples/*|*/benchmark/*|*/benchmarks/*)
-                    ;;
-                  *) release_mode=release; break ;;
-                esac
-              done < "$RUNNER_TEMP/changed-files.txt"
-            fi
-          fi
-          if test "$release_mode" = release; then
-            version="$RELEASE_VERSION"
-            gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name' > "$RUNNER_TEMP/releases.txt"
-            gh api "repos/$GH_REPO/git/matching-refs/tags/$version" --jq '.[].ref' > "$RUNNER_TEMP/tags.txt"
-            if grep -Fxq "$version" "$RUNNER_TEMP/releases.txt" || grep -Fxq "refs/tags/$version" "$RUNNER_TEMP/tags.txt"; then
-              release_mode=build
-            fi
+          elif test "$REQUEST_MODE" = release && test "$SOURCE_REF" = "refs/heads/$DEFAULT_BRANCH" && test "$PUBLISH" = true; then
+            release_mode=release
           fi
           sign_macos=false
           case "$release_mode" in release|preflight) sign_macos=true ;; esac
           {
             printf 'commit_sha=%s\n' "$commit_sha"
-            printf 'latest_tag=%s\n' "$latest_tag"
             printf 'release_mode=%s\n' "$release_mode"
             printf 'sign_macos=%s\n' "$sign_macos"
           } >> "$GITHUB_OUTPUT"
@@ -252,7 +227,7 @@ jobs:
             mode: store
           - runner: ubuntu-24.04
             mode: sanitizers
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@398f8098808ee024f7b727d052ce1e60d09a6677
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@f85648f04fc06c1035c5dda8be03d160a2ab6400
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -314,7 +289,7 @@ jobs:
   macos:
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@398f8098808ee024f7b727d052ce1e60d09a6677
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@f85648f04fc06c1035c5dda8be03d160a2ab6400
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -374,7 +349,7 @@ jobs:
   windows:
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.release_mode != 'preflight' }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@398f8098808ee024f7b727d052ce1e60d09a6677
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@f85648f04fc06c1035c5dda8be03d160a2ab6400
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ inputs.windows_store_version || needs.prepare.outputs.version }}
