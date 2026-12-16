@@ -8,7 +8,7 @@ class ForestDefense final {
 public:
     // Humans occupy the first seats. Invalid counts leave the game finished.
     void start(quint32 seed, int seats, int teams, int humans);
-    // Accepts build(cell, kind), upgrade(id), sell(id), ready, or ice.
+    // Accepts build(cell, kind), upgrade(id), sell(id), card(wave, card), ready, or ice.
     [[nodiscard]] bool act(int seat, const QJsonObject& input);
     // The host can sleep while the only remaining work is human input.
     [[nodiscard]] bool pending() const;
@@ -28,12 +28,13 @@ private:
     };
     struct Mob final {
         int id = 0, origin = 0, path = 0, progress = 0, hp = 0, maxHp = 0, slow = 0, type = 0;
+        int stun = 0, immunity = 0, poison = 0, venom = 0, poisonOwner = -1;
         bool outward = false;
     };
     struct Event final {
         int from = 0, to = 0, kind = 0, crystalDamage = 0, team = -1;
     };
-    QVector<QVector<int>> paths_;
+    QVector<QVector<int>> paths_, boosts_, offers_;
     QVector<Tower> towers_;
     QVector<Mob> mobs_;
     QVector<Event> events_;
@@ -46,7 +47,10 @@ private:
     [[nodiscard]] int allocateId();
     [[nodiscard]] bool build(int seat, int cell, int kind);
     void automate(int seat);
+    void offerCards();
     void beginWave();
+    [[nodiscard]] int towerRange(const Tower& tower) const;
+    [[nodiscard]] int towerHealth(const Tower& tower) const;
     void resolveCombat();
     void checkEnd();
     [[nodiscard]] int mobCell(const Mob& mob, int ahead = 0) const;

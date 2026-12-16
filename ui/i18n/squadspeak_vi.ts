@@ -3760,8 +3760,8 @@
             <translation>Bão</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Nâng cấp · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Nâng cấp · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Bão băng</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Tốc độ</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Tầm xa</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Choáng</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Độc</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Máu</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Đội cuối cùng hoặc người sống sót có nhiều điểm nhất thắng</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Lần lượt chọn nâng cấp cho tháp. Hiệu ứng cộng dồn. Nếu bỏ qua, trò chơi sẽ chọn.</translation>
         </message>
     </context>
     <context>

@@ -3760,8 +3760,8 @@
             <translation>तूफ़ान</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>सुधारें · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>सुधारें · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>बर्फ़ीला तूफ़ान</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>गति</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>दायरा</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>अचेत</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>ज़हर</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>सेहत</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>आख़िरी टीम या बचे खिलाड़ियों में सबसे अधिक अंक वाले जीतते हैं</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>बारी-बारी से टावर बोनस चुनें। बोनस जुड़ते हैं। छोड़ने पर गेम चुनेगा।</translation>
         </message>
     </context>
     <context>

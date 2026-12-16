@@ -209,11 +209,11 @@ in the header switches to a close view and the frame fits the whole board.
 In Inselreiche, dragging from an owned island still sets a route. Pan from
 open water instead. These camera changes stay on the device.
 
-Dämmerwald uses a 15 × 15 board for one player. Each additional seat adds two
-rows and two columns, up to 29 × 29 for eight. The host bends the two paths
-around building sites, then rotates the pair for all teams. Each detour adds
-the same distance to both routes. With one or two teams the bends can reach
-farther out to the sides. With adjacent gates each approach stays in its own
+Dämmerwald grows from 23 × 23 cells with one player to 37 × 37 with eight.
+Each seat adds two rows and two columns. The host generates a pair of
+equal-length paths with bends, loops, figure eights or braided crossings,
+then rotates the pair for each team. A unit follows the ordered path through
+a crossing. It can revisit a cell without retracing an edge. With adjacent gates each approach stays in its own
 sector until the central crossing. Two teams play opposite each other. With
 three teams one compass direction stays empty. Tap any unoccupied patch off
 the road to build, or tap a tower to manage it. During construction, each
@@ -221,6 +221,20 @@ human on a surviving team confirms readiness. Bots confirm automatically.
 There is no countdown. Once bots have prepared, the host stops scheduling
 simulation ticks until the last human confirms. The counter excludes bots
 and eliminated teams. All checks on avatars use existing game state.
+
+Each active team earns one card per wave. Human teammates take turns
+choosing between two seeded cards during construction. The picker may
+change the choice until ready. If nobody picks, the host prefers the card
+whose tower type has more total levels on that team. Bots use the same
+rule. No extra vote, timer or confirmation is needed.
+
+Cards apply to one tower type on the team, including future towers. Bonuses
+add up until the match ends. Each copy grants one extra damage, 15% faster
+recovery, half a cell of reach, 0.2 seconds of stun, one poison damage per
+second for three seconds or two extra health. Bosses recover from stun in
+half the time. After a stun, enemies get 1.2 seconds of immunity. Poison
+refreshes on an equal or stronger hit. Tapping a tower shows its effective
+range and the number of copies of each bonus.
 
 One star sits in the middle. Each team starts with 12 lives, shown beside
 its avatars even when the map is zoomed. Solo and cooperative waves enter
@@ -237,9 +251,13 @@ enemy, including rival towers. Fire splashes ground enemies, wind specializes
 in flyers, frost slows either type and lightning chains between both. Kills
 pay the whole team. During construction the bat count previews incoming
 flyers. Each gate receives the same seeded formation. Health increases
-each wave, more sharply after wave ten, and movement speeds up in stages.
+each wave, more sharply after wave seven, and movement speeds up in stages.
+Larger parties face more enemies. A team shares its tower limit, up to 32
+towers across the map. A tower can be upgraded three times for 9, 15 and
+32 gold. A sale returns half its cost including upgrades.
 
 The host sends the two approaches per team once, in clockwise team order.
+The client derives blocked build cells from those paths once per map.
 A moving enemy uses either direction on one approach. The host resolves
 the turn at the gate and skips fallen teams at the star. Star impacts
 identify the affected team and carry a damage value only for bosses.
@@ -403,8 +421,15 @@ Voice mute does not mute these cues. Disabled notification sounds or zero app
 volume silence them. Opening an existing game or receiving unrelated chat traffic
 must not replay old sounds. Movement visibly travels between squares. Combat has a short approach, impact and
 losing-figure effect before revealing the result. The local board waits for that
-brief transition before another action. Six original figure calls and combat cues
-share App/Bot Sounds. There is no looping background music.
+brief transition before another action. Transient effects are dropped while another
+notification or speech is playing. Match results still play in order.
+Dämmerwald plays at most one local tower sound every 1.25 seconds, even
+when several towers fire together. There is no looping background music.
+
+The local game cues mix short adapted recordings from Kenney’s
+[Impact Sounds](https://kenney.nl/assets/impact-sounds),
+[RPG Audio](https://kenney.nl/assets/rpg-audio) and
+[Casino Audio](https://kenney.nl/assets/casino-audio) collections (CC0).
 
 The host remains the trusted authority, as for channel chat. This feature does
 not introduce a separate game service or claim protection against a modified

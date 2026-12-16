@@ -3760,8 +3760,8 @@
             <translation>తుఫాను</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>మెరుగుపరచండి · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>మెరుగుపరచండి · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>మంచు తుఫాను</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>వేగం</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>పరిధి</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>స్తంభన</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>విషం</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>ఆరోగ్యం</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>చివరి జట్టు లేదా బతికినవారిలో ఎక్కువ పాయింట్లు ఉన్నవారు గెలుస్తారు</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>వంతులవారీగా టవర్ బోనస్‌లను ఎంచుకోండి. అవి కలుస్తాయి. దాటవేస్తే ఆట ఎంచుకుంటుంది.</translation>
         </message>
     </context>
     <context>

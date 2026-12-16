@@ -3760,8 +3760,8 @@
             <translation>Καταιγίδα</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Αναβάθμιση · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Αναβάθμιση · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Παγοθύελλα</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Ταχύτητα</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Εμβέλεια</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Αναισθησία</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Δηλητήριο</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Ζωή</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Νικά η τελευταία ομάδα ή οι επιζώντες με τους περισσότερους πόντους</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Επιλέξτε με τη σειρά μπόνους πύργων. Αθροίζονται. Αν παραλείψετε, επιλέγει το παιχνίδι.</translation>
         </message>
     </context>
     <context>

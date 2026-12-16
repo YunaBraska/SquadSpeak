@@ -52,6 +52,7 @@ PanelDialog {
             ["⚑", qsTr("Hold every island and defeat the last fleet")]]
         case "forest": return [
             ["♜", qsTr("Build beside the path")],
+            ["1 / 2", qsTr("Take turns choosing tower bonuses. They stack. Skip for an automatic pick.")],
             ["✓", qsTr("The wave starts when everyone is ready")],
             ["↻", qsTr("Survivors move clockwise to the next team")],
             ["♜ ↔ ♜", qsTr("Rival towers attack each other")],

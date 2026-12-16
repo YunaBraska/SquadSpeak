@@ -3760,8 +3760,8 @@
             <translation>Storm</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Oppgrader · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Oppgrader · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Isstorm</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Fart</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Rekkevidde</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Bedøvelse</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Gift</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Helse</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Siste lag eller de overlevende med flest poeng vinner</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Velg tårnbonuser på omgang. De legges sammen. Hopper du over, velger spillet.</translation>
         </message>
     </context>
     <context>

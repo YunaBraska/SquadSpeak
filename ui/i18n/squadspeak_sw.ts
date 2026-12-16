@@ -3760,8 +3760,8 @@
             <translation>Dhoruba</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Boresha · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Boresha · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Dhoruba ya barafu</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Kasi</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Masafa</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Kupooza</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Sumu</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Uhai</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Timu ya mwisho au walionusurika wenye pointi nyingi wanashinda</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Chagueni bonasi za minara kwa zamu. Bonasi hujumlishwa. Ukiruka, mchezo utachagua.</translation>
         </message>
     </context>
     <context>

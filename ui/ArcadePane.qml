@@ -48,10 +48,10 @@ Item {
     property double lastAmbient: 0
     function feedback(kind, ambient = false) {
         const now = Date.now(), id = game.game
-        if (!visible || now-lastCue < (id==="trail" ? 850 : 180)) return
+        if (!visible || now-lastCue < (id==="trail" ? 1000 : 300)) return
         // Background activity must never silence the next warning or player action.
         if (ambient) {
-            if (now-lastAmbient < 650) return
+            if (now-lastAmbient < 1250) return
             lastAmbient = now
         } else lastCue = now
         const failure = kind==="game-trap" || kind==="game-extinguish"

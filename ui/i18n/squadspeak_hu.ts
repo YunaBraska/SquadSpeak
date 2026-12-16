@@ -3760,8 +3760,8 @@
             <translation>Vihar</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Fejlesztés · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Fejlesztés · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Jégvihar</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Sebesség</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Hatótáv</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Kábítás</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Méreg</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Életerő</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Az utolsó csapat vagy a legtöbb pontos túlélők nyernek</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Felváltva válasszatok toronybónuszt. A bónuszok összeadódnak. Ha kihagyod, a játék választ.</translation>
         </message>
     </context>
     <context>

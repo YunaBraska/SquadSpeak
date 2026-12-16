@@ -3760,8 +3760,8 @@
             <translation>Stormur</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Bæta · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Bæta · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Ísstormur</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Hraði</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Drægni</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Rotun</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Eitur</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Líf</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Síðasta liðið eða stigahæsti eftirlifandinn vinnur</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Veljið turnbónusa til skiptis. Þeir leggjast saman. Ef þú sleppir velur leikurinn.</translation>
         </message>
     </context>
     <context>

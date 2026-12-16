@@ -7,11 +7,32 @@
 #include <cmath>
 
 namespace {
-constexpr int towerLimit = 24;
+// Each group of six cards belongs to a single tower type.
+enum Bonus { Power, Haste, Reach, Stun, Poison, Vitality, bonusCount };
+constexpr int deckSize = 4 * bonusCount;
+constexpr int teamLimit(int seats, int teams) {
+    return std::min(32 / teams, 8 + 2 * ((seats + teams - 1) / teams));
+}
+constexpr int upgradePrices[] = {9, 15, 32};
+constexpr int maxLevel = int(std::size(upgradePrices)) + 1;
+QJsonArray prices() {
+    QJsonArray result;
+    for (int price : upgradePrices) result.append(price);
+    return result;
+}
+int invested(int level) {
+    int value = 0;
+    for (int i = 1; i < level; ++i) value += upgradePrices[i - 1];
+    return value;
+}
+int maxHealth(int level, int vitality) { return 16 + (level == maxLevel ? 4 : 0) + 2 * vitality; }
+int waveLimit(int seats, int teams) {
+    return teams == 1 ? 10 + std::min(6, seats - 1) : 10;
+}
 constexpr int eventLimit = 24;
 constexpr int crystalLives = 12;
 constexpr int bossDamage = 3;
-constexpr int mapSize(int seats) { return 13 + 2 * seats; }
+constexpr int mapSize(int seats) { return 21 + 2 * seats; }
 int rotation(int teams, int path) {
     // Solo and co-op defend opposite approaches. Rivals share a gate per pair of routes.
     return teams == 1 ? path * 2 : teams == 2 ? (path / 2) * 2 : path / 2;
@@ -29,6 +50,9 @@ constexpr int flying = 3;
 constexpr int boss = 4;
 constexpr int costs[] = {12, 14, 16, 12};
 constexpr int ranges[] = {34, 30, 39, 48}; // tenths of a cell
+int effectiveRange(int width, int kind, int level, int reach) {
+    return std::min(width * 15, ranges[kind] + (level - 1) * 2 + 5 * reach);
+}
 constexpr int damage[] = {3, 6, 4, 9};
 constexpr int cooldown[] = {8, 11, 10, 6};
 const QStringList kinds{"frost", "fire", "bolt", "wind"};
@@ -91,57 +115,78 @@ void ForestDefense::start(quint32 seed, int seats, int teams, int humans) {
     lives_.fill(crystalLives, teams);
     spawned_.fill(0, teams);
     roads_.fill(0, width_ * width_);
+    boosts_.fill(QVector<int>(deckSize), teams);
 
-    // Each entry is the distance of one horizontal step from the gate's axis.
-    // Lifting a run by one cell adds exactly two steps when neither end cancels
-    // an existing turn. Grow both branches together so their travel times match.
+    // Describe one gate with two equal-length walks, then rotate it for every team.
+    // With adjacent gates, stay inside the wedge x + |y| < center until the star.
     const int center = width_ / 2;
-    QVector<QVector<int>> depths(2, QVector<int>(center));
-    // With no adjacent gate, spread the branches farther into the empty flanks.
-    if (teams <= 2 && center >= 9)
-        for (auto& arm : depths) std::fill(arm.begin() + 1, arm.end() - 2, 1);
-    const int rises = center / 3 + roll(3);
-    const int split = 2 + roll(center - 7);
-    for (int layer = 0; layer < rises; ++layer) {
-        struct Run { int start, end; };
-        QVector<Run> choices[2];
-        for (int branch = 0; branch < 2; ++branch) {
-            const auto& d = depths[branch];
-            // Start with two separated bends on larger boards, leaving room for a tower.
-            const bool pockets = center >= 9;
-            const int first = pockets && layer == 1 ? split + 2 : 0;
-            const int limit = pockets && layer == 0 ? split : center - 2;
-            for (int x = first; x + 2 <= limit; ++x) {
-                if (x && d[x] < d[x - 1]) continue;
-                // Avoid folding the road back alongside itself with no buildable cell between.
-                if (x > 1 && d[x - 2] > d[x - 1] && d[x] == d[x - 1]) continue;
-                for (int end = x + 1; end <= limit; ++end) {
-                    // Neighboring gates share only the center. Opposite gates can use the full flank.
-                    if (d[end - 1] + 1 >= (teams > 2 ? center - end : center - 1)) break;
-                    if (end - x < 2 || d[end - 1] < d[end]) continue;
-                    if (d[end + 1] > d[end] && d[end] == d[end - 1]) continue;
-                    choices[branch].append({x, end});
-                }
-            }
-        }
-        if (choices[0].isEmpty() || choices[1].isEmpty()) break;
-        for (int branch = 0; branch < 2; ++branch) {
-            const auto run = choices[branch][roll(int(choices[branch].size()))];
-            for (int i = run.start; i < run.end; ++i) ++depths[branch][i];
-        }
-    }
+    const int layout = roll(4);
+    const int flank = teams > 2 ? center - 1 : center + 3;
+    const int height = 2 + roll(2), depth = 2 + roll(2);
+    const int span = 2 + roll(3);
+    const int base = 1 + roll(2);
+    const int waist = base + 2 + roll(std::min(2, flank - base - 9));
     QVector<QVector<int>> arms;
     for (int branch = 0; branch < 2; ++branch) {
-        int y = center;
-        QVector<int> arm{y * width_};
-        for (int x = 0; x < center; ++x) {
-            const int target = center + (branch ? 1 : -1) * depths[branch][x];
-            while (y != target) {
-                y += y < target ? 1 : -1;
-                arm.append(y * width_ + x);
+        int x = 0, y = 0;
+        const int sign = branch ? -1 : 1;
+        QVector<int> arm{center * width_};
+        auto walk = [&](int toX, int toY) {
+            while (x != toX || y != toY) {
+                if (x != toX) x += toX > x ? 1 : -1;
+                else y += toY > y ? 1 : -1;
+                arm.append((center + sign * y) * width_ + x);
             }
-            arm.append(y * width_ + x + 1);
+        };
+        if (layout == 0) {
+            // Two open bends leave a pair of buildable pockets.
+            const int a = roll(3), b = a + 2 + roll(2);
+            const int end = center - depth - 1;
+            const int split = b + 1 + roll(end - b - 2);
+            walk(a, height);
+            walk(b, 0);
+            walk(split, depth);
+            walk(end, 0);
+        } else if (layout == 1) {
+            // A loop closes across its approach, then continues towards the center.
+            const int w = span;
+            const int corner = 2 + roll(std::min(center - 7, flank - height - depth - w) - 1);
+            const int entry = roll(corner - 1);
+            walk(entry, height);
+            walk(corner + w, height + depth);
+            walk(corner, 0);
+            const int exit = std::min(center - 5, corner + 2 + roll(center - corner - 5));
+            walk(exit, -2);
+            walk(center - 3, 0);
+        } else if (layout == 2) {
+            // The lower and upper lobes of an eight share a crossing. Close on
+            // the entry line a second time without retracing a single edge.
+            const int top = waist + 2;
+            const int end = std::min(center - 2, flank - top);
+            const int w = std::min(span, end - 4);
+            const int left = 2 + roll(end - w - 3);
+            walk(roll(left - 1), base);
+            walk(left + w, top);
+            walk(left + w + 2, waist);
+            walk(left, 0);
+            if (center >= 14) {
+                walk(left + 1, -2);
+                walk(center - 3, 0);
+            }
+        } else {
+            // A braided pair crosses from one flank to the other.
+            const int bend = 2 + roll(3);
+            const int crossing = bend + branch * 2;
+            const int end = center - depth - 1;
+            walk(roll(2), height);
+            walk(crossing, -depth);
+            if (center >= 16) {
+                // A wider outer bend breaks up the long run on large boards.
+                walk(crossing + 2, -depth - 2);
+                walk(end - 2, 0);
+            } else walk(end, 0);
         }
+        walk(center, 0);
         arms.append(arm);
     }
     for (int path = 0; path < teams * 2; ++path) {
@@ -153,6 +198,23 @@ void ForestDefense::start(quint32 seed, int seats, int teams, int humans) {
         }
         paths_.append(route);
     }
+    offerCards();
+}
+
+void ForestDefense::offerCards() {
+    offers_.clear();
+    for (int team = 0; team < teams_; ++team) {
+        const int humans = (humans_ + teams_ - team - 1) / teams_;
+        const int picker = humans && lives_[team] ? team + wave_ % humans * teams_ : -1;
+        // One option supports an existing tower. The other can open a different build.
+        QVector<int> types;
+        for (const auto& t : towers_)
+            if (t.owner % teams_ == team && !types.contains(t.kind)) types.append(t.kind);
+        const int kind = types.isEmpty() ? roll(3) : types[roll(int(types.size()))];
+        const int a = kind * bonusCount + roll(bonusCount);
+        const int b = (a + 1 + roll(deckSize - 1)) % deckSize;
+        offers_.append({picker, a, b, -1});
+    }
 }
 
 bool ForestDefense::road(int cell) const {
@@ -160,7 +222,7 @@ bool ForestDefense::road(int cell) const {
 }
 
 bool ForestDefense::build(int seat, int cell, int kind) {
-    if (kind < 0 || kind >= kinds.size() || road(cell) || towers_.size() >= towerLimit || gold_[seat] < costs[kind] ||
+    if (kind < 0 || kind >= kinds.size() || road(cell) || gold_[seat] < costs[kind] ||
         !lives_[seat % teams_])
         return false;
     int teamTowers = 0;
@@ -168,13 +230,14 @@ bool ForestDefense::build(int seat, int cell, int kind) {
         if (tower.cell == cell) return false;
         if (tower.owner % teams_ == seat % teams_) ++teamTowers;
     }
-    if (teamTowers >= towerLimit / teams_) return false;
+    if (teamTowers >= teamLimit(seats_, teams_)) return false;
     gold_[seat] -= costs[kind];
     Tower tower;
     tower.id = allocateId();
     tower.owner = seat;
     tower.cell = cell;
     tower.kind = kind;
+    tower.hp += 2 * boosts_[seat % teams_][kind * bonusCount + Vitality];
     towers_.append(tower);
     return true;
 }
@@ -198,6 +261,14 @@ bool ForestDefense::act(int seat, const QJsonObject& input) {
         return true;
     }
     if (!fighting_ && ready_[seat]) return false;
+    if (op == "card" && !fighting_ && input.size() == 3 && number(input["wave"], wave_ + 1, wave_ + 1) &&
+        number(input["card"], 0, deckSize - 1)) {
+        auto& offer = offers_[seat % teams_];
+        const int card = input["card"].toInt();
+        if (offer[0] != seat || (card != offer[1] && card != offer[2]) || card == offer[3]) return false;
+        offer[3] = card;
+        return true;
+    }
     if (op == "build" && input.size() == 3 && number(input.value("cell"), 0, (width_ * width_) - 1) &&
         input.value("kind").isString())
         return build(seat, input.value("cell").toInt(), int(kinds.indexOf(input.value("kind").toString())));
@@ -207,14 +278,14 @@ bool ForestDefense::act(int seat, const QJsonObject& input) {
     for (qsizetype i = 0; i < towers_.size(); ++i) {
         auto& tower = towers_[i];
         if (tower.id != id || tower.owner != seat) continue;
-        if (op == "upgrade" && tower.level < 3 && gold_[seat] >= 9) {
-            gold_[seat] -= 9;
+        if (op == "upgrade" && tower.level < maxLevel && gold_[seat] >= upgradePrices[tower.level - 1]) {
+            gold_[seat] -= upgradePrices[tower.level - 1];
             ++tower.level;
-            tower.hp = std::min(16, tower.hp + 4);
+            tower.hp = std::min(towerHealth(tower), tower.hp + 4);
             return true;
         }
         if (op == "sell") {
-            gold_[seat] = std::min(9999, gold_[seat] + (costs[tower.kind] + 9 * (tower.level - 1)) / 2);
+            gold_[seat] = std::min(9999, gold_[seat] + (costs[tower.kind] + invested(tower.level)) / 2);
             towers_.removeAt(i);
             return true;
         }
@@ -231,7 +302,10 @@ int ForestDefense::mobCell(const Mob& mob, int ahead) const {
 
 int ForestDefense::perGate(int wave) const {
     // Survivors can now visit every living team. Share the opening load across gates.
-    return std::min(10, (6 + wave + teams_ - 1) / teams_ + (teams_ > 1 ? (wave - 1) / 4 : 0));
+    const int party = (seats_ - 1) / teams_;
+    const int extra = std::min(party, std::max(0, wave - 3));
+    return std::min(waveLimit(seats_, teams_), (6 + wave + teams_ - 1) / teams_ +
+                    (teams_ > 1 ? (wave - 1) / 4 : 0) + extra);
 }
 
 int ForestDefense::enemyType(int wave, int index) const {
@@ -256,7 +330,7 @@ void ForestDefense::automate(int seat) {
         if (tower.kind == 3) ++wind;
     }
     const int kind = teamTowers >= 2 && wave_ > 0 && !wind ? 3 : (teamTowers + 2) % 3;
-    if (owned < 4 && gold_[seat] >= costs[kind] && teamTowers < towerLimit / teams_) {
+    if (owned < 4 && gold_[seat] >= costs[kind] && teamTowers < teamLimit(seats_, teams_)) {
         int best = -1, bestScore = -100000;
         for (int cell = 0; cell < (width_ * width_); ++cell) {
             if (road(cell)) continue;
@@ -270,8 +344,10 @@ void ForestDefense::automate(int seat) {
                     if (squareDistance(cell % width_, cell / width_, r % width_, r / width_) <= 9) ++value;
                 }
             }
-            const int anchor = paths_[2 * team][paths_[2 * team].size() * 2 / 3];
-            value = value * 10 - squareDistance(cell % width_, cell / width_, anchor % width_, anchor / width_);
+            // In co-op the two approaches are opposite. Cover both before specialising.
+            const auto& route = paths_[2 * team + (teams_ == 1 ? teamTowers % 2 : 0)];
+            const int anchor = teamTowers < 2 ? route.last() : route[route.size() * 2 / 3];
+            value = value * (teamTowers < 2 ? 2 : 6) - squareDistance(cell % width_, cell / width_, anchor % width_, anchor / width_);
             if (value > bestScore) {
                 bestScore = value;
                 best = cell;
@@ -284,7 +360,7 @@ void ForestDefense::automate(int seat) {
         }
     }
     for (const auto& tower : towers_) {
-        if (tower.owner != seat || tower.level >= 3 || gold_[seat] < 9) continue;
+        if (tower.owner != seat || tower.level >= maxLevel || gold_[seat] < upgradePrices[tower.level - 1]) continue;
         const bool upgraded = act(seat, {{"op", "upgrade"}, {"id", tower.id}});
         Q_UNUSED(upgraded);
         return;
@@ -292,6 +368,22 @@ void ForestDefense::automate(int seat) {
 }
 
 void ForestDefense::beginWave() {
+    for (int team = 0; team < teams_; ++team) {
+        if (!lives_[team]) continue;
+        const auto& offer = offers_[team];
+        auto weight = [&](int card) {
+            int value = 0;
+            for (const auto& t : towers_)
+                if (t.owner % teams_ == team && t.kind == card / bonusCount) value += t.level;
+            return value;
+        };
+        const int card = offer[3] >= 0 ? offer[3] : weight(offer[2]) > weight(offer[1]) ? offer[2] : offer[1];
+        ++boosts_[team][card];
+        if (card % bonusCount == Vitality)
+            for (auto& t : towers_)
+                if (t.owner % teams_ == team && t.kind == card / bonusCount) t.hp += 2;
+    }
+    offers_.clear();
     wave_ = std::min(wave_ + 1, 1000000);
     waveTick_ = 0;
     waveCount_ = 0;
@@ -300,7 +392,7 @@ void ForestDefense::beginWave() {
     spawned_.fill(0);
     storm_ = wave_ % 4 == 0 ? 1 : 0;
     for (auto& tower : towers_) {
-        tower.hp = std::min(16, tower.hp + 2);
+        tower.hp = std::min(towerHealth(tower), tower.hp + 2);
         if (storm_) {
             tower.hp -= 4;
             if (events_.size() < eventLimit) events_.append({tower.cell, tower.cell, 4});
@@ -309,8 +401,18 @@ void ForestDefense::beginWave() {
     towers_.erase(std::remove_if(towers_.begin(), towers_.end(), [](const Tower& tower) { return tower.hp <= 0; }),
                   towers_.end());
     for (int seat = 0; seat < seats_; ++seat) {
-        if (lives_[seat % teams_]) gold_[seat] = std::min(9999, gold_[seat] + 8);
+        if (lives_[seat % teams_]) gold_[seat] = std::min(9999, gold_[seat] + (seats_ > 2 * teams_ ? 5 : 8));
     }
+}
+
+int ForestDefense::towerRange(const Tower& tower) const {
+    const int reach = boosts_[tower.owner % teams_][tower.kind * bonusCount + Reach];
+    return effectiveRange(width_, tower.kind, tower.level, reach);
+}
+
+int ForestDefense::towerHealth(const Tower& tower) const {
+    const int vitality = boosts_[tower.owner % teams_][tower.kind * bonusCount + Vitality];
+    return maxHealth(tower.level, vitality);
 }
 
 void ForestDefense::resolveCombat() {
@@ -321,18 +423,30 @@ void ForestDefense::resolveCombat() {
         auto& mob = mobs_[index];
         mob.hp -= amount;
         if (mob.hp <= 0) {
-            reward(towerOwner, 4);
+            // Credit every teammate, without multiplying the entire bounty by party size.
+            const int members = (seats_ + teams_ - 1 - towerOwner % teams_) / teams_;
+            reward(towerOwner, 1 + (wave_ < 5 ? 3 : 1) / members);
             scores_[towerOwner] = std::min(1000000000, scores_[towerOwner] + 3);
         }
     };
+    for (int i = 0; i < mobs_.size(); ++i) {
+        auto& m = mobs_[i];
+        if (m.immunity > 0) --m.immunity;
+        if (m.poison > 0) {
+            if (waveTick_ % 10 == 0) hitMob(i, m.venom, m.poisonOwner);
+            --m.poison;
+        }
+    }
     for (auto& tower : towers_) {
         if (tower.hp <= 0) continue;
+        const auto* bonus = boosts_[tower.owner % teams_].constData() + tower.kind * bonusCount;
+        // Carry fractional recovery into the next shot, never more than once per tick.
         if (tower.cooldown > 0) {
-            --tower.cooldown;
-            continue;
+            tower.cooldown -= 100 + 15 * bonus[Haste];
+            if (tower.cooldown > 0) continue;
         }
         const int x = (tower.cell % width_) * 10, y = (tower.cell / width_) * 10;
-        const int range = ranges[tower.kind] + (tower.level - 1) * 2;
+        const int range = towerRange(tower);
         int best = range * range + 1, mobIndex = -1, towerIndex = -1;
         for (int i = 0; i < mobs_.size(); ++i) {
             const auto& mob = mobs_[i];
@@ -355,13 +469,29 @@ void ForestDefense::resolveCombat() {
                 mobIndex = -1;
             }
         }
-        if (mobIndex < 0 && towerIndex < 0) continue;
+        if (mobIndex < 0 && towerIndex < 0) {
+            tower.cooldown = 0;
+            continue;
+        }
         int targetCell = 0;
         if (mobIndex >= 0) {
             auto& mob = mobs_[mobIndex];
             targetCell = mobCell(mob);
-            const int power = damage[tower.kind] + 2 * (tower.level - 1);
-            hitMob(mobIndex, power, tower.owner);
+            const int power = damage[tower.kind] + 2 * (tower.level - 1) + bonus[Power];
+            auto strike = [&](int index, int amount) {
+                hitMob(index, amount, tower.owner);
+                auto& target = mobs_[index];
+                if (bonus[Stun] && !target.immunity) {
+                    target.stun = bonus[Stun] * (target.type == boss ? 1 : 2);
+                    target.immunity = target.stun + 12;
+                }
+                if (bonus[Poison] && (!target.poison || bonus[Poison] >= target.venom)) {
+                    target.poison = 30;
+                    target.venom = bonus[Poison];
+                    target.poisonOwner = tower.owner;
+                }
+            };
+            strike(mobIndex, power);
             if (tower.kind == 0) mob.slow = std::max(mob.slow, 12);
             if (tower.kind == 1 || tower.kind == 2) {
                 QSet<int> struck{mobIndex};
@@ -378,7 +508,7 @@ void ForestDefense::resolveCombat() {
                     }
                     if (next < 0) break;
                     const int cell = mobCell(mobs_[next]);
-                    hitMob(next, std::max(1, power * 3 / 5), tower.owner);
+                    strike(next, std::max(1, power * 3 / 5));
                     struck.insert(next);
                     if (events_.size() < eventLimit) events_.append({origin, cell, tower.kind});
                     if (tower.kind == 2) origin = cell;
@@ -387,19 +517,23 @@ void ForestDefense::resolveCombat() {
         } else {
             auto& other = towers_[towerIndex];
             targetCell = other.cell;
-            other.hp -= (tower.kind == 3 ? 2 : damage[tower.kind]) + 2 * (tower.level - 1);
+            other.hp -= (tower.kind == 3 ? 2 : damage[tower.kind]) + 2 * (tower.level - 1) + bonus[Power];
             if (other.hp <= 0) {
-                reward(tower.owner, costs[other.kind] + 9 * (other.level - 1));
+                reward(tower.owner, costs[other.kind] + invested(other.level));
                 scores_[tower.owner] = std::min(1000000000, scores_[tower.owner] + 7);
             }
         }
-        tower.cooldown = std::max(3, cooldown[tower.kind] - tower.level + 1);
+        tower.cooldown = std::max(1, tower.cooldown + 100 * (cooldown[tower.kind] - tower.level + 2));
         if (events_.size() < eventLimit) events_.append({tower.cell, targetCell, tower.kind == 3 ? 7 : tower.kind});
     }
     towers_.erase(std::remove_if(towers_.begin(), towers_.end(), [](const Tower& tower) { return tower.hp <= 0; }),
                   towers_.end());
     for (auto& mob : mobs_) {
         if (mob.hp <= 0) continue;
+        if (mob.stun > 0) {
+            --mob.stun;
+            continue;
+        }
         const int cell = mobCell(mob);
         if (waveTick_ % 10 == 0) {
             int best = 3, index = -1;
@@ -512,8 +646,10 @@ void ForestDefense::tick() {
             const int type = enemyType(wave_, spawned_[team]);
             constexpr double healthScale[] = {1.0, .8, 1.42, .65, 3.0};
             // Ease into mixed waves, then keep pressure on a field of fully upgraded towers.
-            const int late = std::clamp(wave_ - 10, 0, 300);
-            const int hp = std::min(9999, int(std::ceil((6 + wave_ * 2.0 + late * late / 6.0) * healthScale[type])));
+            const int late = std::clamp(wave_ - 7, 0, 200);
+            const double pressure = 1.0 + .18 * ((seats_ - 1) / teams_) + .13 * (teams_ - 1);
+            const double health = 6 + 2 * wave_ + late * late * pressure / 2.5;
+            const int hp = std::min(9999, int(std::ceil(health * healthScale[type])));
             Mob mob;
             mob.type = type;
             mob.id = allocateId();
@@ -548,6 +684,7 @@ void ForestDefense::tick() {
         fighting_ = false;
         ready_.fill(0);
         storm_ = 0;
+        offerCards();
     }
 }
 
@@ -566,8 +703,9 @@ int ForestDefense::score(int seat) const {
 
 QJsonObject ForestDefense::view(int seat) const {
     Q_UNUSED(seat);
-    QJsonArray paths, roads, towers, mobs, events;
-    for (const int value : roads_) roads.append(bool(value));
+    QJsonArray paths, towers, mobs, events, boosts, offers;
+    for (const auto& row : boosts_) boosts.append(array(row));
+    for (const auto& row : offers_) offers.append(array(row));
     for (const auto& path : paths_) paths.append(array(path));
     for (const auto& tower : towers_)
         towers.append(QJsonObject{{"id", tower.id},
@@ -575,9 +713,11 @@ QJsonObject ForestDefense::view(int seat) const {
                                   {"cell", tower.cell},
                                   {"kind", kinds[tower.kind]},
                                   {"level", tower.level},
+                                  {"range", towerRange(tower)},
+                                  {"maxHp", towerHealth(tower)},
                                   {"hp", tower.hp}});
     for (const auto& mob : mobs_) {
-        mobs.append(QJsonObject{{"id", mob.id},
+        QJsonObject unit{{"id", mob.id},
                                 {"path", mob.path},
                                 {"cell", mobCell(mob)},
                                 {"next", mobCell(mob, 1)},
@@ -585,7 +725,9 @@ QJsonObject ForestDefense::view(int seat) const {
                                 {"hp", mob.hp},
                                 {"maxHp", mob.maxHp},
                                 {"slow", mob.slow},
-                                {"type", mob.type}});
+                                {"type", mob.type}};
+        if (mob.poison || mob.stun) unit["fx"] = (mob.poison ? 1 : 0) | (mob.stun ? 2 : 0);
+        mobs.append(unit);
     }
     for (const auto& event : events_) {
         QJsonObject effect{{"from", event.from}, {"to", event.to}, {"kind", event.kind}};
@@ -613,7 +755,9 @@ QJsonObject ForestDefense::view(int seat) const {
             {"winner", winner_},      {"phase", finished_ ? "finished" : fighting_ ? "fight" : "build"},
             {"gold", array(gold_)},   {"scores", array(scores_)},
             {"lives", array(lives_)}, {"ready", array(ready_)},
-            {"air", air},             {"roads", roads},
+            {"air", air},             {"limit", teams_ ? teamLimit(seats_, teams_) : 0},
+            {"offers", offers},       {"boosts", boosts},
+            {"upgrades", prices()},
             {"paths", paths},         {"towers", towers},
             {"mobs", mobs},           {"events", events},
             {"skill", array(skill_)}, {"remaining", remaining}, {"total", total}};
@@ -641,17 +785,38 @@ bool ForestDefense::valid(const QJsonObject& state, int seats) {
     };
     if (!checkList("gold", seats, 0, 9999) || !checkList("scores", seats, 0, 1000000000) ||
         !checkList("lives", teams, 0, crystalLives) || !checkList("ready", seats, 0, 1) ||
-        !checkList("skill", seats, 0, 110) || !number(state["total"], 0, teams * 10) ||
+        !checkList("skill", seats, 0, 110) || !number(state["total"], 0, teams * waveLimit(seats, teams)) ||
         !number(state["air"], 0, phase == "build" ? state["total"].toInt() : 0) ||
         !number(state["remaining"], 0, state["total"].toInt()))
         return false;
-    if (!state.value("roads").isArray() || !state.value("paths").isArray() || !state.value("towers").isArray() ||
+    const int wave = state["wave"].toInt();
+    const auto offers = state["offers"].toArray(), boosts = state["boosts"].toArray();
+    if (!state["offers"].isArray() || offers.size() != (phase == "build" ? teams : 0) ||
+        boosts.size() != teams || state["limit"] != teamLimit(seats, teams) ||
+        state["upgrades"] != prices()) return false;
+    for (int team = 0; team < teams; ++team) {
+        const auto row = boosts[team].toArray();
+        if (row.size() != deckSize) return false;
+        int total = 0;
+        for (const auto& count : row) {
+            if (!number(count, 0, wave)) return false;
+            total += count.toInt();
+        }
+        const bool alive = state["lives"].toArray()[team].toInt() > 0;
+        if (total > wave || (alive && total != wave)) return false;
+        if (phase != "build") continue;
+        const auto offer = offers[team].toArray();
+        if (offer.size() != 4 || !number(offer[0], -1, seats - 1) ||
+            (offer[0] != -1 && (!alive || offer[0].toInt() % teams != team)) ||
+            !number(offer[1], 0, deckSize - 1) || !number(offer[2], 0, deckSize - 1) ||
+            offer[1] == offer[2] || (offer[3] != -1 && (offer[0] == -1 || (offer[3] != offer[1] && offer[3] != offer[2]))))
+            return false;
+    }
+    if (!state.value("paths").isArray() || !state.value("towers").isArray() ||
         !state.value("mobs").isArray() || !state.value("events").isArray())
         return false;
-    const auto roads = state.value("roads").toArray(), paths = state.value("paths").toArray();
-    if (roads.size() != cells || paths.size() != teams * 2) return false;
-    for (const auto& road : roads)
-        if (!road.isBool()) return false;
+    const auto paths = state.value("paths").toArray();
+    if (paths.size() != teams * 2) return false;
     const int center = (width_ / 2) * width_ + width_ / 2;
     const int west = (width_ / 2) * width_;
     QVector<int> used(cells, -1);
@@ -664,35 +829,44 @@ bool ForestDefense::valid(const QJsonObject& state, int seats) {
         if (route.size() != length || route.first() != rotateCell(west, rotation(teams, i), width_) ||
             route.last() != center) return false;
         int previous = -1;
-        QSet<int> visited;
+        QSet<int> edges;
         for (int j = 0; j < length; ++j) {
             if (!number(route[j], 0, cells - 1)) return false;
             const int n = route[j].toInt();
-            if (visited.contains(n) || !roads[n].toBool() ||
+            // Revisiting a crossing is legal. Retracing an edge or passing the star early is not.
+            const int edge = std::min(n, previous) * cells + std::max(n, previous);
+            if (edges.contains(edge) || (n == center && j + 1 < length) ||
                 (n != center && used[n] >= 0 && used[n] != team) ||
                 (i >= 2 && n != rotateCell(base[j].toInt(), rotation(teams, i), width_)) ||
                 (previous >= 0 && std::abs(n % width_ - previous % width_) + std::abs(n / width_ - previous / width_) != 1))
                 return false;
-            visited.insert(n);
+            edges.insert(edge);
             used[n] = team;
             previous = n;
         }
     }
-    for (int i = 0; i < cells; ++i)
-        if ((used[i] >= 0) != roads[i].toBool()) return false;
     const auto towers = state.value("towers").toArray(), mobs = state.value("mobs").toArray();
     const auto events = state.value("events").toArray();
-    if (towers.size() > towerLimit || mobs.size() > teams * 10 || events.size() > eventLimit) return false;
+    if (towers.size() > teams * teamLimit(seats, teams) || mobs.size() > teams * waveLimit(seats, teams) || events.size() > eventLimit) return false;
     QSet<int> occupied, ids;
+    QVector<int> towerCounts(teams);
     for (const auto& value : towers) {
         if (!value.isObject()) return false;
         const auto t = value.toObject();
         if (!number(t.value("id"), 1, 1000000000) || !number(t.value("owner"), 0, seats - 1) ||
-            !number(t.value("cell"), 0, cells - 1) || !number(t.value("level"), 1, 3) ||
-            !number(t.value("hp"), 1, 16) || !kinds.contains(t.value("kind").toString()))
+            !number(t.value("cell"), 0, cells - 1) || !number(t.value("level"), 1, maxLevel) ||
+            !kinds.contains(t.value("kind").toString()))
             return false;
+        const int team = t["owner"].toInt() % teams;
+        const int kind = int(kinds.indexOf(t["kind"].toString()));
+        const auto row = boosts[team].toArray();
+        const int level = t["level"].toInt();
+        const int maxHp = maxHealth(level, row[kind * bonusCount + Vitality].toInt());
+        const int range = effectiveRange(width_, kind, level, row[kind * bonusCount + Reach].toInt());
+        if (++towerCounts[team] > teamLimit(seats, teams) || t["range"] != range ||
+            t["maxHp"] != maxHp || !number(t["hp"], 1, maxHp)) return false;
         const int cell = t.value("cell").toInt(), id = t.value("id").toInt();
-        if (roads[cell].toBool() || occupied.contains(cell) || ids.contains(id)) return false;
+        if (used[cell] >= 0 || occupied.contains(cell) || ids.contains(id)) return false;
         occupied.insert(cell);
         ids.insert(id);
     }
@@ -703,10 +877,10 @@ bool ForestDefense::valid(const QJsonObject& state, int seats) {
             !number(m.value("path"), 0, int(paths.size()) - 1) || !number(m.value("cell"), 0, cells - 1) ||
             !number(m.value("next"), 0, cells - 1) || !number(m.value("part"), 0, 9) ||
             !number(m.value("maxHp"), 1, 9999) || !number(m.value("hp"), 1, m.value("maxHp").toInt()) ||
-            !number(m.value("slow"), 0, 30) || !number(m.value("type"), 0, 4))
+            (m.contains("fx") && !number(m["fx"], 1, 3)) || !number(m.value("slow"), 0, 30) || !number(m.value("type"), 0, 4))
             return false;
         const int id = m.value("id").toInt();
-        if (ids.contains(id) || !roads[m.value("cell").toInt()].toBool() || !roads[m.value("next").toInt()].toBool())
+        if (ids.contains(id) || used[m.value("cell").toInt()] < 0 || used[m.value("next").toInt()] < 0)
             return false;
         const auto route = paths[m.value("path").toInt()].toArray();
         bool adjacent = false;

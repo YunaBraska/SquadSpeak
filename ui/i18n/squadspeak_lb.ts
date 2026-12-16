@@ -3760,8 +3760,8 @@
             <translation>Stuerm</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Ausbauen · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Ausbauen · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Äisstuerm</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Tempo</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Reechwäit</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Betäubung</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Gëft</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Liewen</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Dat lescht Team oder déi Iwwerliewend mat de meeschte Punkten gewannen</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Wielt ofwiesselnd Bonusse fir d’Tierm. Si addéiere sech. Wann Dir iwwerspréngt, wielt d'Spill.</translation>
         </message>
     </context>
     <context>

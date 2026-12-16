@@ -3760,8 +3760,8 @@
             <translation>Burza</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Ulepsz · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Ulepsz · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Burza lodowa</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Szybkość</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Zasięg</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Ogłuszenie</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Trucizna</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Zdrowie</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Wygrywa ostatnia drużyna lub ocalały z największą liczbą punktów</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Wybierajcie premie wież na zmianę. Premie się sumują. Jeśli pominiesz wybór, zdecyduje gra.</translation>
         </message>
     </context>
     <context>

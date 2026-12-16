@@ -136,12 +136,12 @@ Item {
             }
         }
 
-        function test_towerSoundsNeverQueueBehindNotifications() {
+        function test_gameSoundsNeverQueueBehindNotifications() {
             if (!audio.outputAvailable) skip("No audio output")
             const volume = audio.notificationVolume
             try {
                 verify(audio.setNotificationVolume(0.01))
-                for (const kind of ["game-frost", "game-fire", "game-bolt", "game-wind"]) {
+                for (const kind of ["game-frost", "game-fire", "game-bolt", "game-wind", "game-mist", "game-sprout", "piece-fire"]) {
                     fixtures.cancelNotifications()
                     notifications.clear(); notificationsFinished.clear()
                     verify(fixtures.playEvent(kind, false), kind)

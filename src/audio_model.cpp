@@ -372,19 +372,19 @@ bool AudioModel::playEvent(const QString& kind, const QString& text) {
     else if (kind == "rejected") sound = "kick";
     else if (kind == "request") sound = "message";
     else if (kind == "kick" || kind == "ban" || kind == "message" || kind == "announcement") sound = kind;
-    else if (kind == "game-frost" || kind == "game-fire" || kind == "game-bolt" || kind == "game-wind") {
-        // A volley is only relevant now. Never queue it behind a notification or speech.
-        if (!notifications_.empty()) return false;
-        sound = kind;
-    } else if (kind == "game-sprout" || kind == "game-mist" || kind == "game-reef" ||
+    else if (kind == "game-frost" || kind == "game-fire" || kind == "game-bolt" || kind == "game-wind" ||
+        kind == "game-sprout" || kind == "game-mist" || kind == "game-reef" ||
         kind == "game-tower" || kind == "game-coins" || kind == "game-ward" ||
         kind == "game-phase" || kind == "game-spark" || kind == "game-ink" ||
         kind == "game-fold" || kind == "game-bell" ||
         kind == "game-choose" || kind == "game-move" || kind == "game-melt" || kind == "game-freeze"
         || kind == "game-extinguish" || kind == "game-trap" || kind == "game-win" || kind == "game-end"
         || kind == "piece-neutral" || kind == "piece-core" || kind == "piece-trap"
-        || kind == "piece-fire" || kind == "piece-water" || kind == "piece-ice") sound = kind;
-    else return false;
+        || kind == "piece-fire" || kind == "piece-water" || kind == "piece-ice") {
+        // Transient game effects go stale behind a notification or speech.
+        if (!notifications_.empty() && kind != "game-win" && kind != "game-end") return false;
+        sound = kind;
+    } else return false;
     return playSound(sound, notificationVolume_, kind, text);
 }
 

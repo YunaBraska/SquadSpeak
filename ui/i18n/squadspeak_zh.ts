@@ -3760,8 +3760,8 @@
             <translation>风暴</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>升级 · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>升级 · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>冰风暴</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>速度</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>射程</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>眩晕</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>中毒</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>生命</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>最后的队伍或幸存者中得分最高的人获胜</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>轮流选择防御塔加成，效果可以叠加。跳过时由游戏自动选择。</translation>
         </message>
     </context>
     <context>

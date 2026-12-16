@@ -3760,8 +3760,8 @@
             <translation>Badai</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Tingkatkan · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Tingkatkan · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Badai es</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Kecepatan</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Jangkauan</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Lumpuh</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Racun</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Nyawa</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Tim terakhir atau penyintas dengan poin terbanyak menang</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Pilih bonus menara bergiliran. Bonus menumpuk. Jika dilewati, gim yang memilih.</translation>
         </message>
     </context>
     <context>

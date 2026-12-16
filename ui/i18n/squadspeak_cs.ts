@@ -3760,8 +3760,8 @@
             <translation>Bouře</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Vylepšit · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Vylepšit · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Ledová bouře</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Rychlost</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Dosah</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Omráčení</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Jed</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Zdraví</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Vyhraje poslední tým nebo přeživší s nejvíce body</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Střídejte se ve výběru bonusů pro věže. Bonusy se sčítají. Když vynecháte, vybere hra.</translation>
         </message>
     </context>
     <context>

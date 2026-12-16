@@ -3760,8 +3760,8 @@
             <translation>Tempesta</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Meglierar · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Meglierar · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Stemprà da glatsch</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Sveltezza</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Distanza</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Sturdiment</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Tissi</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Vita</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Gudogna l’ultima equipa u ils survivents cun ils blers puncts</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Tscherni da roda ils bonus da las turs. Els sa cumuleschan. Sche ti sursiglias, tscherna il gieu.</translation>
         </message>
     </context>
     <context>

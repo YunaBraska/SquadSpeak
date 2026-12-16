@@ -3760,8 +3760,8 @@
             <translation>ქარიშხალი</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>გაუმჯობესება · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>გაუმჯობესება · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>ყინულის ქარიშხალი</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>სიჩქარე</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>მანძილი</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>გაბრუება</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>შხამი</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>სიცოცხლე</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>ბოლო გუნდი ან გადარჩენილთა შორის ყველაზე ქულიანები იგებენ</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>რიგრიგობით აირჩიეთ კოშკის ბონუსები. ისინი ჯამდება. გამოტოვებისას თამაში აირჩევს.</translation>
         </message>
     </context>
     <context>

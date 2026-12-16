@@ -3760,8 +3760,8 @@
             <translation>ঝড়</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>উন্নত করুন · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>উন্নত করুন · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>বরফঝড়</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>গতি</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>পাল্লা</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>অবশ</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>বিষ</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>স্বাস্থ্য</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>শেষ দল বা জীবিতদের মধ্যে সর্বোচ্চ পয়েন্টধারীরা জেতে</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>পালা করে টাওয়ারের বোনাস বাছুন। বোনাস জমা হয়। বাদ দিলে গেম বেছে নেবে।</translation>
         </message>
     </context>
     <context>

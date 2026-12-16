@@ -3760,8 +3760,8 @@
             <translation>Torm</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Täienda · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Täienda · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Jäätorm</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Kiirus</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Ulatus</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Uimastus</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Mürk</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Elud</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Võidab viimane tiim või enim punkte kogunud ellujääjad</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Valige kordamööda tornide boonuseid. Need liituvad. Vahele jättes valib mäng.</translation>
         </message>
     </context>
     <context>

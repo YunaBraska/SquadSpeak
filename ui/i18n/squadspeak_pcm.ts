@@ -3760,8 +3760,8 @@
             <translation>Storm</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Upgrade · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Upgrade · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Ice storm</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Speed</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Range</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Stun</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Poison</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Life</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Last team or survivors with most points go win</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Una go take turn pick tower bonus. Di bonuses dey add up. If you skip, di game go pick.</translation>
         </message>
     </context>
     <context>

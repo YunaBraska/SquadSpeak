@@ -3760,8 +3760,8 @@
             <translation>Maltempata</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Tejjeb · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Tejjeb · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Maltempata tas-silġ</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Veloċità</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Firxa</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Sturdament</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Velenu</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Saħħa</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Jirbaħ l-aħħar tim jew is-superstiti bl-aktar punti</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Agħżlu l-bonuses tat-torrijiet wieħed wara l-ieħor. Jingħaddu flimkien. Jekk taqbeż, tagħżel il-logħba.</translation>
         </message>
     </context>
     <context>

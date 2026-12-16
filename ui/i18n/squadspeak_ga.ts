@@ -3760,8 +3760,8 @@
             <translation>Stoirm</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Feabhsaigh · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Feabhsaigh · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Stoirm oighir</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Luas</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Raon</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Stangadh</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Nimh</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Sláinte</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Buaileann an fhoireann dheireanach nó na marthanóirí leis na pointí is mó</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Roghnaígí bónais túir ar bhonn uainíochta. Carnann siad. Má scipeálann tú, roghnóidh an cluiche.</translation>
         </message>
     </context>
     <context>

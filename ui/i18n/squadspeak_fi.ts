@@ -3760,8 +3760,8 @@
             <translation>Myrsky</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Paranna · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Paranna · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Jäämyrsky</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Nopeus</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Kantama</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Tainnutus</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Myrkky</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Terveys</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Viimeinen joukkue tai eniten pisteitä saanut selviytyjä voittaa</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Valitkaa tornibonukset vuorotellen. Ne kasautuvat. Jos ohitat vuorosi, peli valitsee.</translation>
         </message>
     </context>
     <context>

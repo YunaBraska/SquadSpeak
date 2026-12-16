@@ -3760,8 +3760,8 @@
             <translation>Guguwa</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Inganta · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Inganta · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Guguwar ƙanƙara</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Sauri</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Zango</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Suma</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Guba</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Lafiya</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Ƙungiya ta ƙarshe ko waɗanda suka tsira da maki mafi yawa su ci</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Ku zaɓi ƙarin ƙarfin hasumiya bi da bi. Suna taruwa. Idan ka tsallake, wasan zai zaɓa.</translation>
         </message>
     </context>
     <context>

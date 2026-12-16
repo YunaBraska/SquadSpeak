@@ -3760,8 +3760,8 @@
             <translation>Tempesta</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Potenzia · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Potenzia · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Tempesta di ghiaccio</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Velocità</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Portata</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Stordimento</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Veleno</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Salute</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Vince l’ultima squadra o chi ha più punti tra i sopravvissuti</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Scegliete a turno i bonus delle torri. Si sommano. Se passate, sceglie il gioco.</translation>
         </message>
     </context>
     <context>

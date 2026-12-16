@@ -3760,8 +3760,8 @@
             <translation>طوفان</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>بہتر کریں · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>بہتر کریں · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>برفانی طوفان</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>رفتار</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>حد</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>بے حسی</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>زہر</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>صحت</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>آخری ٹیم یا زندہ بچنے والوں میں سب سے زیادہ پوائنٹس والے جیتتے ہیں</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>باری باری ٹاور بونس چنیں۔ بونس جمع ہوتے ہیں۔ چھوڑنے پر کھیل خود چن لے گا۔</translation>
         </message>
     </context>
     <context>

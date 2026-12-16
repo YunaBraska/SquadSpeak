@@ -3760,8 +3760,8 @@
             <translation>Furtună</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Îmbunătățește · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Îmbunătățește · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Furtună de gheață</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Viteză</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Rază</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Amețire</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Otravă</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Viață</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Câștigă ultima echipă sau supraviețuitorii cu cele mai multe puncte</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Alegeți pe rând bonusurile turnurilor. Se cumulează. Dacă sari peste alegere, decide jocul.</translation>
         </message>
     </context>
     <context>

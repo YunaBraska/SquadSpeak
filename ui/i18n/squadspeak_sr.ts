@@ -3760,8 +3760,8 @@
             <translation>Олуја</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Надогради · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Надогради · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Ледена олуја</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Брзина</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Домет</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Омамљивање</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Отров</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Здравље</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Побеђује последњи тим или преживели с највише поена</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Наизменично бирајте бонусе за куле. Они се сабирају. Ако прескочите, игра бира.</translation>
         </message>
     </context>
     <context>

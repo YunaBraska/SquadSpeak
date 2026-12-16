@@ -46,7 +46,10 @@ Item {
     readonly property point drift: {
         if(!activeScene) return Qt.point(0,0)
         if(!touch.active && !pointer.hovered) return tilt ? tilt.offset : Qt.point(0,0)
-        const p=touch.active ? touch.point.position : pointer.point.position
+        // Flickable delivers content coordinates to handlers on its viewport.
+        // Anchor the light to the visible scene even when a large board is panned.
+        const scenePoint=touch.active ? touch.point.scenePosition : pointer.point.scenePosition
+        const p=root.mapFromItem(null,scenePoint.x,scenePoint.y)
         return Qt.point(Math.max(-1,Math.min(1,p.x*2/width-1)),Math.max(-1,Math.min(1,p.y*2/height-1)))
     }
 

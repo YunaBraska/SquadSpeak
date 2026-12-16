@@ -41,13 +41,18 @@ Flickable {
         zoom=close ? detailZoom : 1
         centerAt(home)
     }
-    function toggle() { frame(!enlarged) }
+    // A row of choices can appear or disappear between waves. Keep a manual
+    // view through height-only changes instead of jumping back to the home tile.
+    property bool manualView: false
+    onDraggingChanged: if (dragging) manualView=true
+    function toggle() { manualView=true; frame(!enlarged) }
     Component.onCompleted: frame(startClose)
-    onWidthChanged: if (width>0 && height>0) frame(startClose)
-    onHeightChanged: if (width>0 && height>0) frame(startClose)
+    onWidthChanged: if (width>0 && height>0) { manualView=false; frame(startClose) }
+    onHeightChanged: if (!manualView && width>0 && height>0) frame(startClose)
 
     // Preserve the point under the fingers, including the margins of a fitted board.
     function zoomAt(factor,x,y) {
+        manualView=true
         const mx=(contentX+x-insetX)/zoom, my=(contentY+y-insetY)/zoom
         cancelFlick()
         zoom=Math.max(1,Math.min(Math.max(3,detailZoom*1.35),zoom*factor))

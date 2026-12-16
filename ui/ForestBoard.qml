@@ -11,7 +11,7 @@ ArcadeBoard {
 
     readonly property var defenseState: d
     readonly property var towers: defenseState.towers || []
-    readonly property var roads: defenseState.roads || []
+    property var roads: []
     readonly property var lives: defenseState.lives || []
     readonly property var gold: defenseState.gold || []
     readonly property var ready: defenseState.ready || []
@@ -27,6 +27,19 @@ ArcadeBoard {
     readonly property bool canAct: (building || fighting) && (lives[team] || 0) > 0 && (!building || !ready[seat])
     readonly property int cooldown: (defenseState.skill || [])[seat] || 0
     readonly property var kinds: ["frost", "fire", "bolt", "wind"]
+    readonly property var offer: defenseState.offers?.[team] || []
+    readonly property var boosts: defenseState.boosts || []
+    readonly property int built: towers.filter(t=>t.owner%teams===team).length
+    readonly property var tints: ["#92e8ff","#ffac72","#d8afff","#80ecc5"]
+    readonly property var bonusIcons: ["✦","ϟ","◎","✷","☠","♥"]
+    readonly property var bonusValues: ["+1","+15%","+½","+0.2s","+1/s","+2"]
+    readonly property var bonusNames: [qsTranslate("ArcadePane","Damage"),qsTr("Speed"),qsTr("Range"),qsTr("Stun"),qsTr("Poison"),qsTr("Health")]
+    property real lastWarning: 0
+    function perks(t) {
+        if (!t?.kind) return []
+        const start = kinds.indexOf(t.kind)*6
+        return (boosts[t.owner%teams] || []).slice(start,start+6)
+    }
     property int selectedCell: -1
     property int cursorCell: -1
     property string routeKey: ""
@@ -48,6 +61,7 @@ ArcadeBoard {
         for (const value of values) {
             const row = Object.assign({}, value, {unitId: value.id})
             delete row.id
+            if (model===mobModel) row.fx = value.fx || 0
             if (row.kind !== undefined && row.owner !== undefined) { row.towerKind = row.kind; delete row.kind }
             let index = -1
             for (let i = 0; i < model.count; ++i) if (model.get(i).unitId === value.id) { index = i; break }
@@ -64,6 +78,9 @@ ArcadeBoard {
         // The host fixes the map at launch. Combat updates never repaint the roads.
         if (defenseState.paths?.length && routeKey !== game.id) {
             routeKey = game.id
+            const occupied = new Array(defenseState.width*defenseState.width).fill(false)
+            for (const path of defenseState.paths) for (const cell of path) occupied[cell]=true
+            roads = occupied
             terrain.routes = defenseState.paths
         }
         // A skill can append to the current tick. Never play its earlier hits twice.
@@ -99,18 +116,26 @@ ArcadeBoard {
                 hit.target = pose(current || previous)
                 hit.fallen = !current
             }
+            for (const e of batch) {
+                if (!e.cast) continue
+                const tower = towerAt(e.from)
+                e.owner = tower.owner
+                e.strength = Math.min(1, perks(tower).reduce((a,b)=>a+b,0)/5)
+            }
             effects = effects.concat(batch).slice(-72)
             // Damage labels outlive the sparks, even in a full volley.
             const hits = batch.filter(e=>e.kind===3)
             if (hits.length) {
                 impacts = impacts.concat(hits).slice(-24)
-                cue("game-mist")
+                if (hits.some(e=>e.team===team) && now-lastWarning>1000) {
+                    lastWarning = now
+                    cue("game-mist")
+                }
             } else if (batch.some(e=>e.kind===6)) cue("game-freeze")
             else if (batch.some(e=>e.kind===4)) cue("game-spark")
             else {
                 // Prefer a local tower when several fire at once.
-                const shots = batch.filter(e=>e.cast)
-                const shot = shots.find(e=>towerAt(e.from).owner===seat) || shots[0]
+                const shot = batch.find(e=>e.cast && e.owner===seat)
                 if (shot) cue("game-"+kinds[shot.kind===7 ? 3 : shot.kind], true)
             }
         }
@@ -136,6 +161,7 @@ ArcadeBoard {
     readonly property int side: Math.max(1, defenseState.width || 1)
     // Put the two opposing gates at the ends of the long axis in portrait.
     readonly property bool rotate: teams <= 2 && viewport.height > viewport.width
+    function gateAngle(index) { return (teams<=2 ? 180 : 90)*index - (rotate ? 90 : 0) }
     function cellX(cell) { return rotate ? Math.floor(cell / side) : cell % side }
     function cellY(cell) { return rotate ? side - 1 - cell % side : Math.floor(cell / side) }
     function cellAt(x,y) { return rotate ? x * side + side - 1 - y : y * side + x }
@@ -150,7 +176,7 @@ ArcadeBoard {
     function send(input) {
         if (!canAct) return
         play(input)
-        if (input.op !== "ice") cue("game-tower")
+        if (input.op !== "ice") cue(input.op==="card" ? "game-fold" : "game-tower")
     }
     function selectCell(cell) {
         if (cell < 0 || cell >= roads.length || roads[cell]) { selectedCell = -1; return }
@@ -316,7 +342,7 @@ ArcadeBoard {
                         spacing: 3
                         Text {
                             text: root.teams===1 ? "↔" : "➜"; color: side.tint; font.bold: true; font.pixelSize: 13
-                            rotation: (root.teams===2 ? side.index*180 : side.index*90) - (root.rotate ? 90 : 0)
+                            rotation: root.gateAngle(side.index)
                         }
                         Row {
                             spacing: -5
@@ -441,8 +467,14 @@ ArcadeBoard {
                                     const ax = (cells[i-1] % root.side + .5) * t, ay = (Math.floor(cells[i-1] / root.side) + .5) * t
                                     const bx = (cells[i] % root.side + .5) * t, by = (Math.floor(cells[i] / root.side) + .5) * t
                                     const cx = (cells[i+1] % root.side + .5) * t, cy = (Math.floor(cells[i+1] / root.side) + .5) * t
-                                    ctx.lineTo(bx + (ax-bx)*.28, by + (ay-by)*.28)
-                                    ctx.quadraticCurveTo(bx, by, bx + (cx-bx)*.28, by + (cy-by)*.28)
+                                    const incoming = cells[i]-cells[i-1], outgoing = cells[i+1]-cells[i]
+                                    if (incoming===outgoing) continue
+                                    // Round the whole corner inside the road. Short switchbacks
+                                    // share a single tile, so neither curve may use more than half.
+                                    const before = i>1 && cells[i-1]-cells[i-2]===incoming ? .96 : .48
+                                    const after = i+2<cells.length && cells[i+2]-cells[i+1]===outgoing ? .96 : .48
+                                    ctx.lineTo(bx+(ax-bx)*before,by+(ay-by)*before)
+                                    ctx.quadraticCurveTo(bx,by,bx+(cx-bx)*after,by+(cy-by)*after)
                                 }
                                 const last = cells[cells.length - 1]
                                 ctx.lineTo((last % root.side + .5) * t, (Math.floor(last / root.side) + .5) * t)
@@ -496,6 +528,25 @@ ArcadeBoard {
                         }
                     }
                 }
+                // The gates are offscreen at the initial zoom. Show the incoming
+                // directions at the star while placing towers, then clear the road.
+                Repeater {
+                    model: root.building ? Math.max(2,root.teams) : 0
+                    Text {
+                        required property int index
+                        objectName: "forestApproach_"+index
+                        readonly property int team: index%root.teams
+                        readonly property real distance: Math.max(21,board.tile*1.72)
+                        visible: root.lives[team]>0
+                        rotation: root.gateAngle(index)
+                        x: (board.width-width)/2-distance*Math.cos(rotation*Math.PI/180)
+                        y: (board.height-height)/2-distance*Math.sin(rotation*Math.PI/180)
+                        text: "➜"; color: Info.color(team)
+                        style: Text.Outline; styleColor: "#142431"
+                        font.bold: true; font.pixelSize: Math.max(11,board.tile*.77)
+                        Accessible.ignored: true
+                    }
+                }
                 Canvas {
                     objectName: "forestStar"
                     x: (parent.width-width)/2; y: (parent.height-height)/2
@@ -518,6 +569,8 @@ ArcadeBoard {
                         required property string towerKind
                         required property int level
                         required property int hp
+                        required property int maxHp
+                        required property int range
                         width: board.tile*1.35; height: width
                         x: Math.max(0,Math.min(board.width-width,(root.cellX(cell)+.5)*board.tile-width/2))
                         y: Math.max(0,Math.min(board.height-height,(root.cellY(cell)+.5)*board.tile-height*.60))
@@ -528,18 +581,24 @@ ArcadeBoard {
                             color: Info.color(tower.owner % root.teams)
                             border.color: Info.playerColor(tower.owner); border.width: Math.max(2,height*.24)
                         }
+                        Rectangle {
+                            visible: root.selectedCell===tower.cell
+                            x: width*-.5+tower.width/2; y: height*-.5+tower.height*.6
+                            width: board.tile*tower.range/5; height: width; radius: width/2
+                            color: "#18e5ffbd"; border.color: "#c5ffdda0"; border.width: 1.5
+                        }
                         Spire { anchors.fill: parent; kind: tower.towerKind }
                         Label {
                             anchors.right: parent.right; anchors.bottom: parent.bottom
                             visible: board.tile>=18
-                            text: "★".repeat(tower.level); color: "#ffe38a"; style: Text.Outline; styleColor: "#32241c"
+                            text: "★"+tower.level; color: "#ffe38a"; style: Text.Outline; styleColor: "#32241c"
                             font.bold: true; font.pixelSize: Math.max(8, board.tile*.30)
                         }
                         Rectangle {
                             anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter
                             width: parent.width*.72; height: Math.max(3,board.tile*.105); radius: 2; color: "#391d28"
                             Rectangle {
-                                width: parent.width*tower.hp/16; height: parent.height; radius: 2
+                                width: parent.width*tower.hp/tower.maxHp; height: parent.height; radius: 2
                                 color: tower.hp < 5 ? "#ff937d" : "#8df6bd"
                             }
                         }
@@ -556,6 +615,7 @@ ArcadeBoard {
                         required property int part
                         required property int hp
                         required property int maxHp
+                        required property int fx
                         required property int slow
                         required property int type
                         readonly property bool flying: type===3
@@ -569,6 +629,13 @@ ArcadeBoard {
                             anchors.horizontalCenter: parent.horizontalCenter; y: mob.height*.65
                             width: parent.width*.93; height: width*.4; radius: height/2; color: "#79182735"
                             border.color: Info.color(Math.floor(mob.path/2)); border.width: Math.max(1,board.tile*.065)
+                        }
+                        Label {
+                            visible: mob.fx!==0
+                            z: 2; anchors.bottom: parent.top; anchors.horizontalCenter: parent.horizontalCenter
+                            text: (mob.fx&1 ? "☠" : "")+(mob.fx&2 ? "✷" : "")
+                            color: mob.fx&1 ? "#b1ff60" : "#ffe170"
+                            style: Text.Outline; styleColor: "#142431"; font.pixelSize: Math.max(11,board.tile*.46)
                         }
                         Rectangle {
                             visible: mob.slow > 0 || mob.type === 4
@@ -658,6 +725,7 @@ ArcadeBoard {
                             const age = Math.max(0, frame-e.born), still = Theme.reducedMotion
                             if (still && e.kind===3) continue
                             const col = palette[e.kind] || "#ffffff"
+                            const power = e.strength || 0
                             const ax = (root.cellX(e.from)+.5)*t, ay = (root.cellY(e.from)+(e.cast ? .11 : .5))*t
                             const bx = ((e.target ? root.mobX(e.target) : root.cellX(e.to))+.5)*t
                             const by = ((e.target ? root.mobY(e.target) : root.cellY(e.to))+(e.target?.type===3 ? .24 : .5))*t
@@ -672,7 +740,7 @@ ArcadeBoard {
                             if (p<1) {
                                 c.globalAlpha = 1
                                 if (e.cast) {
-                                    halo(c,ax,ay,t*(.55-.24*p),col)
+                                    halo(c,ax,ay,t*(.55-.24*p+power*.33),col)
                                     c.strokeStyle = col; c.lineWidth = Math.max(1.5,t*.05)
                                     c.beginPath(); c.arc(ax,ay,t*(.18+p*.31),0,Math.PI*2); c.stroke()
                                 }
@@ -698,7 +766,7 @@ ArcadeBoard {
                                     c.lineWidth = Math.max(3,t*.15); c.stroke()
                                     c.strokeStyle = "#fff9dc"; c.lineWidth = Math.max(1,t*.05); c.stroke()
                                 }
-                                halo(c,x,y,t*.42,col)
+                                halo(c,x,y,t*(.42+.26*power),col)
                                 if (e.kind===7) gust(c,x,y,t*.30,p*4)
                                 else if (e.kind===0) {
                                     c.fillStyle = "#e6ffff"; c.strokeStyle = "#409ada"
@@ -708,9 +776,17 @@ ArcadeBoard {
                                 continue
                             }
                             const q = still ? .45 : Math.min(1,(age-e.arrival)/(620-e.arrival))
-                            const r = t*(.32+q*.72)
+                            const r = t*(.32+q*.72)*(1+.40*power)
                             c.globalAlpha = still ? .74 : 1-q*q
                             halo(c,bx,by,r,col)
+                            if (power>0) {
+                                c.strokeStyle = "#fff4b1"; c.lineWidth = Math.max(1,t*.052)
+                                for (let j=0;j<2+power*7;++j) {
+                                    const a=j*2.4+q, radius=r*(1.12+.32*(j%2))
+                                    c.beginPath(); c.moveTo(bx+Math.cos(a)*radius,by+Math.sin(a)*radius)
+                                    c.lineTo(bx+Math.cos(a)*radius*1.2,by+Math.sin(a)*radius*1.2); c.stroke()
+                                }
+                            }
                             if (e.kind===7) {
                                 gust(c,bx,by,r,q*5)
                                 continue
@@ -847,7 +923,7 @@ ArcadeBoard {
                                     Layout.fillWidth: true; Layout.preferredWidth: 1
                                     implicitHeight: Math.min(103,menu.rowHeight*2.5)
                                     padding: 3
-                                    enabled: root.canAct && (root.gold[root.seat] || 0) >= root.cost(modelData)
+                                    enabled: root.canAct && root.built<root.defenseState.limit && (root.gold[root.seat] || 0) >= root.cost(modelData)
                                     Accessible.name: root.towerName(modelData)+" · "+root.targets(modelData)+" · "+root.cost(modelData)
                                     ToolTip.visible: hovered || visualFocus
                                     ToolTip.text: Accessible.name
@@ -887,13 +963,28 @@ ArcadeBoard {
                                 }
                             }
                         }
+                        Row {
+                            visible: !!menu.tower.id
+                            Layout.alignment: Qt.AlignHCenter; spacing: 6
+                            Repeater {
+                                model: root.perks(menu.tower)
+                                Label {
+                                    required property int index
+                                    required property int modelData
+                                    visible: modelData>0
+                                    text: root.bonusIcons[index]+modelData; color: "#ffdf89"; font.bold: true
+                                    Accessible.name: root.bonusNames[index]+" ×"+modelData
+                                }
+                            }
+                        }
                         Button {
                             id: upgrade
                             objectName: "forestUpgrade"
                             visible: !!menu.tower.id && menu.tower.owner === root.seat
                             Layout.fillWidth: true; implicitHeight: menu.rowHeight
-                            enabled: root.canAct && menu.tower.level < 3 && (root.gold[root.seat] || 0) >= 9
-                            text: qsTr("Upgrade · 9")
+                            readonly property int price: root.defenseState.upgrades?.[menu.tower.level-1] || 0
+                            enabled: root.canAct && price>0 && (root.gold[root.seat] || 0) >= price
+                            text: price ? qsTr("Upgrade · %1").arg(price) : "★ "+menu.tower.level
                             onClicked: root.send({op: "upgrade", id: menu.tower.id})
                             contentItem: Label { text: upgrade.text; color: upgrade.enabled ? "#fff0bc" : "#91a096"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                             background: Rectangle { radius: 5; color: "#34504a" }
@@ -908,6 +999,104 @@ ArcadeBoard {
                             onClicked: { root.send({op: "sell", id: menu.tower.id}); root.selectedCell = -1 }
                             contentItem: Label { text: sell.text; color: "#ffbcac"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                             background: Rectangle { radius: 5; color: "#493d3a" }
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            visible: root.building && root.offer.length===4 && root.lives[root.team]>0
+            Layout.fillWidth: true
+            implicitHeight: root.height<340 ? 54 : 74
+            color: "#15282d"
+            RowLayout {
+                anchors.centerIn: parent
+                height: parent.height-8; width: Math.min(484,parent.width-8)
+                spacing: 6
+                Column {
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.preferredWidth: 38; spacing: 1
+                    ArcadeAvatar {
+                        pane: root.pane; seat: Math.max(0,root.offer[0] ?? 0)
+                        width: parent.width-4; height: width; anchors.horizontalCenter: parent.horizontalCenter
+                    }
+                    Label {
+                        visible: root.height>=340
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "♜"+root.built+"/"+root.defenseState.limit
+                        color: "#d0e8d4"; font.bold: true; font.pixelSize: 10
+                    }
+                }
+                Repeater {
+                    model: root.offer.length===4 ? 2 : 0
+                    Button {
+                        id: bonusCard
+                        required property int index
+                        objectName: "forestCard_"+index
+                        readonly property int card: root.offer[1+index] ?? 0
+                        readonly property int bonus: card%6
+                        readonly property int kind: Math.floor(card/6)
+                        readonly property color ink: root.tints[kind]
+                        readonly property int count: root.boosts[root.team]?.[card] || 0
+                        readonly property string title: root.bonusNames[bonus]+" "+root.bonusValues[bonus]
+                        Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.fillHeight: true
+                        padding: 5
+                        enabled: root.canAct && root.offer[0]===root.seat
+                        checked: root.offer[3]===card
+                        Accessible.name: root.towerName(root.kinds[kind])+" · "+title+" · ×"+(count+1)
+                        Accessible.description: qsTranslate("GamePane","%1's turn").arg(root.game.players[root.offer[0]]?.name || "")
+                        ToolTip.visible: hovered || visualFocus
+                        ToolTip.text: Accessible.name+"\n"+Accessible.description
+                        onClicked: if (!checked) root.send({op:"card",wave:root.defenseState.wave+1,card:card})
+                        scale: pressed && !Theme.reducedMotion ? .96 : 1
+                        Behavior on scale { NumberAnimation { duration: 100 } }
+                        background: Rectangle {
+                            radius: 9
+                            border.width: bonusCard.checked || bonusCard.visualFocus ? 2 : 1
+                            border.color: bonusCard.checked || bonusCard.visualFocus ? "#ffe39b" : bonusCard.ink
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0; color: Qt.darker(bonusCard.ink,2.4) }
+                                GradientStop { position: 1; color: bonusCard.checked ? "#58462d" : bonusCard.hovered ? "#29444b" : "#1d3039" }
+                            }
+                            Rectangle {
+                                anchors.fill: parent; anchors.margins: 3
+                                radius: 6; color: "transparent"; border.color: "#35f4f3cd"
+                            }
+                        }
+                        contentItem: RowLayout {
+                            spacing: 3
+                            Spire {
+                                kind: root.kinds[bonusCard.kind]
+                                Layout.preferredWidth: Math.min(46,bonusCard.width*.28)
+                                Layout.fillHeight: true
+                            }
+                            ColumnLayout {
+                                spacing: 1; Layout.fillWidth: true; Layout.minimumWidth: 0
+                                Label {
+                                    visible: root.height>=340
+                                    text: root.towerName(root.kinds[bonusCard.kind])
+                                    color: bonusCard.ink; font.pixelSize: 11; font.bold: true
+                                    Layout.fillWidth: true; elide: Text.ElideRight
+                                }
+                                Label {
+                                    text: root.bonusNames[bonusCard.bonus]; color: "#fff8e4"
+                                    Layout.fillWidth: true; fontSizeMode: Text.HorizontalFit
+                                    font.bold: true; font.pixelSize: Theme.fontSize(13); minimumPixelSize: 9
+                                    elide: Text.ElideRight
+                                }
+                                Label {
+                                    text: root.bonusIcons[bonusCard.bonus]+" "+root.bonusValues[bonusCard.bonus]+
+                                          (bonusCard.count ? "  ×"+(bonusCard.count+1) : "")
+                                    font.bold: true; font.pixelSize: 12; color: "#ffe39b"
+                                    Layout.fillWidth: true; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9
+                                }
+                            }
+                        }
+                        Label {
+                            anchors.right: parent.right; anchors.top: parent.top
+                            anchors.rightMargin: 7; anchors.topMargin: 4
+                            visible: bonusCard.checked; text: "✓"; color: "#ffe39b"; font.bold: true
                         }
                     }
                 }

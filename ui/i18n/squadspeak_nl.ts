@@ -3760,8 +3760,8 @@
             <translation>Storm</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Verbeteren · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Verbeteren · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>IJsstorm</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Snelheid</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Bereik</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Verdoving</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Gif</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Leven</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Het laatste team of de overlevenden met de meeste punten winnen</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Kies om de beurt torenbonussen. Ze tellen op. Sla je over, dan kiest het spel.</translation>
         </message>
     </context>
     <context>

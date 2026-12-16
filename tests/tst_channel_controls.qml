@@ -1941,6 +1941,11 @@ TestCase {
         tryVerify(()=>!pane.playing)
         pane.finishClose()
     }
+    function roadCells(state) {
+        const roads=new Array(state.width*state.width).fill(false)
+        for (const route of state.paths) for (const cell of route) roads[cell]=true
+        return roads
+    }
     function test_arcadeForestTowerVolley_data() {
         return ["frost","fire","bolt","wind"].map(kind=>({tag:kind}))
     }
@@ -1964,7 +1969,7 @@ TestCase {
         if (data.tag==="frost") {
             cells.length=0
             const gate=host.game.data.paths[0][0]
-            host.game.data.roads.forEach((road,cell)=>{
+            roadCells(host.game.data).forEach((road,cell)=>{
                 const dx=cell%width-gate%width, dy=Math.floor(cell/width)-Math.floor(gate/width)
                 if (!road && cells.length<2 && dx*dx+dy*dy<=10) cells.push(cell)
             })
@@ -2027,6 +2032,16 @@ TestCase {
         tryVerify(()=>!!visualChild(host.contentItem,"forestReady"))
         const bar=visualChild(host.contentItem,"crystalHealth_0")
         verify(bar && bar.visible,"The team crystal shows its health before the first wave")
+        const approach=i=>visualChild(host.contentItem,"forestApproach_"+i)
+        const star=visualChild(host.contentItem,"forestStar")
+        for (const i of [0,1]) {
+            verify(approach(i)?.visible,"Both routes are marked near the star before building")
+            const point=approach(i).mapToItem(view.contentItem,approach(i).width/2,approach(i).height/2)
+            verify(point.x>0 && point.x<view.width && point.y>0 && point.y<view.height)
+        }
+        const offset=i=>approach(i).mapToItem(star,approach(i).width/2,approach(i).height/2)
+        fuzzyCompare(offset(0).x+offset(1).x,star.width,1)
+        fuzzyCompare(offset(0).y+offset(1).y,star.height,1)
         const fill=visualChild(bar,"crystalFill")
         compare(bar.value,12)
         verify(fill.width>0)
@@ -2034,6 +2049,7 @@ TestCase {
         const air=visualChild(host.contentItem,"forestAirPreview")
         verify(air && !air.visible)
         verify(fixtures.pressAccessible(visualChild(host.contentItem,"forestReady")))
+        tryVerify(()=>host.game.data.phase==="fight" && !approach(0) && !approach(1))
         // One human, no towers. A full first wave costs seven lives.
         tryVerify(()=>host.game.data.lives[0]<12,16000)
         const impact=()=>visualChild(host.contentItem,"crystalHit_0")
@@ -2087,10 +2103,23 @@ TestCase {
         verify(host.act("launch"))
         tryVerify(()=>host.game.data?.ready?.[3]===1)
         const ready=visualChild(host.contentItem,"forestReady")
+        const viewport=visualChild(host.contentItem,"arcadeViewport_forest")
+        verify(fixtures.pressAccessible(visualChild(host.contentItem,"arcadeZoom")))
+        tryVerify(()=>viewport.contentWidth<=viewport.width+1)
         verify(ready.text.includes("0/2"),"Two humans must confirm. Both bots are automatic.")
+        const first=visualChild(host.contentItem,"forestCard_0")
+        const second=visualChild(host.contentItem,"forestCard_1")
+        verify(first && first.enabled && first.visible && second && second.enabled && second.visible)
+        verify(first.Accessible.name && second.Accessible.name)
+        const chosen=host.game.data.offers[0][2]
+        verify(fixtures.pressAccessible(second))
+        tryVerify(()=>remoteChannel.currentGame.data?.offers?.[0]?.[3]===chosen)
+        verify(second.checked)
+        verify(!first.checked)
         verify(fixtures.pressAccessible(ready))
         tryVerify(()=>ready.text.includes("1/2") && !ready.enabled)
         compare(host.game.data.phase,"build")
+        verify(!second.enabled)
         compare(ready.Accessible.description,host.players[1].name)
         verify(visualChild(host.contentItem,"readyMark_0").visible)
         verify(!visualChild(host.contentItem,"readyMark_1").visible)
@@ -2102,6 +2131,10 @@ TestCase {
         verify(remoteChannel.gameAction("play",{id:id,round:remoteChannel.currentGame.round,input:{op:"ready"}}))
         tryVerify(()=>host.game.data.phase==="fight")
         verify(!ready.visible)
+        verify(waitForPolish(view))
+        verify(viewport.contentWidth<=viewport.width+1,"Starting a wave keeps the selected map overview")
+        compare(host.game.data.boosts[0][chosen],1)
+        tryVerify(()=>remoteChannel.currentGame.data?.boosts?.[0]?.[chosen]===1)
         verify(!visualChild(host.contentItem,"readyMark_0").visible)
         verify(host.act("leave"))
         tryVerify(()=>host.game.phase==="cancelled")
@@ -2788,7 +2821,7 @@ TestCase {
             const rotated=state.teams===2 && viewport.height>viewport.width
             function cellX(i) { return ((rotated ? Math.floor(i/side) : i%side)+.5)*tile }
             function cellY(i) { return ((rotated ? side-1-i%side : Math.floor(i/side))+.5)*tile }
-            const cell=state.roads.findIndex((road,i)=>{
+            const cell=roadCells(state).findIndex((road,i)=>{
                 const x=cellX(i)-origin.x, y=cellY(i)-origin.y
                 return !road && x>4 && y>4 && x<viewport.width-4 && y<viewport.height-4 &&
                     !pane.game.data.towers.some(t=>t.cell===i)
@@ -2845,7 +2878,7 @@ TestCase {
                 verify(waitForFrame(view.contentItem))
             }
             const gate=Math.floor(side*side/2)
-            const home=state.roads.findIndex((road,i)=>!road && !pane.game.data.towers.some(t=>t.cell===i) &&
+            const home=roadCells(state).findIndex((road,i)=>!road && !pane.game.data.towers.some(t=>t.cell===i) &&
                 Math.abs(cellX(i)-cellX(gate))<=2*tile && Math.abs(cellY(i)-cellY(gate))<=2*tile)
             verify(home>=0)
             tap(cellX(home),cellY(home))

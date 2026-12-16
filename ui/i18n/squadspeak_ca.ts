@@ -3760,8 +3760,8 @@
             <translation>Tempesta</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Millora · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Millora · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Tempesta de gel</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Velocitat</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Abast</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Atordiment</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Verí</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Salut</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Guanya l’últim equip o els supervivents amb més punts</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Trieu millores de torre per torns. S’acumulen. Si passeu, el joc tria.</translation>
         </message>
     </context>
     <context>

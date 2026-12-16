@@ -3760,8 +3760,8 @@
             <translation>Stuhi</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Përmirëso · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Përmirëso · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Stuhi akulli</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Shpejtësi</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Rreze</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Trullosje</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Helm</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Jetë</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Fiton ekipi i fundit ose të mbijetuarit me më shumë pikë</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Zgjidhni me radhë bonuse për kullat. Ato mblidhen. Nëse e kaloni radhën, zgjedh loja.</translation>
         </message>
     </context>
     <context>

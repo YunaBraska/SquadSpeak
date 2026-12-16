@@ -3760,8 +3760,8 @@
             <translation>Дауыл</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Жетілдіру · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Жетілдіру · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Мұзды дауыл</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Жылдамдық</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Қашықтық</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Есеңгірету</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>У</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Денсаулық</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Соңғы топ не тірі қалғандардың ішіндегі ең көп ұпай иелері жеңеді</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Мұнара бонустарын кезекпен таңдаңыз. Олар қосылады. Өткізіп алсаңыз, ойын таңдайды.</translation>
         </message>
     </context>
     <context>

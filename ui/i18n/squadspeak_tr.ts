@@ -3760,8 +3760,8 @@
             <translation>Fırtına</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Yükselt · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Yükselt · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Buz fırtınası</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Hız</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Menzil</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Sersemletme</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Zehir</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Can</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Son kalan takım veya en çok puanlı sağ kalanlar kazanır</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Kule bonuslarını sırayla seçin. Bonuslar birikir. Atlarsanız oyun seçer.</translation>
         </message>
     </context>
     <context>

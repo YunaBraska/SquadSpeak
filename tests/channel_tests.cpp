@@ -504,18 +504,22 @@ private slots:
             QTRY_COMPARE(guest.channel.currentGame()["phase"].toString(),"cancelled");
             return;
         }
-        const QString map = forest ? "roads" : "map";
-        QTRY_COMPARE(data()[map].toList().size(), forest ? 29 * 29 : 41);
+        const QString map = forest ? "paths" : "map";
+        QTRY_COMPARE(data()[map].toList().size(), forest ? 2 * teams : 41);
         const auto initial = data()[map];
         if (forest) {
             const auto hostView = [&] { return host.channel.currentGame()["data"].toMap(); };
             QCOMPARE(initial, hostView()[map]);
-            QCOMPARE(data()["paths"], hostView()["paths"]);
-            QVERIFY(send(guest, "play", {{"op","build"}, {"cell",840}, {"kind","wind"}}));
-            const auto guestBuilt = [](QVariantMap view) {
+            QCOMPARE(data()["width"].toInt(), 37);
+            const int corner = data()["width"].toInt() * data()["width"].toInt() - 1;
+            const int card = data()["offers"].toList().at(1).toList().at(2).toInt();
+            QVERIFY(send(guest, "play", {{"op","card"}, {"wave",1}, {"card",card}}));
+            QTRY_COMPARE(hostView()["offers"].toList().at(1).toList().last().toInt(), card);
+            QVERIFY(send(guest, "play", {{"op","build"}, {"cell",corner}, {"kind","wind"}}));
+            const auto guestBuilt = [corner](QVariantMap view) {
                 for (const auto& entry : view["towers"].toList()) {
                     const auto tower = entry.toMap();
-                    if (tower["cell"] == 840 && tower["owner"] == 1 && tower["kind"] == "wind") return true;
+                    if (tower["cell"] == corner && tower["owner"] == 1 && tower["kind"] == "wind") return true;
                 }
                 return false;
             };
@@ -523,6 +527,8 @@ private slots:
             QVERIFY(send(guest, "play", {{"op","ready"}}));
             QVERIFY(send(host, "play", {{"op","ready"}}));
             QTRY_COMPARE(data()["phase"].toString(), "fight");
+            QCOMPARE(data()["boosts"], hostView()["boosts"]);
+            QCOMPARE(data()["boosts"].toList().at(1).toList().at(card).toInt(), 1);
         }
         const auto start = link.receivedBytes;
         QSignalSpy updates(&guest.channel, &LocalChannel::gameUpdated);

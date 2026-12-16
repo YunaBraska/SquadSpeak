@@ -3760,8 +3760,8 @@
             <translation>वादळ</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>सुधारा · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>सुधारा · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>हिमवादळ</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>वेग</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>पल्ला</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>बेशुद्धी</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>विष</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>आरोग्य</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>शेवटचा संघ किंवा जिवंत खेळाडूंमधील सर्वाधिक गुण मिळवणारे जिंकतात</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>आळीपाळीने मनोऱ्याचे बोनस निवडा. बोनस जमा होतात. वगळल्यास खेळ निवड करेल.</translation>
         </message>
     </context>
     <context>

@@ -3760,8 +3760,8 @@
             <translation>Tempestade</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Melhorar · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Melhorar · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Tempestade de gelo</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Velocidade</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Alcance</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Atordoamento</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Veneno</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Vida</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Ganha a última equipa ou quem tiver mais pontos entre os sobreviventes</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Escolham os bónus das torres à vez. São cumulativos. Se passarem, o jogo escolhe.</translation>
         </message>
     </context>
     <context>

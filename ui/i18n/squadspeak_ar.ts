@@ -3760,8 +3760,8 @@
             <translation>عاصفة</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>ترقية · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>ترقية · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>عاصفة جليدية</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>السرعة</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>المدى</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>الصعق</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>السم</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>الصحة</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>يفوز آخر فريق أو الناجون أصحاب أعلى نقاط</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>تناوبوا على اختيار تعزيزات الأبراج. تتراكم التعزيزات ويُختار أحدها تلقائيًا عند التخطي.</translation>
         </message>
     </context>
     <context>

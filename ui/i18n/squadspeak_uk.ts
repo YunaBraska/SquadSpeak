@@ -3760,8 +3760,8 @@
             <translation>Буря</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Покращити · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Покращити · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Крижана буря</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Швидкість</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Дальність</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Оглушення</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Отрута</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Здоров’я</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Перемагає остання команда або вцілілі з найбільшим рахунком</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>По черзі вибирайте бонуси веж. Вони додаються. Якщо пропустите, вибере гра.</translation>
         </message>
     </context>
     <context>

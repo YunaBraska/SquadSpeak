@@ -3760,8 +3760,8 @@
             <translation>嵐</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>強化 · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>強化 · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>氷の嵐</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>速度</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>射程</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>スタン</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>毒</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>体力</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>最後のチームか、生存者の最多得点者が勝ち</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>交代でタワーの強化を選びます。効果は累積し、選ばない場合は自動で決まります。</translation>
         </message>
     </context>
     <context>

@@ -3760,8 +3760,8 @@
             <translation>Sturm</translation>
         </message>
         <message>
-            <source>Upgrade · 9</source>
-            <translation>Ausbauen · 9</translation>
+            <source>Upgrade · %1</source>
+            <translation>Ausbauen · %1</translation>
         </message>
         <message>
             <source>Wave %1</source>
@@ -3774,6 +3774,26 @@
         <message>
             <source>Ice storm</source>
             <translation>Eissturm</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Tempo</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Reichweite</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Betäubung</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Gift</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Leben</translation>
         </message>
     </context>
     <context>
@@ -4318,6 +4338,10 @@
         <message>
             <source>Last team standing or most points among survivors</source>
             <translation>Das letzte Team oder das punktbeste noch aktive Team gewinnt</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Wählt reihum Turmboni. Sie addieren sich. Ohne Wahl entscheidet das Spiel.</translation>
         </message>
     </context>
     <context>
