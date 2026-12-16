@@ -91,7 +91,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         URL https://download.qt.io/archive/qt/6.10/6.10.2/submodules/qtbase-everywhere-src-6.10.2.tar.xz
         URL_HASH SHA256=aeb78d29291a2b5fd53cb55950f8f5065b4978c25fb1d77f627d695ab9adf21e
         SOURCE_SUBDIR unused DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-    set(qt_network_patches qt-network-security.patch)
+    set(qt_network_patches qt-network-security.patch qt-network-http-limits.patch)
     list(APPEND qt_runtime_modules network)
 endif()
 if(CMAKE_SYSTEM_NAME MATCHES "^(Darwin|Linux|Windows)$")

@@ -482,7 +482,7 @@ target_link_libraries(consumer PRIVATE squad_apm)
                         self.assertEqual(selected_files(), baseline)
                     finally:
                         path.write_text(original)
-            for name in ("cmake/qt-network-security.patch", "cmake/qt-wayland.patch"):
+            for name in ("cmake/qt-network-security.patch", "cmake/qt-network-http-limits.patch", "cmake/qt-wayland.patch"):
                 with self.subTest(selection=selection, linux_only=name):
                     path = self.root / name
                     original = path.read_text()
