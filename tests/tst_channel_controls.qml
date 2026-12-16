@@ -12,6 +12,13 @@ TestCase {
         item.Window.window.update()
         return waitForRendering(item)
     }
+    function verifyLayout(target) {
+        // Cocoa may withhold display updates on hosted runners. A software grab
+        // renders the pending layout synchronously without waiting for a refresh.
+        if (Qt.platform.pluginName === "cocoa" && isPolishScheduled(target))
+            verify(grabImage(target.contentItem).width > 0)
+        verify(waitForPolish(target))
+    }
     width: 560
     height: 760
     readonly property var view: scene.item ? scene.item.view : null
@@ -190,8 +197,7 @@ TestCase {
         session.setMuted(true)
         session.setPttButtonHeld(false)
         session.setPushToTalk(false)
-        // The window is already active. An unchanged layout may never swap another frame.
-        verify(waitForPolish(view))
+        verifyLayout(view)
     }
     function cleanup() {
         verify(fixtures.populateMembers(0))
@@ -273,8 +279,6 @@ TestCase {
         tryVerify(function() {
             return channel.hostClients.length === 0 && remoteChannel.hostClients.length === 0
         })
-        // On Cocoa an active window can stop rendering between rows. Re-expose it in init().
-        if (Qt.platform.pluginName === "cocoa") view.hide()
         view.width = Qt.platform.os === "android" ? view.Screen.desktopAvailableWidth : 520
         view.height = Qt.platform.os === "android" ? view.Screen.desktopAvailableHeight : 700
     }
@@ -742,11 +746,11 @@ TestCase {
             if (ancestor.objectName === "discoverDialog") { ancestor.open(); break }
             ancestor = ancestor.parent
         }
-        verify(waitForPolish(target))
+        verifyLayout(target)
         const scroll = findChild(target, scrollName)
         const flick = scroll.contentItem
         flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, item.mapToItem(flick.contentItem, 0, 0).y - 20))
-        verify(waitForPolish(target))
+        verifyLayout(target)
     }
 
     function visualChild(parent, name) {
@@ -2399,14 +2403,14 @@ TestCase {
         tryCompare(view, "active", true)
         languageDisplay.preparation = {source: "fr", target: "de"}
         tryCompare(dialog, "opened", true)
-        verify(waitForPolish(view))
+        verifyLayout(view)
         if (imageDirectory.length > 0) verify(fixtures.saveWindow(view, imageDirectory + "/language-download.png"))
         mouseClick(findChild(dialog, "cancelLanguageDownload"))
         tryCompare(dialog, "visible", false)
         compare(languageDisplay.downloads, 0)
         languageDisplay.preparation = {source: "en", target: "de", speech: true}
         tryCompare(dialog, "opened", true)
-        verify(waitForPolish(view))
+        verifyLayout(view)
         mouseClick(findChild(dialog, "confirmLanguageDownload"))
         tryCompare(dialog, "visible", false)
         tryCompare(languageDisplay, "downloads", 1)
@@ -2458,6 +2462,7 @@ TestCase {
             verify(language.length > 0)
             mouseClick(outgoing)
             tryCompare(outgoing.popup, "opened", true)
+            verifyLayout(view)
             const choices = outgoing.popup.contentItem
             tryVerify(() => choices.itemAtIndex(1) !== null)
             mouseClick(choices.itemAtIndex(1))
@@ -2522,7 +2527,7 @@ TestCase {
         verify(audio.language.configureChannel(channel.ownId, true, "", false, ""))
         tryCompare(row, "hasTranslation", true, 15000)
         verify(toggle.visible && !original.visible)
-        verify(waitForPolish(view))
+        verifyLayout(view)
         mouseClick(toggle)
         tryCompare(original, "visible", true)
         verify(original.text.includes("Hello, this sentence"))
