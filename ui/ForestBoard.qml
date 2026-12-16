@@ -33,6 +33,7 @@ ArcadeBoard {
     property int effectTick: -1
     property int seenEvents: 0
     property var effects: []
+    readonly property int flightTime: 185
     readonly property int hitDuration: 1050
     property var impacts: []
     readonly property bool effectRunning: defenseState.phase==="finished" && impacts.length>0
@@ -55,10 +56,11 @@ ArcadeBoard {
                 if (model.get(index)[key] !== row[key]) model.setProperty(index, key, row[key])
         }
     }
+    function pose(m) { return {id:m.id, cell:m.cell, next:m.next, part:m.part, type:m.type} }
     function updateBoard() {
         if (!modelsReady) return
         syncModel(towerModel, defenseState.towers || [])
-        syncModel(mobModel, defenseState.mobs || [])
+        const mobs = defenseState.mobs || []
         // The host fixes the map at launch. Combat updates never repaint the roads.
         if (defenseState.paths?.length && routeKey !== game.id) {
             routeKey = game.id
@@ -69,16 +71,50 @@ ArcadeBoard {
         const incoming = events.slice(effectTick === defenseState.tick ? seenEvents : 0)
         effectTick = defenseState.tick ?? -1
         seenEvents = events.length
+        const now = Date.now()
+        // Follow a running target through the short flight, then leave the burst where it landed.
+        for (const e of effects) {
+            if (!e.target || e.fallen || now-e.born>e.arrival) continue
+            const target = mobs.find(m=>m.id===e.target.id)
+            if (target) e.target = pose(target)
+        }
         if (incoming.length && visible) {
-            const now = Date.now()
             effectTime = now
-            const batch = incoming.map(e => ({from:e.from, to:e.to, kind:e.kind, team:e.team, damage:e.damage ?? 1, born:now}))
+            // Combat resolves before movement. Match the old cell to the unit, then aim at
+            // its new position. A lethal hit keeps the last pose only until impact.
+            const batch = incoming.map(e=>{
+                // Chain and splash hits start on roads in the same tick as the primary hit.
+                const secondary = (e.kind===1 || e.kind===2) && roads[e.from]
+                const delay = secondary ? 135 : 0
+                return {from:e.from, to:e.to, kind:e.kind, team:e.team, damage:e.damage ?? 1, born:now,
+                        cast:(e.kind<=2 || e.kind===7) && !secondary, delay:delay,
+                        arrival:delay+(e.from===e.to ? 0 : secondary ? 105 : flightTime)}
+            })
+            for (let i=0; i<mobModel.count; ++i) {
+                const previous = mobModel.get(i)
+                const hit = batch.find(e=>e.to===previous.cell && !e.target && (e.kind<=2 || e.kind===7)
+                    && (e.kind!==7 || previous.type===3) && (e.kind!==1 || previous.type!==3))
+                if (!hit) continue
+                const current = mobs.find(m=>m.id===previous.unitId)
+                hit.target = pose(current || previous)
+                hit.fallen = !current
+            }
             effects = effects.concat(batch).slice(-72)
             // Damage labels outlive the sparks, even in a full volley.
             const hits = batch.filter(e=>e.kind===3)
-            if (hits.length) impacts = impacts.concat(hits).slice(-24)
-            if (incoming.some(e => e.kind === 3 || e.kind === 4 || e.kind === 6)) cue("game-melt")
+            if (hits.length) {
+                impacts = impacts.concat(hits).slice(-24)
+                cue("game-mist")
+            } else if (batch.some(e=>e.kind===6)) cue("game-freeze")
+            else if (batch.some(e=>e.kind===4)) cue("game-spark")
+            else {
+                // Prefer a local tower when several fire at once.
+                const shots = batch.filter(e=>e.cast)
+                const shot = shots.find(e=>towerAt(e.from).owner===seat) || shots[0]
+                if (shot) cue("game-"+kinds[shot.kind===7 ? 3 : shot.kind], true)
+            }
         }
+        syncModel(mobModel, mobs)
         if (selectedCell >= 0 && defenseState.phase === "finished") selectedCell = -1
     }
     Component.onCompleted: { modelsReady = true; updateBoard() }
@@ -103,6 +139,9 @@ ArcadeBoard {
     function cellX(cell) { return rotate ? Math.floor(cell / side) : cell % side }
     function cellY(cell) { return rotate ? side - 1 - cell % side : Math.floor(cell / side) }
     function cellAt(x,y) { return rotate ? x * side + side - 1 - y : y * side + x }
+    function mobX(m) { return cellX(m.cell)+(cellX(m.next)-cellX(m.cell))*m.part/10 }
+    function mobY(m) { return cellY(m.cell)+(cellY(m.next)-cellY(m.cell))*m.part/10 }
+    function mobArt(type) { return Info.art([8,9,10,11,13][type]) }
     function towerAt(cell) { return towers.find(t => t.cell === cell) || ({}) }
     function towerArt(kind) { return kind === "fire" ? 5 : kind === "bolt" ? 6 : 4 }
     function targets(kind) { return kind === "wind" ? qsTr("Air") : kind === "fire" ? qsTr("Ground") : qsTr("Air and ground") }
@@ -111,7 +150,7 @@ ArcadeBoard {
     function send(input) {
         if (!canAct) return
         play(input)
-        cue("game-move")
+        if (input.op !== "ice") cue("game-tower")
     }
     function selectCell(cell) {
         if (cell < 0 || cell >= roads.length || roads[cell]) { selectedCell = -1; return }
@@ -520,10 +559,8 @@ ArcadeBoard {
                         required property int slow
                         required property int type
                         readonly property bool flying: type===3
-                        readonly property real px: root.cellX(cell)+(root.cellX(next)-root.cellX(cell))*part/10
-                        readonly property real py: root.cellY(cell)+(root.cellY(next)-root.cellY(cell))*part/10
                         width: board.tile*(type === 4 ? 1.48 : .95); height: width
-                        x: (px+.5)*board.tile-width/2; y: (py+.5)*board.tile-height/2
+                        x: (root.mobX(mob)+.5)*board.tile-width/2; y: (root.mobY(mob)+.5)*board.tile-height/2
                         z: 4
                         Behavior on x { enabled: !Theme.reducedMotion; NumberAnimation { duration: 100; easing.type: Easing.Linear } }
                         Behavior on y { enabled: !Theme.reducedMotion; NumberAnimation { duration: 100; easing.type: Easing.Linear } }
@@ -542,7 +579,7 @@ ArcadeBoard {
                         Image {
                             width: parent.width; height: width
                             y: mob.flying ? -height*.27 : 0
-                            source: Info.art([8,9,10,11,13][mob.type])
+                            source: root.mobArt(mob.type)
                             SequentialAnimation on scale {
                                 running: mob.visible && mob.flying && !Theme.reducedMotion
                                 loops: Animation.Infinite
@@ -568,77 +605,142 @@ ArcadeBoard {
                     radius: width*.27
                     color: "#55ffe28b"; border.color: "#ffe995"; border.width: 2
                 }
+                Repeater {
+                    model: Theme.reducedMotion ? [] : root.effects.filter(e=>e.fallen)
+                    Image {
+                        objectName: "forestLastHit"
+                        required property var modelData
+                        readonly property var target: modelData.target
+                        source: root.mobArt(target.type)
+                        fillMode: Image.PreserveAspectFit; sourceSize.width: 80
+                        width: board.tile*(target.type===4 ? 1.48 : .95); height: width
+                        x: (root.mobX(target)+.5)*board.tile-width/2
+                        y: (root.mobY(target)+.5)*board.tile-height*(target.type===3 ? .77 : .5)
+                        z: 4
+                        opacity: Math.min(1,Math.max(0,1-(root.effectTime-modelData.born-modelData.arrival)/100))
+                        visible: opacity>0
+                    }
+                }
                 Canvas {
                     id: projectiles
+                    objectName: "forestProjectiles"
                     anchors.fill: parent; z: 6
                     visible: root.effects.length > 0
                     property real frame: root.effectTime
                     onFrameChanged: if (visible) requestPaint()
                     onVisibleChanged: if (visible) requestPaint()
+                    function halo(c,x,y,r,color) {
+                        const light = c.createRadialGradient(x,y,0,x,y,r)
+                        light.addColorStop(0,"#fffeef"); light.addColorStop(.28,color)
+                        light.addColorStop(1,"transparent")
+                        c.fillStyle = light; c.fillRect(x-r,y-r,2*r,2*r)
+                    }
+                    function gust(c,x,y,r,turn) {
+                        // Three curling blades, with a bright leading edge.
+                        for (let j=0;j<3;++j) {
+                            const a = turn+j*Math.PI*2/3
+                            c.beginPath()
+                            c.arc(x,y,r,a,a+1.75)
+                            c.quadraticCurveTo(x+Math.cos(a+2.55)*r*.9,y+Math.sin(a+2.55)*r*.9,
+                                               x+Math.cos(a+3)*r*.28,y+Math.sin(a+3)*r*.28)
+                            c.strokeStyle = "#18796f"; c.lineWidth = Math.max(3,r*.28); c.stroke()
+                            c.strokeStyle = j===0 ? "#ffffff" : "#91ffdf"
+                            c.lineWidth = Math.max(1.5,r*.17); c.stroke()
+                        }
+                    }
                     onPaint: {
                         const c = getContext("2d"), t = board.tile
                         c.reset()
                         if (t <= 0) return
+                        c.lineCap = "round"; c.lineJoin = "round"
                         const palette = ["#8cecff","#ff9141","#dc9cff","#ff6f80","#acddff","#f6a17b","#b1f5ff","#78ffd1"]
                         for (const e of root.effects) {
-                            const age = Math.max(0, frame-e.born), p = Theme.reducedMotion ? 1 : Math.min(1, age/200)
-                            if (e.kind===3 && Theme.reducedMotion) continue
-                            const ax = (root.cellX(e.from)+.5)*t, ay = (root.cellY(e.from)+.5)*t
-                            const bx = (root.cellX(e.to)+.5)*t
-                            const by = (root.cellY(e.to)+.5)*t
+                            const age = Math.max(0, frame-e.born), still = Theme.reducedMotion
+                            if (still && e.kind===3) continue
                             const col = palette[e.kind] || "#ffffff"
-                            c.globalAlpha = Math.max(0, 1-age/620)
+                            const ax = (root.cellX(e.from)+.5)*t, ay = (root.cellY(e.from)+(e.cast ? .11 : .5))*t
+                            const bx = ((e.target ? root.mobX(e.target) : root.cellX(e.to))+.5)*t
+                            const by = ((e.target ? root.mobY(e.target) : root.cellY(e.to))+(e.target?.type===3 ? .24 : .5))*t
                             if (e.kind === 6) {
+                                c.globalAlpha = Math.max(0,1-age/620)
                                 c.strokeStyle = col; c.lineWidth = Math.max(2,t*.12)
-                                c.beginPath(); c.arc(ax,ay,t*(.6+age/65),0,Math.PI*2); c.stroke()
+                                c.beginPath(); c.arc(ax,ay,t*(still ? .8 : .6+age/65),0,Math.PI*2); c.stroke()
                                 continue
                             }
-                            if (p < 1 && e.from !== e.to) {
+                            if (!still && age<e.delay) continue
+                            const p = still || age>=e.arrival ? 1 : (age-e.delay)/(e.arrival-e.delay)
+                            if (p<1) {
+                                c.globalAlpha = 1
+                                if (e.cast) {
+                                    halo(c,ax,ay,t*(.55-.24*p),col)
+                                    c.strokeStyle = col; c.lineWidth = Math.max(1.5,t*.05)
+                                    c.beginPath(); c.arc(ax,ay,t*(.18+p*.31),0,Math.PI*2); c.stroke()
+                                }
                                 const dx = bx-ax, dy = by-ay
-                                const x = ax+dx*p, y = ay+dy*p - (e.kind === 1 ? Math.sin(p*Math.PI)*t*.55 : 0)
-                                c.lineCap = "round"; c.strokeStyle = col
-                                if (e.kind === 2) {
-                                    c.lineWidth = Math.max(3,t*.13)
-                                    c.beginPath(); c.moveTo(ax,ay-t*.22)
+                                const x = ax+dx*p, y = ay+dy*p - (e.kind===1 ? Math.sin(p*Math.PI)*t*.65 : 0)
+                                c.strokeStyle = col
+                                if (e.kind===2) {
+                                    c.lineWidth = Math.max(4,t*.18)
+                                    c.beginPath(); c.moveTo(ax,ay)
+                                    const bend = Math.min(t*.16/Math.max(1,Math.hypot(dx,dy)),p*.18)
                                     for (let j=1;j<=6;++j) {
-                                        const u=p*j/6, jitter=j===6 ? 0 : (j%2 ? 1 : -1)*t*.13
-                                        c.lineTo(ax+dx*u+jitter,ay+dy*u-jitter)
+                                        const u=p*j/6, jitter=j===6 ? 0 : (j%2 ? bend : -bend)
+                                        c.lineTo(ax+dx*u-dy*jitter,ay+dy*u+dx*jitter)
                                     }
                                     c.stroke()
-                                    c.strokeStyle = "#fff4d8"; c.lineWidth = Math.max(1,t*.035); c.stroke()
+                                    c.strokeStyle = "#fff4ff"; c.lineWidth = Math.max(1.5,t*.06); c.stroke()
                                 } else {
-                                    const tail = Math.max(0,p-.34)
-                                    c.lineWidth = Math.max(3,t*.16)
-                                    c.beginPath(); c.moveTo(ax+dx*tail,ay+dy*tail-t*.22)
-                                    c.lineTo(x,y); c.stroke()
-                                    c.fillStyle = col; c.beginPath()
-                                    if (e.kind === 0) {
-                                        c.moveTo(x,y-t*.24); c.lineTo(x+t*.16,y)
-                                        c.lineTo(x,y+t*.20); c.lineTo(x-t*.16,y); c.closePath()
-                                    } else c.arc(x,y,t*.20,0,Math.PI*2)
-                                    c.fill()
-                                    c.fillStyle = "#fff5de"; c.beginPath(); c.arc(x,y,t*.075,0,Math.PI*2); c.fill()
+                                    const tail = Math.max(0,p-.52)
+                                    c.beginPath(); c.moveTo(ax+dx*tail,ay+dy*tail-(e.kind===1 ? Math.sin(tail*Math.PI)*t*.65 : 0))
+                                    const mid = (tail+p)/2
+                                    const lift = e.kind===1 ? t*.65*(2*Math.sin(mid*Math.PI)-.5*(Math.sin(tail*Math.PI)+Math.sin(p*Math.PI))) : 0
+                                    c.quadraticCurveTo(ax+dx*mid,ay+dy*mid-lift,x,y)
+                                    c.lineWidth = Math.max(3,t*.15); c.stroke()
+                                    c.strokeStyle = "#fff9dc"; c.lineWidth = Math.max(1,t*.05); c.stroke()
                                 }
+                                halo(c,x,y,t*.42,col)
+                                if (e.kind===7) gust(c,x,y,t*.30,p*4)
+                                else if (e.kind===0) {
+                                    c.fillStyle = "#e6ffff"; c.strokeStyle = "#409ada"
+                                    c.beginPath(); c.moveTo(x,y-t*.27); c.lineTo(x+t*.18,y)
+                                    c.lineTo(x,y+t*.27); c.lineTo(x-t*.18,y); c.closePath(); c.fill(); c.stroke()
+                                }
+                                continue
                             }
-                            const q = Math.max(0, (age-110)/510), r = t*(.15+q*.85)
-                            const glow = c.createRadialGradient(bx,by,0,bx,by,r)
-                            glow.addColorStop(0,"#fff8dc"); glow.addColorStop(.28,col); glow.addColorStop(1,"transparent")
-                            c.fillStyle = glow; c.fillRect(bx-r,by-r,r*2,r*2)
-                            c.strokeStyle = col; c.fillStyle = col; c.lineWidth = Math.max(1,t*.055)
-                            const rays = e.kind === 1 ? 10 : e.kind === 2 ? 5 : 6
+                            const q = still ? .45 : Math.min(1,(age-e.arrival)/(620-e.arrival))
+                            const r = t*(.32+q*.72)
+                            c.globalAlpha = still ? .74 : 1-q*q
+                            halo(c,bx,by,r,col)
+                            if (e.kind===7) {
+                                gust(c,bx,by,r,q*5)
+                                continue
+                            }
+                            if (e.kind===1) {
+                                c.strokeStyle = "#f35427"; c.lineWidth = t*(.04+.11*(1-q))
+                                c.beginPath(); c.arc(bx,by,r,0,Math.PI*2); c.stroke()
+                            }
+                            const rays = e.kind===1 ? 10 : e.kind===2 ? 5 : 6
+                            c.lineWidth = Math.max(1.5,t*.065)
                             for (let j=0;j<rays;++j) {
-                                const a = j*Math.PI*2/rays + e.kind*.27
-                                const x = bx+Math.cos(a)*r, y = by+Math.sin(a)*r
+                                const a = j*Math.PI*2/rays + e.kind*.27, dx = Math.cos(a)*r, dy = Math.sin(a)*r
+                                const x = bx+dx, y = by+dy
                                 c.beginPath()
-                                c.moveTo(bx+Math.cos(a)*r*.50,by+Math.sin(a)*r*.50)
-                                if (e.kind === 0) {
-                                    c.lineTo(x-Math.sin(a)*r*.13,y+Math.cos(a)*r*.13)
-                                    c.lineTo(bx+Math.cos(a)*r*1.35,by+Math.sin(a)*r*1.35)
-                                    c.lineTo(x+Math.sin(a)*r*.13,y-Math.cos(a)*r*.13)
-                                    c.closePath(); c.fill()
+                                if (e.kind===1) {
+                                    c.fillStyle = j%2 ? "#ffe58d" : "#ff672b"
+                                    c.arc(bx+dx*1.25,by+dy*1.25-q*q*t*.45,t*(.12-q*.075),0,Math.PI*2); c.fill()
+                                } else if (e.kind===0) {
+                                    c.fillStyle = "#d5ffff"; c.strokeStyle = "#4cb9ee"
+                                    c.moveTo(bx+dx*.32,by+dy*.32)
+                                    c.lineTo(x-dy*.16,y+dx*.16); c.lineTo(x+dx*.33,y+dy*.33)
+                                    c.lineTo(x+dy*.16,y-dx*.16); c.closePath(); c.stroke(); c.fill()
                                 } else {
-                                    c.lineTo(x,y)
-                                    c.lineTo(bx+Math.cos(a)*r*1.2,by+Math.sin(a)*r*1.2); c.stroke()
+                                    c.strokeStyle = col
+                                    c.moveTo(bx+dx*.28,by+dy*.28)
+                                    if (e.kind===2) {
+                                        c.lineTo(x-dx*.17-dy*.23,y-dy*.17+dx*.23)
+                                        c.lineTo(x-dx*.28+dy*.09,y-dy*.28-dx*.09)
+                                    }
+                                    c.lineTo(x+dx*.26,y+dy*.26); c.stroke()
                                 }
                             }
                         }

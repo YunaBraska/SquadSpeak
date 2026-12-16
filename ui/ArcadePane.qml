@@ -45,14 +45,19 @@ Item {
     function teamName(side) { return Info.teamName(game.id, side) }
     function resize(step) { configure({capacity:sizes[sizeIndex+step]}) }
     property double lastCue: 0
-    function feedback(kind) {
+    property double lastAmbient: 0
+    function feedback(kind, ambient = false) {
         const now = Date.now(), id = game.game
         if (!visible || now-lastCue < (id==="trail" ? 850 : 180)) return
-        lastCue = now
+        // Background activity must never silence the next warning or player action.
+        if (ambient) {
+            if (now-lastAmbient < 650) return
+            lastAmbient = now
+        } else lastCue = now
         const failure = kind==="game-trap" || kind==="game-extinguish"
         const effects = {echo:failure?"mist":kind==="piece-core"?"bell":kind==="rescue"?"sprout":"phase",
                          storm:failure?"ward":kind==="piece-core"?"spark":"sprout",
-                         trail:failure?"mist":"sprout", forest:kind==="game-melt"?"mist":"tower", islands:failure?"mist":"reef",
+                         trail:failure?"mist":"sprout", islands:failure?"mist":"reef",
                          loot:failure?"ward":kind==="piece-core"?"coins":"fold",
                          word:failure?"mist":kind==="piece-core"?"bell":"ink", draw:failure?"fold":"spark",
                          neon:failure?"ward":kind==="piece-ice"?"phase":"spark"}

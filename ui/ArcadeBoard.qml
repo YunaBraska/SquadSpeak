@@ -8,5 +8,5 @@ Item {
     readonly property int seat: arcade.seat
     readonly property var d: arcade.dataState
     function play(input) { pane.act("play", {input:input}) }
-    function cue(name) { arcade.feedback(name) }
+    function cue(name, ambient = false) { arcade.feedback(name, ambient) }
 }

@@ -1941,6 +1941,76 @@ TestCase {
         tryVerify(()=>!pane.playing)
         pane.finishClose()
     }
+    function test_arcadeForestTowerVolley_data() {
+        return ["frost","fire","bolt","wind"].map(kind=>({tag:kind}))
+    }
+    function test_arcadeForestTowerVolley(data) {
+        verify(session.setLanguage("de"))
+        if (Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
+            view.width=390; view.height=760
+        }
+        verify(fixtures.startHost())
+        verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:1,teams:1}))
+        const host=findChild(view,"gamePane")
+        tryVerify(()=>host.visible && host.game.phase==="waiting")
+        verify(host.act("launch"))
+        tryVerify(()=>!!visualChild(host.contentItem,"forestReady"))
+        const width=host.game.data.width, center=Math.floor(width*width/2)
+        // Two frost towers in range of the first gate always fire on the same tick.
+        const cells=[center+width]
+        if (data.tag==="frost") {
+            cells.length=0
+            const gate=host.game.data.paths[0][0]
+            host.game.data.roads.forEach((road,cell)=>{
+                const dx=cell%width-gate%width, dy=Math.floor(cell/width)-Math.floor(gate/width)
+                if (!road && cells.length<2 && dx*dx+dy*dy<=10) cells.push(cell)
+            })
+            compare(cells.length,2)
+        }
+        for (const cell of cells) {
+            verify(host.act("play",{input:{op:"build",kind:data.tag,cell:cell}}))
+            tryVerify(()=>!!visualChild(host.contentItem,"forestTower_"+cell))
+        }
+        gameFeedback.target=host
+        gameFeedback.clear()
+        try {
+            verify(host.act("play",{input:{op:"ready"}}))
+            tryVerify(()=>host.game.data.phase==="fight")
+            if (data.tag==="wind") {
+                tryVerify(()=>host.game.data.phase==="build",18000)
+                verify(!gameFeedback.signalArguments.some(args=>args[0]==="game-wind"), "Ground wave")
+                verify(gameFeedback.signalArguments.some(args=>args[0]==="game-mist"), "Crystal hit")
+                verify(host.act("play",{input:{op:"ready"}}))
+                gameFeedback.clear()
+            }
+            const shots=()=>gameFeedback.signalArguments.filter(args=>args[0]==="game-"+data.tag).length
+            tryVerify(()=>shots()>0,12000,data.tag)
+            compare(shots(),1,"One sound for the entire volley")
+            if (data.tag==="frost") {
+                verify(host.act("play",{input:{op:"ice"}}))
+                tryVerify(()=>gameFeedback.signalArguments.some(args=>args[0]==="game-freeze"))
+                compare(shots(),1,"An ice storm must not replay the volley")
+            }
+            const effects=visualChild(host.contentItem,"forestProjectiles")
+            verify(effects && effects.visible)
+            if (data.tag==="wind")
+                verify(visualChild(host.contentItem,"forestLastHit")?.visible,"The bat stays visible until the gust lands")
+            if (imageDirectory.length) {
+                wait(80)
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/forest-"+data.tag+"-cast.png"))
+                wait(185)
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/forest-"+data.tag+"-hit.png"))
+            }
+            if (data.tag==="wind") tryVerify(()=>!visualChild(host.contentItem,"forestLastHit")?.visible,600)
+        } finally {
+            gameFeedback.target=null
+        }
+    }
     function test_arcadeForestCrystalLosesLifeOnImpact() {
         verify(session.setLanguage("de"))
         if (Qt.platform.os!=="ios" && Qt.platform.os!=="android") {

@@ -86,6 +86,7 @@ qt_add_resources(squad_audio event_sounds PREFIX /qt/qml/SquadSpeak/ui BASE ui
           ui/sounds/game-mist.wav
           ui/sounds/game-reef.wav
           ui/sounds/game-tower.wav
+          ui/sounds/game-frost.wav ui/sounds/game-fire.wav ui/sounds/game-bolt.wav ui/sounds/game-wind.wav
           ui/sounds/game-coins.wav
           ui/sounds/game-ward.wav
           ui/sounds/game-phase.wav

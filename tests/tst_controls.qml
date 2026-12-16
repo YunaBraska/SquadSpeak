@@ -136,6 +136,33 @@ Item {
             }
         }
 
+        function test_towerSoundsNeverQueueBehindNotifications() {
+            if (!audio.outputAvailable) skip("No audio output")
+            const volume = audio.notificationVolume
+            try {
+                verify(audio.setNotificationVolume(0.01))
+                for (const kind of ["game-frost", "game-fire", "game-bolt", "game-wind"]) {
+                    fixtures.cancelNotifications()
+                    notifications.clear(); notificationsFinished.clear()
+                    verify(fixtures.playEvent(kind, false), kind)
+                    verify(!fixtures.playEvent(kind, false), "A volley must not queue more tones")
+                    verify(fixtures.playEvent("message", false), "A volley cannot suppress notifications")
+                    tryCompare(notificationsFinished, "count", 1, 5000)
+                    compare(audio.outputStatus, "", kind)
+                    compare(notifications.signalArguments.map(args=>args[0]+"/"+args[1]),
+                            [kind+"/tone",kind+"/finished","message/tone","message/finished"])
+                    verify(fixtures.playEvent("message", false))
+                    verify(!fixtures.playEvent(kind, false), "Skip shots during notifications")
+                }
+                fixtures.cancelNotifications()
+                verify(audio.setNotificationVolume(0))
+                verify(!fixtures.playEvent("game-bolt", false))
+            } finally {
+                fixtures.cancelNotifications()
+                verify(audio.setNotificationVolume(volume))
+            }
+        }
+
         function test_notificationBurstsPlayInOrderWithoutInterrupting() {
             if (!audio.outputAvailable) return
             const volume = audio.notificationVolume

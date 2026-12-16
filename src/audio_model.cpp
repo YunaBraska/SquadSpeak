@@ -372,7 +372,11 @@ bool AudioModel::playEvent(const QString& kind, const QString& text) {
     else if (kind == "rejected") sound = "kick";
     else if (kind == "request") sound = "message";
     else if (kind == "kick" || kind == "ban" || kind == "message" || kind == "announcement") sound = kind;
-    else if (kind == "game-sprout" || kind == "game-mist" || kind == "game-reef" ||
+    else if (kind == "game-frost" || kind == "game-fire" || kind == "game-bolt" || kind == "game-wind") {
+        // A volley is only relevant now. Never queue it behind a notification or speech.
+        if (!notifications_.empty()) return false;
+        sound = kind;
+    } else if (kind == "game-sprout" || kind == "game-mist" || kind == "game-reef" ||
         kind == "game-tower" || kind == "game-coins" || kind == "game-ward" ||
         kind == "game-phase" || kind == "game-spark" || kind == "game-ink" ||
         kind == "game-fold" || kind == "game-bell" ||
