@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Szél</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Levegő</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Föld</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Levegő és föld</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Építés</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>A hullám akkor indul, ha mindenki kész</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Védd a kristályodat</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Egy csillag, csapatonként külön életek</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>A túlélők az óramutató járásával egyezően haladnak a következő csapathoz</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Az ellenséges tornyok egymást támadják</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

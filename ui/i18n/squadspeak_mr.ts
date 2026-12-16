@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>वारा</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>हवा</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>जमीन</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>हवा आणि जमीन</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>बांधकाम</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>सगळे तयार झाल्यावर लाट सुरू होते</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>तुमचा स्फटिक जपा</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>एक तारा, प्रत्येक संघाचे स्वतंत्र जीव</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>वाचलेले शत्रू घड्याळाच्या दिशेने पुढच्या संघाकडे जातात</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>प्रतिस्पर्ध्यांचे मनोरे एकमेकांवर हल्ला करतात</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

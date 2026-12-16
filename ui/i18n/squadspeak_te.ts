@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>గాలి</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>ఆకాశం</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>నేల</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>ఆకాశం మరియు నేల</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>నిర్మాణ దశ</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>అందరూ సిద్ధమైతే అల మొదలవుతుంది</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>నీ స్ఫటికాన్ని కాపాడు</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>ఒక నక్షత్రం, ప్రతి జట్టుకూ వేరు ప్రాణాలు</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>బతికిన శత్రువులు గడియారం దిశలో తదుపరి జట్టు వైపు వెళ్తారు</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>ప్రత్యర్థుల టవర్లు ఒకదానిపై ఒకటి దాడి చేస్తాయి</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

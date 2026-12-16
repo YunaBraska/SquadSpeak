@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>الرياح</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>الجو</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>الأرض</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>الجو والأرض</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>مرحلة البناء</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>تبدأ الموجة عندما يستعد الجميع</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>احمِ بلورتك</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>نجمة واحدة، وأرواح مستقلة لكل فريق</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>يتحرك الناجون مع عقارب الساعة نحو الفريق التالي</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>تهاجم أبراج الخصوم بعضها بعضًا</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

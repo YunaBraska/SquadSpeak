@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Ветар</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Ваздух</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Тло</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Ваздух и тло</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Градња</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Талас почиње кад су сви спремни</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Заштити свој кристал</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Једна звезда, засебни животи за сваки тим</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Преживели иду у смеру казаљке на сату до следећег тима</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Противничке куле нападају једна другу</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>風</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>空中</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>地上</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>空中と地上</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>建設フェーズ</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>全員の準備ができるとウェーブ開始</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>自分の水晶を守る</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>星は一つ、ライフはチームごとに別</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>生き残りは時計回りに次のチームへ進む</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>敵同士の塔も攻撃し合う</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

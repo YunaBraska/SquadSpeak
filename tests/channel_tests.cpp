@@ -511,11 +511,11 @@ private slots:
             const auto hostView = [&] { return host.channel.currentGame()["data"].toMap(); };
             QCOMPARE(initial, hostView()[map]);
             QCOMPARE(data()["paths"], hostView()["paths"]);
-            QVERIFY(send(guest, "play", {{"op","build"}, {"cell",840}, {"kind","fire"}}));
+            QVERIFY(send(guest, "play", {{"op","build"}, {"cell",840}, {"kind","wind"}}));
             const auto guestBuilt = [](QVariantMap view) {
                 for (const auto& entry : view["towers"].toList()) {
                     const auto tower = entry.toMap();
-                    if (tower["cell"] == 840 && tower["owner"] == 1 && tower["kind"] == "fire") return true;
+                    if (tower["cell"] == 840 && tower["owner"] == 1 && tower["kind"] == "wind") return true;
                 }
                 return false;
             };

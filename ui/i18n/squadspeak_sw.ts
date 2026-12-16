@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Upepo</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Anga</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Ardhi</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Anga na ardhi</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Ujenzi</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Wimbi linaanza wote wakiwa tayari</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Linda fuwele yako</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Nyota moja, kila timu ina uhai wake</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Walionusurika huenda kwa mzunguko wa saa hadi timu inayofuata</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Minara ya wapinzani hushambuliana</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

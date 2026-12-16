@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Ветер</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Воздух</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Земля</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Воздух и земля</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Строительство</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Волна начнётся, когда все будут готовы</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Защити свой кристалл</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Одна звезда, отдельные жизни у каждой команды</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Выжившие идут по часовой стрелке к следующей команде</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Вражеские башни атакуют друг друга</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

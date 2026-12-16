@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Riħ</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Ajru</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Art</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Ajru u art</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Bini</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Il-mewġa tibda meta kulħadd ikun lest</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Ipproteġi l-kristall tiegħek</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Stilla waħda, ħajjiet separati għal kull tim</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Is-superstiti jimxu lejn it-tim li jmiss fid-direzzjoni tal-arloġġ</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>It-torrijiet rivali jattakkaw lil xulxin</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

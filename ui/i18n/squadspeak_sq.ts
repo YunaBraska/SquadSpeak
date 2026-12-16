@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Erë</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Ajër</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Tokë</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Ajër dhe tokë</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Ndërtimi</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Dallga nis kur të gjithë janë gati</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Mbro kristalin tënd</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Një yll, jetë të veçanta për çdo ekip</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Të mbijetuarit shkojnë në drejtim të akrepave te ekipi tjetër</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Kullat kundërshtare sulmojnë njëra-tjetrën</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

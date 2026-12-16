@@ -1961,6 +1961,8 @@ TestCase {
         compare(bar.value,12)
         verify(fill.width>0)
         const full=fill.width
+        const air=visualChild(host.contentItem,"forestAirPreview")
+        verify(air && !air.visible)
         verify(fixtures.pressAccessible(visualChild(host.contentItem,"forestReady")))
         // One human, no towers. A full first wave costs seven lives.
         tryVerify(()=>host.game.data.lives[0]<12,16000)
@@ -1976,6 +1978,12 @@ TestCase {
         tryVerify(()=>host.game.data.phase==="build",9000)
         compare(bar.value,5)
         tryVerify(()=>!impact(),2200)
+        verify(air.visible)
+        compare(air.Accessible.name,"Luft 2")
+        if (imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/forest-air-preview.png"))
+        }
         systemAppearance.reducedMotion=true
         verify(fixtures.pressAccessible(visualChild(host.contentItem,"forestReady")))
         tryVerify(()=>host.game.phase==="finished",16000)
@@ -2626,7 +2634,11 @@ TestCase {
             const state=pane.game.data
             const side=state.width
             compare(side,state.height)
-            compare(state.cores.length,data.groups || 2)
+            compare(state.lives.length,data.groups || 2)
+            compare(state.paths.length,state.teams*2)
+            const star=visualChild(pane.contentItem,"forestStar")
+            verify(star && star.visible)
+            for(const path of state.paths) compare(path[path.length-1], Math.floor(side*side/2))
             function tap(x,y) {
                 const finger=touchEvent(map)
                 finger.press(0,map,x,y).commit()
@@ -2673,14 +2685,18 @@ TestCase {
             pickCell()
             tryVerify(buildMenu)
             const option=visualChild(pane.contentItem,"forestBuild_frost")
+            const wind=visualChild(pane.contentItem,"forestBuild_wind")
+            verify(wind && wind.visible)
+            if (data.narrow) verify(wind.Accessible.name.includes("Luft"))
             const pos=option.mapToItem(viewport,0,0)
             verify(pos.x>=0 && pos.x+option.width<=viewport.width && pos.y>=0 && pos.y+option.height<=viewport.height)
             if (imageDirectory.length) {
                 verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/arcade-build-"+data.tag+".png"))
             }
-            mouseClick(option)
-            tryVerify(()=>pane.game.data.towers.some(t=>t.cell===cell))
+            const windTest=data.groups===4
+            mouseClick(windTest ? wind : option)
+            tryVerify(()=>pane.game.data.towers.some(t=>t.cell===cell && t.kind===(windTest ? "wind" : "frost")))
             tryVerify(()=>!!visualChild(pane.contentItem,"forestTower_"+cell))
             pickCell()
             press(visualChild(pane.contentItem,"forestUpgrade"))
@@ -2696,12 +2712,14 @@ TestCase {
             verify(waitForPolish(view))
             for(let team=0;team<state.teams;++team) {
                 const bar=visualChild(pane.contentItem,"crystalHealth_"+team)
-                const crystal=visualChild(pane.contentItem,"crystal_"+team)
-                verify(bar && crystal && bar.visible,"All teams have a health bar")
-                const pos=bar.mapToItem(map,0,0)
-                verify(pos.x>=-.1 && pos.y>=-.1 && pos.x+bar.width<=map.width+.1 && pos.y+bar.height<=map.height+.1)
-                verify(bar.mapToItem(crystal,0,bar.height).y<=0,"Bar stays above the crystal even at the top gate")
+                verify(bar && bar.visible && bar.width>15,"All teams have a health bar")
+                const pos=bar.mapToItem(view.contentItem,0,0)
+                verify(pos.x>=0 && pos.y>=0 && pos.x+bar.width<=view.width && pos.y+bar.height<=view.height)
+                compare(bar.value,state.lives[team])
             }
+            const mid=star.mapToItem(map,star.width/2,star.height/2)
+            fuzzyCompare(mid.x,map.width/2,.01)
+            fuzzyCompare(mid.y,map.height/2,.01)
             tap(map.width/2,map.height/2)
             verify(!buildMenu(), "The central crossing is part of every road")
             if(imageDirectory.length) {
@@ -2713,7 +2731,7 @@ TestCase {
                 tryVerify(()=>map.width>viewport.width || map.height>viewport.height)
                 verify(waitForFrame(view.contentItem))
             }
-            const gate=state.cores[0]
+            const gate=Math.floor(side*side/2)
             const home=state.roads.findIndex((road,i)=>!road && !pane.game.data.towers.some(t=>t.cell===i) &&
                 Math.abs(cellX(i)-cellX(gate))<=2*tile && Math.abs(cellY(i)-cellY(gate))<=2*tile)
             verify(home>=0)
@@ -2727,7 +2745,7 @@ TestCase {
             tryVerify(()=>pane.game.data.towers.some(t=>t.cell===home && t.kind==="fire"))
             press(visualChild(pane.contentItem,"forestReady"))
             tryVerify(()=>pane.game.data.mobs.length>0)
-            if (imageDirectory.length) tryVerify(()=>pane.game.data.mobs.length>=pane.game.teams*2)
+            if (imageDirectory.length) tryVerify(()=>pane.game.data.mobs.length>=pane.game.teams)
             press(visualChild(pane.contentItem,"forestIce"))
             tryVerify(()=>pane.game.data.skill[0]>0)
             if (imageDirectory.length) {

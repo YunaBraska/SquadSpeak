@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Tuul</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Õhk</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Maa</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Õhk ja maa</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Ehitamine</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Laine algab, kui kõik on valmis</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Kaitse oma kristalli</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Üks täht, igal tiimil eraldi elud</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Ellujääjad liiguvad päripäeva järgmise tiimi juurde</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Vastaste tornid ründavad üksteist</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

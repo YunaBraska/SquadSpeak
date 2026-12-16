@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Vėjas</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Oras</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Žemė</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Oras ir žemė</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Statybos</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Banga prasideda, kai visi pasiruošę</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Apsaugok savo kristalą</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Viena žvaigždė, kiekvienai komandai atskiri gyvybių taškai</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Išlikusieji juda pagal laikrodžio rodyklę prie kitos komandos</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Varžovų bokštai puola vienas kitą</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

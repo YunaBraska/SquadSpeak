@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Gaoth</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Aer</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Talamh</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Aer agus talamh</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Tógáil</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Tosaíonn an tonn nuair atá gach duine réidh</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Cosain do chriostal</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Réalt amháin, saolta ar leith ag gach foireann</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Téann na marthanóirí deiseal chuig an gcéad fhoireann eile</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Ionsaíonn túir na gcéilí comhraic a chéile</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

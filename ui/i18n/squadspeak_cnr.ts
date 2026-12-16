@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Vjetar</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Vazduh</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Tlo</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Vazduh i tlo</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Gradnja</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Talas počinje kad su svi spremni</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Zaštiti svoj kristal</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Jedna zvijezda, odvojeni životi za svaki tim</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Preživjeli idu u smjeru kazaljke na satu do sljedećeg tima</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Protivničke kule napadaju jedna drugu</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

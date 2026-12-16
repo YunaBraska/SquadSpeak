@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Ventar</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Aria</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Terra</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Aria e terra</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Construcziun</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>L’unda cumenza cura che tuts èn pronts</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Protegia tes cristal</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Ina staila, atgnas vitas per mintga equipa</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Ils survivents van en il senn da l’ura a la proxima equipa</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Ils turs dals adversaris attatgan in l’auter</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Vent</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Aire</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Terra</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Aire i terra</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Construcció</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>L’onada comença quan tothom està a punt</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Protegeix el teu cristall</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Una estrella, vides separades per a cada equip</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Els supervivents avancen en sentit horari cap a l’equip següent</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Les torres rivals s’ataquen entre elles</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

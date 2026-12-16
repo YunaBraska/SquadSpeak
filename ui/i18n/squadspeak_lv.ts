@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Vējš</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Gaiss</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Zeme</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Gaiss un zeme</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Būvēšana</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Vilnis sākas, kad visi ir gatavi</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Sargā savu kristālu</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Viena zvaigzne, katrai komandai savas dzīvības</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Izdzīvojušie dodas pulksteņrādītāja virzienā pie nākamās komandas</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Pretinieku torņi uzbrūk cits citam</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

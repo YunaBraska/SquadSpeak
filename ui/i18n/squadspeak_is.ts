@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Vindur</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Loft</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Jörð</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Loft og jörð</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Bygging</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Aldan hefst þegar allir eru tilbúnir</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Verndaðu kristalinn þinn</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Ein stjarna, sér líf fyrir hvert lið</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Eftirlifendur fara réttsælis til næsta liðs</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Turnar andstæðinga ráðast hver á annan</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

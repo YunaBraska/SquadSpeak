@@ -23,24 +23,21 @@ public:
     [[nodiscard]] static bool valid(const QJsonObject& state, int seats);
 
 private:
-    struct Path final {
-        int team = 0, target = 0;
-        QVector<int> cells;
-    };
     struct Tower final {
         int id = 0, owner = 0, cell = 0, kind = 0, level = 1, hp = 8, cooldown = 0;
     };
     struct Mob final {
-        int id = 0, team = 0, path = 0, progress = 0, hp = 0, maxHp = 0, slow = 0, type = 0;
+        int id = 0, origin = 0, path = 0, progress = 0, hp = 0, maxHp = 0, slow = 0, type = 0;
+        bool outward = false;
     };
     struct Event final {
-        int from = 0, to = 0, kind = 0, crystalDamage = 0;
+        int from = 0, to = 0, kind = 0, crystalDamage = 0, team = -1;
     };
-    QVector<Path> paths_;
+    QVector<QVector<int>> paths_;
     QVector<Tower> towers_;
     QVector<Mob> mobs_;
     QVector<Event> events_;
-    QVector<int> gold_, scores_, lives_, ready_, spawned_, roads_, cores_, skill_;
+    QVector<int> gold_, scores_, lives_, ready_, spawned_, roads_, skill_;
     quint32 random_ = 0;
     int width_ = 0, seats_ = 0, teams_ = 0, humans_ = 0, wave_ = 0, tick_ = 0;
     int nextId_ = 1, winner_ = -1, storm_ = 0, waveTick_ = 0, waveCount_ = 0;
@@ -52,6 +49,8 @@ private:
     void beginWave();
     void resolveCombat();
     void checkEnd();
-    [[nodiscard]] int mobCell(const Mob& mob) const;
+    [[nodiscard]] int mobCell(const Mob& mob, int ahead = 0) const;
+    [[nodiscard]] int perGate(int wave) const;
+    [[nodiscard]] int enemyType(int wave, int index) const;
     [[nodiscard]] bool road(int cell) const;
 };

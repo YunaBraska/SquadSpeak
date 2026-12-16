@@ -53,7 +53,9 @@ PanelDialog {
         case "forest": return [
             ["♜", qsTr("Build beside the path")],
             ["✓", qsTr("The wave starts when everyone is ready")],
-            ["♥ "+Info.crystalLives, qsTr("Protect your crystal")]]
+            ["↻", qsTr("Survivors move clockwise to the next team")],
+            ["♜ ↔ ♜", qsTr("Rival towers attack each other")],
+            ["♥ "+Info.crystalLives, qsTr("One star, separate lives for each team")]]
         case "loot": return [
             ["3 / 6", qsTranslate("LootBoard","Choose three cards")],
             ["!", qsTranslate("LootBoard","Place a trap")],

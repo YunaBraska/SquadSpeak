@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Vânt</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Aer</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Sol</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Aer și sol</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Construcție</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Valul începe când toți sunt gata</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Protejează-ți cristalul</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>O stea, vieți separate pentru fiecare echipă</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Supraviețuitorii merg în sens orar la următoarea echipă</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Turnurile rivale se atacă între ele</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

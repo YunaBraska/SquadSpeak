@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Wind</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Lucht</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Grond</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Lucht en grond</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Bouwfase</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>De golf begint als iedereen klaar is</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Bescherm je kristal</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Eén ster, aparte levens per team</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Overlevenden gaan met de klok mee naar het volgende team</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Vijandelijke torens vallen elkaar aan</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

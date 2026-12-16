@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Wand</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Loft</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Buedem</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Loft a Buedem</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Bauphas</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>D’Well fänkt un, wann all prett sinn</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Schütz däi Kristall</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Ee Stär, separat Liewe fir all Ekipp</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Iwwerliewender ginn am Auerzäresënn bei déi nächst Ekipp</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Géigneresch Tierm attackéiere sech géigesäiteg</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

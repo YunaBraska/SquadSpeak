@@ -7,6 +7,35 @@ function seedFor(match,scene) {
     return h & 0x7fffffff
 }
 
+// Shared by the live map and the illustrated rules. Only redraw when the map changes.
+function forestStar(c, x, y, radius) {
+    c.save()
+    c.translate(x,y)
+    c.scale(radius,radius)
+    const glow=c.createRadialGradient(0,0,.4,0,0,1.65)
+    glow.addColorStop(0,"#ffdf67")
+    glow.addColorStop(1,"rgba(255,208,55,0)")
+    c.fillStyle=glow
+    c.fillRect(-1.65,-1.65,3.3,3.3)
+    c.beginPath(); c.arc(0,0,.91,0,Math.PI*2)
+    c.fillStyle="#2f2939"; c.fill()
+    c.lineWidth=.07; c.strokeStyle="#f8a946"; c.stroke()
+    const points=[]
+    c.beginPath()
+    for(let i=0;i<10;i++) {
+        const a=i*Math.PI/5-Math.PI/2, r=i%2 ? .46 : 1
+        points.push([Math.cos(a)*r,Math.sin(a)*r])
+        c.lineTo(points[i][0],points[i][1])
+    }
+    c.closePath(); c.lineJoin="round"; c.strokeStyle="#fff6bb"; c.stroke()
+    for(let i=0;i<10;i++) {
+        const p=points[i], q=points[(i+1)%10]
+        c.beginPath(); c.moveTo(0,0); c.lineTo(p[0],p[1]); c.lineTo(q[0],q[1]); c.closePath()
+        c.fillStyle=i%2 ? "#fff397" : "#ffa120"; c.fill()
+    }
+    c.restore()
+}
+
 const foliage=[
         ["#092f40","#125245","#26805a","#5daa5e","#b8d95b"],
         ["#36223e","#752f42","#ab463c","#e7853a","#ffcd65"],

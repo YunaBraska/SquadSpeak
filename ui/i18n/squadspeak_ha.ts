@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Iska</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Sama</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Ƙasa</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Sama da ƙasa</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Gini</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Ruwa zai taso idan kowa ya shirya</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Kare kristal ɗinka</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Tauraro ɗaya, kowace ƙungiya da rayuwarta</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Waɗanda suka tsira suna zuwa ƙungiya ta gaba ta hannun dama</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Hasumiyoyin abokan hamayya suna kai wa juna hari</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

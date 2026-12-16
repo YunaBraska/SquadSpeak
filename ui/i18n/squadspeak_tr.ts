@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Rüzgâr</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Hava</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Kara</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Hava ve kara</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>İnşa aşaması</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Herkes hazır olunca dalga başlar</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Kristalini koru</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Tek yıldız, her takımın ayrı canı var</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Hayatta kalanlar saat yönünde sonraki takıma gider</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Rakip kuleler birbirine saldırır</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

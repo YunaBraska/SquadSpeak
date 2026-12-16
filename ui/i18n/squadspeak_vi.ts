@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Gió</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Trên không</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Mặt đất</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Trên không và mặt đất</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Xây dựng</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Đợt bắt đầu khi mọi người sẵn sàng</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Bảo vệ pha lê của bạn</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Một ngôi sao, mỗi đội có mạng riêng</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Kẻ sống sót đi theo chiều kim đồng hồ đến đội kế tiếp</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Các tháp đối địch tấn công lẫn nhau</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

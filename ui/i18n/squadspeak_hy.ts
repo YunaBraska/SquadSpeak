@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Քամի</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Օդ</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Գետին</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Օդ և գետին</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Կառուցում</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Ալիքը սկսվում է, երբ բոլորը պատրաստ են</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Պաշտպանիր բյուրեղդ</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Մեկ աստղ, յուրաքանչյուր թիմին՝ առանձին կյանքեր</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Փրկվածները ժամացույցի սլաքի ուղղությամբ գնում են հաջորդ թիմի մոտ</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Մրցակիցների աշտարակները հարձակվում են միմյանց վրա</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

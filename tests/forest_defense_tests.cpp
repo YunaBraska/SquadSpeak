@@ -19,7 +19,7 @@ private slots:
             QCOMPARE(state.value("height").toInt(), 29);
             QCOMPARE(state.value("paths").toArray().size(), teams * 2);
             for (const auto& value : state.value("paths").toArray()) {
-                const auto cells = value.toObject().value("cells").toArray();
+                const auto cells = value.toArray();
                 QVERIFY(cells.size() >= 2);
                 for (qsizetype i = 1; i < cells.size(); ++i) {
                     const int a = cells[i - 1].toInt(), b = cells[i].toInt();
@@ -48,18 +48,14 @@ private slots:
                 int length = -1;
                 for (int team = 0; team < teams; ++team) {
                     for (int branch = 0; branch < 2; ++branch) {
-                        const auto route = paths[team * 2 + branch].toObject()["cells"].toArray();
+                        const auto route = paths[team * 2 + branch].toArray();
                         if (length < 0) length = int(route.size());
                         QCOMPARE(route.size(), length);
-                        int middle = -1;
-                        for (int i = 0; i < route.size(); ++i)
-                            if (route[i].toInt() == center) { QVERIFY(middle < 0); middle = i; }
-                        QVERIFY(middle > 0 && middle < route.size() - 1);
+                        QCOMPARE(route.last().toInt(), center);
                         if (!team) continue;
-                        const auto original = paths[branch].toObject()["cells"].toArray();
+                        const auto original = paths[branch].toArray();
                         const int turns = teams == 2 ? 2 : team;
-                        QCOMPARE(middle, original.size() / 2);
-                        for (int i = 0; i <= middle; ++i) {
+                        for (int i = 0; i < route.size(); ++i) {
                             int x = original[i].toInt() % width, y = original[i].toInt() / width;
                             for (int turn = 0; turn < turns; ++turn) {
                                 const int nextX = width - 1 - y;
@@ -98,9 +94,9 @@ private slots:
                 const auto routes = state["paths"].toArray();
                 const int width = state["width"].toInt();
                 for (int branch = 0; branch < 2; ++branch) {
-                    const auto cells = routes[branch].toObject()["cells"].toArray();
+                    const auto cells = routes[branch].toArray();
                     int bends = 0, last = 0;
-                    for (int i = 1; i <= cells.size() / 2; ++i) {
+                    for (int i = 1; i < cells.size(); ++i) {
                         const int delta = cells[i].toInt() - cells[i - 1].toInt();
                         if (std::abs(delta) != width) continue;
                         if (delta != last) ++bends;
@@ -131,15 +127,15 @@ private slots:
                         QSet<int> arm;
                         int length = -1;
                         for (int branch = 0; branch < 2; ++branch) {
-                            const auto cells = paths[team * 2 + branch].toObject()["cells"].toArray();
+                            const auto cells = paths[team * 2 + branch].toArray();
                             if (length < 0) length = int(cells.size());
                             QCOMPARE(cells.size(), length);
-                            for (int i = 0; i < cells.size() / 2; ++i) {
+                            for (int i = 0; i < cells.size() - 1; ++i) {
                                 const int cell = cells[i].toInt();
                                 QVERIFY2(!otherArms.contains(cell), "Different teams' approaches must not intersect before the center");
                                 arm.insert(cell);
                             }
-                            QCOMPARE(cells[cells.size() / 2].toInt(), center);
+                            QCOMPARE(cells.last().toInt(), center);
                         }
                         otherArms.unite(arm);
                     }
@@ -188,7 +184,7 @@ private slots:
         ForestDefense game;
         game.start(19, 4, 1, 4);
         const auto initial = game.view(0);
-        const int crystal = initial["cores"].toArray().first().toInt();
+        const int crystal = int(initial["roads"].toArray().size() / 2);
         const int width = initial["width"].toInt();
         const auto roads = initial["roads"].toArray();
         // Keep the first two waves out, then let a complete boss wave arrive.
@@ -197,7 +193,7 @@ private slots:
             for (int cell = 0; cell < roads.size() && placed < 8; ++cell) {
                 if (roads[cell].toBool() || qAbs(cell % width - width / 2) + qAbs(cell / width - width / 2) != radius)
                     continue;
-                if (game.act(placed / 2, {{"op","build"},{"cell",cell},{"kind","fire"}})) ++placed;
+                if (game.act(placed / 2, {{"op","build"},{"cell",cell},{"kind",placed % 2 ? "bolt" : "frost"}})) ++placed;
             }
         }
         QCOMPARE(placed, 8);
@@ -230,18 +226,40 @@ private slots:
                     forged["damage"] = 99;
                     invalid["events"] = QJsonArray{forged};
                     QVERIFY(!ForestDefense::valid(invalid, 4));
+                    forged = hit;
+                    forged["team"] = 1; // No second team in co-op.
+                    invalid["events"] = QJsonArray{forged};
+                    QVERIFY(!ForestDefense::valid(invalid, 4));
                 }
                 if (snapshot["phase"] == "build") break;
             }
             QCOMPARE(life, wave == 3 ? 1 : 12);
         }
     }
+    void cooperativeWavesApproachFromBothSidesOfTheStar() {
+        ForestDefense game;
+        game.start(19, 1, 1, 1);
+        const auto initial = game.view(0);
+        const auto paths = initial["paths"].toArray();
+        const int width = initial["width"].toInt();
+        QCOMPARE(paths[0].toArray().first().toInt() % width, 0);
+        QCOMPARE(paths[1].toArray().first().toInt() % width, width - 1);
+        QVERIFY(game.act(0, {{"op","ready"}}));
+        game.tick();
+        QSet<int> entrances;
+        for (int tick = 0; tick < 20; ++tick) {
+            game.tick();
+            for (const auto& value : game.view(0)["mobs"].toArray())
+                entrances.insert(value.toObject()["path"].toInt());
+        }
+        QCOMPARE(entrances.size(), 2);
+    }
     void soloTowersDefendTheirOwnCrystal() {
         ForestDefense game;
         game.start(19, 1, 1, 1);
         const auto initial = game.view(0);
         const auto roads = initial.value("roads").toArray();
-        const auto path = initial.value("paths").toArray()[0].toObject().value("cells").toArray();
+        const auto path = initial.value("paths").toArray()[0].toArray();
         const int gate = path[2].toInt();
         const int width = initial["width"].toInt();
         int placed = 0;
@@ -303,20 +321,90 @@ private slots:
         QCOMPARE(gold.at(team).toInt(), 28 + 8);
         QCOMPARE(gold.at(3 - team).toInt(), 28 + 8);
     }
-    void survivorsReachTheNextTeamsRoute() {
+    void survivorsVisitEachTeamOnceClockwiseWithoutTeleporting() {
         ForestDefense game;
-        game.start(8, 2, 2, 2);
-        for (int i = 0; i < 2; ++i) QVERIFY(game.act(i, {{"op", "ready"}}));
-        for (int i = 0; i < 150; ++i) {
+        game.start(42, 4, 4, 4);
+        for (int seat = 0; seat < 4; ++seat) QVERIFY(game.act(seat, {{"op","ready"}}));
+        game.tick();
+        const auto initial = game.view(0);
+        const int width = initial["width"].toInt(), center = width * width / 2;
+        const int count = initial["total"].toInt();
+        QVERIFY(count >= 4 && count < 12);
+        QHash<int, int> previous;
+        QHash<int, QList<int>> visits;
+        int hits[4]{};
+        for (int tick = 0; tick < 800; ++tick) {
             game.tick();
             const auto view = game.view(0);
-            QVERIFY(ForestDefense::valid(view, 2));
-            for (auto v : view["mobs"].toArray()) {
-                const auto mob = v.toObject();
-                if (mob.value("team").toInt() != mob.value("path").toInt() / 2) return;
+            QVERIFY(ForestDefense::valid(view, 4));
+            for (const auto& value : view["events"].toArray()) {
+                const auto hit = value.toObject();
+                if (hit["kind"] != 3) continue;
+                QCOMPARE(hit["to"].toInt(), center);
+                const int team = hit["team"].toInt(-1);
+                QVERIFY(team >= 0 && team < 4);
+                ++hits[team];
+            }
+            for (int team = 0; team < 4; ++team)
+                QCOMPARE(view["lives"].toArray()[team].toInt(), 12 - hits[team]);
+            for (const auto& value : view["mobs"].toArray()) {
+                const auto mob = value.toObject();
+                const int id = mob["id"].toInt(), team = mob["path"].toInt() / 2;
+                const int cell = mob["cell"].toInt();
+                auto& order = visits[id];
+                if (order.empty()) {
+                    QCOMPARE(cell, initial["paths"].toArray()[mob["path"].toInt()].toArray().first().toInt());
+                    QVERIFY(cell % width == 0 || cell % width == width - 1 || cell / width == 0 || cell / width == width - 1);
+                } else {
+                    const int last = previous[id];
+                    QVERIFY(qAbs(last % width - cell % width) + qAbs(last / width - cell / width) <= 1);
+                    if (order.last() != team) {
+                        QCOMPARE(team, (order.last() + 1) % 4);
+                        QCOMPARE(cell, center);
+                    }
+                }
+                if (order.empty() || order.last() != team) order.append(team);
+                previous[id] = cell;
+            }
+            if (view["phase"] == "build") break;
+        }
+        QCOMPARE(game.view(0)["phase"].toString(), "build");
+        QCOMPARE(visits.size(), count);
+        for (const auto& order : visits) QCOMPARE(order.size(), 4);
+        for (int hitsTaken : hits) QCOMPARE(hitsTaken, count);
+    }
+    void fallenTeamsLeaveNoTowersAndAreSkippedByTheCircuit() {
+        ForestDefense game;
+        game.start(19, 4, 4, 1);
+        // Keep one harmless tower far from the roads while the other teams defend.
+        QVERIFY(game.act(0, {{"op","build"},{"cell",0},{"kind","fire"}}));
+        QHash<int,int> previous;
+        bool skipped = false;
+        for (int tick = 0; tick < 6000 && !game.finished(); ++tick) {
+            if (!game.pending()) QVERIFY(game.act(0, {{"op","ready"}}));
+            game.tick();
+            const auto view = game.view(0);
+            const auto lives = view["lives"].toArray();
+            if (lives[0] == 0) {
+                for (const auto& value : view["towers"].toArray()) QVERIFY(value.toObject()["owner"] != 0);
+                QVERIFY(!game.act(0, {{"op","ready"}}));
+            }
+            for (const auto& entry : view["mobs"].toArray()) {
+                const auto mob = entry.toObject();
+                const int id = mob["id"].toInt(), team = mob["path"].toInt() / 2;
+                if (previous.contains(id) && previous[id] != team) {
+                    const int next = (previous[id] + 1) % 4;
+                    if (next != team) {
+                        QCOMPARE(lives[next].toInt(), 0);
+                        skipped = true;
+                    }
+                }
+                previous[id] = team;
             }
         }
-        QFAIL("No surviving enemy crossed the opposing gate");
+        QVERIFY(skipped);
+        QVERIFY(game.finished());
+        QVERIFY(game.winner() > 0);
     }
     void elementalTowersHitNearbyEnemies() {
         for (const QString kind : {QString("fire"), QString("bolt")}) {
@@ -356,6 +444,40 @@ private slots:
             QVERIFY2(secondary, "Elemental towers must hit nearby secondary enemies");
         }
     }
+    void towerSpecialtiesCoverDifferentWaves() {
+        for (const QString kind : {QString("fire"), QString("wind"), QString("bolt"), QString("frost")}) {
+            ForestDefense game;
+            game.start(19, 1, 1, 1);
+            const auto initial = game.view(0);
+            const int center = int(initial["roads"].toArray().size()) / 2 + initial["width"].toInt();
+            QVERIFY(game.act(0, {{"op","build"},{"cell",center + 1},{"kind",kind}}));
+            for (int wave = 1; wave <= 2; ++wave) {
+                const auto preview = game.view(0);
+                QCOMPARE(preview["air"].toInt(-1) > 0, wave == 2);
+                QVERIFY(game.act(0, {{"op","ready"}}));
+                game.tick();
+                QSet<int> flyers;
+                bool attacked = false;
+                for (int tick = 0; tick < 200 && !game.finished(); ++tick) {
+                    game.tick();
+                    const auto state = game.view(0);
+                    QVERIFY(ForestDefense::valid(state, 1));
+                    for (const auto& value : state["events"].toArray())
+                        if (value.toObject()["from"] == center + 1) attacked = true;
+                    for (const auto& value : state["mobs"].toArray()) {
+                        const auto m = value.toObject();
+                        const bool flying = m["type"] == 3;
+                        if (flying) flyers.insert(m["id"].toInt());
+                        if ((kind == "fire" && flying) || (kind == "wind" && !flying))
+                            QCOMPARE(m["hp"], m["maxHp"]);
+                    }
+                    if (state["phase"] == "build") break;
+                }
+                QCOMPARE(flyers.size(), preview["air"].toInt());
+                QCOMPARE(attacked, wave == 2 || kind != "wind");
+            }
+        }
+    }
     void iceStormSlowsIncomingEnemiesAndRecharges() {
         ForestDefense game;
         game.start(17, 1, 1, 1);
@@ -384,7 +506,7 @@ private slots:
         for (const auto& value : game.view(0)["mobs"].toArray()) {
             const auto mob = value.toObject();
             const int pathTeam = mob["path"].toInt() / 2;
-            QCOMPARE(mob["slow"].toInt() > 0, pathTeam != 0);
+            QCOMPARE(mob["slow"].toInt() > 0, pathTeam == 0);
         }
         QCOMPARE(game.view(0)["skill"].toArray()[1].toInt(), 0);
     }
@@ -489,7 +611,7 @@ private slots:
             const auto view = game.view(0);
             QVERIFY(ForestDefense::valid(view, 8));
             QVERIFY(QJsonDocument(view).toJson(QJsonDocument::Compact).size() < 16384);
-            if (view["mobs"].toArray().size() >= 20 && view["towers"].toArray().size() == 24) sawMobs = true;
+            if (view["mobs"].toArray().size() == view["total"].toInt() && view["towers"].toArray().size() == 24) sawMobs = true;
         }
         QVERIFY(sawMobs);
     }
@@ -503,25 +625,29 @@ private slots:
         QVERIFY(!ForestDefense::valid(state, 4));
         state = initial;
         auto paths = state["paths"].toArray();
-        auto path = paths[2].toObject();
-        path["cells"] = paths[3].toObject()["cells"];
-        paths[2] = path;
+        paths[2] = paths[3];
         state["paths"] = paths;
         QVERIFY(!ForestDefense::valid(state, 4));
-        state = initial;
-        paths = state["paths"].toArray();
-        path = paths[0].toObject();
-        auto cells = path["cells"].toArray();
-        cells[cells.size() / 2] = cells[0];
-        path["cells"] = cells;
-        paths[0] = path;
-        state["paths"] = paths;
-        QVERIFY(!ForestDefense::valid(state, 4));
-        state = initial;
-        auto cores = state["cores"].toArray();
-        cores[0] = cores[1];
-        state["cores"] = cores;
-        QVERIFY(!ForestDefense::valid(state, 4));
+        for (int index : {0, 1, int(paths[0].toArray().size()) - 1}) {
+            state = initial;
+            paths = state["paths"].toArray();
+            auto cells = paths[0].toArray();
+            cells[index] = cells[2];
+            paths[0] = cells;
+            state["paths"] = paths;
+            QVERIFY(!ForestDefense::valid(state, 4));
+        }
+    }
+    void invalidSetupDoesNotGenerateAWavePreview() {
+        ForestDefense game;
+        game.start(19, 2, 0, 1);
+        QVERIFY(game.finished());
+        QVERIFY(!game.pending());
+        QVERIFY(!game.act(0, {{"op","ready"}}));
+        const auto view = game.view(0);
+        QCOMPARE(view["total"].toInt(-1), 0);
+        QCOMPARE(view["air"].toInt(-1), 0);
+        QVERIFY(!ForestDefense::valid(view, 2));
     }
     void rejectsMalformedSnapshots() {
         ForestDefense game;
@@ -529,6 +655,9 @@ private slots:
         auto state = game.view(0);
         QVERIFY(ForestDefense::valid(state, 1));
         QVERIFY(!ForestDefense::valid(state, 2));
+        state["air"] = state["total"].toInt() + 1;
+        QVERIFY(!ForestDefense::valid(state, 1));
+        state = game.view(0);
         state.insert("paths", QJsonArray{});
         QVERIFY(!ForestDefense::valid(state, 1));
         state = game.view(0);

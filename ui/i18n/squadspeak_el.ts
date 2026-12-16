@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Άνεμος</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Αέρας</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Έδαφος</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Αέρας και έδαφος</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Κατασκευή</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Το κύμα αρχίζει όταν όλοι είναι έτοιμοι</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Προστάτεψε τον κρύσταλλό σου</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>Ένα αστέρι, ξεχωριστές ζωές για κάθε ομάδα</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Οι επιζώντες κινούνται δεξιόστροφα προς την επόμενη ομάδα</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Οι αντίπαλοι πύργοι επιτίθενται μεταξύ τους</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

@@ -33,7 +33,7 @@ ColumnLayout {
             switch(example.gameId) {
             case "cloud": return [[8,62,38,38],[9,102,38,38],[10,62,79,41],[8,102,79,38],[5,304,58,66]]
             case "storm": return [[9,168,50,45],[8,59,46,36]]
-            case "forest": return [[4,109,33,49],[11,64,76,37],[9,185,76,37],[15,297,42,45]]
+            case "forest": return [[4,94,29,48],[11,53,60,37],[9,280,60,37],[5,243,92,47]]
             case "islands": return [[4,56,52,55],[5,279,55,50]]
             case "relic": return [["water",80,59,50],[15,100,44,24],[4,279,52,68]]
             case "word": case "draw": return [[9,288,64,73]]
@@ -94,11 +94,16 @@ ColumnLayout {
                     line([305,31,317,31],ink,3);line([311,25,311,37],ink,3)
                     break
                 case "forest":
-                    for(const band of [[29,"#795635"],[23,"#d4aa6b"]])
-                        line([0,72,232,72,262,44,300,44],band[1],band[0])
-                    dot(110,45,45,"rgba(125,244,227,.23)")
-                    line([110,26,103,54,88,48,70,69],mint,4)
-                    arrow(128,72,155,paper)
+                    for(const band of [[26,"#795635"],[19,"#d4aa6b"]]) {
+                        line([0,60,340,60],band[1],band[0])
+                        line([170,0,170,120],band[1],band[0])
+                    }
+                    arrow(88,60,126,Info.color(0))
+                    c.save(); c.translate(170,60); c.rotate(Math.PI); arrow(-82,0,-44,Info.color(2)); c.restore()
+                    c.beginPath(); c.arc(170,60,38,Math.PI,Math.PI*1.86)
+                    c.strokeStyle=paper; c.lineWidth=3; c.stroke()
+                    line([193,28,205,44,189,43],paper,3)
+                    Scenery.forestStar(c,170,60,24)
                     break
                 case "relic":
                     box(0,0,340,120,ink)
@@ -167,12 +172,15 @@ ColumnLayout {
                 sourceSize.width:144
             }
         }
-        CrystalHealth {
-            visible: example.gameId==="forest"
-            width: scene.width*54/340
-            x: scene.width*297/340-width/2
-            y: scene.height*.045
-            value: to
+        Repeater {
+            model: example.gameId==="forest" ? 2 : 0
+            CrystalHealth {
+                required property int index
+                width: scene.width*54/340
+                x: scene.width*(index ? .78 : .06)
+                y: scene.height*(index ? .09 : .83)
+                value: index ? to-3 : to-1
+            }
         }
         Text {
             visible:example.gameId==="word"

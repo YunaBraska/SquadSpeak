@@ -78,7 +78,7 @@ see its effect. These are local examples. The match clock keeps running.
 | --- | --- | --- |
 | Wolkenwacht | 2 to 16, even | Two teams, one castle and two lanes each. Deploy four units privately. The fourth placement locks the formation. Combat then resolves automatically. Each wave starts with four new choices. Waves continue until a castle falls. |
 | Inselreiche | 2 to 4 | Tap a destination or drag from an island to set up automatic routes. Tap again to remove a route. Win by holding every island with no enemy ships left. |
-| Dämmerwald | 1 to 8 | One to four teams. Each gate has two equal paths to the same central crossing. Surviving enemies can reach another team. A successful tower earns gold for its team. Cooperative play continues until the crystal falls. |
+| Dämmerwald | 1 to 8 | One to four teams. One star, separate lives. Survivors visit each active team once, clockwise. A successful tower earns gold for its team. Cooperative play continues until the crystal falls. |
 | Schatzschlaf | 2 to 6 | Choose three of six cards over the table. Tap a selection again to undo it. The third pick deals the hand automatically. Hide a trap and open chests. Cards persist across rounds. The last survivor wins. |
 | Tangletrail | 2 to 16 | Steer with a pointer or arrow keys or WASD. Score over 90, 150 or 240 seconds. The results highlight longest trail and fewest collisions. |
 | Neon Tag | 2 to 16 | Squads or free for all. Move with WASD or the touch pad, turn with the pointer and click to pulse. Collect cells and repair nearby allies. |
@@ -199,7 +199,7 @@ open water instead. These camera changes stay on the device.
 
 Dämmerwald uses a 15 × 15 board for one player. Each additional seat adds two
 rows and two columns, up to 29 × 29 for eight. The host bends the two paths
-around building sites, then rotates the pair for all gates. Each detour adds
+around building sites, then rotates the pair for all teams. Each detour adds
 the same distance to both routes. With one or two teams the bends can reach
 farther out to the sides. With adjacent gates each approach stays in its own
 sector until the central crossing. Two teams play opposite each other. With
@@ -210,11 +210,27 @@ There is no countdown. Once bots have prepared, the host stops scheduling
 simulation ticks until the last human confirms. The counter excludes bots
 and eliminated teams. All checks on avatars use existing game state.
 
-Each team shares a crystal with 12 lives. The star marks the crossing.
-An enemy that reaches the crystal costs one life. The boss at the end of
-every third wave costs three. The bar above each crystal shows remaining
-lives. The damage label shows the full hit even if it breaks the crystal.
-Only a boss hit adds a damage value to the existing impact event.
+One star sits in the middle. Each team starts with 12 lives, shown beside
+its avatars even when the map is zoomed. Solo and cooperative waves enter
+from two opposite sides. In competitive games each team has two lanes at
+its gate. Enemies approach the star from outside. A hit costs only the
+defending team one life, or three for a boss on every third wave. An enemy
+that survives continues from the star out to the next active gate clockwise
+and returns along its other lane. The circuit stops before the original
+team, even if it has fallen. Eliminated teams lose their towers. The last
+team standing wins. Solo and co-op have no wave limit.
+
+All teams can build near the star. Towers target the closest eligible
+enemy, including rival towers. Fire splashes ground enemies, wind specializes
+in flyers, frost slows either type and lightning chains between both. Kills
+pay the whole team. During construction the bat count previews incoming
+flyers. Each gate receives the same seeded formation. Health increases
+each wave, more sharply after wave ten, and movement speeds up in stages.
+
+The host sends the two approaches per team once, in clockwise team order.
+A moving enemy uses either direction on one approach. The host resolves
+the turn at the gate and skips fallen teams at the star. Star impacts
+identify the affected team and carry a damage value only for bosses.
 
 Word Rescue and Quick Sketch use one seat per team for two or three players,
 two teams for four to eight, three for nine to twelve, and four thereafter.

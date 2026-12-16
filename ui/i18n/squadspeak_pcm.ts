@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>Wind</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Air</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Ground</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Air and ground</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>Time to build</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>Wave go start when everybody ready</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>Protect your crystal</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>One star, each team get separate lives</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Those wey survive dey go clockwise to the next team</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Rival towers dey attack each other</translation>
         </message>
         <message>
             <source>Last survivor wins</source>

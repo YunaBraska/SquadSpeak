@@ -3692,6 +3692,22 @@
     <context>
         <name>ForestBoard</name>
         <message>
+            <source>Wind</source>
+            <translation>বাতাস</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>আকাশ</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>মাটি</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>আকাশ ও মাটি</translation>
+        </message>
+        <message>
             <source>Build phase</source>
             <translation>নির্মাণ পর্ব</translation>
         </message>
@@ -4216,8 +4232,16 @@
             <translation>সবাই প্রস্তুত হলে ঢেউ শুরু হবে</translation>
         </message>
         <message>
-            <source>Protect your crystal</source>
-            <translation>তোমার স্ফটিক রক্ষা করো</translation>
+            <source>One star, separate lives for each team</source>
+            <translation>একটি তারা, প্রতি দলের আলাদা জীবন</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>বেঁচে থাকা শত্রুরা ঘড়ির কাঁটার দিকে পরের দলে যায়</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>প্রতিপক্ষের টাওয়ারগুলো একে অন্যকে আক্রমণ করে</translation>
         </message>
         <message>
             <source>Last survivor wins</source>
