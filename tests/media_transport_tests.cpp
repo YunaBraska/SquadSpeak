@@ -46,13 +46,14 @@ quint16 availableUdpPort() {
 
 class DatagramLink final : public QObject {
     QUdpSocket socket_;
-    quint16 target_, client_ = 0;
+    quint16 target_ = 0, client_ = 0;
 public:
     bool blocked = false, corrupt = false;
     int audioPackets = 0, dropEvery = 0;
     bool bindingAnswered = false;
     QByteArray lastAudio, lastBinding;
-    explicit DatagramLink(quint16 target) : target_(target) {
+    // Bind every relay before probing the host port so it cannot take that port itself.
+    DatagramLink() {
         if (!socket_.bind(QHostAddress::LocalHost)) throw std::runtime_error("UDP fixture cannot bind");
         connect(&socket_, &QUdpSocket::readyRead, this, [this] {
             while (socket_.hasPendingDatagrams()) {
@@ -285,7 +286,7 @@ private slots:
     }
 
     void dataDatagramsRefuseDuringUdpBlackoutAndRecover() {
-        DatagramLink link(0);
+        DatagramLink link;
         const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
         squad::MediaTransport host(true, port, QHostAddress::LocalHost, link.port(), squad::MediaTransport::Medium::Data);
         squad::MediaTransport client(false, 0, QHostAddress::LocalHost, link.port(), squad::MediaTransport::Medium::Data);
@@ -335,8 +336,9 @@ private slots:
 
     void forgedBindingCannotRedirectExistingEndpoint() {
         using Transport = squad::MediaTransport;
+        DatagramLink firstLink, secondLink;
         const auto port = availableUdpPort(); QVERIFY(port);
-        DatagramLink firstLink(port), secondLink(port);
+        firstLink.setTarget(port); secondLink.setTarget(port);
         Transport firstHost(true, port, QHostAddress::LocalHost, 0, Transport::Medium::Data);
         Transport firstClient(false, 0, QHostAddress::LocalHost, firstLink.port(), Transport::Medium::Data);
         Transport secondHost(true, port, QHostAddress::LocalHost, 0, Transport::Medium::Data);
@@ -406,8 +408,8 @@ private slots:
     }
 
     void datagramHandshakeCanPrecedeReliableAnswer() {
-        const auto port = availableUdpPort(); QVERIFY(port);
-        DatagramLink link(port);
+        DatagramLink link;
+        const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
         squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0, squad::MediaTransport::Medium::Data);
         squad::MediaTransport client(false, 0, QHostAddress::LocalHost, link.port(), squad::MediaTransport::Medium::Data);
         QJsonObject answer;
@@ -488,7 +490,7 @@ private slots:
         QCOMPARE(sources.size(), 70); QCOMPARE(fallback, 0); QVERIFY(valid);
     }
     void datagramLossTamperingReplayAndRecovery() {
-        DatagramLink link(0);
+        DatagramLink link;
         const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
         squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0);
         squad::MediaTransport client(false, 0, QHostAddress::LocalHost, link.port());
@@ -525,7 +527,7 @@ private slots:
         QFETCH(int, recoverAt);
         QElapsedTimer recoveryClock; recoveryClock.start();
         QList<std::chrono::nanoseconds> attempts;
-        DatagramLink link(0); link.blocked = true;
+        DatagramLink link; link.blocked = true;
         const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
         squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0);
         squad::MediaTransport client(false, 0, QHostAddress::LocalHost, link.port());
@@ -567,7 +569,7 @@ private slots:
         QVERIFY(renegotiation.isEmpty());
     }
     void mismatchedDtlsFingerprintCannotOpenMedia() {
-        DatagramLink link(0);
+        DatagramLink link;
         const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
         squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0), client(false, 0, QHostAddress::LocalHost, link.port());
         bool altered = false; int fallback = 0;
@@ -588,7 +590,7 @@ private slots:
         QCOMPARE(fallback, 1); QCOMPARE(link.audioPackets, 0);
     }
     void onlyTheImpairedReceiverReportsLoss() {
-        DatagramLink slow(0), fast(0);
+        DatagramLink slow, fast;
         QUdpSocket firstSocket, secondSocket;
         QVERIFY2(firstSocket.bind(QHostAddress::Any, 0, QAbstractSocket::DontShareAddress),
                  qPrintable(firstSocket.errorString()));
@@ -630,8 +632,8 @@ private slots:
     }
     void sourceAcknowledgmentPrecedesDatagrams() {
         QFETCH(bool, expiredProbe);
-        const auto port = availableUdpPort(); QVERIFY(port);
-        DatagramLink link(port);
+        DatagramLink link;
+        const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
         squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0);
         squad::MediaTransport client(false, 0, QHostAddress::LocalHost, link.port());
         QJsonObject acknowledgment; int fallback = 0; bool valid = true;
@@ -760,8 +762,8 @@ private slots:
         QCOMPARE(fallback, setupFallback);
     }
     void audioSendsStayOffTheOwnerThreadAndBoundBacklog() {
-        const auto port = availableUdpPort(); QVERIFY(port);
-        DatagramLink link(port);
+        DatagramLink link;
+        const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
         squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0);
         squad::MediaTransport client(false, 0, QHostAddress::LocalHost, link.port());
         int fallback = 0;
@@ -999,8 +1001,8 @@ private slots:
     }
     void queuedAudioCannotOutliveItsSourceOrDeadline() {
         QFETCH(bool, removeSource);
-        const auto port = availableUdpPort(); QVERIFY(port);
-        DatagramLink link(port);
+        DatagramLink link;
+        const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
         squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0);
         squad::MediaTransport client(false, 0, QHostAddress::LocalHost, link.port());
         int fallbackFrames = 0;
