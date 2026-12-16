@@ -3555,6 +3555,14 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Time per round</source>
+            <translation>ప్రతి రౌండ్ సమయం</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>ఆట సమయం</translation>
+        </message>
+        <message>
             <source>Bots fill empty seats at launch.</source>
             <translation>ఆట మొదలయ్యేటప్పుడు బాట్‌లు ఖాళీ స్థానాలను నింపుతాయి.</translation>
         </message>

@@ -241,10 +241,18 @@ QStringList letters(const QString& word) {
     return result;
 }
 
-QString masked(const Arcade::Party& p) {
+// Normalize the guessing phase so hints, points and bots follow the same
+// curve at each preset. Word selection and the reveal have their own pace.
+int progress(const Arcade& a, int ticks) {
+    return ticks * Arcade::durations(a.game).at(1).toInt() / a.duration;
+}
+int pointsForGuess(const Arcade::Party& p, int elapsed) {
+    return p.drawing ? std::max(5, 100 - elapsed / 5 - (elapsed / 100) * 12) : 10 * (7 - p.mistakes);
+}
+QString masked(const Arcade::Party& p, int elapsed) {
     auto parts = letters(p.word);
     const auto count = std::count_if(parts.cbegin(), parts.cend(), [](const auto& part) { return part.front().isLetter(); });
-    int reveal = std::min(int(count - 1), p.time / 100);
+    int reveal = std::min(int(count - 1), elapsed / 100);
     for (auto& part : parts)
         if (part.front().isLetter() && (p.drawing ? reveal-- <= 0 : !p.guessed.contains(part))) part = "_";
     return parts.join("");
@@ -327,11 +335,11 @@ bool Arcade::Party::act(Arcade& a, int s, const QJsonObject& in) {
         if (!letters(word).contains(guess)) ++mistakes;
     } else if (!drawing && guess != word)
         ++mistakes;
-    if (guess == word || (!drawing && !masked(*this).contains('_'))) {
+    if (guess == word || (!drawing && !masked(*this, 0).contains('_'))) {
         correct.insert(s);
         effect = "correct";
         ++solved[s];
-        a.scores[s] += drawing ? std::max(5, 100 - time / 5 - (time / 100) * 12) : 10 * (7 - mistakes);
+        a.scores[s] += pointsForGuess(*this, progress(a, time));
         if (drawing) a.scores[author] += 10;
     } else
         effect = single && letters(word).contains(guess) ? "letter" : "miss";
@@ -367,14 +375,15 @@ bool Arcade::Party::tick(Arcade& a) {
             deal(a);
         return true;
     }
-    if (time >= (drawing ? 450 : 900)) {
+    if (time >= a.duration * 10) {
         phase = 2;
         time = 0;
         return true;
     }
-    if (!drawing && turn >= a.humans && time % 30 == 0) {
+    const int elapsed = progress(a, time), previous = progress(a, time - 1);
+    if (!drawing && turn >= a.humans && elapsed / 30 != previous / 30) {
         QMap<QString, int> rank;
-        const auto mask = letters(masked(*this));
+        const auto mask = letters(masked(*this, elapsed));
         for (const auto& candidate : std::as_const(vocabulary)) {
             const auto item = letters(candidate);
             if (item.size() != mask.size()) continue;
@@ -396,7 +405,7 @@ bool Arcade::Party::tick(Arcade& a) {
     }
     if (drawing && author >= a.humans) {
         const auto& ink = PartyDeck::sketches[vocabulary.indexOf(word)];
-        const int count = std::min<int>(ink.size(), time * ink.size() / 180);
+        const int count = std::min<int>(ink.size(), elapsed * ink.size() / 180);
         while (strokes.size() < count) {
             const int v = ink[strokes.size()];
             const auto point = decode(v);
@@ -406,7 +415,7 @@ bool Arcade::Party::tick(Arcade& a) {
         }
     }
     // A bot can compare visible pen strokes with every template. It has no answer input.
-    if (drawing && time >= 95 && strokes.size() >= 12 && time % 25 == 0) {
+    if (drawing && elapsed >= 100 && strokes.size() >= 12 && elapsed / 25 != previous / 25) {
         int reader = -1;
         for (int i = a.humans; i < a.capacity; ++i)
             if (i != author && !correct.contains(i)) {
@@ -432,9 +441,11 @@ bool Arcade::Party::tick(Arcade& a) {
             if (best < strokes.size() * 7) return act(a, reader, {{"op", "guess"}, {"text", guess}});
         }
     }
-    return time % 10 == 0 || (drawing && author >= a.humans && time < 181 && time % 3 == 0);
+    return time % 10 == 0 || (drawing && (elapsed / 100 != previous / 100 ||
+           (author >= a.humans && elapsed <= 180 && time % 3 == 0)));
 }
 QJsonObject Arcade::Party::view(const Arcade& a, int s) const {
+    const int elapsed = progress(a, time);
     return {{"phase", phase},
             {"author", author},
             {"turn", turn},
@@ -442,14 +453,14 @@ QJsonObject Arcade::Party::view(const Arcade& a, int s) const {
             {"mark", mark},
             {"effect", effect},
             {"mistakes", mistakes},
-            {"seconds", std::max(0, (drawing ? 45 : 90) - time / 10)},
+            {"seconds", phase == 2 ? 0 : a.duration - time / 10},
             {"guessed", guessed.join(" ")},
             {"solved", numbers(solved)},
             {"attempts", numbers(attempts)},
             {"choices", phase == 0 && s == author ? QJsonArray::fromStringList(choices) : QJsonArray{}},
-            {"mask", s == author || phase == 2 || correct.contains(s) ? word : masked(*this)},
+            {"mask", s == author || phase == 2 || correct.contains(s) ? word : masked(*this, elapsed)},
             {"strokes", strokes},
             {"correct", correct.contains(s)},
-            {"value", drawing ? std::max(5, 100 - time / 5 - (time / 100) * 12) : 10 * (7 - mistakes)},
+            {"value", pointsForGuess(*this, elapsed)},
             {"total", a.capacity}};
 }

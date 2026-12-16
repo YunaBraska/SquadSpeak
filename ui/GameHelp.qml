@@ -68,18 +68,18 @@ PanelDialog {
         case "neon": return [
             ["◎", qsTr("Move, aim and tap to tag")],
             ["ϟ  +", qsTr("Collect energy and heal allies")],
-            ["3:00", qsTr("Last team standing or most points among survivors")]]
+            [Info.clock(duration), qsTr("Last team standing or most points among survivors")]]
         case "relic": return [
             ["↔", qsTr("Extra steps and element changes cost mana")],
             ["×2", qsTranslate("RelicBoard","Bring two relics home")]]
         case "word": return [
             ["?", qsTr("Choose a word for an opponent")],
-            ["1:30", qsTranslate("PartyBoard","Letter or word")],
+            [Info.clock(duration), qsTranslate("PartyBoard","Letter or word")],
             ["♥ ×6", qsTr("Fewer mistakes earn more points")],
             ["★", qsTr("Highest team average wins")]]
         case "draw": return [
             ["✎", qsTr("Draw while everyone else guesses")],
-            ["0:45", qsTr("Guess early for more points")],
+            [Info.clock(duration), qsTr("Guess early for more points")],
             ["★", qsTr("Highest team average wins")]]
         case "echo": return [
             ["×3", qsTranslate("EchoBoard","Bring three clues home")],
@@ -125,6 +125,7 @@ PanelDialog {
                             color: rule.goal ? Theme.accent : Theme.raised
                             Text {
                                 id: mark
+                                objectName: "gameRuleMark_"+rule.index
                                 anchors.centerIn: parent
                                 text: typeof rule.modelData[0] === "string" ? rule.modelData[0] : ""
                                 font.bold: true

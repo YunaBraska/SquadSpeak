@@ -3555,6 +3555,14 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Time per round</source>
+            <translation>Muda kwa kila raundi</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Muda wa mchezo</translation>
+        </message>
+        <message>
             <source>Bots fill empty seats at launch.</source>
             <translation>Boti hujaza nafasi wazi mchezo unapoanza.</translation>
         </message>

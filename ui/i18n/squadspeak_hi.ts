@@ -3555,6 +3555,14 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Time per round</source>
+            <translation>प्रति राउंड समय</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>खेल का समय</translation>
+        </message>
+        <message>
             <source>Bots fill empty seats at launch.</source>
             <translation>खेल शुरू होते ही बॉट खाली सीटें भर देंगे।</translation>
         </message>

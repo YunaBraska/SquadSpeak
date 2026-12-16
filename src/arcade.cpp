@@ -14,6 +14,14 @@ const QMap<QString, QString>& Arcade::protocols() {
     return ids;
 }
 
+QJsonArray Arcade::durations(const QString& game) {
+    static const QMap<QString, QJsonArray> presets{
+        {"trail", {90, 150, 240}}, {"neon", {120, 180, 240}},
+        {"word", {60, 90, 120}}, {"draw", {30, 45, 60}}
+    };
+    return presets.value(game);
+}
+
 int Arcade::high() const {
     const auto best = std::max_element(scores.begin(), scores.end());
     return std::count(scores.begin(), scores.end(), *best) == 1 ? int(best - scores.begin()) : -1;
@@ -127,6 +135,10 @@ bool Arcade::valid(const QJsonObject& state) {
     const auto game = state.value("game").toString();
     const int n = state.value("capacity").toInt(), teams = state.value("teams").toInt();
     if (!supported(game, n, teams) || !supportsLanguage(state.value("language").toString()) || !state.value("data").isObject()) return false;
+    const auto options = durations(game);
+    if (options.isEmpty() ? state.contains("duration") : !options.contains(state["duration"])) return false;
+    if (state.contains("durations") && (options.isEmpty() || state["phase"] != "waiting" || state["durations"] != options))
+        return false;
     const auto data = state.value("data").toObject();
     if (state.value("phase") == "waiting") return data.isEmpty();
     if (state.value("phase") == "cancelled" && data.isEmpty()) return true;
@@ -144,6 +156,7 @@ bool Arcade::valid(const QJsonObject& state) {
     auto integer = [](QJsonValue v, int lo, int hi) {
         return v.isDouble() && v.toInt(lo - 1) >= lo && v.toInt(lo - 1) <= hi;
     };
+    if (!options.isEmpty() && !integer(data["seconds"], 0, state["duration"].toInt())) return false;
     auto ints = [&](QJsonArray row, int lo, int hi) {
         for (auto value : row)
             if (!integer(value, lo, hi)) return false;
@@ -251,7 +264,7 @@ bool Arcade::valid(const QJsonObject& state) {
         for (auto value : data.value("radar").toArray()) {
             auto row = value.toArray();
             if (!value.isArray() || (!row.isEmpty() && (row.size() != 4 || !row[0].isDouble() || !row[1].isDouble() ||
-                                                        !integer(row[2], 0, 1800) || !row[3].isBool())))
+                                                        !integer(row[2], 0, state["duration"].toInt() * 10) || !row[3].isBool())))
                 return false;
         }
         return true;

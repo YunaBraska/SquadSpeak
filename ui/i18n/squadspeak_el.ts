@@ -3555,6 +3555,14 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Time per round</source>
+            <translation>Χρόνος ανά γύρο</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Διάρκεια παιχνιδιού</translation>
+        </message>
+        <message>
             <source>Bots fill empty seats at launch.</source>
             <translation>Τα μποτ καλύπτουν τις κενές θέσεις στην αρχή.</translation>
         </message>

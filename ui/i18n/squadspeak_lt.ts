@@ -3555,6 +3555,14 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Time per round</source>
+            <translation>Raundo trukmė</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Žaidimo trukmė</translation>
+        </message>
+        <message>
             <source>Bots fill empty seats at launch.</source>
             <translation>Pradžioje laisvas vietas užims botai.</translation>
         </message>

@@ -3555,6 +3555,14 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Time per round</source>
+            <translation>ラウンドごとの時間</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>ゲーム時間</translation>
+        </message>
+        <message>
             <source>Bots fill empty seats at launch.</source>
             <translation>開始時に空席をボットが埋めます。</translation>
         </message>

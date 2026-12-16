@@ -3555,6 +3555,14 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Time per round</source>
+            <translation>Zäit pro Ronn</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Spillzäit</translation>
+        </message>
+        <message>
             <source>Bots fill empty seats at launch.</source>
             <translation>Beim Start fëlle Botten déi fräi Plazen.</translation>
         </message>

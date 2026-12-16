@@ -3555,6 +3555,14 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Time per round</source>
+            <translation>Temps par manche</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Durée de la partie</translation>
+        </message>
+        <message>
             <source>Bots fill empty seats at launch.</source>
             <translation>Les bots occupent les places libres au départ.</translation>
         </message>

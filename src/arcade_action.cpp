@@ -355,7 +355,7 @@ bool Arcade::Neon::tick(Arcade& a) {
         } else if (points[i] == high)
             lead = -1;
     }
-    if (alive.size() <= 1 || a.clock >= 1800 || high >= 8 + 4 * ((a.capacity - 1) / a.teams)) {
+    if (alive.size() <= 1 || a.clock >= a.duration * 10 || high >= 8 + 4 * ((a.capacity - 1) / a.teams)) {
         a.finished = true;
         a.winner = lead < 0 ? -1 : a.sides.indexOf(lead);
     }
@@ -385,6 +385,6 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
             {"gems", items},
             {"map", QJsonArray::fromStringList(map)},
             {"theme", theme},
-            {"seconds", 180 - a.clock / 10},
+            {"seconds", a.duration - a.clock / 10},
             {"radar", known}};
 }

@@ -65,6 +65,18 @@ Open **Chat → + → Arcade** and pick a game to invite the channel immediately
 when it fills immediately after a rematch. Others see **Join** while seats are available.
 A rematch has its own invitation and match ID. Starting or cancelling the lobby removes its card.
 Only the creator changes seat count, team options, time or deck language in the lobby.
+The three times are directly selectable. Guests see the selected time. The
+middle value is the default, and a rematch keeps the previous selection.
+
+| Game | Short | Standard | Long | Clock applies to |
+| --- | ---: | ---: | ---: | --- |
+| Tangletrail | 1:30 | 2:30 | 4:00 | Whole game |
+| Neon Tag | 2:00 | 3:00 | 4:00 | Whole game, unless the match is decided earlier |
+| Word Rescue | 1:00 | 1:30 | 2:00 | Each guessing round |
+| Quick Sketch | 0:30 | 0:45 | 1:00 | Each drawing round |
+
+The host validates the time on creation and on changes. Once play starts,
+the choice is fixed. Other games keep their own victory conditions.
 Reducing capacity cannot remove people. Leaving
 as the creator cancels the lobby. The launch action fills vacancies with named
 bots prefixed with `#`. Bots occupy game seats only. An active game with more
@@ -80,7 +92,7 @@ see its effect. These are local examples. The match clock keeps running.
 | Inselreiche | 2 to 4 | Tap a destination or drag from an island to set up automatic routes. Tap again to remove a route. Win by holding every island with no enemy ships left. |
 | Dämmerwald | 1 to 8 | One to four teams. One star, separate lives. Survivors visit each active team once, clockwise. A successful tower earns gold for its team. Cooperative play continues until the crystal falls. |
 | Schatzschlaf | 2 to 6 | Choose three of six cards over the table. Tap a selection again to undo it. The third pick deals the hand automatically. Hide a trap and open chests. Cards persist across rounds. The last survivor wins. |
-| Tangletrail | 2 to 16 | Steer with a pointer or arrow keys or WASD. Score over 90, 150 or 240 seconds. The results highlight longest trail and fewest collisions. |
+| Tangletrail | 2 to 16 | Steer with a pointer or arrow keys or WASD. Score the most points before time runs out. The results highlight longest trail and fewest collisions. |
 | Neon Tag | 2 to 16 | Squads or free for all. Move with WASD or the touch pad, turn with the pointer and click to pulse. Collect cells and repair nearby allies. |
 | Elements | 2, 4 or 8 | The same fourteen pieces and hidden roles per player. Larger games use two teams. Eliminating a player removes their pieces. |
 | Reliktjagd | 2, 4, 6, 8 | Duel or play in pairs. Bring two relics to your team's camp. Extra steps and transformations cost mana. |
@@ -236,8 +248,11 @@ Word Rescue and Quick Sketch use one seat per team for two or three players,
 two teams for four to eight, three for nine to twelve, and four thereafter.
 Seats alternate across teams. The mean score per seat decides the winning
 team. Word Rescue rotates the guessing seat and assigns the word to a member
-of another team. Drawing remains open to every other player. The clock
-allows 90 seconds to guess a word and 45 to guess a drawing.
+of another team. Drawing remains open to every other player. Human word
+selection is untimed. Picking a word starts the round immediately. Bot
+guesses, drawing speed, hints and the points available in Quick Sketch
+scale with the chosen time. Word Rescue scores depend on mistakes.
+The reveal lasts the same length at every setting.
 
 **Play again** lets the same creator open a new lobby with the last settings.
 A guest may opt in before or after this happens. Only a waiting invitation

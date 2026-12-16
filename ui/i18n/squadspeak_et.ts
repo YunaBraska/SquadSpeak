@@ -3555,6 +3555,14 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Time per round</source>
+            <translation>Aeg vooru kohta</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Mänguaeg</translation>
+        </message>
+        <message>
             <source>Bots fill empty seats at launch.</source>
             <translation>Botid täidavad alguses vabad kohad.</translation>
         </message>

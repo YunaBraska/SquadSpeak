@@ -64,9 +64,10 @@ bool ChannelGame::start(const QString& owner, const QString& name, qint64 now, q
     if (!config.isEmpty()) {
         const QString game = config.value("game").toString();
         int n = config.value("capacity").toInt(), teams = config.value("teams").toInt();
-        const auto seconds = config.value("duration").toInt(150);
+        const auto options = Arcade::durations(game);
+        const auto seconds = config.value("duration");
         const auto lang = config.value("language").toString("en");
-        if ((seconds != 90 && seconds != 150 && seconds != 240) ||
+        if ((!seconds.isUndefined() && !options.contains(seconds)) ||
             (!config.value("language").isUndefined() && !config.value("language").isString()) || !Arcade::supportsLanguage(lang))
             return false;
         for (auto k : config.keys())
@@ -80,7 +81,7 @@ bool ChannelGame::start(const QString& owner, const QString& name, qint64 now, q
             return false;
         }
         a.rematchOf = rematch;
-        a.duration = seconds;
+        if (!options.isEmpty()) a.duration = seconds.toInt(options.at(1).toInt());
         a.language = lang;
     }
     random_ = seed_ ? QRandomGenerator(*seed_) : QRandomGenerator::securelySeeded();
@@ -407,7 +408,10 @@ QJsonObject ChannelGame::view(const QString& viewer) const {
         result.insert("teams", a.teams);
         result.insert("width", width_);
         result.insert("language", a.language);
-        result.insert("duration", a.duration);
+        if (a.duration) {
+            result.insert("duration", a.duration);
+            if (phase_ == "waiting" && seat == 0) result.insert("durations", Arcade::durations(a.game));
+        }
         if (!a.rematchOf.isEmpty() && phase_ == "waiting") result.insert("rematchOf", a.rematchOf);
         result.insert("sides", QJsonArray::fromVariantList(QVariant::fromValue(a.sides).toList()));
         result.insert("data", a.view(seat));
@@ -628,10 +632,9 @@ ChannelGame::Result ChannelGame::lobby(const QString& sender, const QString& nam
             const auto code = input.value("language").toString();
             if (!Arcade::supportsLanguage(code)) return {};
             a.language = code;
-        } else if (a.game == "trail" && input.contains("duration")) {
-            const auto seconds = input.value("duration").toInt();
-            if (seconds != 90 && seconds != 150 && seconds != 240) return {};
-            a.duration = seconds;
+        } else if (input.contains("duration")) {
+            if (!Arcade::durations(a.game).contains(input["duration"])) return {};
+            a.duration = input["duration"].toInt();
         } else {
             const bool resizing = input.contains("capacity");
             if (!resizing && (!input.contains("teams") || (a.game != "forest" && a.game != "neon"))) return {};

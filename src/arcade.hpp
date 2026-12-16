@@ -13,7 +13,7 @@
 struct Arcade final {
     QString game, language, rematchOf;
     static int groups(int n) { return n <= 3 ? n : std::max(2, (n + 3) / 4); }
-    int capacity = 0, teams = 0, humans = 0, duration = 150;
+    int capacity = 0, teams = 0, humans = 0, duration = 0;
     int clock = 0, winner = -1;
     bool finished = false;
     QVector<int> scores, sides;
@@ -22,6 +22,8 @@ struct Arcade final {
     int high() const;
     // Each title has one wire identifier across all lobby sizes and modes.
     static const QMap<QString, QString>& protocols();
+    // Short, standard, long in seconds. Untimed games have no presets.
+    static QJsonArray durations(const QString& game);
     static bool supportsLanguage(const QString& code);
     static bool supported(const QString& game, int capacity, int teams);
     static bool valid(const QJsonObject& state);

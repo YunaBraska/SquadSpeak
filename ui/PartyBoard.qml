@@ -88,8 +88,9 @@ ArcadeBoard {
         Rectangle {
             Layout.fillWidth: true; Layout.preferredHeight: 6; radius: 3; color: "#514564"; visible: root.d.phase===1
             Rectangle {
+                objectName: "partyTimeFill"
                 height: 6; radius: 3; color: root.d.seconds<10?"#ff8b79":"#80e2b9"
-                width: parent.width*(root.d.seconds||0)/(root.drawing?45:90)
+                width: root.game.duration ? parent.width*(root.d.seconds||0)/root.game.duration : 0
                 Behavior on width { NumberAnimation { duration: Theme.reducedMotion ? 0 : 260 } }
             }
         }

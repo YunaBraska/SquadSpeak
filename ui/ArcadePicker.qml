@@ -15,7 +15,7 @@ Popup {
         const sizes = Info.sizes(id)
         const n = Math.min(4, sizes[sizes.length-1])
         selected({game:id, capacity:n, teams:id==="echo"?1:["storm","cloud","elements","relic","neon","forest","draw","word"].includes(id)?2:n,
-                  duration:150, language:root.language})
+                  language:root.language})
         close()
     }
     parent: Overlay.overlay

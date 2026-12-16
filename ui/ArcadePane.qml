@@ -34,9 +34,12 @@ Item {
         }
     }
     function rematch() {
-        if (owner) pane.act("start",{id:"",round:0,game:game.game,capacity:game.capacity,teams:game.teams,
-                                    duration:game.duration,language:game.language,rematchOf:game.id})
-        else replayRequested=!replayRequested
+        if (owner) {
+            const config={id:"",round:0,game:game.game,capacity:game.capacity,teams:game.teams,
+                          language:game.language,rematchOf:game.id}
+            if (game.duration) config.duration=game.duration
+            pane.act("start",config)
+        } else replayRequested=!replayRequested
     }
     function configure(values) { pane.act("resize",values) }
     function teamName(side) { return Info.teamName(game.id, side) }
@@ -97,8 +100,15 @@ Item {
         anchors.fill: parent
         active: root.waiting
         sourceComponent: ColumnLayout {
-            spacing: 8
-            ArcadeBanner { gameId: root.game.game || ""; Layout.fillWidth: true; Layout.preferredHeight: Math.min(110,root.height*.17) }
+            id: lobby
+            readonly property bool compact: !!root.game.duration && root.height < 400
+            spacing: compact ? 4 : 8
+            ArcadeBanner {
+                visible: !lobby.compact
+                gameId: root.game.game || ""
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(110,root.height*.17)
+            }
             Label {
                 objectName:"echoBriefing"
                 visible:root.game.game==="echo"
@@ -121,7 +131,7 @@ Item {
                 }
             }
             RowLayout {
-                visible: root.owner && ["forest","neon","trail"].includes(root.game.game) || root.party
+                visible: root.party || (root.owner && (root.game.game==="forest" || (root.game.game==="neon" && root.game.capacity>2)))
                 Layout.fillWidth: true
                 ActionButton {
                     objectName: "forestTeams"
@@ -133,10 +143,6 @@ Item {
                     text: !root.teams ? qsTranslate("ArcadePicker","Free for all") : qsTranslate("ArcadePicker","Squads")
                     onClicked: root.configure({teams:root.teams?root.game.capacity:Math.max(2,Math.ceil(root.game.capacity/4))})
                 }
-                ActionButton {
-                    visible: root.game.game==="trail"; text: Info.clock(root.game.duration||150)
-                    onClicked: root.configure({duration:root.game.duration===90 ? 150 : root.game.duration===150 ? 240 : 90})
-                }
                 Label { visible: root.party; text: qsTranslate("Channels","Language"); color: Theme.text }
                 ChoiceBox {
                     objectName: "arcadeLanguage"; visible: root.party; enabled: root.owner
@@ -147,8 +153,47 @@ Item {
                     Accessible.name: qsTranslate("Channels","Language")
                 }
             }
+            RowLayout {
+                objectName: "arcadeTimeLimit"
+                visible: !!root.game.duration
+                Layout.fillWidth: true
+                spacing: 5
+                Label {
+                    id: timeLabel
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    text: root.party ? qsTr("Time per round") : qsTr("Game time")
+                    color: Theme.text
+                    wrapMode: Text.Wrap
+                }
+                Repeater {
+                    model: root.owner ? (root.game.durations?.length || 0) : 0
+                    ActionButton {
+                        required property int index
+                        readonly property int seconds: root.game.durations?.[index] || 0
+                        objectName: "arcadeDuration_"+seconds
+                        Layout.preferredWidth: Math.min(82,root.width*.21)
+                        Layout.minimumWidth: 52
+                        text: Info.clock(seconds)
+                        primary: root.game.duration===seconds
+                        Accessible.name: timeLabel.text+" "+text
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.checkable: true
+                        Accessible.checked: primary
+                        onClicked: if (!primary) root.configure({duration:seconds})
+                    }
+                }
+                Label {
+                    objectName: "arcadeGuestTime"
+                    visible: !root.owner
+                    text: Info.clock(root.game.duration || 0)
+                    color: Theme.text
+                    font.bold: true
+                }
+            }
             Flickable {
                 id: lobbyScroll
+                objectName: "arcadeSlots"
                 Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                 contentHeight: slots.height+10; contentWidth: slots.width+8
                 ScrollBar.vertical: ScrollBar {}

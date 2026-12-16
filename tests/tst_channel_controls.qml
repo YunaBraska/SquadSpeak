@@ -2057,12 +2057,17 @@ TestCase {
         const id=host.game.id
         verify(remoteChannel.gameAction("join",{id:id,round:host.game.round}))
         tryVerify(()=>host.players.length===2 && guest.visible)
+        verify(fixtures.pressAccessible(visualChild(host.contentItem,"arcadeDuration_120")))
+        tryVerify(()=>guest.game.duration===120 && host.game.duration===120)
+        verify(!visualChild(guest.contentItem,"arcadeDuration_120"))
+        compare(visualChild(guest.contentItem,"arcadeGuestTime").text,"2:00")
         verify(host.act("launch"))
         for(const [author,reader] of [[guest,host],[host,guest]]) {
             tryVerify(()=>author.game.data?.choices?.length===3,8000)
             const word=author.game.data.choices[0]
             verify(author.act("play",{input:{op:"select",index:0}}))
             tryVerify(()=>reader.game.data.phase===1)
+            verify(reader.game.data.seconds>90 && reader.game.data.seconds<=120)
             verify(reader.act("play",{input:{op:"guess",text:word}}))
             tryVerify(()=>author.game.data.phase===2)
         }
@@ -2080,6 +2085,8 @@ TestCase {
         tryVerify(()=>host.game.id!==id && host.game.phase==="waiting")
         const replayId=host.game.id
         compare(host.game.language,"fr")
+        compare(host.game.duration,120)
+        tryVerify(()=>visualChild(host.contentItem,"arcadeDuration_120")?.primary)
         compare(host.players.length,1)
         tryVerify(()=>remoteChannel.games.some(g=>g.id===replayId && g.phase==="waiting"))
         compare(guest.game.id,id,"The guest remains in the previous result until opting in")
@@ -2286,6 +2293,7 @@ TestCase {
         return games.map(id=>({tag:id,game:id,narrow:false})).concat(games.map(id=>({tag:id+"-narrow",game:id,narrow:true})),
             [{tag:"storm-small",game:"storm",narrow:true,small:true},
              {tag:"echo-small",game:"echo",narrow:true,small:true},
+             {tag:"draw-small",game:"draw",narrow:true,small:true},
              {tag:"relic-duel",game:"relic",narrow:false,seats:2},
              {tag:"relic-six-narrow",game:"relic",narrow:true,seats:6},
              {tag:"relic-eight-narrow",game:"relic",narrow:true,seats:8},
@@ -2334,6 +2342,32 @@ TestCase {
         const title=option.text
         press(option)
         tryVerify(()=>pane.visible && pane.game.phase === "waiting")
+        const presets=({trail:[90,150,240],neon:[120,180,240],word:[60,90,120],draw:[30,45,60]})[data.game]
+        const selected=presets?.[data.narrow ? 2 : 0]
+        if (presets) {
+            compare(pane.game.duration,presets[1])
+            verify(waitForPolish(view))
+            const slots=visualChild(pane.contentItem,"arcadeSlots")
+            const avatar=visualChild(slots,"arcadeAvatar_0")
+            verify(avatar && avatar.mapToItem(slots,0,avatar.height).y<=slots.height,
+                   "Time controls leave the first player visible")
+            for (const seconds of presets) {
+                const choice=visualChild(pane.contentItem,"arcadeDuration_"+seconds)
+                verify(choice && choice.visible && choice.enabled)
+                compare(choice.primary,seconds===presets[1])
+                const pos=choice.mapToItem(view.contentItem,0,0)
+                verify(pos.x>=0 && pos.x+choice.width<=view.width && choice.width>=50 && choice.height>=35)
+            }
+            const control=visualChild(pane.contentItem,"arcadeDuration_"+selected)
+            mouseClick(control)
+            tryVerify(()=>pane.game.duration===selected && control.primary)
+            if(imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/time-"+data.tag+".png"))
+            }
+        } else {
+            verify(!visualChild(pane.contentItem,"arcadeTimeLimit")?.visible)
+        }
         function readRules(lobby) {
             const id=pane.game.id
             const button=visualChild(pane.contentItem,"gameInfo")
@@ -2346,6 +2380,11 @@ TestCase {
             verify(waitForPolish(view))
             const picture=findChild(help,"gameExample_"+data.game)
             verify(picture && picture.visible && picture.width>200 && picture.height>60, data.game+" visual example")
+            if (presets) {
+                const index=["word","draw"].includes(data.game) ? 1 : 2
+                const stamp=visualChild(picture.parent,"gameRuleMark_"+index)
+                compare(stamp.text,Math.floor(selected/60)+":"+String(selected%60).padStart(2,"0"))
+            }
             const guide=findChild(help,"gameHelpScroll").contentItem
             verify(guide.contentWidth<=guide.width+1,"No sideways scrolling")
             compare(guide.contentY,0)
@@ -2453,6 +2492,10 @@ TestCase {
         tryVerify(()=>!!visualChild(pane.contentItem,"board_"+data.game))
         compare(pane.players.length,pane.game.capacity)
         readRules(false)
+        if (presets) {
+            compare(pane.game.duration,selected)
+            verify(pane.game.data.seconds>selected-10 && pane.game.data.seconds<=selected)
+        }
         compare(!!visualChild(pane.contentItem,"arcadeViewport_elements"),data.game==="elements")
         verify(!visualChild(pane.contentItem,"arcadeLaunch"), "Release lobby controls after launch")
         verify(!visualChild(pane.contentItem,"gamePlayer_0"), "Use only in-game avatars")
@@ -2805,8 +2848,15 @@ TestCase {
             mouseClick(target)
             tryVerify(()=>pane.game.data.moves>=1)
         }
+        function verifyRoundClock() {
+            tryVerify(()=>pane.game.data.phase===1 && pane.game.data.seconds<selected,3000)
+            const fill=visualChild(pane.contentItem,"partyTimeFill")
+            verify(fill.visible && fill.parent.width>0)
+            tryVerify(()=>Math.abs(fill.width-fill.parent.width*pane.game.data.seconds/selected)<.1,
+                      1500,"The remaining-time bar uses the lobby limit")
+        }
         if (data.game==="word") {
-            tryVerify(()=>pane.game.data.phase===1)
+            verifyRoundClock()
             verify(pane.game.data.mask.includes("_"))
             const answer=visualChild(pane.contentItem,"partyAnswer")
             verify(answer && answer.visible && answer.placeholderText.length>0)
@@ -2881,7 +2931,7 @@ TestCase {
         }
         if (data.game === "draw") {
             press(visualChild(pane.contentItem,"secret_0"))
-            tryVerify(()=>pane.game.data.phase===1)
+            verifyRoundClock()
             const paper = visualChild(pane.contentItem,"drawingPaper")
             verify(waitForPolish(view))
             mouseDrag(paper,10,10,60,55,Qt.LeftButton)

@@ -3555,6 +3555,14 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Time per round</source>
+            <translation>Ħin għal kull rawnd</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Ħin tal-logħba</translation>
+        </message>
+        <message>
             <source>Bots fill empty seats at launch.</source>
             <translation>Il-bots jimlew il-postijiet vojta fil-bidu.</translation>
         </message>
