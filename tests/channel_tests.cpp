@@ -262,6 +262,7 @@ class DelayedLink final : public QObject {
         target->flush();
     }
 public:
+    qint64 receivedBytes = 0;
     int delay = 0, udpDelay = -1, audioDatagrams = 0, videoDatagrams = 0, audioDropEvery = 0;
     bool blockUdp = false, holdReliable = false;
     bool dropLargeDatagrams = false;
@@ -284,6 +285,7 @@ public:
                 if (link->downstream) forward(link->upstream, link->downstream->readAll());
             });
             connect(link->upstream, &QTcpSocket::readyRead, this, [this, link] {
+                receivedBytes += link->upstream->bytesAvailable();
                 const bool waiting = std::any_of(pending_.begin(), pending_.end(), [link](const auto& item) {
                     return std::get<1>(item) == link->downstream;
                 });
@@ -372,6 +374,454 @@ public:
 class ChannelTests final : public QObject {
     Q_OBJECT
 private slots:
+    void arcadeTickContinuesWhenAnotherMatchEnds() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Host"), guest(dir.filePath("guest"), "Guest");
+        QVERIFY(host.listenWithUdp());
+        QVERIFY(host.channel.decide(guest.channel.ownId(), true));
+        for (auto* device : {&host, &guest}) {
+            QVERIFY(device->join(host.channel));
+            QTRY_VERIFY(device->channel.chatReady());
+        }
+        auto send = [](LocalChannel& channel, const QString& action) {
+            const auto view = channel.currentGame();
+            QVariantMap request{{"id",view["id"]}, {"round",view["round"]}};
+            if (action == "play") request.insert("input",QVariantMap{{"op","deploy"},{"kind",0},{"lane",0}});
+            return channel.gameAction(action, request);
+        };
+        auto energy = [](LocalChannel& channel) { return channel.currentGame()["data"].toMap()["power"].toInt(); };
+        for (auto* device : {&host, &guest}) {
+            auto& channel = device->channel;
+            QVERIFY(channel.gameAction("start", {{"id",""},{"round",0},{"game","storm"},{"capacity",2},{"teams",2}}));
+            QTRY_COMPARE(channel.currentGame()["phase"].toString(), "waiting");
+            QVERIFY(send(channel, "launch"));
+            QTRY_COMPARE(energy(channel), 600);
+        }
+        QVERIFY(send(host.channel, "play"));
+        QTRY_VERIFY(energy(host.channel) > 400 && energy(host.channel) < 600);
+        QCOMPARE(energy(guest.channel), 600);
+        QVERIFY(send(guest.channel, "play"));
+        QTRY_VERIFY(energy(guest.channel) > 400 && energy(guest.channel) < 600);
+        QVERIFY(send(host.channel, "leave"));
+        QTRY_VERIFY(host.channel.currentGame()["phase"].toString() != "playing");
+        const int before = energy(guest.channel);
+        QTRY_VERIFY(energy(guest.channel) > before);
+    }
+
+    void arcadeUpdatesAvoidRepeatingMapAndRoster_data() {
+        QTest::addColumn<QString>("mode");
+        QTest::newRow("neon") << QString("neon");
+        QTest::newRow("forest") << QString("forest");
+        QTest::newRow("storm") << QString("storm");
+        QTest::newRow("echo") << QString("echo");
+    }
+    void arcadeUpdatesAvoidRepeatingMapAndRoster() {
+        QFETCH(QString, mode);
+        const bool forest = mode == "forest";
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Host"), guest(dir.filePath("guest"), "Guest");
+        QVERIFY(host.listenWithUdp());
+        DelayedLink link(host.channel.port());
+        QVERIFY(host.channel.decide(guest.channel.ownId(), true));
+        QVERIFY(host.join(host.channel));
+        QTRY_VERIFY(host.channel.chatReady());
+        QVERIFY(guest.channel.join(host.channel.ownId(), "127.0.0.1", link.port()));
+        QTRY_VERIFY(guest.channel.chatReady());
+        const int capacity = forest || mode=="storm" ? 8 : mode=="echo" ? 2 : 16;
+        const int teams = mode=="storm" ? 2 : mode=="echo" ? 1 : 4;
+        QVERIFY(host.channel.gameAction("start", {{"id", ""}, {"round", 0}, {"game", mode}, {"capacity",capacity}, {"teams",teams}}));
+        QTRY_COMPARE(guest.channel.games().size(), 1);
+        auto send = [&](Device& d, const QString& action, const QVariantMap& input = {}) {
+            const auto view = firstGame(d.channel);
+            QVariantMap request{{"id", view["id"]}, {"round", view["round"]}};
+            if (action == "play") request.insert("input", input);
+            return d.channel.gameAction(action, request);
+        };
+        QVERIFY(send(guest, "join"));
+        QTRY_COMPARE(host.channel.currentGame()["players"].toList().size(), 2);
+        QVERIFY(send(host, "launch"));
+        auto data = [&] { return guest.channel.currentGame()["data"].toMap(); };
+        if (mode=="echo" || mode=="storm") {
+            const bool storm=mode=="storm";
+            auto hostData = [&] { return host.channel.currentGame()["data"].toMap(); };
+            QTRY_VERIFY(data().contains(storm ? "units" : "sites"));
+            const auto start=link.receivedBytes;
+            QSignalSpy updates(&guest.channel,&LocalChannel::gameUpdated);
+            if (storm) {
+                QVERIFY(data().contains("crossing") && data().contains("links"));
+                QCOMPARE(data()["crossing"],hostData()["crossing"]);
+                QCOMPARE(data()["links"],hostData()["links"]);
+                QVERIFY(send(host,"play",{{"op","deploy"},{"kind",1},{"lane",2}}));
+                QTRY_VERIFY(!data()["units"].toList().isEmpty());
+                QCOMPARE(data()["power"].toInt(),600);
+                QVERIFY(send(guest,"play",{{"op","deploy"},{"kind",2},{"lane",0}}));
+                QTRY_VERIFY(hostData()["units"].toList().size()>=2);
+                QTRY_VERIFY_WITH_TIMEOUT(updates.size()>=12,6000);
+                QCOMPARE(data()["wind"],hostData()["wind"]);
+                QVERIFY(data()["power"].toInt()<600);
+            } else {
+                QCOMPARE(data()["seed"],hostData()["seed"]);
+                QVERIFY(send(host,"play",{{"op","visit"},{"site",0},{"role",0}}));
+                QTRY_COMPARE(data()["turn"].toInt(),1);
+                QCOMPARE(data()["clues"].toList().size(),1);
+                QCOMPARE(data()["sites"],hostData()["sites"]);
+                QVERIFY(send(guest,"play",{{"op","home"}}));
+                QTRY_COMPARE(data()["stage"].toString(),"bunker");
+                QCOMPARE(hostData()["saved"].toInt(),1);
+                QCOMPARE(data()["routes"],hostData()["routes"]);
+                const auto old=data()["seed"];
+                QVERIFY(send(host,"play",{{"op","next"},{"route",1}}));
+                QTRY_COMPARE(data()["sector"].toInt(),2);
+                QVERIFY(data()["seed"]!=old);
+                QCOMPARE(data(),hostData());
+            }
+            QVERIFY(updates.size()>0);
+            const auto perUpdate=(link.receivedBytes-start)/updates.size();
+            qInfo()<<mode<<"host-to-guest TLS bytes per update"<<perUpdate;
+            QVERIFY(perUpdate<2000);
+            if (mode == "echo") {
+                // Both peers act against the same snapshot with independent sequence numbers.
+                auto hostData = [&] { return host.channel.currentGame()["data"].toMap(); };
+                const auto meeting = data()["encounter"].toMap();
+                const int kind = meeting["kind"].toInt();
+                QVERIFY(send(guest, "play", {{"op", "visit"}, {"site", meeting["site"]}, {"role", 1},
+                                             {"help", kind}, {"sector", 2}}));
+                QTRY_COMPARE(hostData()["support"].toList().value(kind).toInt(), 3);
+                QVERIFY(send(host, "play", {{"op", "home"}}));
+                QTRY_COMPARE(data()["stage"].toString(), "bunker");
+                QCOMPARE(data()["turn"].toInt(), 1);
+                QVERIFY(send(guest, "play", {{"op", "build"}, {"kind", 1}, {"sector", 2}}));
+                QVERIFY(send(host, "play", {{"op", "equip"}, {"kind", 3}, {"sector", 2}}));
+                QTRY_COMPARE(data()["gear"].toList(), (QVariantList{3, 1}));
+                QTRY_COMPARE(data()["rooms"].toList(), QVariantList{1});
+                QCOMPARE(data()["turn"].toInt(), 1);
+                QCOMPARE(data(), hostData());
+                QVERIFY(send(guest, "play", {{"op", "next"}, {"route", 0}}));
+                QTRY_COMPARE(data()["support"].toList().value(kind).toInt(), 2);
+                QCOMPARE(data(), hostData());
+            }
+            QVERIFY(send(host,"leave"));
+            QTRY_COMPARE(guest.channel.currentGame()["phase"].toString(),"cancelled");
+            return;
+        }
+        const QString map = forest ? "roads" : "map";
+        QTRY_COMPARE(data()[map].toList().size(), forest ? 29 * 29 : 41);
+        const auto initial = data()[map];
+        if (forest) {
+            const auto hostView = [&] { return host.channel.currentGame()["data"].toMap(); };
+            QCOMPARE(initial, hostView()[map]);
+            QCOMPARE(data()["paths"], hostView()["paths"]);
+            QVERIFY(send(guest, "play", {{"op","build"}, {"cell",840}, {"kind","fire"}}));
+            const auto guestBuilt = [](QVariantMap view) {
+                for (const auto& entry : view["towers"].toList()) {
+                    const auto tower = entry.toMap();
+                    if (tower["cell"] == 840 && tower["owner"] == 1 && tower["kind"] == "fire") return true;
+                }
+                return false;
+            };
+            QTRY_VERIFY(guestBuilt(hostView()) && guestBuilt(data()));
+            QVERIFY(send(guest, "play", {{"op","ready"}}));
+            QVERIFY(send(host, "play", {{"op","ready"}}));
+            QTRY_COMPARE(data()["phase"].toString(), "fight");
+        }
+        const auto start = link.receivedBytes;
+        QSignalSpy updates(&guest.channel, &LocalChannel::gameUpdated);
+        QTRY_VERIFY(updates.size() >= 12);
+        const auto perUpdate = (link.receivedBytes - start) / updates.size();
+        qInfo() << mode << "host-to-guest TLS bytes per update" << perUpdate;
+        QCOMPARE(data()[map], initial);
+        if (forest) {
+            QVERIFY(!data()["mobs"].toList().isEmpty());
+        } else {
+            QVERIFY(data()["seconds"].toInt() < 180);
+            QCOMPARE(data()["pilots"].toList().size(), 16);
+        }
+        QVERIFY(perUpdate < 2900);
+        QVERIFY(send(host, "leave"));
+        QTRY_COMPARE(guest.channel.currentGame()["phase"].toString(), "cancelled");
+    }
+
+    void arcadeRequiresMatchingGameVersion_data() {
+        QTest::addColumn<QJsonArray>("capabilities");
+        QTest::addColumn<QString>("mode");
+        QTest::addColumn<bool>("compatible");
+        QTest::newRow("classic") << QJsonArray{"channel-games"} << QString("cloud") << false;
+        QTest::newRow("different-game") << QJsonArray{"channel-games", "arcade.trail.1"} << QString("cloud") << false;
+        QTest::newRow("different-revision")
+            << QJsonArray{"channel-games", "arcade.cloud.99"} << QString("cloud") << false;
+        QTest::newRow("relic-all-sizes") << QJsonArray{"channel-games","arcade.relic.1"} << QString("relic") << true;
+        QTest::newRow("storm") << QJsonArray{"channel-games","arcade.storm.1"} << QString("storm") << true;
+        QTest::newRow("echo") << QJsonArray{"channel-games","arcade.echo.1"} << QString("echo") << true;
+        QTest::newRow("cloud-with-future-games") << QJsonArray{"channel-games", "arcade.cloud.1", "arcade.cloud.99", "arcade.future.1"}
+                                                << QString("cloud") << true;
+    }
+    void arcadeRequiresMatchingGameVersion() {
+        QFETCH(QString, mode);
+        QFETCH(bool, compatible);
+        QFETCH(QJsonArray, capabilities);
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Host");
+        const auto identity = TlsIdentity::create();
+        QVERIFY(host.listenWithUdp());
+        QVERIFY(host.channel.decide(identity.id(), true));
+        QVERIFY(host.join(host.channel));
+        QTRY_VERIFY(host.channel.chatReady());
+        QSslSocket socket;
+        socket.setSslConfiguration(identity.configuration());
+        connect(&socket, &QSslSocket::sslErrors, &socket, [&socket] { socket.ignoreSslErrors(); });
+        QByteArray incoming;
+        QJsonObject key;
+        QList<QJsonObject> payloads;
+        connect(&socket, &QSslSocket::readyRead, &socket, [&] {
+            incoming += socket.readAll();
+            while (incoming.size() >= 4) {
+                const auto size = qFromBigEndian<quint32>(incoming.constData());
+                if (incoming.size() < size + 4) break;
+                const auto message = QJsonDocument::fromJson(incoming.mid(4, size)).object();
+                incoming.remove(0, size + 4);
+                if (message.value("type") == "chatKey") key = message;
+                if (message.value("type") != "chat") continue;
+                const auto context = "SquadSpeak/chat/v1/" + host.channel.ownId().toUtf8() + '/' + key.value("epoch").toString().toUtf8() + "/host";
+                const auto data = TlsIdentity::open(QByteArray::fromBase64(message.value("data").toString().toLatin1()),
+                    QByteArray::fromBase64(key.value("key").toString().toLatin1()), context);
+                payloads.append(QJsonDocument::fromJson(data).object());
+            }
+        });
+        socket.connectToHostEncrypted("127.0.0.1", host.channel.port());
+        QTRY_VERIFY(socket.isEncrypted());
+        socket.write(wireFrame({{"type", "hello"},
+                                {"version", 1},
+                                {"name", "Reader"},
+                                {"available", true},
+                                {"muted", true},
+                                {"observer", false},
+                                {"capabilities", capabilities}}));
+        QTRY_VERIFY(!key.isEmpty());
+        QVERIFY(host.channel.gameAction(
+            "start", {{"id", ""}, {"round", 0}, {"game", mode}, {"capacity", mode=="relic" ? 2 : 4}, {"teams", mode=="echo" ? 1 : 2}}));
+        QTRY_COMPARE(host.channel.currentGame()["phase"].toString(), "waiting");
+        const auto game = host.channel.currentGame();
+        const auto context = "SquadSpeak/chat/v1/" + host.channel.ownId().toUtf8() + '/' +
+                             key.value("epoch").toString().toUtf8() + '/' + identity.id().toUtf8();
+        const auto request = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        const auto command = QJsonObject{{"kind", "game"},
+                                         {"action", "join"},
+                                         {"request", request},
+                                         {"id", game["id"].toString()},
+                                         {"round", game["round"].toInt()}};
+        const auto sealed = TlsIdentity::seal(QJsonDocument(command).toJson(QJsonDocument::Compact),
+                                              QByteArray::fromBase64(key.value("key").toString().toLatin1()), context);
+        socket.write(wireFrame(
+            {{"type", "chat"}, {"epoch", key.value("epoch")}, {"data", QString::fromLatin1(sealed.toBase64())}}));
+        QTRY_VERIFY(
+            std::any_of(payloads.cbegin(), payloads.cend(), [&](auto& p) { return p.value("request") == request; }));
+        for (const auto& p : std::as_const(payloads)) {
+            if (!compatible) QVERIFY(p.value("state").toObject().isEmpty());
+            if (p.value("request") == request) {
+                QCOMPARE(p.value("error").toString().isEmpty(), compatible);
+                if (compatible) QCOMPARE(p.value("state").toObject().value("game").toString(), mode);
+            }
+        }
+        QCOMPARE(std::any_of(payloads.cbegin(), payloads.cend(),
+                             [&](auto& p) {
+                                 return p.value("invitation").toBool() &&
+                                        p.value("state").toObject().value("game").toString() == mode;
+                             }),
+                 compatible);
+        QTRY_COMPARE(host.channel.currentGame()["players"].toList().size(), compatible ? 2 : 1);
+        if (mode == "relic") {
+            QVERIFY(host.channel.gameAction("resize", {{"id", game["id"]}, {"round", game["round"]}, {"capacity", 4}}));
+            QTRY_COMPARE(host.channel.currentGame()["capacity"].toInt(), 4);
+            QVERIFY(host.channel.gameAction("launch", {{"id", game["id"]}, {"round", host.channel.currentGame()["round"]}}));
+            QTRY_VERIFY(std::any_of(payloads.cbegin(), payloads.cend(), [](const auto& p) {
+                const auto state = p.value("state").toObject();
+                return state["phase"] == "playing" && state["capacity"] == 4 && state["players"].toArray().size() == 4;
+            }));
+        }
+        QVERIFY(host.channel.sendSystemMessage("Still connected"));
+        QTRY_VERIFY(std::any_of(payloads.cbegin(), payloads.cend(), [](auto& p) { return p.value("kind") == "message"; }));
+        QVERIFY(host.channel.gameAction("leave", {{"id",game["id"]},{"round",game["round"]}}));
+        QTRY_VERIFY(host.channel.canStartGame());
+        QVERIFY(host.channel.gameAction("start", {{"id",""},{"round",0}}));
+        QTRY_VERIFY(std::any_of(payloads.cbegin(), payloads.cend(), [](auto& p) { return p.value("state").toObject().value("game") == "elements"; }));
+        socket.abort();
+    }
+
+    void arcadeEchoBothPeersSeeTheSameMissionAndIndividualResults() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Host"), guest(dir.filePath("guest"), "Guest");
+        QVERIFY(host.listenWithUdp());
+        QVERIFY(host.channel.decide(guest.channel.ownId(), true));
+        QVERIFY(host.join(host.channel));
+        QTRY_VERIFY(host.channel.chatReady());
+        QVERIFY(guest.join(host.channel));
+        QTRY_VERIFY(guest.channel.chatReady());
+        QVERIFY(host.channel.gameAction("start",
+                                        {{"id", ""}, {"round", 0}, {"game", "echo"}, {"capacity", 2}, {"teams", 1}}));
+        QTRY_COMPARE(guest.channel.games().size(), 1);
+        auto send = [&](Device& d, const QString& action, const QVariantMap& input = {}) {
+            const auto view = firstGame(d.channel);
+            QVariantMap request{{"id", view["id"]}, {"round", view["round"]}};
+            if (action == "play") request.insert("input", input);
+            return d.channel.gameAction(action, request);
+        };
+        QVERIFY(send(guest, "join"));
+        QTRY_COMPARE(host.channel.currentGame()["players"].toList().size(), 2);
+        QVERIFY(send(host, "launch"));
+        QTRY_COMPARE(guest.channel.currentGame()["phase"].toString(), "playing");
+        auto data = [](const Device& d) { return d.channel.currentGame()["data"].toMap(); };
+        bool solved = false;
+        for (int step = 0; step < 48; ++step) {
+            const auto state = data(host);
+            QCOMPARE(data(guest), state);
+            auto& actor = state["turn"].toInt() == 0 ? host : guest;
+            const auto stage = state["stage"].toString();
+            const auto mission = state["mission"].toInt();
+            QVariantMap action;
+            if (stage == "finished") break;
+            if (stage == "puzzle") {
+                QVERIFY(state["missionSeat"].toInt() >= 0);
+                QVERIFY(state["choices"].toList().isEmpty());
+                const auto panel = state["panel"].toList();
+                auto tiles = panel.mid(1);
+                if (panel[0] == 5) {
+                    const auto [low, high] = std::minmax_element(
+                        tiles.cbegin(), tiles.cend(), [](const auto& a, const auto& b) { return a.toInt() < b.toInt(); });
+                    const int minimum = low->toInt(), maximum = high->toInt();
+                    int total = 0;
+                    for (const auto& v : tiles) total += v.toInt();
+                    for (auto& v : tiles) v = int(v == maximum || (2 * maximum < total && v == minimum));
+                }
+                action = {{"op", "solve"}, {"tiles", tiles}};
+                solved = true;
+            } else if (stage == "final") {
+                QVERIFY(solved);
+                const auto clues = state["clues"].toList();
+                const int a = clues.at(0).toInt() / 3, b = clues.at(1).toInt() / 3, c = clues.at(2).toInt() / 3;
+                action = {{"op", "final"},
+                          {"choice", int(state["choices"].toList().indexOf(a == b || a == c ? a : b))}};
+            } else if (stage == "bunker") {
+                if (state["rooms"].toList().isEmpty() && state["saved"].toInt() > 0)
+                    action = {{"op", "build"}, {"sector", state["sector"]}, {"kind", 1}};
+                else
+                    action = {{"op", "next"}, {"route", state["hp"].toInt() < 5 ? 1 : 0}};
+            } else if (state["saved"].toInt() == 3 && state["missionSeat"] == -1 && state["items"].toList().isEmpty()) {
+                action = {{"op", "visit"},
+                          {"site", mission == 0   ? 3
+                                   : mission == 1 ? 2
+                                                  : 1},
+                          {"role", mission == 1 ? 2 : 1}};
+            } else if (state["sites"].toList().at(0).toMap()["used"].toBool() || state["focus"].toInt() < 0 ||
+                       state["saved"].toInt() == 3) {
+                action = {{"op", "home"}};
+            } else {
+                action = {{"op", "visit"}, {"site", state["focus"]}, {"role", state["role"]}};
+            }
+            QVERIFY(send(actor, "play", action));
+            QTRY_VERIFY(data(host) != state);
+            QTRY_COMPARE(data(guest), data(host));
+        }
+        QVERIFY(solved);
+        QVERIFY(data(guest)["success"].toBool());
+        QCOMPARE(data(guest)["results"].toList().size(), 2);
+        QCOMPARE(host.channel.currentGame()["players"], guest.channel.currentGame()["players"]);
+    }
+
+    void arcadeControllerReceivesLiveDrawingWithoutRepeatedChatSnapshots() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Host"), controller(dir.filePath("controller"), "Controller");
+        QVERIFY(host.listenWithUdp());
+        QVERIFY(host.join(host.channel));
+        QTRY_VERIFY(host.channel.chatReady());
+        QVERIFY(controller.channel.pairAddress("127.0.0.1:" + QString::number(host.channel.port())));
+        QTRY_COMPARE(host.channel.controlRequests().size(), 1);
+        QVERIFY(host.channel.decideControl(controller.channel.ownId(), true));
+        QTRY_VERIFY(controller.channel.controlConnected());
+        QVERIFY(host.channel.setRemotePermission(controller.channel.ownId(), true));
+        QTRY_VERIFY(controller.channel.remoteAllowed());
+        QVERIFY(controller.channel.setRemoteMode(true));
+        QTRY_VERIFY(controller.channel.remoteView().value("canStartArcade").toBool());
+        QVERIFY(controller.channel.gameAction("start", {{"id",""}, {"round",0}, {"game","draw"}, {"capacity",2}, {"teams",2}}));
+        auto view = [&] { return controller.channel.remoteView()["currentGame"].toMap(); };
+        QTRY_COMPARE(view()["phase"].toString(), "waiting");
+        auto send = [&](const QString& action, const QVariantMap& input = {}) {
+            QVariantMap command{{"id",view()["id"]}, {"round",view()["round"]}};
+            if (!input.isEmpty()) command.insert("input",input);
+            return controller.channel.gameAction(action, command);
+        };
+        QVERIFY(send("launch"));
+        QTRY_COMPARE(view()["phase"].toString(), "playing");
+        QVERIFY(send("play", {{"op","select"}, {"index",1}}));
+        QTRY_COMPARE(view()["data"].toMap()["phase"].toInt(), 1);
+        QSignalSpy updates(&controller.channel, &LocalChannel::gameUpdated);
+        for (int i = 1; i <= 3; ++i) {
+            QVERIFY(send("play", {{"op","ink"}, {"points",QVariantList{-i, 42}}}));
+            QTRY_COMPARE(view()["data"].toMap()["strokes"].toList().size(), 2*i);
+        }
+        QVERIFY(updates.size() >= 3);
+        QVERIFY(send("play", {{"op","clear"}}));
+        QTRY_VERIFY(view()["data"].toMap()["strokes"].toList().isEmpty());
+        QVERIFY(send("leave"));
+        QTRY_COMPARE(view()["phase"].toString(), "finished");
+    }
+
+    void arcadeLobbyStaysOpenUntilItsCreatorFillsTheRemainingSeats() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Host"), guest(dir.filePath("guest"), "Guest"),
+            later(dir.filePath("later"), "Later");
+        QVERIFY(host.listenWithUdp());
+        QVERIFY(host.channel.decide(guest.channel.ownId(), true));
+        QVERIFY(host.channel.decide(later.channel.ownId(), true));
+        QVERIFY(host.join(host.channel));
+        QTRY_VERIFY(host.channel.chatReady());
+        QVERIFY(guest.join(host.channel));
+        QTRY_VERIFY(guest.channel.chatReady());
+        QVERIFY(host.channel.gameAction("start",
+                                        {{"id", ""}, {"round", 0}, {"game", "cloud"}, {"capacity", 6}, {"teams", 2}}));
+        QTRY_COMPARE(guest.channel.games().size(), 1);
+        const auto id = firstGame(guest.channel).value("id");
+        auto send = [&](Device& d, const QString& action, QVariantMap input = {}) {
+            if (action == "play") input = {{"input", input}};
+            input.insert("id", id);
+            input.insert("round", firstGame(d.channel).value("round"));
+            return d.channel.gameAction(action, input);
+        };
+        QVERIFY(send(guest, "join"));
+        QTRY_COMPARE(host.channel.currentGame().value("players").toList().size(), 2);
+        QTRY_COMPARE(guest.channel.currentGame().value("phase").toString(), "waiting");
+        QVERIFY(send(guest, "launch"));
+        QTRY_VERIFY(!guest.channel.chatError().isEmpty());
+        QVERIFY(later.join(host.channel));
+        QTRY_COMPARE(later.channel.games().size(), 1);
+        QVERIFY(send(later, "join"));
+        QTRY_COMPARE(host.channel.currentGame().value("players").toList().size(), 3);
+        QTRY_COMPARE(later.channel.currentGame().value("id"), id);
+        QVERIFY(send(later, "leave"));
+        QTRY_COMPARE(host.channel.currentGame().value("players").toList().size(), 2);
+        QTRY_VERIFY(later.channel.canStartGame());
+        QVERIFY(send(host, "launch"));
+        QTRY_COMPARE(guest.channel.currentGame().value("phase").toString(), "playing");
+        QTRY_VERIFY(later.channel.games().isEmpty());
+        const auto players = guest.channel.currentGame().value("players").toList();
+        QCOMPARE(players.size(), 6);
+        QCOMPARE(players[1].toMap().value("id").toString(), guest.channel.ownId());
+        for (int i = 2; i < 6; ++i) {
+            QVERIFY(players[i].toMap()["computer"].toBool());
+            QVERIFY(players[i].toMap()["name"].toString().startsWith('#'));
+        }
+        for (auto* player : {&host, &guest})
+            for (int i = 0; i < 4; ++i) {
+                QVERIFY(send(*player, "play", {{"op", "place"}, {"lane", i / 2}, {"slot", i % 2}, {"kind", 2}}));
+                QTRY_COMPARE(
+                    firstGame(player->channel)["data"].toMap()["line"].toList().value(4 * (i / 2) + i % 2).toInt(), 2);
+            }
+        QTRY_VERIFY(firstGame(guest.channel)["data"].toMap()["ready"].toList().value(0).toBool());
+        QTRY_VERIFY(firstGame(host.channel)["data"].toMap()["fighting"].toBool());
+        QVERIFY(send(host, "leave"));
+        QTRY_COMPARE(guest.channel.currentGame().value("phase").toString(), "cancelled");
+        QVERIFY(guest.channel.messages().isEmpty());
+    }
+
     void computerOpponentUsesOnlyTheGameSeatAndCancelsPendingWork() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "Host"), guest(dir.filePath("guest"), "Guest");

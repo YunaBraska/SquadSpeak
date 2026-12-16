@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Хосттар</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Соңғылар</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Үлкейту</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Экранға сыйғызу</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Алдымен қазіргі ойыныңды аяқта.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Хабарландыруларға берілген рұқсатты тексеру мүмкін болмады.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Бос орындарды ойын басталғанда боттар толтырады.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Иеленген</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Ұяшықтар</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Сандықтар</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Соқтығысу</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Зиян</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Жеңілгендер</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Тең ойын</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Жекпе-жек</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Алтын</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Болжамдар</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Дөп тию</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Аралдар</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Күту залы</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Ең ұзын</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Бос</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Ұпай</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Импульс</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Жәдігерлер</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Құтқару</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Шешілген</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Ойынды бастау</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Қайта ойнау</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Әркім өзі үшін</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Топтар</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>топ</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>%1-жолды қорғау</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Түлкі</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Алып</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>%1-жол, %2-орын</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Алып тастау</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Өскін</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Құрылыс</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Кристалл %1 · Алтын %2 · Ұпай %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>От</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Орман картасы</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Аяз</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Деңгей %1 · Өмір %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Найзағай</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Дайын</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Сату</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Толқынды бастау</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Дауыл</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Жетілдіру · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>%1-толқын</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Мұнара салу</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Мұзды дауыл</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>+ түймесін бас немесе аралдар арасында сүйре.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>%1-сандық</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Үш карта таңда</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Екі есе</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Сандыққа тұзақ жасыр.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Сандықты жасырын тексер.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Келесі ойыншы екі сандық ашады.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Сандық аш немесе алдымен бір карта ойна.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Үңілу</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Тұзақ қой</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Кері бұру</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Кезек бағытын өзгерт.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Өткізу</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Кезегіңді өткізіп жібер.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Тұзақ</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Қауіпсіз</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Құпия сөзді таңда</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Тазалау</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Суретті тап</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Әріп немесе сөз</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Екі жәдігерді базаға әкел</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Дауыл көпірі</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Жаңғырық</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Ойындар</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Бұлт сақшылары</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Ымырт орманы</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Арал патшалықтары</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Ұйқыдағы қазына</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Шатасқан із</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Неон қуаласпақ</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Жәдігер іздеу</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Сөзді құтқар</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Жылдам сурет</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Фигураны көпірге сүйреңіз</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Күзетші</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Скаут</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Дәрігер</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>техник</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Мұрағат</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Жабдықтар</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Демалыс</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Сүзгілер таза</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Ішінде жоғары көрсеткіштер</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Біздің таратқыштан ескертулер</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Кешегі паром билеті</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Көпір астындағы жаңа арқандар</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Сирена - қондыру сигналы</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Өсімдіктер зертханалық үлгілерге сәйкес келеді</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Гүлдерде антидот бар</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Алғашқы гүлдену ауа құлпын ашты</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Бункер</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Сектор % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Қалған қуатты қайда жұмсаймыз?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Ауа ағынын кері бұру</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Сигналға жауап беру</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Зертхананы жабдықтау</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Пойызды іске қосу</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Рельстер әлі жылы</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>3-платформадағы дауыстар</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Соңғы пойыз жолға шықпады</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Екі белгі сәйкес келеді</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Мұрағатқа ток беріңіз</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Құтқару</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Бақ</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Емхана</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Антенна</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Арқа сөмке</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Дәрі қобдишасы</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Бетқалқан</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Қолғап</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Ит · алғашқы сапарда зиян 2-ге азаяды</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Дрон · өтіп кеткен жерлерді қорғайды</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Жолбасшы · бір реле аз қажет</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Көмектесу</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Аман қалғандарды эвакуацияла</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Ем тап</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Сумен жабдықтауды қалпына келтір</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Бункерді қайта сал</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>SOS орнындағы топты құтқар</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Лагерьге дәрігер ретінде бар</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Қорды бункерге жеткіз</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Бункерде бөлме сал</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Белгі алу үшін мұрағатты түрт</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Үш белгіні үйге жеткіз</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Екі ұшын қосу үшін кабельдерді бұр</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Сигнал шыңдарын сәйкестендір</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Қызыл аймақтардан аулақ бол</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Қауіп бункердің ішінде болды</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Паром бізді алуға қайтып келді</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Гүлдерде ем бар</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Соңғы пойыз әлі осында</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Бәрі үйге жетті</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Пана шыдап тұр</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Белгілер</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Релелер</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Жөндеу</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Азық азайып барады. Сыртта бізді не күтіп тұр?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Жарық жыпылықтауын қайтала</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Барлық шамды жақ. Әр қосқыш өз шамын және көрші шамдарды ауыстырады.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Екі жағын теңестір</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Түлкі · лагерьде екі азық үлесін табады</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Мұрағатшы · белгілер орын алмайды</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Механик · реледе зақым алмайды</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Екі жолаққа төрт жасақ орналастыр</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Шайқастар автоматты өтеді</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Жау қамалын қират</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Кемелер бағыттарыңмен өздігінен жүреді</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Барлық аралды ұстап, соңғы флотты жең</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Жол жанына құрылыс сал</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Бәрі дайын болғанда толқын басталады</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Кристалыңды қорға</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Соңғы тірі қалған жеңеді</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Сүйреу не бағдарша пернелерімен басқар</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Жеміс жинап, құйрықтардан қаш</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Ең көп ұпай алған жеңеді</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Қозғал, көзде және қарсыласты белгілеу үшін түрт</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Қуат жинап, одақтастарды емде</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Қосымша қадамдар мен элемент ауыстыруға мана жұмсалады</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Қарсыласқа сөз таңда</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Қате аз болса, ұпай көп</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Басқалар тапқанша сурет сал</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Ерте тапсаң, ұпай көбірек</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Орташа ұпайы жоғары топ жеңеді</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Ұпай үшін көпірлерді ұста</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Алтын көпір екі есе есептеледі</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Миссияны орындап, жұмбақты шеш</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Екі ишара жауапты ашады</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Соңғы топ не тірі қалғандардың ішіндегі ең көп ұпай иелері жеңеді</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>Т_лкі</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Жау</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Босс</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Кристалл</translation>
         </message>
     </context>
 </TS>

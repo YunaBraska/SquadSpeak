@@ -4,7 +4,7 @@
 #include <QRandomGenerator>
 #include <QString>
 #include <QVector>
-#include <array>
+#include "arcade.hpp"
 #include <optional>
 
 // One host-owned, in-memory activity. Transport supplies authenticated identities.
@@ -12,7 +12,16 @@ class ChannelGame final {
 public:
     struct Result final { bool accepted = false; bool changed = false; };
     explicit ChannelGame(std::optional<quint32> seed = std::nullopt) : seed_(seed) {}
-    bool start(const QString& owner, const QString& name, qint64 now, qint64 created);
+    bool start(const QString& owner, const QString& name, qint64 now, qint64 created, const QJsonObject& config = {});
+    [[nodiscard]] bool arcade() const { return arcade_.has_value(); }
+    [[nodiscard]] QString protocol() const {
+        return arcade_ ? Arcade::protocols().value(arcade_->game) : QStringLiteral("channel-games");
+    }
+    [[nodiscard]] bool waiting() const { return phase_ == "waiting"; }
+    [[nodiscard]] bool streaming() const {
+        return arcade_ && phase_ == "playing" && (arcade_->game == "trail" || arcade_->game == "neon");
+    }
+    [[nodiscard]] int interval() const;
     Result act(const QString& id, int round, const QString& sender, const QString& name,
                const QString& action, const QJsonObject& selection, qint64 now);
     // A known departing participant forfeits a two-player game. Unknown shutdown cancels it.
@@ -26,8 +35,8 @@ public:
 
 private:
     struct Player final {
-        QString id, name, choice;
-        int core = -1, trap = -1;
+        QString id, name, choice = {};
+        int core = -1, trap = -1, serial = 1;
     };
     struct Piece final {
         int owner = -1;
@@ -40,6 +49,13 @@ private:
     qint64 created_ = 0;
     int round_ = 1, turn_ = -1, duelFrom_ = -1, duelTo_ = -1;
     QVector<Player> players_;
-    std::array<Piece, 42> board_{};
+    QVector<Piece> board_;
+    std::optional<Arcade> arcade_;
+    int width_ = 7;
+    bool playable(int cell) const;
+    bool allied(int first, int second) const;
+    int botTurn() const;
+    void finishArcade();
+    Result lobby(const QString& sender, const QString& name, const QString& action, const QJsonObject& selection);
     QJsonObject lastBattle_;
 };

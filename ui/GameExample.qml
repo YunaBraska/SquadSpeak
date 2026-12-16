@@ -1,0 +1,344 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+import "ArcadeInfo.js" as Info
+import "ArcadeScenery.js" as Scenery
+import "StormScenery.js" as Bridges
+
+ColumnLayout {
+    id: example
+    required property string gameId
+    required property GameBoard elements
+    signal pieceHeard(string kind)
+    objectName: "gameExample_"+gameId
+    spacing: 8
+    readonly property bool pieces: gameId==="elements"
+    readonly property bool cards: gameId==="loot"
+    readonly property bool units: gameId==="cloud" || gameId==="storm"
+    readonly property var names: cards ? Info.lootLabels() : []
+    readonly property var hints: cards ? Info.lootHints() : []
+    property int selected: cards ? 0 : -1
+
+    // Fixed examples use the actual board artwork. No session state, timers or hidden solutions.
+    Item {
+        id: scene
+        visible: !example.pieces && !example.cards
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.round(width*120/340)
+        clip: true
+        LayoutMirroring.enabled: false
+        LayoutMirroring.childrenInherit: true
+        readonly property var sprites: {
+            switch(example.gameId) {
+            case "cloud": return [[8,62,38,38],[9,102,38,38],[10,62,79,41],[8,102,79,38],[5,304,58,66]]
+            case "storm": return [[9,168,50,45],[8,59,46,36]]
+            case "forest": return [[4,109,33,49],[11,64,76,37],[9,185,76,37],[15,297,42,45]]
+            case "islands": return [[4,56,52,55],[5,279,55,50]]
+            case "relic": return [["water",80,59,50],[15,100,44,24],[4,279,52,68]]
+            case "word": case "draw": return [[9,288,64,73]]
+            default: return []
+            }
+        }
+        Canvas {
+            id: drawing
+            anchors.fill: parent
+            readonly property string game: example.gameId
+            onGameChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                if (!visible || width<1 || height<1) return
+                const c=getContext("2d")
+                c.reset()
+                if(game==="storm") Bridges.paint(c,width,height,1,0,0,3)
+                else if(["cloud","forest","islands","word","draw"].includes(game))
+                    Scenery.paint(c,width,height,game,0)
+                c.setTransform(width/340,0,0,height/120,0,0)
+                c.lineCap="round"; c.lineJoin="round"
+                const ink="#102037", gold="#ffda71", mint="#8af5d2", paper="#fff3cd", coral="#ff827a"
+                function box(x,y,w,h,color) { c.fillStyle=color; c.fillRect(x,y,w,h) }
+                function dot(x,y,r,color) {
+                    c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fillStyle=color; c.fill()
+                }
+                function line(points,color,weight) {
+                    c.beginPath(); c.moveTo(points[0],points[1])
+                    for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
+                    c.strokeStyle=color; c.lineWidth=weight; c.stroke()
+                }
+                function arrow(x,y,end,color) {
+                    line([x,y,end,y],ink,8); line([end-9,y-7,end,y,end-9,y+7],ink,8)
+                    line([x,y,end,y],color,3); line([end-9,y-7,end,y,end-9,y+7],color,3)
+                }
+                function badge(x,y,w,text,color) {
+                    box(x-w/2,y-13,w,26,ink)
+                    c.fillStyle=color; c.font="bold 17px sans-serif"; c.textAlign="center"
+                    c.fillText(text,x,y+6)
+                }
+                switch(game) {
+                case "cloud":
+                    for(const y of [40,72]) arrow(135,y,246,paper)
+                    box(272,97,62,7,ink); box(274,99,36,3,coral)
+                    break
+                case "storm":
+                    dot(170,54,30,gold); dot(170,54,26,ink)
+                    badge(211,32,39,"×2",gold)
+                    arrow(88,88,158,gold)
+                    break
+                case "islands":
+                    for(const x of [56,279]) {
+                        dot(x,65,41,"#4bb7bc");dot(x,63,38,"#ffdf95");dot(x,61,34,"#48886a")
+                    }
+                    arrow(106,62,229,gold)
+                    dot(311,31,14,ink);dot(311,31,12,gold)
+                    line([305,31,317,31],ink,3);line([311,25,311,37],ink,3)
+                    break
+                case "forest":
+                    for(const band of [[29,"#795635"],[23,"#d4aa6b"]])
+                        line([0,72,232,72,262,44,300,44],band[1],band[0])
+                    dot(110,45,45,"rgba(125,244,227,.23)")
+                    line([110,26,103,54,88,48,70,69],mint,4)
+                    arrow(128,72,155,paper)
+                    break
+                case "relic":
+                    box(0,0,340,120,ink)
+                    for(let i=0;i<7;i++) for(let j=0;j<3;j++)
+                        box(3+i*48,1+j*40,46,38,i===5?"#287773":(i+j)%2?"#244658":"#1d394d")
+                    for(let i=0;i<3;i++)arrow(114+i*48,61,139+i*48,mint)
+                    badge(277,100,50,"×2",gold)
+                    break
+                case "trail":
+                    box(0,0,340,120,"#1b2143")
+                    for(let x=0;x<340;x+=16) for(let y=0;y<120;y+=16) dot(x,y,1,"#39426a")
+                    for(let i=0;i<15;i++)dot(12+i*11,59+24*Math.sin(i*.45),8+i*.19,i%2?"#47baae":mint)
+                    dot(170,60,17,ink);dot(170,60,15,mint)
+                    dot(176,54,3,ink);dot(176,65,3,ink)
+                    arrow(200,60,239,mint)
+                    dot(276,60,35,"#544931");dot(276,60,15,gold);dot(271,55,4,paper)
+                    badge(277,21,39,"+5",gold)
+                    break
+                case "neon":
+                    box(0,0,340,120,"#18132e")
+                    for(let x=-100;x<510;x+=38)line([170+(x-170)*.1,50,x,120],"#3b306a",1)
+                    for(let y of [56,66,82,109])line([0,y,340,y],"#3b306a",1)
+                    for(let x of [58,170,282]) {
+                        dot(x,60,35,"#3d3365"); dot(x,60,32,ink)
+                    }
+                    line([64,40,47,63,66,60,53,80],gold,6)
+                    dot(170,60,20,coral); dot(170,60,17,ink); dot(170,60,6,coral)
+                    for(let i=0;i<4;i++){c.save();c.translate(170,60);c.rotate(i*Math.PI/2);line([0,13,0,26],paper,3);c.restore()}
+                    line([267,60,297,60],mint,9);line([282,45,282,75],mint,9)
+                    break
+                case "draw": case "word":
+                    box(18,15,144,90,paper)
+                    if(game==="draw") {
+                        line([32,27,73,43,105,42,146,26,134,74,90,94,46,75,32,27],ink,4)
+                        line([44,68,70,73,89,89,108,72,137,67],"#d86226",4)
+                        dot(69,61,4,ink);dot(110,61,4,ink);dot(90,81,6,ink)
+                    }
+                    arrow(184,60,224,paper)
+                    break
+                case "echo":
+                    box(0,0,340,120,"#14313b")
+                    for(let i=0;i<3;i++) {
+                        const y=26+34*i, tint=i===1?coral:mint
+                        box(15,y-14,126,28,ink)
+                        for(let j=0;j<19;j++) {
+                            const a=2+((i===1?j*7+4:j*4)%10)
+                            line([26+j*5.7,y-a,26+j*5.7,y+a],tint,2)
+                        }
+                    }
+                    line([149,26,166,26,166,94,149,94],mint,3)
+                    arrow(172,60,207,mint)
+                    dot(264,60,42,"#315b5e"); dot(264,60,35,ink)
+                    line([246,61,260,74,285,46],mint,7)
+                    break
+                }
+            }
+        }
+        Repeater {
+            model:scene.sprites
+            Image {
+                required property var modelData
+                source:typeof modelData[0]==="number" ? Info.art(modelData[0]) : example.elements.art(modelData[0])
+                fillMode:Image.PreserveAspectFit
+                width:scene.width*modelData[3]/340; height:width
+                x:scene.width*modelData[1]/340-width/2; y:scene.height*modelData[2]/120-height/2
+                sourceSize.width:144
+            }
+        }
+        CrystalHealth {
+            visible: example.gameId==="forest"
+            width: scene.width*54/340
+            x: scene.width*297/340-width/2
+            y: scene.height*.045
+            value: to
+        }
+        Text {
+            visible:example.gameId==="word"
+            x:scene.width*.065; width:scene.width*.4; height:scene.height
+            horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter
+            objectName:"wordExample"
+            //: Write "fox" with a missing letter or syllable, as in the word game.
+            text: qsTr("F_x")
+            font.letterSpacing: 2
+            font.bold:true; font.pixelSize:Theme.fontSize(22); fontSizeMode:Text.Fit; minimumPixelSize:10
+            color:"#492a61"
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        visible: example.gameId==="forest"
+        spacing: 6
+        Repeater {
+            model: example.gameId==="forest" ? 2 : 0
+            Pane {
+                id: enemy
+                required property int index
+                Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.minimumWidth: 0
+                padding: 0; leftPadding: 3; rightPadding: 5
+                background: Rectangle { radius: Theme.panelRadius; color: Theme.raised }
+                contentItem: RowLayout {
+                    spacing: 4
+                    Image {
+                        Layout.preferredWidth: 34; Layout.preferredHeight: 38
+                        source: Info.art(enemy.index ? 13 : 11)
+                        sourceSize.width: 80; fillMode: Image.PreserveAspectFit
+                    }
+                    Label {
+                        objectName: "crystalKind_"+enemy.index
+                        Layout.fillWidth: true; Layout.minimumWidth: 0
+                        text: enemy.index ? qsTr("Boss") : qsTr("Enemy")
+                        color: Theme.text; font.pixelSize: Theme.fontSize(13); wrapMode: Text.Wrap
+                    }
+                    Label {
+                        objectName: "crystalCost_"+enemy.index
+                        font.pixelSize: Theme.fontSize(14); font.bold: true
+                        color: "#fff8de"; padding: 5
+                        text: enemy.index ? "−3 ♥" : "−1 ♥"
+                        background: Rectangle { radius: height/2; color: "#841d39" }
+                    }
+                }
+            }
+        }
+    }
+    // The same elemental cycle applies to both board games.
+    RowLayout {
+        visible:example.pieces || example.gameId==="relic"
+        Layout.fillWidth:true
+        ElementsIcon {
+            objectName:"gameHelpElements"
+            Layout.preferredWidth:78; Layout.preferredHeight:78
+        }
+        Label {
+            Layout.fillWidth:true; Layout.minimumWidth:0
+            text:qsTranslate("GamePane","Water beats Fire. Fire beats Ice. Ice beats Water.")
+            wrapMode:Text.Wrap; color:Theme.text; font.pixelSize:Theme.fontSize(14)
+        }
+    }
+    Row {
+        Layout.alignment:Qt.AlignHCenter
+        visible:example.units
+        LayoutMirroring.enabled:false; LayoutMirroring.childrenInherit:true
+        spacing:4
+        Repeater {
+            model: example.units ? [8,9,10,8] : []
+            Row {
+                required property int index
+                required property int modelData
+                spacing:4
+                Label {
+                    visible:parent.index>0; text:"›"; color:Theme.accent
+                    font.pixelSize:25; font.bold:true; anchors.verticalCenter:parent.verticalCenter
+                }
+                Image {
+                    width:Math.min(43,example.width*.17); height:width; source:Info.art(parent.modelData)
+                    sourceSize.width:96; fillMode:Image.PreserveAspectFit
+                    Accessible.role:Accessible.Graphic
+                    Accessible.name:[qsTranslate("CloudBoard","Sprout"),qsTranslate("CloudBoard","Fox"),
+                                     qsTranslate("CloudBoard","Giant")][parent.modelData-8]
+                }
+            }
+        }
+    }
+    GridLayout {
+        Layout.fillWidth:true
+        visible:example.pieces
+        columns:3; columnSpacing:6; rowSpacing:6
+        Repeater {
+            model:example.pieces ? ["neutral","trap","core","water","fire","ice"] : []
+            Button {
+                id: piece
+                required property int index
+                required property string modelData
+                objectName:"examplePiece_"+modelData
+                Layout.fillWidth:true; Layout.minimumWidth:0; Layout.preferredWidth:90
+                Layout.preferredHeight:Math.max(76,pieceLabel.implicitHeight+57); padding:4
+                Accessible.name:example.elements.label(modelData)
+                onClicked: {
+                    example.selected=example.selected===index ? -1 : index
+                    example.pieceHeard(modelData)
+                }
+                background:Rectangle {
+                    radius:Theme.panelRadius; color:piece.down?Theme.input:Theme.raised
+                    border.width:2
+                    border.color:piece.visualFocus || piece.index===example.selected?Theme.accent:"transparent"
+                }
+                contentItem:ColumnLayout {
+                    spacing:2
+                    Image {
+                        source:example.elements.art(piece.modelData); sourceSize:Qt.size(128,128)
+                        fillMode:Image.PreserveAspectFit
+                        Layout.preferredWidth:46; Layout.preferredHeight:46; Layout.alignment:Qt.AlignHCenter
+                    }
+                    Label {
+                        id:pieceLabel
+                        Layout.fillWidth:true; Layout.minimumWidth:0
+                        horizontalAlignment:Text.AlignHCenter
+                        text:example.elements.label(piece.modelData)
+                        color:Theme.text; font.pixelSize:Theme.fontSize(13)
+                        wrapMode:Text.Wrap
+                    }
+                }
+            }
+        }
+    }
+    RowLayout {
+        visible: example.cards
+        Layout.fillWidth:true; Layout.topMargin:example.cards?5:0
+        spacing:4
+        Repeater {
+            model:example.names
+            LootCard {
+                required property int index
+                required property string modelData
+                objectName:"exampleCard_"+index
+                code:index; text:modelData; hint:example.hints[index]
+                marked:example.selected===index
+                Layout.fillWidth:true; Layout.minimumWidth:0
+                Layout.preferredWidth:60; Layout.preferredHeight:Math.min(108,example.width*.27)
+                onClicked:example.selected=index
+            }
+        }
+    }
+    Label {
+        objectName:"exampleDetail"
+        visible:example.cards || example.pieces
+        Layout.fillWidth:true; Layout.minimumWidth:0
+        horizontalAlignment:Text.AlignHCenter
+        font.pixelSize:Theme.fontSize(14); wrapMode:Text.Wrap; color:Theme.text
+        text: {
+            if(example.cards)
+                return example.names[example.selected]+" · "+example.hints[example.selected]
+            switch(example.selected) {
+            case 0: return qsTranslate("GamePane","Choose its element in its first fight. Ties let you choose again.")
+            case 1: return qsTranslate("GamePane","Stays put. Defeats every attacker.")
+            case 2: return qsTranslate("GamePane","Stays put. Protect it to stay in the game.")
+            case 3: return qsTranslate("GamePane","Water extinguishes Fire")
+            case 4: return qsTranslate("GamePane","Fire melts Ice")
+            case 5: return qsTranslate("GamePane","Ice freezes Water")
+            default: return qsTranslate("GamePane","Choose Trap, then Core. Move one square. Capture the other Core to win.")
+            }
+        }
+    }
+}

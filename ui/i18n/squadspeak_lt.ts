@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Šeimininkai</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Naujausi</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Priartinti</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Talpinti ekrane</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Pirmiausia užbaik dabartinį žaidimą.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Nepavyko patikrinti pranešimų leidimo.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Pradžioje laisvas vietas užims botai.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Užimta</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Elementai</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Skrynios</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Susidūrimai</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Žala</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Nugalėta</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Lygiosios</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Dvikovos</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Auksas</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Spėjimai</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Pataikymai</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Salos</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Laukiamasis</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Ilgiausia</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Laisva</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Taškai</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Impulsai</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relikvijos</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Išgelbėta</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Atspėta</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Pradėti žaidimą</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Žaisti dar kartą</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Visi prieš visus</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Komandos</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>komandos</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Ginti %1 kelią</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Lapė</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Milžinas</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Kelias %1, vieta %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Pašalinti</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Daigas</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Statybos</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristalas %1 · Auksas %2 · Taškai %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Ugnis</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Miško žemėlapis</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Šaltis</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Lygis %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Žaibas</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Pasiruošta</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Parduoti</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Pradėti bangą</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Audra</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Tobulinti · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Banga %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Statyti bokštą</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Ledo audra</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Bakstelėk + arba vilk tarp salų.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Skrynia %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Pasirink tris kortas</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dvigubai</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Paslėpk spąstus skrynioje.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Slapta apžiūrėk skrynią.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Kitas žaidėjas atveria dvi skrynias.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Atverk skrynią arba pirmiau sužaisk kortą.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Žvilgtelėti</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Padėk spąstus</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Apgręžti</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Pakeisk ėjimų kryptį.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Praleisti</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Praleisk savo ėjimą.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Spąstai</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Saugu</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Pasirink slaptą žodį</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Išvalyti</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Atspėk piešinį</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Raidė arba žodis</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Parnešk dvi relikvijas</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Audros tiltas</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Aidas</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Žaidimai</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Debesų sargyba</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Sutemų miškas</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Salų karalystės</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Miegantis lobis</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Painus takas</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neoninės gaudynės</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Relikvijų medžioklė</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Išgelbėk žodį</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Greitas eskizas</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Nutempk figūrėlę ant tilto</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Sargybinis</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Skautas</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medikas</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Technikas</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Archyvas</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Prekės</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Poilsis</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filtrai švarūs</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Aukšti rodmenys viduje</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Mūsų siųstuvo įspėjimai</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Vakarykštis kelto bilietas</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Šviežios virvės po tiltu</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sirena yra prijungimo signalas</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Augalai atitinka laboratorinius pavyzdžius</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Gėlėse yra priešnuodžio</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Pirmasis žydėjimas atidarė oro šliuzą</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunkeris</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektorius %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Kam naudosime likusią energiją?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Apgręžk oro srautą</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Atsakyk į signalą</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Aprūpink laboratoriją</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Paleisti traukinį</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Bėgiai dar šilti</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Balsai 3 perone</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Paskutinis traukinys neišvyko</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Du įkalčiai sutampa</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Įjunk archyvui elektrą</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Gelbėjimas</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Sodas</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinika</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antena</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Kuprinė</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Vaistinėlė</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Skydelis</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Pirštinės</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Šuo · per pirmą apsilankymą 2 mažiau žalos</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dronas · saugo praleistas vietas</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Vedlys · reikia viena rele mažiau</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Padėti</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakuok išgyvenusiuosius</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Rask vaistą</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Atkurk vandens tiekimą</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Atstatyk bunkerį</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Išgelbėk grupę SOS vietoje</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Aplankyk stovyklą kaip medikas</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Parnešk atsargas į bunkerį</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Pastatyk kambarį bunkeryje</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Paliesk archyvą, kad gautum užuominą</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Parnešk tris užuominas namo</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Suk laidus, kad sujungtum abu galus</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Sulygiuok signalo viršūnes</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Venk raudonų zonų</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Pavojus buvo bunkerio viduje</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Keltas grįžo mūsų paimti</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Gėlėse slypi vaistas</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Paskutinis traukinys vis dar čia</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Visi grįžo namo</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Slėptuvė laikosi</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Užuominos</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relės</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Remontai</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Maistas baigiasi. Kas mūsų laukia lauke?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Pakartok šviesos blyksnius</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Įjunk visas lempas. Kiekvienas jungiklis keičia savo ir gretimų lempų būseną.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Subalansuok abi puses</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Lapė · stovykloje randa dvi maisto porcijas</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Archyvaras · užuominos neužima vietos</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mechanikas · prie relių žalos nėra</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Išdėstyk keturis būrius dviejose linijose</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Mūšiai vyksta automatiškai</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Sunaikink priešo pilį</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Laivai patys seka tavo maršrutus</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Išlaikyk visas salas ir įveik paskutinį laivyną</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Statyk šalia tako</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Banga prasideda, kai visi pasiruošę</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Apsaugok savo kristalą</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Laimi paskutinis išlikęs</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Valdyk vilkdamas arba rodyklėmis</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Rink vaisius ir venk uodegų</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Laimi daugiausia taškų surinkęs</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Judėk, taikykis ir bakstelėk, kad pažymėtum priešininką</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Rink energiją ir gydyk sąjungininkus</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Papildomi žingsniai ir elemento keitimas kainuoja manos</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Parink žodį priešininkui</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Mažiau klaidų duoda daugiau taškų</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Piešk, kol kiti spėja</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Ankstyvas spėjimas duoda daugiau taškų</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Laimi aukščiausią vidurkį turinti komanda</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Laikyk tiltus dėl taškų</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Auksinis tiltas vertas dvigubai</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Įvykdyk misiją ir išspręsk galvosūkį</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Dvi užuominos atskleidžia atsakymą</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Laimi paskutinė komanda arba daugiausia taškų surinkę išlikusieji</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>L_pė</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Priešas</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Bosas</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristalas</translation>
         </message>
     </context>
 </TS>

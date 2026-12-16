@@ -1,11 +1,13 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
+import "ArcadeInfo.js" as Info
 
 Item {
     id: root
     required property var game
     required property string identity
+    readonly property bool inArcade: !!game.arcade
     readonly property color selfColor: "#348ddb"
     readonly property color opponentColor: "#df5c65"
     property int core: -1
@@ -18,17 +20,25 @@ Item {
     property var motion: ({})
     property real progress: 1
     readonly property bool effectRunning: travel.running
-    readonly property bool flipped: (game.players || []).length > 1 && game.players[1].id === identity
-    readonly property real tileSize: width / 7
+    readonly property bool flipped: (game.players || []).length === 2 && game.players[1].id === identity
+    readonly property int columnsCount: game.width || 7
+    readonly property int cellCount: columnsCount === 7 ? 42 : columnsCount*columnsCount
+    readonly property real tileSize: width / columnsCount
+    function ally(id) {
+        if (!id) return false
+        if (id===identity) return true
+        const players=game.players || []
+        return !!game.arcade && (players.find(p=>p.id===identity)||{}).team === (players.find(p=>p.id===id)||{}).team
+    }
     readonly property var duel: game.duel || ({})
     readonly property var fighter: ((game.board || [])[duel.from] || {}).owner === identity ? duel.from : duel.to
     signal cellPicked(int cell)
     signal elementPicked(string kind)
     signal pieceHeard(string kind)
-    implicitWidth: 560; implicitHeight: width * 6 / 7
+    implicitWidth: 560; implicitHeight: width * cellCount / (columnsCount * columnsCount)
     LayoutMirroring.enabled: false; LayoutMirroring.childrenInherit: true
-    function tile(cell) { return flipped ? 41 - cell : cell }
-    function point(cell) { const t = tile(cell); return Qt.point(t % 7 * tileSize, Math.floor(t / 7) * tileSize) }
+    function tile(cell) { return flipped ? cellCount - 1 - cell : cell }
+    function point(cell) { const t = tile(cell); return Qt.point(t % columnsCount * tileSize, Math.floor(t / columnsCount) * tileSize) }
     function art(kind) { return Qt.resolvedUrl("games/elements/" + (["fire", "water", "ice", "core", "trap"].includes(kind) ? kind : "hidden") + ".png") }
     function label(kind) {
         return kind === "fire" ? qsTranslate("GamePane", "Fire") : kind === "water" ? qsTranslate("GamePane", "Water")
@@ -36,13 +46,13 @@ Item {
             : kind === "trap" ? qsTranslate("GamePane", "Trap") : kind === "neutral" ? qsTranslate("GamePane", "Neutral") : qsTranslate("GamePane", "Unknown")
     }
     function legal(cell) {
-        return selected >= 0 && myTurn && ((game.board || [])[cell] || {}).owner !== identity
-            && Math.abs(cell % 7 - selected % 7) + Math.abs(Math.floor(cell / 7) - Math.floor(selected / 7)) === 1
+        return selected >= 0 && myTurn && !ally(((game.board || [])[cell] || {}).owner) && !((game.board || [])[cell] || {}).void
+            && Math.abs(cell % columnsCount - selected % columnsCount) + Math.abs(Math.floor(cell / columnsCount) - Math.floor(selected / columnsCount)) === 1
     }
     onGameChanged: {
         const before = previous
         previous = game
-        if (!visible || before.id !== game.id || !before.board) { travel.stop(); motion = ({}); return }
+        if (!visible || before.id !== game.id || !before.board || !game.board) { travel.stop(); motion = ({}); return }
         const battle = game.lastBattle || ({})
         let next = ({})
         if (battle.number && JSON.stringify(battle) !== JSON.stringify(before.lastBattle || ({}))) {
@@ -59,25 +69,83 @@ Item {
     NumberAnimation {
         id: travel
         target: root; property: "progress"; from: 0; to: 1
-        duration: Theme.reducedMotion ? (root.motion.battle ? 700 : 120) : root.motion.battle ? (root.motion.pending ? 420 : 1050) : 240
+        duration: Theme.reducedMotion ? (root.motion.battle ? 700 : 120) : root.motion.battle ? (root.motion.pending ? 650 : 1450) : 490
         easing.type: Easing.Linear
     }
     Rectangle {
+        visible: root.columnsCount===7
         anchors.fill: parent; anchors.margins: -5
-        radius: 10; color: Theme.dark ? "#243b39" : "#ae9870"
+        radius: 10; color: root.inArcade ? "#90122332" : Theme.dark ? "#243b39" : "#ae9870"
         border.color: Theme.dark ? "#a39265" : "#8f7951"; border.width: 2
     }
+    Rectangle {
+        anchors.fill: parent
+        color: "transparent"
+        visible: root.columnsCount>7
+        radius: 6
+        opacity: .8
+        Canvas {
+            anchors.fill: parent
+            readonly property string matchId: root.game.id || ""
+            onMatchIdChanged: requestPaint()
+            onPaint: {
+                const c=getContext("2d"); c.reset()
+                const n=root.columnsCount, t=root.tileSize
+                c.fillStyle="#99142634"
+                c.beginPath()
+                if (n===23) {
+                    // Trace the host's playable squares, including the gaps between camps.
+                    const board=root.game.board || []
+                    for (let i=0;i<board.length;++i) {
+                        if (board[i].void) continue
+                        const x=i%n*t, y=Math.floor(i/n)*t
+                        c.fillRect(x,y,t,t)
+                        if (i<n || board[i-n].void) { c.moveTo(x,y); c.lineTo(x+t,y) }
+                        if (i+n>=board.length || board[i+n].void) { c.moveTo(x,y+t); c.lineTo(x+t,y+t) }
+                        if (i%n===0 || board[i-1].void) { c.moveTo(x,y); c.lineTo(x,y+t) }
+                        if (i%n===n-1 || board[i+1].void) { c.moveTo(x+t,y); c.lineTo(x+t,y+t) }
+                    }
+                    c.lineCap="round"
+                } else {
+                    const d=t*2
+                    c.moveTo(d,0); c.lineTo(width-d,0); c.lineTo(width,d); c.lineTo(width,height-d)
+                    c.lineTo(width-d,height); c.lineTo(d,height); c.lineTo(0,height-d); c.lineTo(0,d); c.closePath()
+                    c.fill()
+                }
+                c.lineWidth=Math.max(3,t*.20); c.strokeStyle="#e8c884"; c.stroke()
+                // Inlaid compass, fixed beneath the playable squares.
+                c.translate(width/2,height/2)
+                c.scale(width/400,height/400)
+                c.strokeStyle="#ffdc84"; c.lineWidth=1.6
+                for(const r of [36,42,66,71]) {
+                    c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.stroke()
+                }
+                for(let n=0;n<16;n++) {
+                    c.rotate(Math.PI/8)
+                    c.fillStyle=n%2 ? "#79e5c4" : "#ffd27a"
+                    c.beginPath(); c.moveTo(-2,69); c.lineTo(0,75); c.lineTo(2,69); c.lineTo(0,63)
+                    c.closePath(); c.fill()
+                    const tip=n%2 ? 31 : n%4 ? 47 : 60
+                    c.beginPath(); c.moveTo(0,tip); c.lineTo(-5,12); c.lineTo(0,7); c.lineTo(5,12)
+                    c.closePath(); c.lineWidth=1; c.stroke()
+                    c.lineTo(0,7); c.fill()
+                }
+            }
+        }
+    }
     Grid {
-        anchors.fill: parent; columns: 7
+        anchors.fill: parent; columns: root.columnsCount
         Repeater {
             id: cells
-            model: 42
+            model: root.game.id ? root.cellCount : 0
             Button {
                 id: cellButton
                 required property int index
                 readonly property int cell: root.tile(index)
                 readonly property var piece: (root.game.board || [])[cell] || ({})
                 readonly property bool own: piece.owner === root.identity
+                readonly property int seat: piece.owner ? (root.game.players||[]).findIndex(p=>p.id===piece.owner) : -1
+                readonly property color ink: Info.playerColor(seat)
                 readonly property bool candidate: root.settingUp && own && root.core < 0 && (root.trap < 0 || cell !== root.trap)
                 readonly property string placement: root.trap < 0 ? "trap" : "core"
                 readonly property string kind: root.settingUp && own ? (cell === root.trap ? "trap" : cell === root.core ? "core"
@@ -85,20 +153,38 @@ Item {
                 readonly property bool fighting: root.game.phase === "duel" && (cell === root.duel.from || cell === root.duel.to)
                 readonly property bool hiddenForMotion: root.effectRunning && (cell === root.motion.from || cell === root.motion.to)
                 objectName: "gameCell_" + cell
-                width: root.tileSize; height: width; padding: 2; hoverEnabled: true
-                enabled: !!root.game.connected && !root.effectRunning && (root.settingUp ? candidate : root.myTurn)
-                opacity: 1
-                Accessible.name: String.fromCharCode(65 + cell % 7) + (Math.floor(cell / 7) + 1) + ": "
+                width: root.tileSize; height: width; padding: root.inArcade ? 0 : 2; hoverEnabled: true
+                enabled: !piece.void && !!root.game.connected && !root.effectRunning && (root.settingUp ? candidate : root.myTurn)
+                opacity: piece.void ? 0 : root.game.phase==="duel" && !fighting ? 0.46 : 1
+                Behavior on opacity { NumberAnimation { duration: Theme.reducedMotion ? 0 : 140 } }
+                Accessible.name: String.fromCharCode(65 + cell % root.columnsCount) + (Math.floor(cell / root.columnsCount) + 1) + ": "
                     + (piece.owner ? ((root.game.players || []).find(p => p.id === piece.owner) || {}).name + ", " + root.label(kind) : qsTranslate("GamePane", "Empty"))
                 onClicked: root.cellPicked(cell)
                 Keys.onLeftPressed: { const next = cells.itemAt(index - 1); if (next && next.enabled) next.forceActiveFocus() }
                 Keys.onRightPressed: { const next = cells.itemAt(index + 1); if (next && next.enabled) next.forceActiveFocus() }
-                Keys.onUpPressed: { const next = cells.itemAt(index - 7); if (next && next.enabled) next.forceActiveFocus() }
-                Keys.onDownPressed: { const next = cells.itemAt(index + 7); if (next && next.enabled) next.forceActiveFocus() }
+                Keys.onUpPressed: { const next = cells.itemAt(index - root.columnsCount); if (next && next.enabled) next.forceActiveFocus() }
+                Keys.onDownPressed: { const next = cells.itemAt(index + root.columnsCount); if (next && next.enabled) next.forceActiveFocus() }
                 background: Rectangle {
-                    color: (Math.floor(cellButton.cell / 7) + cellButton.cell % 7) % 2 ? (Theme.dark ? "#253e3e" : "#d8cfb4") : (Theme.dark ? "#34514b" : "#eee4c9")
-                    border.color: root.selected === cellButton.cell || cellButton.fighting || cellButton.activeFocus || (cellButton.candidate && cellButton.hovered) ? Theme.accent : Qt.rgba(0, 0, 0, 0.13)
+                    readonly property bool darkTile: (Math.floor(cellButton.cell / root.columnsCount) + cellButton.cell % root.columnsCount) % 2 === 1
+                    radius: root.inArcade ? Math.min(8,width*.12) : 0
+                    color: root.inArcade ? (cellButton.piece.owner ?
+                        Qt.tint(root.ally(cellButton.piece.owner) ? "#db164559" : "#db512439",
+                                Qt.alpha(cellButton.ink,cellButton.own ? .42 : .22)) : darkTile ? "#9a173338" : "#96547866") :
+                        darkTile ? (Theme.dark ? "#253e3e" : "#d8cfb4") : (Theme.dark ? "#34514b" : "#eee4c9")
+                    border.color: root.selected === cellButton.cell || cellButton.fighting || cellButton.activeFocus || (cellButton.candidate && cellButton.hovered) ?
+                        (root.inArcade ? "#ffd872" : Theme.accent) : root.inArcade ? "#3da0eec4" : Qt.rgba(0,0,0,.13)
                     border.width: root.selected === cellButton.cell || cellButton.fighting || (cellButton.candidate && cellButton.hovered) ? 3 : 1
+                    Rectangle {
+                        anchors.fill: parent; radius: width/4
+                        visible: cellButton.fighting
+                        color: "transparent"; border.width: 3
+                        border.color: cellButton.cell===root.duel.to ? "#ff8e52" : "#fcdb63"
+                        SequentialAnimation on scale {
+                            running: cellButton.fighting && !Theme.reducedMotion; loops: Animation.Infinite
+                            NumberAnimation { to: 1.16; duration: 360 }
+                            NumberAnimation { to: 0.96; duration: 360 }
+                        }
+                    }
                     Rectangle { anchors.centerIn: parent; width: 9; height: 9; radius: 5; visible: root.legal(cellButton.cell) && !cellButton.piece.owner; color: Theme.accent }
                 }
                 contentItem: Item {
@@ -106,15 +192,15 @@ Item {
                     Rectangle {
                         objectName: "gameTeam_" + cellButton.cell
                         anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.80
-                        width: parent.width * 0.76; height: parent.height * 0.17
+                        width: parent.width * (root.inArcade ? .94 : .76); height: parent.height * (root.inArcade ? .20 : .17)
                         radius: cellButton.own ? height / 2 : 2
-                        color: cellButton.own ? root.selfColor : root.opponentColor
-                        border.color: Qt.darker(color, 1.4); border.width: 1
+                        color: root.inArcade ? cellButton.ink : cellButton.own ? root.selfColor : root.opponentColor
+                        border.color: Qt.darker(color, 1.4); border.width: root.inArcade ? 0 : 1
                         visible: !!cellButton.kind
                     }
                     Image {
                         objectName: "gamePiece_" + cellButton.cell
-                        anchors.fill: parent
+                        anchors.fill: parent; anchors.bottomMargin: root.inArcade ? parent.height*.1 : 0
                         source: cellButton.kind ? root.art(cellButton.kind) : ""
                         sourceSize: Qt.size(256, 256); fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
                         scale: root.selected === cellButton.cell || (cellButton.candidate && cellButton.hovered) ? 1.05 : 1
@@ -191,8 +277,11 @@ Item {
         readonly property point anchor: root.point(root.fighter || 0)
         width: Math.min(root.width, 174); height: 62; radius: 24
         x: Math.max(0, Math.min(root.width - width, anchor.x + root.tileSize / 2 - width / 2))
-        y: anchor.y >= height + 8 ? anchor.y - height - 6 : anchor.y + root.tileSize + 6
+        readonly property point other: root.point(root.fighter===root.duel.from ? root.duel.to||0 : root.duel.from||0)
+        y: anchor.y >= height + 8 && (other.y>=anchor.y || anchor.y+root.tileSize+height+6>root.height) ? anchor.y - height - 6 : anchor.y + root.tileSize + 6
         color: Theme.surface; border.color: Theme.accent; border.width: 2
+        onVisibleChanged: if (visible && !Theme.reducedMotion) appear.restart()
+        NumberAnimation on opacity { id: appear; from: .2; to: 1; duration: 280; running: false }
         Row {
             anchors.centerIn: parent; spacing: 4
             Repeater {

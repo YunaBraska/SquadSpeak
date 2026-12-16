@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Οικοδεσπότες</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Πρόσφατα</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Μεγέθυνση</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Προσαρμογή στην οθόνη</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Ολοκλήρωσε πρώτα το τρέχον παιχνίδι σου.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Δεν ήταν δυνατός ο έλεγχος της άδειας ειδοποιήσεων.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Τα μποτ καλύπτουν τις κενές θέσεις στην αρχή.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Κατακτήσεις</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Κελιά</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Σεντούκια</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Συγκρούσεις</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Ζημιά</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Ήττες εχθρών</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Ισοπαλία</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Μονομαχίες</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Χρυσός</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Μαντεψιές</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Επιτυχίες</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Νησιά</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Αίθουσα</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Μήκος</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Κενό</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Πόντοι</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Παλμοί</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Κειμήλια</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Διασώσεις</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Λύσεις</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Έναρξη παιχνιδιού</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Παίξε ξανά</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Όλοι εναντίον όλων</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Ομάδες</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>ομάδες</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Υπεράσπιση διαδρομής %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Αλεπού</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Γίγαντας</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Δρόμος %1, θέση %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Αφαίρεση</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Βλαστός</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Κατασκευή</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Κρύσταλλο %1 · Χρυσός %2 · Πόντοι %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Φωτιά</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Χάρτης δάσους</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Πάγος</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Επίπεδο %1 · Ζωή %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Αστραπή</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Έτοιμο</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Πώληση</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Έναρξη κύματος</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Καταιγίδα</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Αναβάθμιση · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Κύμα %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Χτίσε πύργο</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Παγοθύελλα</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Πάτησε + ή σύρε ανάμεσα στα νησιά.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Σεντούκι %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Διάλεξε τρεις κάρτες</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Διπλό</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Κρύψε παγίδα σε σεντούκι.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Έλεγξε κρυφά ένα σεντούκι.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Ο επόμενος παίκτης ανοίγει δύο σεντούκια.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Άνοιξε ένα σεντούκι ή παίξε πρώτα μια κάρτα.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Κοίτα</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Βάλε παγίδα</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Αντιστροφή</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Άλλαξε τη φορά του παιχνιδιού.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Πάσο</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Παράλειψε τη σειρά σου.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Παγίδα</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Ασφαλές</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Διάλεξε τη μυστική λέξη</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Καθαρισμός</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Μάντεψε το σχέδιο</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Γράμμα ή λέξη</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Φέρε δύο κειμήλια στη βάση</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Γέφυρα της καταιγίδας</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Αντίλαλος</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Παιχνίδια</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Φρουροί των νεφών</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Δάσος του λυκόφωτος</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Νησιωτικά βασίλεια</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Κοιμισμένος θησαυρός</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Μπερδεμένα ίχνη</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Κυνηγητό νέον</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Κυνήγι κειμηλίων</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Σώσε τη λέξη</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Γρήγορο σκίτσο</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Σύρε μια μονάδα σε μια γέφυρα</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Φρουρός</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Πρόσκοποι</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Ιατρός</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Τεχνικός</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Αρχείο</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Προμήθειες</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Ξεκούραση</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Τα φίλτρα είναι καθαρά</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Υψηλές ενδείξεις στο εσωτερικό</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Προειδοποιήσεις από τον πομπό μας</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Το χθεσινό ακτοπλοϊκό εισιτήριο</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Φρέσκα σχοινιά κάτω από τη γέφυρα</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Η σειρήνα είναι ένα σήμα σύνδεσης</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Τα φυτά ταιριάζουν με δείγματα εργαστηρίου</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Τα λουλούδια περιέχουν ένα αντίδοτο</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Η πρώτη άνθιση άνοιξε την κλειδαριά</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Καταφύγιο</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Τομέας % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Πού θα δώσουμε το υπόλοιπο ρεύμα;</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Αντιστροφή ροής αέρα</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Απάντηση στο σήμα</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Εφοδιασμός εργαστηρίου</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Βάλε μπρος το τρένο</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Οι ράγες είναι ακόμα ζεστές</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Φωνές στην αποβάθρα 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Το τελευταίο τρένο δεν έφυγε ποτέ</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Δύο στοιχεία ταιριάζουν</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Δώσε ρεύμα στο αρχείο</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Διάσωση</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Κήπος</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Κλινική</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Κεραία</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Σακίδιο</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Φαρμακείο</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Προσωπίδα</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Γάντια</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Σκύλος · 2 λιγότερη ζημιά στην πρώτη επίσκεψη</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Ντρόουν · προστατεύει τα μέρη που προσπερνάς</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Οδηγός · χρειάζεται ένα ρελέ λιγότερο</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Βοήθησε</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Εκκένωσε τους επιζώντες</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Βρες μια θεραπεία</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Αποκατάστησε την παροχή νερού</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Ξαναχτίσε το καταφύγιο</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Σώσε μια ομάδα στο SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Επισκέψου την κατασκήνωση ως γιατρός</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Φέρε εφόδια στο καταφύγιο</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Χτίσε ένα δωμάτιο στο καταφύγιο</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Πάτησε το αρχείο για να πάρεις ένα στοιχείο</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Φέρε τρία στοιχεία στο καταφύγιο</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Γύρισε τα καλώδια για να ενώσεις τα δύο άκρα</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Ευθυγράμμισε τις κορυφές του σήματος</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Απόφυγε τις κόκκινες ζώνες</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Ο κίνδυνος ήταν μέσα στο καταφύγιο</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Το φέρι γύρισε για μας</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Τα λουλούδια κρύβουν τη θεραπεία</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Το τελευταίο τρένο είναι ακόμη εδώ</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Όλοι γύρισαν σπίτι</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Το καταφύγιο αντέχει</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Στοιχεία</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Ρελέ</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Επισκευές</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Το φαγητό τελειώνει. Τι μας περιμένει έξω;</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Επανάλαβε τις λάμψεις</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Άναψε όλες τις λάμπες. Κάθε διακόπτης αλλάζει τη δική του λάμπα και τις διπλανές.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Ισορρόπησε τις δύο πλευρές</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Αλεπού · βρίσκει δύο μερίδες στον καταυλισμό</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Αρχειονόμος · τα στοιχεία δεν πιάνουν χώρο</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Μηχανικός · καμία ζημιά στα ρελέ</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Τοποθέτησε τέσσερις μονάδες σε δύο γραμμές</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Οι μάχες γίνονται αυτόματα</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Κατάστρεψε το εχθρικό κάστρο</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Τα πλοία ακολουθούν αυτόματα τις διαδρομές σου</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Κράτα όλα τα νησιά και νίκησε τον τελευταίο στόλο</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Χτίσε δίπλα στο μονοπάτι</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Το κύμα αρχίζει όταν όλοι είναι έτοιμοι</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Προστάτεψε τον κρύσταλλό σου</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Νικά ο τελευταίος επιζών</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Στρίψε σύροντας ή με τα βέλη</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Μάζεψε φρούτα και απόφυγε τις ουρές</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Νικά η υψηλότερη βαθμολογία</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Κινήσου, στόχευσε και πάτησε για να σημαδέψεις αντίπαλο</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Μάζεψε ενέργεια και θεράπευσε συμμάχους</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Τα έξτρα βήματα και οι αλλαγές στοιχείου κοστίζουν μάνα</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Διάλεξε λέξη για έναν αντίπαλο</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Τα λιγότερα λάθη δίνουν περισσότερους πόντους</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Ζωγράφισε ενώ οι άλλοι μαντεύουν</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Η γρήγορη απάντηση δίνει περισσότερους πόντους</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Νικά η ομάδα με τον υψηλότερο μέσο όρο</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Κράτα τις γέφυρες για πόντους</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Η χρυσή γέφυρα μετρά διπλά</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Ολοκλήρωσε την αποστολή και λύσε τον γρίφο</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Δύο στοιχεία αποκαλύπτουν την απάντηση</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Νικά η τελευταία ομάδα ή οι επιζώντες με τους περισσότερους πόντους</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>Α_επού</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Εχθρός</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Αρχηγός</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Κρύσταλλος</translation>
         </message>
     </context>
 </TS>

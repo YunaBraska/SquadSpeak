@@ -17,7 +17,8 @@ if(APPLE)
 elseif(ANDROID)
     set_target_properties(controls_tests PROPERTIES QT_ANDROID_PACKAGE_SOURCE_DIR "${squad_android_package}")
     file(GLOB android_ui_assets "${PROJECT_SOURCE_DIR}/ui/*.qml"
-        "${PROJECT_SOURCE_DIR}/ui/*.js" "${PROJECT_SOURCE_DIR}/ui/avatars/*.png")
+        "${PROJECT_SOURCE_DIR}/ui/*.js" "${PROJECT_SOURCE_DIR}/ui/avatars/*.png"
+        "${PROJECT_SOURCE_DIR}/ui/games/*/*.png")
     qt_add_resources(controls_tests android_ui_tests BIG_RESOURCES PREFIX / BASE "${PROJECT_SOURCE_DIR}"
         FILES "${PROJECT_SOURCE_DIR}/tests/tst_channel_controls.qml" "${PROJECT_SOURCE_DIR}/ui/qmldir" "${PROJECT_SOURCE_DIR}/ui/icons/app.png" ${android_ui_assets})
 endif()

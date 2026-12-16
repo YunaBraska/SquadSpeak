@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Хосты</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Нядаўнія</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Павялічыць</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Упісаць у экран</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Спачатку скончы бягучую гульню.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Не ўдалося праверыць дазвол на апавяшчэнні.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>На старце боты зоймуць вольныя месцы.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Захопы</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Ячэйкі</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Куфры</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Сутыкненні</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Шкода</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Пераможана</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Нічыя</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Дуэлі</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Золата</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Спробы</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Траплянні</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Астравы</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Лобі</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Даўжыня</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Вольна</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Ачкі</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Імпульсы</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Рэліквіі</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Выратаванні</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Адгадана</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Пачаць гульню</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Згуляць зноў</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Усе супраць усіх</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Каманды</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>каманды</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Абараняць шлях %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Ліс</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Волат</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Шлях %1, месца %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Прыбраць</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Парастак</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Будаўніцтва</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Крышталь %1 · Золата %2 · Ачкі %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Агонь</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Карта лесу</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Мароз</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Узровень %1 · Здароўе %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Маланка</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Гатова</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Прадаць</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Пачаць хвалю</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Бура</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Палепшыць · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Хваля %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Пабудаваць вежу</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Ледзяная бура</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Націсні + або правядзі паміж астравамі.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Куфар %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Выберы тры карты</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Падвоіць</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Схавай пастку ў куфры.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Таемна правер куфар.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Наступны гулец адкрывае два куфры.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Адкрый куфар або спачатку згуляй карту.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Падгледзець</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Пастаў пастку</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Разварот</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Змяні кірунак хадоў.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Прапусціць</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Прапусці свой ход.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Пастка</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Бяспечна</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Выберы сакрэтнае слова</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Ачысціць</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Адгадай малюнак</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Літара або слова</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Прынясі дзве рэліквіі дадому</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Мост буры</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Рэха</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Гульні</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Варта аблокаў</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Змрочны лес</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Астраўныя царствы</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Сонны скарб</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Блытаны след</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Неонавыя даганялкі</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Пошук рэліквій</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Ратуй слова</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Хуткі малюнак</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Перацягні фігурку на мост</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Ахоўнік</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Скаўт</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Медык</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Тэхнік</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Архіў</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Пастаўкі</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Адпачынак</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Фільтры чыстыя</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Высокія паказанні ўнутры</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Папярэджанні ад нашага перадатчыка</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Учорашні білет на паром</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Свежыя канаты пад мастом</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Сірэна - сігнал стыкоўкі</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Расліны адпавядаюць лабараторным узорам</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Кветкі ўтрымліваюць проціяддзе</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Першы Блюм адкрыў шлюз</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Бункер</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Сектар %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>На што патрацім астатнюю энергію?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Змяніць кірунак паветра</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Адказаць на сігнал</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Забяспечыць лабараторыю</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Запусціць цягнік</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Рэйкі яшчэ цёплыя</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Галасы на платформе 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Апошні цягнік не адправіўся</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Дзве падказкі супадаюць</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Падайце ток у архіў</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Выратаванне</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Сад</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Клініка</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Антэна</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Заплечнік</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Аптэчка</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Візар</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Пальчаткі</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Сабака · на 2 менш шкоды пры першым візіце</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Дрон · ахоўвае прапушчаныя месцы</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Правадыр · трэба на адно рэле менш</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Дапамагчы</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Эвакуяваць ацалелых</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Знайсці лекі</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Аднавіць водазабеспячэнне</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Адбудаваць бункер</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Выратаваць групу каля SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Наведаць лагер як медык</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Прынесці запасы ў бункер</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Пабудаваць пакой у бункеры</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Націсні на архіў, каб узяць падказку</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Прынясі тры падказкі дадому</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Павярні кабелі, каб злучыць абодва канцы</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Сумясці пікі сігналу</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Пазбягай чырвоных зон</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Небяспека была ў бункеры</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Паром вярнуўся па нас</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Кветкі хаваюць лекі</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Апошні цягнік яшчэ тут</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Усе дабраліся дадому</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Прытулак трымаецца</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Падказкі</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Рэле</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Рамонты</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Ежа заканчваецца. Што чакае нас звонку?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Паўтары ўспышкі</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Запалі ўсе лямпы. Кожны пераключальнік змяняе сваю лямпу і суседнія.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Ураўнаваж абодва бакі</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Ліса · знаходзіць два пайкі ў лагеры</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Архівіст · падказкі не займаюць месца</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Механік · без шкоды каля рэле</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Размясці чатыры атрады на дзвюх лініях</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Баі ідуць аўтаматычна</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Зруйнуй варожы замак</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Караблі самі ідуць тваімі маршрутамі</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Утрымай усе астравы і разбі апошні флот</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Будуй каля сцежкі</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Хваля пачнецца, калі ўсе будуць гатовыя</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Абарані свой крышталь</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Перамагае апошні ацалелы</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Кіруй перацягваннем або стрэлкамі</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Збірай садавіну і пазбягай хвастоў</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Перамагае той, у каго больш ачкоў</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Рухайся, цэлься і націскай, каб пазначыць ворага</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Збірай энергію і лячы саюзнікаў</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Дадатковыя крокі і змена стыхіі каштуюць маны</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Выберы слова для суперніка</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Менш памылак дае больш ачкоў</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Малюй, пакуль іншыя адгадваюць</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Ранні адказ дае больш ачкоў</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Перамагае каманда з найвышэйшым сярэднім лікам</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Утрымлівай масты дзеля ачкоў</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Залаты мост дае ўдвая больш ачкоў</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Выканай заданне і развяжы галаваломку</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Дзве падказкі раскрываюць адказ</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Перамагае апошняя каманда або ацалелыя з найбольшым лікам</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>Л_с</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Вораг</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Бос</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Крышталь</translation>
         </message>
     </context>
 </TS>

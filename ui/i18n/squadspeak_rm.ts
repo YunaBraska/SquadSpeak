@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Hosts</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Recents</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Engrondir</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Adattar al monitur</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Terminescha l’emprim tes gieu actual.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>L'autorisaziun per notificaziuns n'ha betg pudì vegnir verifitgada.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Ils bots occupan ils plazs libers al cumenzament.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Conquistas</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Cellas</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Chistas</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Collisiuns</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Donn</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Battids</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Pari</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Duels</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Aur</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Emprovas</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Culpas</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Inslas</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Sala</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>La pli lunga</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Liber</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Puncts</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Impuls</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Reliquias</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Salvaments</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Schlià</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Cumenzar il gieu</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Giugar anc ina giada</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Tuts cunter tuts</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Equipas</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>equipas</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Defender la via %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Vulp</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Giant</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Via %1, plaz %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Allontanar</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Germen</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Construcziun</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Cristal %1 · Aur %2 · Puncts %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Fieu</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Charta dal guaud</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Schelira</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Nivel %1 · PV %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Chametg</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Pront</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vender</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Cumenzar l’unda</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Tempesta</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Meglierar · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Unda %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Construir ina tur</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Stemprà da glatsch</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Tutga + u tira tranter inslas.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Chista %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Tscherna trais cartas</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dubel</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Zuppa ina trapla en ina chista.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Controlla ina chista en secret.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Il proxim giugader avra duas chistas.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Avra ina chista u datti l’emprim ina carta.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Dar in’egliada</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Metta ina trapla</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Volver</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Volva la direcziun dal gieu.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Sursiglir</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Sursiglia tia roda.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Trapla</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Segir</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Tscherna il pled secret</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Stizzar</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Engiavina il dissegn</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Bustab u pled</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Porta duas reliquias a chasa</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Punt da la tempesta</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Resun</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Gieus</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Guardia dals nivels</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Guaud da la saira</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Reginams insulars</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Stgazi durment</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Fastiz entort</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Chatscha da neon</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Chatscha da reliquias</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Salva il pled</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Skizza svelta</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Tira ina figura sin ina punt</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Guardia</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Scolt</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medi</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Tecnicher</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Archiv</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Provediment</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Pausa</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Ils filters èn nets</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Autas valurs a l’interiur</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Avertiments da noss emettur</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Bigliet da la bartga da ier</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Sugas frestgas sut la punt</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>La sirena è in signal d’attraccar</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Plantas sco en il labor</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Flurs cun in antidot</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>L’emprima flur ha avert la schleusa</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sectar %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Per tge duvrain nus il rest da l’energia?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Volver il flux d’aria</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Respunder al signal</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Provair il labor</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Far partir il tren</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Ils binaris èn anc chauds</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Vuschs sin il perrun 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>L’ultim tren n’è mai partì</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Dus indizis correspundan</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Proveder l’archiv cun electricitad</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Salvament</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Iert</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Clinica</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenna</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Satgados</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Apoteca</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Visiera</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Guants</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Chaun · 2 puncts damain donn tar l'emprima visita</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drona · protegia ils lieus sursiglids</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Guid · i dovra in relais damain</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Gidar</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evacuar ils survivents</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Chattar in remèdi</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Restabilir il provediment d’aua</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Rebajegiar il bunker</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Spindrar ina gruppa tar SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Visitar il champ sco medi</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Portar provisiuns en il bunker</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Bajegiar ina stanza en il bunker</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Tutga l’archiv per rimnar in indizi</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Porta trais indizis a chasa</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Volva ils cabels per colliar ils dus extrems</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Fa correspunder ils puncts culminants dal signal</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Evitescha las zonas cotschnas</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Il privel era en il bunker</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>La bartga è turnada per nus</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Las flurs cuntegnan il remèdi</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Il davos tren è anc qua</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Tuts èn arrivads a chasa</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Il refugi tegna ora</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Indizis</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relès</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Repaziuns</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>La vivonda va a fin. Tge ans spetga ordaifer?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Repeta ils sbrinzs da glisch</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Envida tut las lampas. Mintga interrutschader mida sia lampada e las vischinas.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Equilibrescha omaduas varts</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Uolp · chatta duas rationas en il champ</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Archivist · ils indizis na dovran nagin spazi</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mechanist · nagin donn tar ils relais</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Plazza quatter unitads sin duas lingias</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Las battaglias succedan automaticamain</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Destruescha il chastè dal cunterpart</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Las navs suondan automaticamain tias rutas</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Tegia tut las inslas e sventira l’ultima flotta</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Construescha sper la senda</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>L’unda cumenza cura che tuts èn pronts</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Protegia tes cristal</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>L’ultim survivents gudogna</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Dirigia cun trair u cun las frizzas</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Rimna fritgs ed evitescha cuauds</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Gudogna quel cun ils blers puncts</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Ta mova, mira e tutga per marcar il cunterpart</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Rimna energia e guarescha alliads</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Pass supplementars e midar element custan mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Tscherna in pled per in cunterpart</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Damain sbagls dattan dapli puncts</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Dissegnar entant che tschels civdan</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Devinar baud dat dapli puncts</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Gudogna l’equipa cun la pli auta media</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Tegia ils punts per puncts</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Il punt d’aur quinta il dubel</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Cumplettescha la missiun e schlia il gieu da patratgs</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Duas indicaziuns tradeschan la resposta</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Gudogna l’ultima equipa u ils survivents cun ils blers puncts</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>V_lp</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Inimi</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Schef</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Cristal</translation>
         </message>
     </context>
 </TS>

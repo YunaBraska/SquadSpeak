@@ -23,7 +23,11 @@ Canvas {
             for (let i = 2; i < points.length; i += 2) c.lineTo(points[i], points[i + 1])
             c.stroke()
         }
-        if (symbol === "search") {
+        if (symbol === "fit") {
+            line([3,9,3,3,9,3]); line([15,3,21,3,21,9])
+            line([3,15,3,21,9,21]); line([15,21,21,21,21,15])
+        } else if (symbol === "search" || symbol === "magnify") {
+            if (symbol === "magnify") { line([7,10,13,10]); line([10,7,10,13]) }
             c.beginPath(); c.arc(10, 10, 6, 0, Math.PI * 2); c.stroke()
             line([15, 15, 21, 21])
         } else if (symbol === "info") {

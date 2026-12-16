@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Óstaigh</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Le déanaí</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Súmáil isteach</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Oiriúnaigh don scáileán</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Críochnaigh do chluiche reatha ar dtús.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Níorbh fhéidir cead na bhfógraí a sheiceáil.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Líonann róbait na suíocháin fholmha ag an tús.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Gabhálacha</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Cealla</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Cistí</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Tuairteanna</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Damáiste</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Cloíte</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Comhscór</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Duail</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Ór</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Tomhais</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Amais</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Oileáin</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Seomra feithimh</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Is faide</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Saor</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Pointí</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Bíoga</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Iarsmaí</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Tarrthálacha</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Réitithe</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Tosaigh an cluiche</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Imir arís</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Gach duine ina aonar</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Foirne</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>foireann</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Cosain bealach %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Sionnach</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Fathach</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Bealach %1, áit %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Bain</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Péacán</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Tógáil</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Criostal %1 · Ór %2 · Scór %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Tine</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Léarscáil na foraoise</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Sioc</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Leibhéal %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Tintreach</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Réidh</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Díol</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Tosaigh an tonn</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Stoirm</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Feabhsaigh · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Tonn %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Tóg túr</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Stoirm oighir</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Tapáil + nó tarraing idir oileáin.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Ciste %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Roghnaigh trí chárta</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dúbailte</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Folaigh gaiste i gciste.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Scrúdaigh ciste faoi rún.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Osclaíonn an chéad imreoir eile dhá chiste.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Oscail ciste nó imir cárta ar dtús.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Féach</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Socraigh gaiste</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Aisiompaigh</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Athraigh treo na himeartha.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Scipeáil</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Scipeáil do sheal.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Gaiste</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Sábháilte</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Roghnaigh an focal rúnda</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Glan</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Tomhais an líníocht</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Litir nó focal</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Tabhair dhá iarsma abhaile</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Droichead na Stoirme</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Macalla</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Cluichí</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Garda na Scamall</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Coill an Chlapsholais</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Ríochtaí Oileáin</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Taisce ina Codladh</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Conair Chasta</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Tóraíocht Neoin</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Seilg Iarsmaí</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Sábháil an Focal</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Sceitse Tapa</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Tarraing aonad ar dhroichead</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Garda</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Scoltacha</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>leighis</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Teicneoir</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Cartlann</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Soláthairtí</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>An chuid eile</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Tá na scagairí glan</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Léamha arda istigh</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Rabhaidh ónár tarchuradóir</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Ticéad farantóireachta inné</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Rópaí úra faoin droichead</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Is comhartha Á Siren é</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Meaitseálann plandaí samplaí saotharlainne</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Bláthanna go bhfuil an antidote</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>An Chéad bhláth oscail an airlock</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Buncair</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Earnáil % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Conas a úsáidfimid an chumhacht atá fágtha?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Aisiompaigh an sruth aeir</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Freagair an comhartha</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Soláthair an tsaotharlann</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Cuir an traein ar siúl</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Tá na ráillí fós te</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Guthanna ar ardán 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Níor imigh an traein dheireanach riamh</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Tagann dhá leid le chéile</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Cuir an chumhacht ar siúl sa chartlann</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Tarrtháil</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Gairdín</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Clinic</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Aeróg</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Mála</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Garchabhair</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Scáthlán</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Lámhainní</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Madra · 2 phointe níos lú damáiste ar an gcéad chuairt</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drón · cosnaíonn sé áiteanna a scipeáladh</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Treoraí · athsheachadán amháin níos lú ag teastáil</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Cabhraigh</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Aslonnaigh na marthanóirí</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Aimsigh leigheas</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Athchóirigh an soláthar uisce</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Atóg an buncar</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Tarrtháil grúpa ag SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Tabhair cuairt ar an gcampa mar dhochtúir</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Tabhair soláthairtí ar ais go dtí an buncar</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Tóg seomra sa bhuncar</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Tapáil an chartlann chun leid a fháil</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Tabhair trí leid abhaile</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Cas na cáblaí chun an dá cheann a cheangal</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Meaitseáil buaicphointí an chomhartha</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Seachain na criosanna dearga</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Bhí an baol istigh sa bhuncar</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Tháinig an bád farantóireachta ar ais ar ár son</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Tá an leigheas sna bláthanna</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Tá an traein dheireanach fós anseo</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Tháinig gach duine abhaile</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Tá an foscadh ag seasamh</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Leideanna</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Athsheachadáin</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Deisiúcháin</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Tá an bia ag rith amach. Cad atá romhainn amuigh?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Déan na splancanna arís</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Las na lampaí go léir. Athraíonn gach lasc a lampa féin agus na lampaí in aice leis.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Cothromaigh an dá thaobh</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Sionnach · aimsíonn sé dhá chuid bia sa champa</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Cartlannaí · ní thógann leideanna spás</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Meicneoir · gan damáiste ag athsheachadáin</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Cuir ceithre aonad ar dhá líne</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Ritheann cathanna go huathoibríoch</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Scrios caisleán an namhad</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Leanann longa do bhealaí go huathoibríoch</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Coinnigh gach oileán agus cloígh an cabhlach deiridh</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Tóg taobh leis an gcosán</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Tosaíonn an tonn nuair atá gach duine réidh</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Cosain do chriostal</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Buaileann an duine deireanach a mhaireann</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Stiúir le tarraingt nó leis na saigheadeochracha</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Bailigh torthaí agus seachain eireabaill</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Buaitear leis na pointí is mó</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Bog, dírigh agus tapáil chun céile comhraic a mharcáil</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Bailigh fuinneamh agus leigheas comhghuaillithe</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Cosnaíonn céimeanna breise agus athrú dúile mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Roghnaigh focal do chéile comhraic</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Tugann níos lú botún níos mó pointí</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Tarraing pictiúr agus na daoine eile ag tomhas</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Tugann buille faoi thuairim luath níos mó pointí</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Buaileann an fhoireann leis an meán is airde</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Coinnigh na droichid le pointí a fháil</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Áirítear an droichead órga faoi dhó</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Cuir an misean i gcrích agus réitigh an puzal</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Nochtann dhá leid an freagra</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Buaileann an fhoireann dheireanach nó na marthanóirí leis na pointí is mó</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>S_onnach</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Namhaid</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Ceannaire</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Criostal</translation>
         </message>
     </context>
 </TS>

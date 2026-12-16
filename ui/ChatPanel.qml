@@ -12,9 +12,19 @@ Item {
     property var screenShare: null
     readonly property bool sharingHere: screenShare && screenShare.active && screenShare.hostId === hostId
     readonly property bool canAttach: !chatContent.busy && !current.chatPending && !!current.chatReady
+    ArcadePicker {
+        id: arcadePicker
+        available: root.current.arcadeGames || []
+        language: session.language
+        onSelected: config => root.network.gameAction("start", Object.assign({id: "", round: 0}, config))
+    }
     signal stationsRequested()
     signal screenRequested()
-    readonly property var invitations: (current.games || []).filter(g => g.phase === "waiting" && (g.players || []).length < g.capacity)
+    readonly property var invitations: (current.games || []).filter(g => {
+        if (g.phase !== "waiting") return false
+        const players = g.players || []
+        return players.length < g.capacity || players.some(p => p.id === current.ownId)
+    })
     readonly property bool showingEmptyContent: emptyContent !== null && !!current.chatReady && !current.historyLoading
         && !(current.messages || []).length && !invitations.length && !current.hasOlderMessages && !current.hasNewerMessages && !current.chatError
     property bool animatedAvatars: true
@@ -504,10 +514,19 @@ Item {
                             onTriggered: root.screenShare.setAudioEnabled(checked)
                         }
                         MenuAction {
+                            objectName: "startArcade"
+                            glyph: "game"
+                            text: qsTranslate("ArcadeInfo", "Arcade")
+                            visible: !!root.current.canStartArcade && arcadePicker.choices.length > 0
+                            height: visible ? implicitHeight : 0
+                            enabled: root.canAttach
+                            onTriggered: arcadePicker.open()
+                        }
+                        MenuAction {
                             glyph: "game"
                             objectName: "startGame"
                             enabled: root.canAttach
-                            visible: !!root.current.canStartGame; height: visible ? implicitHeight : 0
+                            visible: !!root.current.canStartGame && !arcadePicker.choices.includes("elements"); height: visible ? implicitHeight : 0
                             text: qsTranslate("GameCard", "Elements")
                             onTriggered: {
                                 root.network.gameAction("start", {id: "", round: 0})

@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>მასპინძლები</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>ბოლო</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>გადიდება</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>ეკრანზე მორგება</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>ჯერ მიმდინარე თამაში დაასრულე.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>შეტყობინებების ნებართვის შემოწმება ვერ მოხერხდა.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>დაწყებისას თავისუფალ ადგილებს ბოტები შეავსებენ.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>დაკავებული</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>უჯრები</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>სკივრები</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>შეჯახებები</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>ზიანი</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>დამარცხებული</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>ფრე</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>დუელები</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>ოქრო</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>ცდები</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>მოხვედრა</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>კუნძულები</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>მოსაცდელი</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>უგრძესი</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>თავისუფალი</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>ქულები</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>იმპულსები</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>რელიკვიები</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>გადარჩენა</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>ამოცნობილი</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>თამაშის დაწყება</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>ხელახლა თამაში</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>ყველა ყველას წინააღმდეგ</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>გუნდები</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>გუნდი</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>დაიცავი გზა %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>მელა</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>გოლიათი</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>გზა %1, ადგილი %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>წაშლა</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>ყლორტი</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>მშენებლობა</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>კრისტალი %1 · ოქრო %2 · ქულა %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>ცეცხლი</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>ტყის რუკა</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>ყინვა</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>დონე %1 · სიცოცხლე %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>ელვა</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>მზადაა</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>გაყიდვა</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>ტალღის დაწყება</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>ქარიშხალი</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>გაუმჯობესება · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>ტალღა %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>კოშკის აშენება</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>ყინულის ქარიშხალი</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>შეეხე + ან გადაათრიე კუნძულებს შორის.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>სკივრი %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>აირჩიე სამი ბარათი</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>ორმაგი</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>დამალე ხაფანგი სკივრში.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>ჩუმად შეამოწმე სკივრი.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>შემდეგი მოთამაშე ორ სკივრს ხსნის.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>გახსენი სკივრი ან ჯერ ბარათი ითამაშე.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>შეჭყეტა</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>დააგე ხაფანგი</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>შებრუნება</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>შეცვალე სვლის მიმართულება.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>გამოტოვება</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>გამოტოვე შენი სვლა.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>ხაფანგი</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>უსაფრთხოა</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>აირჩიე საიდუმლო სიტყვა</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>გასუფთავება</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>გამოიცანი ნახატი</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>ასო ან სიტყვა</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>მოიტანე ორი რელიკვია</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>ქარიშხლის ხიდი</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>ექო</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>თამაშები</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>ღრუბლების მცველი</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>ბინდის ტყე</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>კუნძულთა სამეფოები</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>მძინარე განძი</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>დახლართული კვალი</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>ნეონის დაჭერობანა</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>რელიკვიების ძიება</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>გადაარჩინე სიტყვა</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>სწრაფი ჩანახატი</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>გადაიტანე ფიგურა ხიდზე</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>მცველი</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>სკაუტი</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>მედიკოსი</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>ტექნიკოსი</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>არქივი</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>მარაგები</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>დაისვენე</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>ფილტრები სუფთაა</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>მაღალი მაჩვენებლები შიგნით</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>გაფრთხილებები ჩვენი გადამცემისგან</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>გუშინდელი ბორანის ბილეთი</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>ახალი თოკები ხიდის ქვეშ</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>სირენა არის დოკ სიგნალი</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>მცენარეები ემთხვევა ლაბორატორიულ ნიმუშებს</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>ყვავილები შეიცავს ანტიდოტს</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>პირველმა ყვავილმა გახსნა საჰაერო საკეტი</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>ბუნკერი</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>სექტორი % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>რაში გამოვიყენოთ დარჩენილი ენერგია?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>ჰაერის ნაკადის შებრუნება</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>სიგნალზე პასუხი</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>ლაბორატორიის მომარაგება</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>დაძარი მატარებელი</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>რელსები ჯერ კიდევ თბილია</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>ხმები მე-3 ბაქანზე</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>ბოლო მატარებელი არ გასულა</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>ორი მინიშნება ემთხვევა</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>ჩართე არქივის დენი</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>გადარჩენა</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>ბაღი</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>კლინიკა</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>ანტენა</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>ზურგჩანთა</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>აფთიაქი</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>ვიზორი</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>ხელთათმანი</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>ძაღლი · პირველ ვიზიტზე 2-ით ნაკლები ზიანი</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>დრონი · იცავს გამოტოვებულ ადგილებს</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>გიდი · ერთი რელეთი ნაკლებია საჭირო</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>დახმარება</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>გაარიდე გადარჩენილები</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>იპოვე წამალი</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>აღადგინე წყალმომარაგება</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>თავიდან ააშენე ბუნკერი</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>გადაარჩინე ჯგუფი SOS პუნქტთან</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>ეწვიე ბანაკს ექიმის როლში</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>მიიტანე მარაგი ბუნკერში</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>ააშენე ოთახი ბუნკერში</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>მინიშნების მისაღებად შეეხე არქივს</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>სამი მინიშნება სახლში მიიტანე</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>დაატრიალე კაბელები ორივე ბოლოს შესაერთებლად</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>დაამთხვიე სიგნალის პიკები</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>მოერიდე წითელ ზონებს</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>საფრთხე ბუნკერის შიგნით იყო</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>ბორანი ჩვენს წასაყვანად დაბრუნდა</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>ყვავილებში წამალია</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>ბოლო მატარებელი ჯერ კიდევ აქაა</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>ყველა სახლში დაბრუნდა</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>თავშესაფარი უძლებს</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>მინიშნებები</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>რელეები</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>შეკეთებები</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>საკვები ილევა. რა გველის გარეთ?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>გაიმეორე სინათლის ციმციმი</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>აანთე ყველა ნათურა. ყოველი ჩამრთველი ცვლის თავის და მეზობელი ნათურების მდგომარეობას.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>დააბალანსე ორივე მხარე</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>მელა · ბანაკში ორ ულუფას პოულობს</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>არქივარიუსი · მინიშნებები ადგილს არ იკავებს</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>მექანიკოსი · რელეებთან ზიანი არ არის</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>ოთხი რაზმი ორ ხაზზე განალაგე</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>ბრძოლები ავტომატურად მიმდინარეობს</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>მტრის ციხე გაანადგურე</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>გემები შენს მარშრუტებს ავტომატურად მიჰყვებიან</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>ყველა კუნძული შეინარჩუნე და ბოლო ფლოტი დაამარცხე</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>ბილიკის გვერდით ააშენე</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>ტალღა იწყება, როცა ყველა მზადაა</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>შენი კრისტალი დაიცავი</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>ბოლო გადარჩენილი იმარჯვებს</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>გადაადგილებით ან ისრებით მართე</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>ხილი შეაგროვე და კუდებს მოერიდე</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>ყველაზე მეტი ქულის მქონე იგებს</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>იმოძრავე, დაუმიზნე და მეტოქის მოსანიშნად შეეხე</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>ენერგია შეაგროვე და მოკავშირეები განკურნე</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>დამატებითი ნაბიჯები და ელემენტის შეცვლა მანას ხარჯავს</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>მეტოქისთვის სიტყვა აირჩიე</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>ნაკლები შეცდომა მეტ ქულას იძლევა</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>ხატე, სანამ სხვები გამოიცნობენ</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>ადრე გამოცნობა მეტ ქულას გაძლევს</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>უმაღლესი საშუალო ქულის გუნდი იგებს</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>ქულებისთვის ხიდები დაიკავე</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>ოქროს ხიდი ორმაგად ითვლება</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>მისია შეასრულე და თავსატეხი ამოხსენი</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>ორი მინიშნება პასუხს ამხელს</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>ბოლო გუნდი ან გადარჩენილთა შორის ყველაზე ქულიანები იგებენ</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>მ_ლა</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>მტერი</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>ბოსი</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>კრისტალი</translation>
         </message>
     </context>
 </TS>

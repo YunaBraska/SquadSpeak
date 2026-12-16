@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Hostitelé</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Nedávné</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Přiblížit</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Přizpůsobit obrazovce</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Nejdřív dokonči aktuální hru.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Oprávnění k oznámením se nepodařilo ověřit.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Boti na začátku obsadí volná místa.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Dobytí</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Články</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Truhly</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Srážky</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Poškození</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Poražení</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Remíza</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Souboje</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Zlato</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Pokusy</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Zásahy</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Ostrovy</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Čekárna</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Nejdelší</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Volné</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Body</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Pulzy</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relikvie</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Záchrany</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Uhodnuto</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Spustit hru</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Hrát znovu</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Všichni proti všem</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Týmy</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>týmy</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Bránit cestu %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Liška</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Obr</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Cesta %1, místo %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Odebrat</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Klíček</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Stavba</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Krystal %1 · Zlato %2 · Body %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Oheň</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Mapa lesa</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Mráz</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Úroveň %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Blesk</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Připraveno</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Prodat</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Spustit vlnu</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Bouře</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Vylepšit · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Vlna %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Postavit věž</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Ledová bouře</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Klepni na + nebo táhni mezi ostrovy.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Truhla %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Vyber tři karty</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dvojitě</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Ukryj do truhly past.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Tajně prozkoumej truhlu.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Další hráč otevře dvě truhly.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Otevři truhlu nebo nejprve zahraj kartu.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Nahlédnout</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Polož past</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Obrátit</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Obrať pořadí tahů.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Vynechat</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Vynech svůj tah.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Past</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Bezpečné</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Vyber tajné slovo</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Smazat</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Uhádni kresbu</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Písmeno nebo slovo</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Dones domů dvě relikvie</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Most bouře</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Ozvěna</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Hry</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Stráž oblak</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Les soumraku</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Ostrovní říše</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Spící poklad</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Zamotaná stopa</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neonová honička</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Lov relikvií</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Zachraň slovo</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Rychlá kresba</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Přetáhni jednotku na most</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Stráž</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Skaut</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medik</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Technik</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Archiv</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Dodávky</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Odpočívej</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filtry jsou čisté</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Vysoké hodnoty uvnitř</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Varování z našeho vysílače</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Včerejší lístek na trajekt</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Čerstvá lana pod mostem</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Siréna je dokovací signál</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Rostliny odpovídají laboratorním vzorkům</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Květiny obsahují protijed</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>První květ otevřel přechodovou komoru</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunkr</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektor %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Na co použít zbývající energii?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Obrať proudění vzduchu</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Odpověz na signál</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Zásob laboratoř</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Spustit vlak</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Koleje jsou ještě teplé</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Hlasy na nástupišti 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Poslední vlak nikdy neodjel</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Dvě stopy se shodují</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Obnov napájení archivu</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Záchrana</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Zahrada</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinika</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Anténa</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Batoh</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Lékárna</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Hledí</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Rukavice</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Pes · při první návštěvě o 2 méně zranění</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dron · chrání vynechaná místa</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Průvodce · stačí o jedno relé méně</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Pomoci</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakuovat přeživší</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Najít lék</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Obnovit dodávku vody</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Znovu postavit bunkr</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Zachránit skupinu u SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Navštívit tábor jako lékař</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Přinést zásoby do bunkru</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Postavit místnost v bunkru</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Klepnutím na archiv získáš stopu</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Přines tři stopy domů</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Otáčením kabelů spoj oba konce</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Srovnej vrcholy signálu</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Vyhni se červeným zónám</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Nebezpečí bylo v bunkru</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Trajekt se pro nás vrátil</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Květy ukrývají lék</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Poslední vlak je stále tady</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Všichni se dostali domů</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Úkryt vydrží</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Stopy</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relé</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Opravy</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Dochází jídlo. Co nás čeká venku?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Zopakuj záblesky</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Rozsviť všechny lampy. Každý spínač změní svou lampu i sousední.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Vyvaž obě strany</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Liška · najde v táboře dvě dávky</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Archivář · stopy nezabírají místo</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mechanik · žádné poškození u relé</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Umísti čtyři jednotky na dvě trasy</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Bitvy probíhají automaticky</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Znič nepřátelský hrad</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Lodě automaticky sledují tvé trasy</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Udrž všechny ostrovy a poraz poslední flotilu</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Stavěj vedle cesty</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Vlna začne, až budou všichni připraveni</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Chraň svůj krystal</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Vyhrává poslední přeživší</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Řiď tažením nebo šipkami</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Sbírej ovoce a vyhýbej se ocasům</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Vyhrává nejvíc bodů</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Pohybuj se, miř a klepnutím označ soupeře</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Sbírej energii a léč spojence</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Kroky navíc a změny živlu stojí manu</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Vyber slovo pro soupeře</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Méně chyb přináší více bodů</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Kresli, zatímco ostatní hádají</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Hádej brzy pro více bodů</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Vyhrává tým s nejvyšším průměrem</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Drž mosty a získej body</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Zlatý most se počítá dvakrát</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Splň misi a vyřeš hádanku</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Dvě stopy odhalí odpověď</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Vyhraje poslední tým nebo přeživší s nejvíce body</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>L_ška</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Nepřítel</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Boss</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Krystal</translation>
         </message>
     </context>
 </TS>

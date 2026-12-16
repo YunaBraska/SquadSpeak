@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Gestgjafar</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Nýlegir</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Stækka</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Laga að skjá</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Ljúktu fyrst núverandi leik.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Ekki tókst að kanna heimild fyrir tilkynningum.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Vélmenni fylla laus sæti í byrjun.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Unnið</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Sellur</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Kistur</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Árekstrar</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Skaði</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Sigraðir</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Jafntefli</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Einvígi</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Gull</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Ágiskanir</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Högg</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Eyjar</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Biðsalur</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Lengst</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Laust</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Stig</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Púlsar</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Minjar</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Bjarganir</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Leyst</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Hefja leik</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Spila aftur</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Allir gegn öllum</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Lið</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>lið</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Verja leið %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Refur</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Risi</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Leið %1, sæti %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Fjarlægja</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Spíra</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Bygging</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristall %1 · Gull %2 · Stig %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Eldur</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Skógarkort</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Frost</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Þrep %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Elding</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Tilbúið</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Selja</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Hefja bylgju</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Stormur</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Bæta · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Bylgja %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Byggja turn</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Ísstormur</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Ýttu á + eða dragðu milli eyja.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Kista %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Veldu þrjú spil</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Tvöfalt</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Feldu gildru í kistu.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Skoðaðu kistu í laumi.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Næsti leikmaður opnar tvær kistur.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Opnaðu kistu eða spilaðu fyrst einu spili.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Kíkja</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Settu gildru</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Snúa</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Snúðu leikröðinni við.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Sleppa</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Slepptu umferð.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Gildra</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Öruggt</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Veldu leyniorðið</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Hreinsa</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Giskaðu á myndina</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Stafur eða orð</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Komdu með tvær minjar heim</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Stormbrú</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Bergmál</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Leikir</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Skýjavakt</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Rökkurskógur</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Eyríki</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Sofandi fjársjóður</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Flókin slóð</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neoneltingaleikur</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Minjaveiðar</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Bjargaðu orðinu</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Hraðskissa</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Dragðu leikmann á brú</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Vörður</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Skáti</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Læknir</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Tæknimaður</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Skjalasafn</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Birgðir</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Hvíldu</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Síur eru hreinar</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Hár lestur inni</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Viðvaranir frá sendinum okkar</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Ferjumiði gærdagsins</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Nýtt reipi undir brúnni</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sírena er tengikví</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Plöntur passa við rannsóknarstofusýni</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Blóm innihalda móteitur</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Fyrsta blómgun opnaði loftlásinn</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Geiri % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Í hvað á að nota rafmagnið sem eftir er?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Snúa loftflæðinu við</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Svara merkinu</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Birgja rannsóknarstofuna</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Ræsa lestina</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Teinarnir eru enn hlýir</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Raddir á brautarpalli 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Síðasta lestin fór aldrei</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Tvær vísbendingar passa saman</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Komdu rafmagni á skjalasafnið</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Björgun</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Garður</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Kliník</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Loftnet</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Bakpoki</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Sjúkrakassi</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Skyggni</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Hanskar</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Hundur · 2 minni skaði í fyrstu heimsókn</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dróni · verndar staði sem sleppt er</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Leiðsögumaður · þarf einum liða færra</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Hjálpa</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Flytja eftirlifendur á brott</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Finna lækningu</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Endurheimta vatnsveituna</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Endurbyggja glompuna</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Björga hópi við SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Heimsækja búðirnar sem læknir</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Færa birgðir í glompuna</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Byggja herbergi í glompunni</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Pikkaðu á skjalasafnið til að fá vísbendingu</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Færðu þrjár vísbendingar heim</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Snúðu snúrunum til að tengja báða endana</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Stilltu saman toppa merkisins</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Forðastu rauðu svæðin</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Hættan var inni í glompunni</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Ferjan kom aftur eftir okkur</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Blómin geyma lækninguna</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Síðasta lestin er enn hér</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Allir komust heim</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Skjólið heldur</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Vísbendingar</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Liðar</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Viðgerðir</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Maturinn er að klárast. Hvað bíður okkar úti?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Endurtaktu ljósblossana</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Kveiktu á öllum ljósum. Hver rofi breytir sínu ljósi og ljósunum við hliðina.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Jafnaðu báðar hliðar</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Refur · finnur tvo skammta í búðunum</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Skjalavörður · vísbendingar taka ekkert pláss</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Vélvirki · enginn skaði við liða</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Settu fjórar einingar á tvær leiðir</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Bardagar fara sjálfkrafa fram</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Eyddu kastala óvinarins</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Skip fylgja leiðunum þínum sjálfkrafa</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Haltu öllum eyjum og sigraðu síðasta flotann</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Byggðu við stíginn</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Aldan hefst þegar allir eru tilbúnir</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Verndaðu kristalinn þinn</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Síðasti eftirlifandinn vinnur</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Stýrðu með því að draga eða nota örvatakkana</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Safnaðu ávöxtum og forðastu hala</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Flest stig vinna</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Færðu þig, miðaðu og pikkaðu til að merkja andstæðing</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Safnaðu orku og læknaðu bandamenn</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Aukaskref og frumefnaskipti kosta mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Veldu orð fyrir andstæðing</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Færri mistök gefa fleiri stig</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Teiknaðu meðan hinir giska</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Giskaðu snemma fyrir fleiri stig</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Liðið með hæsta meðaltalið vinnur</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Haltu brúnum til að fá stig</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Gullna brúin telur tvöfalt</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Ljúktu verkefninu og leystu þrautina</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Tvær vísbendingar afhjúpa svarið</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Síðasta liðið eða stigahæsti eftirlifandinn vinnur</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>R_fur</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Óvinur</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Foringi</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristall</translation>
         </message>
     </context>
 </TS>

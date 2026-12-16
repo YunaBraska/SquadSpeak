@@ -1,4 +1,5 @@
 #include "voice_session.hpp"
+#include "channel_game.hpp"
 #include "tls_identity.hpp"
 
 #include <QFile>
@@ -17,6 +18,38 @@
 class SessionTests final : public QObject {
     Q_OBJECT
 private slots:
+    void wordAndDrawingGamesFollowTheSelectedDeckInEveryLanguage() {
+        VoiceSession session;
+        const QString owner(64, 'a'), guest(64, 'b');
+        const auto languages = session.languages();
+        QVERIFY(languages.size() > 2);
+        for (auto language : languages) {
+            const auto code = language.toMap()["code"].toString();
+            for (const auto* mode : {"word", "draw"}) {
+                const bool draw = QString(mode) == "draw";
+                const auto& author = draw ? owner : guest;
+                const auto& reader = draw ? guest : owner;
+                ChannelGame game(17);
+                QVERIFY2(game.start(owner, "Host", 1, 150,
+                            {{"game", mode}, {"capacity", 2}, {"teams", 2}, {"language", code}}), qPrintable(code));
+                const auto id = game.view(owner)["id"].toString();
+                auto act = [&](const QString& who, const QString& op, const QJsonObject& input = {}) {
+                    return game.act(id, game.view(who)["round"].toInt(), who, who == owner ? "Host" : "Guest", op, input, 2).accepted;
+                };
+                QVERIFY(act(guest, "join"));
+                QVERIFY(act(owner, "launch"));
+                auto data = [&](const QString& who) { return game.view(who)["data"].toObject(); };
+                const auto options = data(author)["choices"].toArray();
+                QCOMPARE(options.size(), 3);
+                QVERIFY(data(reader)["choices"].toArray().isEmpty());
+                QVERIFY(act(author, "play", {{"op","select"}, {"index",0}}));
+                QVERIFY(data(reader)["mask"].toString().contains('_'));
+                QVERIFY2(act(reader, "play", {{"op","guess"}, {"text",options.first()}}), qPrintable(code));
+                QCOMPARE(data(reader)["effect"].toString(), "correct");
+            }
+        }
+    }
+
     void initialAvatarCoversFreeCatalogAndNeverReplacesSavedChoices() {
         QTemporaryDir dir;
         const auto free = VoiceSession::avatars().first(10);

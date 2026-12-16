@@ -362,7 +362,7 @@ void LocalChannel::sendControlState() {
     writeMessage(controller_, {{"type", "pttState"}, {"held", session_.pttInputHeld()}, {"revision", session_.pttInputRevision()}});
 }
 
-void LocalChannel::sendRemoteView(QSslSocket* socket) {
+void LocalChannel::sendRemoteView(QSslSocket* socket, bool gameOnly) {
     const auto controllers = control_.value("controllers").toObject();
     QByteArray encoded;
     for (auto* peerSocket : peers_.keys()) {
@@ -370,12 +370,30 @@ void LocalChannel::sendRemoteView(QSslSocket* socket) {
         if (!peers_.value(peerSocket).controller || !peers_.value(peerSocket).joined
             || !controllers.value(peers_.value(peerSocket).id).toObject().value("remote").toBool()
             || (peers_.value(peerSocket).capabilitiesAdvertised && !peers_.value(peerSocket).capabilities.contains("remote-control"))) continue;
-        if (peers_.value(peerSocket).snapshotWaiting) { peers_[peerSocket].snapshotDirty = true; continue; }
+        auto& peer = peers_[peerSocket];
+        const auto supports = [&](const QJsonObject& game) {
+            return !game.value("arcade").toBool() ||
+                (peer.capabilities.contains("channel-games") &&
+                 peer.capabilities.contains(Arcade::protocols().value(game.value("game").toString())));
+        };
+        if (gameOnly) {
+            const auto next = QJsonObject::fromVariantMap(currentGame());
+            if (!next.value("arcade").toBool() || !supports(next)) continue;
+            if (!peer.snapshotWaiting && peer.lastGameView.value("id") == next.value("id") &&
+                peer.lastGameView.value("phase") == "playing") {
+                const auto delta = gameDelta(peer.lastGameView, next);
+                peer.lastGameView = next;
+                if (!delta.isEmpty())
+                    writeMessage(peerSocket, {{"type","remoteGame"}, {"id",next.value("id")}, {"delta",delta}});
+                continue;
+            }
+        }
+        if (peer.snapshotWaiting) { peer.snapshotDirty = true; continue; }
         if (encoded.isEmpty()) {
             const QVariantMap view{{"channels", savedChannels()}, {"participants", participants()},
                 {"privateChats", privateChats()}, {"privateChat", privateChat()}, {"externalChat", externalChat()},
                 {"privateBlocked", privateBlocked()}, {"privateBlockedByMe", privateBlockedByMe()},
-                {"messages", messages()}, {"notices", notices()}, {"games", games()}, {"currentGame", currentGame()}, {"gameId", gameId()}, {"canStartGame", canStartGame()}, {"chatBot", chatBot()}, {"chatLifetimeDays", chatLifetimeDays()}, {"chatHostId", chatHostId_}, {"chatMembers", chatMembers()}, {"joinedHostId", joinedHostId_}, {"joined", joined()},
+                {"messages", messages()}, {"notices", notices()}, {"games", games()}, {"currentGame", currentGame()}, {"gameId", gameId()}, {"canStartGame", canStartGame()}, {"canStartArcade", canStartArcade()}, {"chatBot", chatBot()}, {"chatLifetimeDays", chatLifetimeDays()}, {"chatHostId", chatHostId_}, {"chatMembers", chatMembers()}, {"joinedHostId", joinedHostId_}, {"joined", joined()},
                 {"chatReady", chatReady()}, {"chatPending", chatPending()},
                 {"chatOnlineIds", chatOnlineIds()}, {"chatPresenceKnown", chatPresenceKnown()}, {"receiveAudioBitrate", receiveAudioBitrate()},
                 {"historyLoading", historyLoading()}, {"hasOlderMessages", hasOlderMessages()}, {"hasNewerMessages", hasNewerMessages()}, {"muted", session_.muted()},
@@ -383,7 +401,23 @@ void LocalChannel::sendRemoteView(QSslSocket* socket) {
                 {"available", session_.available()}, {"pushToTalk", session_.pushToTalk()}, {"ownId", ownId()}};
             encoded = QJsonDocument(QJsonObject::fromVariantMap(view)).toJson(QJsonDocument::Compact);
         }
-        auto snapshot = encoded;
+        auto filtered = QJsonDocument::fromJson(encoded).object();
+        QJsonArray available, compatible;
+        for (const auto& name : arcadeGames())
+            if (peer.capabilities.contains("channel-games") && peer.capabilities.contains(Arcade::protocols().value(name)))
+                available.append(name);
+        filtered.insert("arcadeGames", available);
+        if (available.isEmpty()) filtered.remove("canStartArcade");
+        for (auto item : filtered.value("games").toArray())
+            if (supports(item.toObject())) compatible.append(item);
+        filtered.insert("games", compatible);
+        const auto current = filtered.value("currentGame").toObject();
+        if (!supports(current)) {
+            filtered.insert("currentGame", QJsonObject{});
+            filtered.insert("gameId", "");
+        }
+        peer.lastGameView = filtered.value("currentGame").toObject();
+        auto snapshot = QJsonDocument(filtered).toJson(QJsonDocument::Compact);
         if (!peers_.value(peerSocket).capabilities.contains("extended-retention")) {
             auto view = QJsonDocument::fromJson(snapshot).object();
             QJsonArray records;
@@ -412,6 +446,13 @@ bool LocalChannel::applyRemoteView(const QByteArray& bytes) {
         || !validId(view.value("ownId").toString()) || !displayName(view.value("name")) || !VoiceSession::validAvatar(view.value("avatar").toString()) || !validPresenceDetails(view)) return false;
     for (const auto* key : {"joined", "chatReady", "chatPending", "historyLoading", "hasOlderMessages", "hasNewerMessages", "muted", "deafened", "available", "pushToTalk"})
         if (!view.value(key).isBool()) return false;
+    if (view.contains("canStartArcade") && !view.value("canStartArcade").isBool()) return false;
+    if (view.contains("arcadeGames")) {
+        const auto available = view.value("arcadeGames").toArray();
+        if (!view.value("arcadeGames").isArray() || available.size() > Arcade::protocols().size()) return false;
+        for (const auto& name : available)
+            if (!Arcade::protocols().contains(name.toString())) return false;
+    }
     if (view.contains("canStartGame") && !view.value("canStartGame").isBool()) return false;
     if (view.contains("currentGame")) {
         const auto game = view.value("currentGame").toObject();
@@ -537,8 +578,16 @@ bool LocalChannel::handleRemoteAction(QSslSocket* socket, const QJsonObject& mes
         okay = setPrivateBlocked(data.value("conversation").toString(), data.value("value").toBool());
     } else if (action == "game") {
         const auto host = data.value("hostId").toString();
-        okay = (host == chatHostId_ || host == currentGame().value("hostId").toString())
-            && gameAction(data.value("action").toString(), data.value("selection").toObject().toVariantMap(), host);
+        const auto selection = data.value("selection").toObject().toVariantMap();
+        const auto target = gameView(host, selection.value("id").toString(), ownId());
+        const auto title = data.value("action") == "start" ? selection.value("game") :
+                           target.value("arcade").toBool() ? target.value("game") : QVariant{};
+        const auto capabilities = peers_.value(socket).capabilities;
+        const bool known = data.value("action") == "start" || !target.isEmpty();
+        const bool compatible = known && (!title.isValid() || (capabilities.contains("channel-games") &&
+            capabilities.contains(Arcade::protocols().value(title.toString()))));
+        okay = compatible && (host == chatHostId_ || host == currentGame().value("hostId").toString())
+            && gameAction(data.value("action").toString(), selection, host);
     } else if (action == "older") {
         okay = loadOlderMessages();
     } else if (action == "newer") {
@@ -586,6 +635,27 @@ void LocalChannel::controlMessage(const QJsonObject& message) {
         try { if (payload.value("kind") == "imageData" && receiveImage(payload)) return; }
         catch (const std::exception& error) { blockControl(tr(error.what())); return; }
         blockControl(tr("Invalid remote image.")); return;
+    }
+    if (type == "remoteGame") {
+        const auto prior = QJsonObject::fromVariantMap(remoteView_.value("currentGame").toMap());
+        const auto next = mergeGameDelta(prior, message.value("delta").toObject());
+        if (!remoteMode() || !remoteAllowed_ || !controlConnected_ || !remoteSnapshotId_.isEmpty() ||
+            prior.value("id") != message.value("id") || next.value("phase") != "playing" ||
+            !validGameState(next)) {
+            blockControl(tr("Invalid remote view."));
+            return;
+        }
+        remoteView_.insert("currentGame", next.toVariantMap());
+        auto list = remoteView_.value("games").toList();
+        for (auto& item : list) {
+            if (item.toMap().value("id") != message.value("id").toString()) continue;
+            auto game = next;
+            for (auto key : {"connected", "hostId", "error"}) game.remove(key);
+            item = game.toVariantMap();
+        }
+        remoteView_.insert("games", list);
+        emit gameUpdated();
+        return;
     }
     if (type == "remoteLevels") {
         if (!remoteAllowed_ || !controlConnected_ || !message.value("levels").isObject()) { blockControl(tr("Invalid speaking activity.")); return; }

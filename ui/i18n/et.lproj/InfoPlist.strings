@@ -1,3 +1,4 @@
 "NSMicrophoneUsageDescription" = "SquadSpeak kasutab teie valitud mikrofoni häälvestluseks ja mikrofoni eelvaadeteks.";
 "NSLocalNetworkUsageDescription" = "SquadSpeak avastab teie kohalikus võrgus kanaleid ja loob nendega ühenduse.";
 "NSAudioCaptureUsageDescription" = "SquadSpeak kasutab mikrofoni kaja vähendamiseks kohapeal kõlariheli. Seda viidet ei salvestata ega jagata kunagi.";
+"NSMotionUsageDescription" = "SquadSpeak kasutab seadme kallet kohapeal, et liigutada mängudes valgust ja tausta.";

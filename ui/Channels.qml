@@ -10,6 +10,9 @@ PanelWindow {
     property var language: audio.language
     property var notificationSettings: typeof desktopNotifications !== "undefined" ? desktopNotifications : null
     property bool gameSelected: false
+    property bool sidebarHosts: false
+    property string pendingGameChatHost: ""
+    readonly property bool wideGame: wideLayout && chatExpanded && !!gamePane.game.id
     signal quitConfirmed()
     function confirmQuit() {
         gamePane.confirmDeparture(function() { root.quitConfirmed() }, null, network.currentGame, network.ownId)
@@ -302,10 +305,11 @@ PanelWindow {
     readonly property var voiceChannel: channelList.find(c => c.id === activeHost) || ({})
     property double avatarTime: Date.now()
     Timer { interval: root.animateAvatars ? Atlas.frameInterval() : 80; running: root.visible; repeat: true; onTriggered: root.avatarTime = Date.now() }
-    readonly property bool showChat: chatExpanded && (inspectedHost.length > 0 || (gameSelected && !!gamePane.game.id))
+    readonly property bool showChat: wideGame || (chatExpanded && (inspectedHost.length > 0 || (gameSelected && !!gamePane.game.id)))
     readonly property bool viewingVoice: !!current.joined && inspectedHost === activeHost
     onInspectedHostChanged: {
-        if (inspectedHost) gameSelected = false
+        if (pendingGameChatHost && inspectedHost === pendingGameChatHost) pendingGameChatHost = ""
+        else if (inspectedHost && !wideLayout) gameSelected = false
         chatExpanded = true
         Qt.callLater(root.updateChannelRows)
     }
@@ -391,7 +395,10 @@ PanelWindow {
         if (details) details.close()
         const hostId = privateHostId(entry)
         const opened = root.network.openPrivateChat(hostId, entry.peerId)
-        if (opened) chatExpanded = true
+        if (opened) {
+            chatExpanded = true
+            if (wideGame) sidebarHosts = false
+        }
         return opened
     }
     function openPrivateForMember() {
@@ -622,7 +629,9 @@ PanelWindow {
         const privateEntry = privateChatList.find(function(chat) { return chat.id === id })
         if (privateEntry) return openPrivate(privateEntry)
         chatExpanded = true
-        return remote ? network.remoteAction("openChat", {hostId: id}) : network.openSavedChat(id)
+        const opened = remote ? network.remoteAction("openChat", {hostId: id}) : network.openSavedChat(id)
+        if (opened && wideGame) sidebarHosts = false
+        return opened
     }
     function showChannelList() {
         if (details) details.close()
@@ -2051,12 +2060,60 @@ PanelWindow {
         }
         RowLayout {
             Layout.fillWidth: true; Layout.fillHeight: true; spacing: 12
-            ScrollView {
-                id: scroll
-                objectName: "channelsScroll"
+            ColumnLayout {
+                id: sidebar
+                objectName: "channelSidebar"
                 visible: root.wideLayout || (!root.showChat && !root.details)
                 Layout.preferredWidth: root.wideLayout && (root.showChat || root.details) ? 280 : -1
                 Layout.fillWidth: !root.wideLayout || (!root.showChat && !root.details)
+                Layout.fillHeight: true
+                spacing: 6
+                TabBar {
+                    id: sidebarTabs
+                    objectName: "gameSidebarTabs"
+                    implicitWidth: 240
+                    visible: root.wideGame
+                    Layout.fillWidth: true
+                    spacing: 0
+                    currentIndex: root.sidebarHosts ? 0 : 1
+                    background: Rectangle { radius: Theme.controlRadius; color: Theme.raised }
+                    Repeater {
+                        model: [qsTr("Hosts"), qsTr("Chat")]
+                        TabButton {
+                            id: sidebarTab
+                            required property int index
+                            required property string modelData
+                            objectName: index === 0 ? "gameHostsTab" : "gameSidebarChatTab"
+                            text: modelData
+                            width: sidebarTabs.width / 2
+                            implicitHeight: 34
+                            Accessible.description: index === 1 && !!root.inspectedChannel.unread ? qsTr("Unread messages") : ""
+                            onClicked: root.sidebarHosts = index === 0
+                            contentItem: Item {
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Label {
+                                        text: sidebarTab.text
+                                        color: sidebarTab.checked ? Theme.accentText : Theme.text
+                                    }
+                                    UnreadDot {
+                                        objectName: sidebarTab.index === 1 ? "gameSidebarChatUnread" : ""
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: sidebarTab.index === 1 && !!root.inspectedChannel.unread
+                                        color: sidebarTab.checked ? Theme.accentText : Theme.accent
+                                    }
+                                }
+                            }
+                            background: Rectangle { radius: Theme.controlRadius; color: parent.checked ? Theme.accent : "transparent" }
+                        }
+                    }
+                }
+            ScrollView {
+                id: scroll
+                objectName: "channelsScroll"
+                visible: !root.wideGame || root.sidebarHosts
+                Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true; contentWidth: availableWidth
                 ColumnLayout {
@@ -2209,6 +2266,22 @@ PanelWindow {
                     Label { objectName: "emptyChannelSearch"; visible: channelSearch.text.trim().length > 0 && channelRows.count === 0; text: qsTr("No matches"); Layout.fillWidth: true; color: Theme.muted; wrapMode: Text.Wrap }
                 }
             }
+                Pane {
+                    id: sidebarChat
+                    objectName: "gameSidebarChat"
+                    visible: root.wideGame && !root.sidebarHosts
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumWidth: 0
+                    padding: 8
+                    background: Rectangle {
+                        radius: Theme.controlRadius
+                        color: root.viewingVoice ? Qt.tint(Theme.surface, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14))
+                            : Theme.colors.graphite[Theme.dark ? "dark" : "light"][2]
+                    }
+                    contentItem: ColumnLayout { id: sidebarChatContent }
+                }
+            }
             Pane {
                 id: conversation
                 objectName: "conversation"
@@ -2222,12 +2295,13 @@ PanelWindow {
                         : Theme.colors.graphite[Theme.dark ? "dark" : "light"][2]
                 }
                 contentItem: ColumnLayout {
+                    id: conversationLayout
                     spacing: 6
                     TabBar {
                         id: gameTabs
                         spacing: 0
                         objectName: "gameViewTabs"
-                        visible: !!gamePane.game.id
+                        visible: !!gamePane.game.id && !root.wideGame
                         Layout.alignment: Qt.AlignHCenter
                         implicitWidth: 240
                         Layout.preferredWidth: Math.min(240, conversation.availableWidth)
@@ -2273,19 +2347,32 @@ PanelWindow {
                         network: root.network; voice: root.voice
                         animatedAvatars: root.animateAvatars; animationTime: root.avatarTime
                         memberLevel: function(id) { return root.memberLevel(id) }
-                        visible: root.gameSelected && !!game.id
+                        visible: (root.wideGame || root.gameSelected) && !!game.id
                         Layout.fillWidth: true; Layout.fillHeight: true
-                        onActivated: { root.details = null; root.chatExpanded = true; root.gameSelected = true; forceActiveFocus() }
+                        onActivated: {
+                            root.details = null
+                            root.chatExpanded = true
+                            root.gameSelected = true
+                            root.sidebarHosts = false
+                            if (hostId && root.inspectedHost !== hostId) {
+                                root.pendingGameChatHost = hostId
+                                if (!root.openHostChat(hostId)) root.pendingGameChatHost = ""
+                            }
+                            forceActiveFocus()
+                        }
                         onClosed: root.gameSelected = false
                         onFeedbackRequested: kind => { if (root.voice.eventSounds) audio.playEvent(kind) }
                     }
                     ColumnLayout {
-                        visible: !root.gameSelected || !gamePane.game.id
+                        id: gameChatColumn
+                        parent: root.wideGame ? sidebarChatContent : conversationLayout
+                        visible: root.wideGame ? !root.sidebarHosts : (!root.gameSelected || !gamePane.game.id)
                         Layout.fillWidth: true; Layout.fillHeight: true
+                        Layout.minimumWidth: 0
                         spacing: 6
                     Rectangle {
                         objectName: "chatContext"
-                        visible: !root.viewingVoice
+                        visible: !root.viewingVoice || root.wideGame
                         Layout.fillWidth: true
                         implicitHeight: chatContextRow.implicitHeight + 12
                         radius: Theme.controlRadius
@@ -2306,7 +2393,7 @@ PanelWindow {
                                     TextToolTip { parent: chatContextTitle; text: chatContextTitle.text; visible: chatContextTitle.truncated && titleHover.hovered }
                                     HoverHandler { id: titleHover }
                                 }
-                                Label { objectName: "chatOnlyHint"; text: root.current.chatReady ? qsTr("Chat only") : qsTr("Not connected"); font.pixelSize: Theme.fontSize(11); color: root.current.chatReady ? Theme.warning : Theme.muted }
+                                Label { objectName: "chatOnlyHint"; text: root.viewingVoice ? qsTr("Connected to voice") : root.current.chatReady ? qsTr("Chat only") : qsTr("Not connected"); font.pixelSize: Theme.fontSize(11); color: root.current.chatReady ? Theme.warning : Theme.muted }
                             }
                             Glyph { objectName: "conversationOwned"; symbol: "home"; visible: !root.inspectedChannel.private && (!!root.inspectedChannel.owned || root.inspectedHost === (root.current.ownId || root.network.ownId)); description: qsTr("You host"); color: Theme.accent }
                             Glyph { symbol: "music"; visible: !!root.inspectedChannel.music; description: qsTr("Radio"); color: Theme.accent }
@@ -2329,7 +2416,7 @@ PanelWindow {
                         MemberSummary {
                             hostId: root.inspectedHost; members: root.inspectedChannel.members || []
                             visible: !!root.inspectedChannel.online && !root.viewingVoice
-                            compact: conversation.availableWidth < 440 && root.chatRadio && root.chatRadio.active
+                            compact: gameChatColumn.width < 440 && root.chatRadio && root.chatRadio.active
                         }
                         Label { text: root.accessLabel(root.inspectedChannel.access); visible: !root.inspectedChannel.online; color: Theme.muted }
                         Item { Layout.fillWidth: true }
@@ -2369,7 +2456,7 @@ PanelWindow {
                         }
                         ActionButton {
                             objectName: "joinViewedChannel"; text: qsTr("Join")
-                            iconOnly: conversation.availableWidth < 440 && root.chatRadio && root.chatRadio.active
+                            iconOnly: gameChatColumn.width < 440 && root.chatRadio && root.chatRadio.active
                             glyph: iconOnly ? "headphones" : ""
                             visible: !root.inspectedChannel.private && root.activeHost !== root.inspectedHost
                             flat: true; onClicked: root.joinHost(root.inspectedHost)
@@ -2400,10 +2487,10 @@ PanelWindow {
                         }
                         animationTime: root.avatarTime
                         memberLevel: function(id) { return root.inspectedHost === root.activeHost ? root.memberLevel(id) : 0 }
-                        emptyContent: root.viewingVoice && !root.inspectedChannel.private ? voiceRoster : null
+                        emptyContent: root.viewingVoice && !root.wideGame && !root.inspectedChannel.private ? voiceRoster : null
                         onGameRequested: (host, id) => gamePane.openGame(host, id)
                         onMemberRequested: (member, contextual) => root.memberOptions(member, root.inspectedHost, contextual)
-                        active: root.visible && conversation.visible && !root.gameSelected
+                        active: root.visible && visible && (root.wideGame ? !root.sidebarHosts : conversation.visible && !root.gameSelected)
                         readable: active && root.active && !settings.visible
                         Layout.fillWidth: true; Layout.fillHeight: true
                     }
@@ -2480,7 +2567,7 @@ PanelWindow {
                 ActionButton { objectName: "openSettings"; visible: !root.mobileKeyboard && !root.remote; text: qsTr("Settings"); glyph: "settings"; iconOnly: true; flat: true; onClicked: root.openSettings(0) }
                 ActionButton {
                     objectName: "backToChannels"
-                    visible: root.showChat
+                    visible: root.showChat && !root.wideGame
                     text: qsTranslate("Tray", "Channels"); iconOnly: true; flat: true
                     contentItem: Glyph { symbol: "down"; rotation: Qt.application.layoutDirection === Qt.RightToLeft ? -90 : 90 }
                     onClicked: root.showChannelList()

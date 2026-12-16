@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>المضيفون</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>الأخيرة</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>تكبير</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>ملاءمة الشاشة</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>أنهِ لعبتك الحالية أولًا.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>تعذر التحقق من إذن الإشعارات.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>تشغل الروبوتات المقاعد الشاغرة عند البدء.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>استيلاء</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>خلايا</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>صناديق</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>اصطدامات</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>ضرر</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>مهزومون</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>تعادل</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>مبارزات</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>ذهب</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>تخمينات</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>إصابات</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>جزر</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>الردهة</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>الأطول</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>شاغر</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>نقاط</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>نبضات</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>آثار</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>إنقاذ</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>حلول</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>ابدأ اللعب</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>العب مجددًا</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>الكل ضد الكل</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>فرق</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>فرق</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>احمِ المسار %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>ثعلب</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>عملاق</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>المسار %1، الموضع %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>إزالة</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>برعم</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>مرحلة البناء</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>البلورة %1 · الذهب %2 · النقاط %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>نار</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>خريطة الغابة</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>صقيع</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>المستوى %1 · الصحة %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>برق</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>جاهز</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>بيع</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>بدء الموجة</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>عاصفة</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>ترقية · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>الموجة %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>ابنِ برجًا</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>عاصفة جليدية</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>اضغط على + أو اسحب بين الجزر لإنشاء مسار.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>الصندوق %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>اختر ثلاث بطاقات</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>مضاعفة</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>أخف فخًا في صندوق.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>افحص صندوقًا سرًا.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>يفتح اللاعب التالي صندوقين.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>افتح صندوقًا أو العب بطاقة أولًا.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>نظرة</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>ضع فخًا</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>عكس</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>اعكس ترتيب الأدوار.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>تخطٍ</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>تخطّ دورك.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>فخ</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>آمن</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>اختر الكلمة السرية</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>مسح</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>خمّن الرسم</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>حرف أو كلمة</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>أعد قطعتين أثريتين إلى القاعدة</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>جسر العاصفة</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>الصدى</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>الألعاب</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>حراس السحاب</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>غابة الغسق</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>ممالك الجزر</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>الكنز النائم</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>درب متشابك</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>مطاردة النيون</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>صيد الآثار</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>إنقاذ الكلمات</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>رسم سريع</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>اسحب وحدة إلى أحد الجسور</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>حارس</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>كشّاف</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>طبيب</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>فني</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>أرشيف</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>اللوازم</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>الراحة</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>المرشحات نظيفة</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>قراءات عالية في الداخل</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>تحذيرات من جهاز الإرسال لدينا</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>تذكرة العبارة أمس</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>حبال جديدة تحت الجسر</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>صفارة الإنذار هي إشارة لرسو السفن</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>تتطابق النباتات مع العينات المخبرية</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>الزهور تحتوي على ترياق</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>فتح الإزهار الأول غرفة معادلة الضغط</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>ملجأ</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>القطاع %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>كيف نستخدم ما تبقى من الطاقة؟</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>اعكس تدفق الهواء</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>أجب عن الإشارة</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>زوّد المختبر</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>شغّل القطار</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>القضبان لا تزال دافئة</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>أصوات على الرصيف ٣</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>لم يغادر القطار الأخير</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>دليلان متطابقان</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>زوّد الأرشيف بالكهرباء</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>إنقاذ</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>حديقة</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>عيادة</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>هوائي</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>حقيبة</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>إسعاف</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>واقي وجه</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>قفازات</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>الكلب · يقلل ضرر الزيارة الأولى بمقدار 2</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>المسيّرة · تحمي المواقع المتروكة</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>الدليل · تحتاج إلى مرحّل أقل</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>ساعد</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>إجلاء الناجين</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>العثور على علاج</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>إعادة إمدادات المياه</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>إعادة بناء الملجأ</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>إنقاذ مجموعة عند إشارة الاستغاثة</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>زيارة المخيم كمسعف</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>إحضار الإمدادات إلى الملجأ</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>بناء غرفة في الملجأ</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>اضغط على الأرشيف لجمع دليل</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>أحضر ثلاثة أدلة إلى الملجأ</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>أدر الكابلات لتوصيل الطرفين</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>طابق قمم الإشارة</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>تجنب المناطق الحمراء</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>كان الخطر داخل الملجأ</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>عادت العبّارة من أجلنا</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>تحتوي الأزهار على العلاج</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>القطار الأخير لا يزال هنا</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>عاد الجميع إلى المنزل</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>الملجأ صامد</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>أدلة</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>مرحّلات</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>إصلاحات</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>الطعام ينفد. ماذا ينتظرنا في الخارج؟</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>كرر الومضات</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>أضئ كل المصابيح. كل مفتاح يغير مصباحه والمصابيح المجاورة أيضًا.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>وازن بين الجانبين</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>الثعلب · يجد حصتين في المخيم</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>أمين الأرشيف · الأدلة لا تشغل حيزًا</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>الميكانيكي · لا ضرر عند المرحلات</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>ضع أربع وحدات على خطين</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>تجري المعارك تلقائيًا</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>دمّر قلعة العدو</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>تتبع السفن مساراتك تلقائيًا</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>سيطر على كل الجزر واهزم الأسطول الأخير</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>ابنِ بجانب الطريق</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>تبدأ الموجة عندما يستعد الجميع</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>احمِ بلورتك</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>يفوز آخر ناجٍ</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>وجّه بالسحب أو بمفاتيح الأسهم</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>اجمع الفاكهة وتجنب الذيول</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>يفوز صاحب أعلى نقاط</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>تحرك وصوّب والمس لتمييز الخصم</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>اجمع الطاقة واشفِ حلفاءك</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>الخطوات الإضافية وتغيير العنصر يستهلكان المانا</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>اختر كلمة لخصمك</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>الأخطاء الأقل تمنح نقاطًا أكثر</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>ارسم بينما يخمّن الآخرون</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>التخمين المبكر يمنح نقاطًا أكثر</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>يفوز الفريق صاحب أعلى متوسط</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>سيطر على الجسور لكسب النقاط</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>الجسر الذهبي يحتسب الضعف</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>أكمل المهمة وحل اللغز</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>تُظهر تلميحتان الإجابة</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>يفوز آخر فريق أو الناجون أصحاب أعلى نقاط</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>ث_لب</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>عدو</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>زعيم</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>بلورة</translation>
         </message>
     </context>
 </TS>

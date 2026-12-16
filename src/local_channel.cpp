@@ -34,9 +34,13 @@ constexpr std::array<int, 6> audioBitrates{128, 64, 32, 20, 12, 8};
 // Keep reliable audio bounded below the general write limit while RTP
 // bindings are established.
 constexpr qint64 maximumQueuedAudio = 128 * 1024;
-const QSet<QString> protocolCapabilities{
+const QSet<QString> protocolCapabilities = [] {
+    QSet<QString> capabilities{
     QStringLiteral("udp-audio"), QStringLiteral("udp-screen"), QStringLiteral("adaptive-audio"), QStringLiteral("audio-64"), QStringLiteral("audio-stereo"), QStringLiteral("screen-share"), QStringLiteral("screen-audio"),
     QStringLiteral("remote-control"), QStringLiteral("extended-retention"), QStringLiteral("private-chat"), QStringLiteral("channel-games")};
+    for (const auto& protocol : Arcade::protocols()) capabilities.insert(protocol);
+    return capabilities;
+}();
 const QSet<QString> knownMessageTypes{
     QStringLiteral("media"), QStringLiteral("audio"), QStringLiteral("audioAck"), QStringLiteral("audioProbe"), QStringLiteral("audioQuality"),
     QStringLiteral("privateChat"), QStringLiteral("chat"), QStringLiteral("chatKey"), QStringLiteral("control"), QStringLiteral("controlAck"),
@@ -44,7 +48,7 @@ const QSet<QString> knownMessageTypes{
     QStringLiteral("hello"), QStringLiteral("identify"), QStringLiteral("join"), QStringLiteral("password"),
     QStringLiteral("ping"), QStringLiteral("pong"), QStringLiteral("presence"), QStringLiteral("pttState"),
     QStringLiteral("remoteAction"), QStringLiteral("remoteActionResult"), QStringLiteral("remoteImage"),
-    QStringLiteral("remoteImageGet"), QStringLiteral("remoteLevels"), QStringLiteral("remoteOffer"),
+    QStringLiteral("remoteGame"), QStringLiteral("remoteImageGet"), QStringLiteral("remoteLevels"), QStringLiteral("remoteOffer"),
     QStringLiteral("remoteViewAck"), QStringLiteral("remoteViewChunk"), QStringLiteral("remoteViewEnd"),
     QStringLiteral("remoteViewStart"), QStringLiteral("roster"), QStringLiteral("rosterStart"),
     QStringLiteral("rosterChunk"), QStringLiteral("rosterAck"), QStringLiteral("rosterEnd"), QStringLiteral("screenChunk"),

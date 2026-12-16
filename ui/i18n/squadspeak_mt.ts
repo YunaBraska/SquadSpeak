@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Ospitanti</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Riċenti</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Kabbar</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Adatta għall-iskrin</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Lesti l-logħba attwali tiegħek l-ewwel.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Il-permess tan-notifiki ma setax jiġi kkontrollat.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Il-bots jimlew il-postijiet vojta fil-bidu.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Konkwisti</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Ċelloli</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Sniedaq</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Ħabtiet</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Ħsara</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Megħluba</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Draw</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Dwelli</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Deheb</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Tentattivi</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Daqqiet</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Gżejjer</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Sala</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>L-itwal</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Vojt</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Punti</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Impulsi</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relikwi</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Salvataġġi</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Solvuti</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Ibda l-logħba</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Erġa’ ilgħab</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Kulħadd kontra kulħadd</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Timijiet</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>timijiet</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Iddefendi r-rotta %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Volpi</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Ġgant</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Triq %1, post %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Neħħi</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Rimja</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Bini</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristall %1 · Deheb %2 · Punti %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Nar</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Mappa tal-foresta</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Ġlata</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Livell %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Berqa</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Lest</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Bigħ</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Ibda mewġa</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Maltempata</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Tejjeb · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Mewġa %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Ibni torri</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Maltempata tas-silġ</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Agħfas + jew iġbed bejn il-gżejjer.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Senduq %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Agħżel tliet karti</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Doppju</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Aħbi nassa f’senduq.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Iċċekkja senduq bil-moħbi.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Il-plejer li jmiss jiftaħ żewġ sniedaq.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Iftaħ senduq jew ilgħab karta l-ewwel.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Agħti titwila</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Poġġi nassa</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Aqleb</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Aqleb id-direzzjoni tal-logħob.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Aqbeż</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Aqbeż id-dawra tiegħek.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Nassa</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Sikur</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Agħżel il-kelma sigrieta</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Ħassar</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Aqta’ t-tpinġija</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Ittra jew kelma</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Ġib żewġ relikwi d-dar</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Pont tal-Maltemp</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Eku</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Logħob</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Għassa tas-sħab</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Foresta tal-għabex</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Renji tal-gżejjer</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Teżor rieqed</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Mogħdija mħabbla</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Ġiri bin-neon</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Kaċċa għar-relikwi</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Salva l-kelma</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Tpinġija malajr</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Kaxkar biċċa għal fuq pont</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Gwardja</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Scout</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Mediku</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Tekniku</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arkivju</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Provvisti</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Mistrieħ</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Il-filtri huma nodfa</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Qari għoli ġewwa</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Twissijiet mit-trasmettitur tagħna</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Biljett tal-lanċa tal-bieraħ</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Ħbula friski taħt il-pont</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Siren huwa sinjal ta 'docking</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Il-pjanti jaqblu mal-kampjuni tal-laboratorju</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Il-fjuri fihom antidotu</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>L-ewwel bloom fetaħ l-airlock</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Settur %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Għal xiex se nużaw il-bqija tal-enerġija?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Aqleb il-fluss tal-arja</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Wieġeb is-sinjal</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Ipprovdi l-laboratorju</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Ħaddem il-ferrovija</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Il-binarji għadhom sħan</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Ilħna fuq pjattaforma 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>L-aħħar ferrovija qatt ma telqet</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Żewġ ħjiel jaqblu</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Qabbad id-dawl fl-arkivju</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Salvataġġ</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Ġnien</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinika</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenna</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Barżakka</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Kaxxa tal-għajnuna</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Viżiera</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Ingwanti</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Kelb · 2 anqas ħsara fl-ewwel żjara</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dron · jipproteġi l-postijiet li taqbeż</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Gwida · trid relay wieħed inqas</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Għin</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakwa lis-superstiti</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Sib kura</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Irrestawra l-provvista tal-ilma</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Erġa’ ibni l-bunker</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Salva grupp fil-post SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Żur il-kamp bħala tabib</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Ġib provvisti lura fil-bunker</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Ibni kamra fil-bunker</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Tektek l-arkivju biex tiġbor ħjiel</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Ġib tliet ħjiel id-dar</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Dawwar il-kejbils biex tqabbad iż-żewġt itruf</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Qabbel il-qċaċet tas-sinjal</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Evita ż-żoni l-ħomor</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Il-periklu kien ġewwa l-bunker</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Il-vapur reġa’ ġie għalina</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Il-fjuri jżommu l-kura</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>L-aħħar ferrovija għadha hawn</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Kulħadd wasal id-dar</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Il-kenn qed iżomm</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Ħjiel</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Rilejs</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Tiswijiet</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>L-ikel wasal biex jispiċċa. X’hemm jistenniena barra?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Irrepeti l-fwawar</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Ixgħel il-lampi kollha. Kull swiċċ ibiddel il-lampa tiegħu u dawk ta’ ħdejh.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Ibbilanċja ż-żewġ naħat</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Volpi · isib żewġ razzjonijiet fil-kamp</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arkivist · il-ħjiel ma jieħdux spazju</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mekkanik · ebda ħsara fir-rilejs</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Poġġi erba’ unitajiet fuq żewġ linji</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Il-battalji jsiru awtomatikament</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Eqred il-kastell tal-għadu</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Il-vapuri jsegwu r-rotot tiegħek awtomatikament</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Żomm il-gżejjer kollha u għeleb l-aħħar flotta</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Ibni ħdejn il-mogħdija</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Il-mewġa tibda meta kulħadd ikun lest</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Ipproteġi l-kristall tiegħek</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Jirbaħ l-aħħar superstiti</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Idderieġi bit-tkaxkir jew bit-tasti tal-vleġeġ</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Iġbor il-frott u evita d-dnubijiet</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Jirbaħ min għandu l-aktar punti</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Iċċaqlaq, immira u tektek biex timmarka avversarju</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Iġbor l-enerġija u fejjaq lill-alleati</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Passi żejda u tibdil tal-element jiswew mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Agħżel kelma għal avversarju</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Inqas żbalji jagħtu aktar punti</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Pinġi waqt li l-oħrajn jaqtgħu</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Raden kmieni jagħti aktar punti</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Jirbaħ it-tim bl-ogħla medja</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Żomm il-pontijiet għall-punti</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Il-pont tad-deheb jgħodd id-doppju</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Lesti l-missjoni u solvi l-ħaġa moħġaġa</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Żewġ ħjiel jikxfu t-tweġiba</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Jirbaħ l-aħħar tim jew is-superstiti bl-aktar punti</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>V_lpi</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Għadu</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Kap</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristall</translation>
         </message>
     </context>
 </TS>

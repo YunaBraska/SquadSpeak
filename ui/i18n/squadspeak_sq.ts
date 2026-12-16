@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Pritësit</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Të fundit</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Zmadho</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Përshtate me ekranin</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Përfundo fillimisht lojën aktuale.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Leja e njoftimeve nuk mund të kontrollohej.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Botët zënë vendet e lira në fillim.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Pushtime</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Qeliza</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Arka</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Përplasje</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Dëm</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Mposhtur</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Barazim</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Duele</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Ar</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Prova</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Goditje</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Ishuj</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Salla</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Më e gjata</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>I lirë</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Pikë</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Impulse</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relikte</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Shpëtime</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Zgjidhur</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Nis lojën</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Luaj përsëri</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Të gjithë kundër të gjithëve</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Ekipe</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>ekipe</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Mbro rrugën %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Dhelpër</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Gjigant</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Rruga %1, vendi %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Hiq</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Filiz</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Ndërtimi</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristali %1 · Ar %2 · Pikë %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Zjarr</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Harta e pyllit</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Ngricë</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Niveli %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Rrufe</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Gati</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Shit</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Nis valën</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Stuhi</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Përmirëso · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Vala %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Ndërto kullë</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Stuhi akulli</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Prek + ose tërhiq mes ishujve.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Arka %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Zgjidh tri letra</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dyfish</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Fshih një kurth në arkë.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Shiko fshehurazi një arkë.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Lojtari tjetër hap dy arka.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Hap një arkë ose luaj një letër në fillim.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Shiko</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Vendos kurth</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Kthe</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Ndrysho drejtimin e lojës.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Kalo</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Kalo radhën.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Kurth</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>E sigurt</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Zgjidh fjalën e fshehtë</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Pastro</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Gjej vizatimin</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Shkronjë ose fjalë</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Sill dy relikte në bazë</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Ura e stuhisë</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Jehonë</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Lojëra</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Roja e reve</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Pylli i muzgut</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Mbretëritë ishullore</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Thesari i fjetur</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Gjurmë e ngatërruar</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Ndjekje neoni</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Gjueti reliktesh</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Shpëto fjalën</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Skicë e shpejtë</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Tërhiq një figurë mbi urë</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Roje</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Skaut</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Mjek</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Teknik</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arkivi</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Furnizimet</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Pushoni</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filtrat janë të pastër</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Lexime të larta brenda</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Paralajmërime nga transmetuesi ynë</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Bileta e tragetit të djeshëm</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Litarë të freskët nën urë</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sirena është një sinjal lidhës</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Bimët përputhen me mostrat laboratorike</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Lulet përmbajnë një antidot</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Lulëzimi i parë hapi bllokimin e ajrit</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunkeri</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektori % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Ku ta përdorim energjinë e mbetur?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Kthe rrjedhën e ajrit</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Përgjigju sinjalit</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Furnizo laboratorin</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Nis trenin</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Shinat janë ende të ngrohta</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Zëra në platformën 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Treni i fundit nuk u nis kurrë</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Dy të dhëna përputhen</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Furnizo arkivin me energji</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Shpëtim</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Kopsht</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinikë</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenë</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Çantë</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Ndihma e parë</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Vizor</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Doreza</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Qen · 2 më pak dëme në vizitën e parë</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dron · mbron vendet e anashkaluara</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Udhërrëfyes · duhet një rele më pak</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Ndihmo</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakuo të mbijetuarit</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Gjej një kurë</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Rivendos furnizimin me ujë</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Rindërto bunkerin</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Shpëto një grup te SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Vizito kampin si mjek</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Sill furnizime në bunker</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Ndërto një dhomë në bunker</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Prek arkivin për të marrë një të dhënë</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Sill tri të dhëna në shtëpi</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Rrotullo kabllot për të lidhur të dy skajet</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Përputh majat e sinjalit</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Shmang zonat e kuqe</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Rreziku ishte brenda bunkerit</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Trageti u kthye për ne</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Lulet përmbajnë kurën</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Treni i fundit është ende këtu</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Të gjithë arritën në shtëpi</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Streha po mban</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Të dhëna</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Rele</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Riparime</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Ushqimi po mbaron. Çfarë na pret jashtë?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Përsërit ndezjet</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Ndizi të gjitha llambat. Çdo çelës ndryshon llambën e vet dhe ato fqinje.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Baraspesho të dyja anët</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Dhelpër · gjen dy racione në kamp</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arkivist · të dhënat nuk zënë vend</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mekanik · pa dëme te reletë</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Vendos katër njësi në dy vija</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Betejat zhvillohen vetvetiu</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Shkatërro kështjellën armike</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Anijet ndjekin vetë rrugët e tua</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Mbaj të gjithë ishujt dhe mund flotën e fundit</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Ndërto pranë shtegut</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Dallga nis kur të gjithë janë gati</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Mbro kristalin tënd</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Fiton i fundit që mbijeton</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Drejto duke tërhequr ose me shigjetat</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Mblidh fruta dhe shmang bishtat</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Fiton ai me më shumë pikë</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Lëviz, syno dhe prek për të shënuar kundërshtarin</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Mblidh energji dhe shëro aleatët</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Hapat shtesë dhe ndërrimi i elementit kushtojnë mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Zgjidh një fjalë për kundërshtarin</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Më pak gabime sjellin më shumë pikë</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Vizato ndërsa të tjerët hamendësojnë</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Hamendësimi i hershëm jep më shumë pikë</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Fiton ekipi me mesataren më të lartë</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Mbaj urat për pikë</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Ura e artë vlen dyfish</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Përfundo misionin dhe zgjidh gjëegjëzën</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Dy pista zbulojnë përgjigjen</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Fiton ekipi i fundit ose të mbijetuarit me më shumë pikë</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>D_elpër</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Armik</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Bosi</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristal</translation>
         </message>
     </context>
 </TS>

@@ -1,3 +1,4 @@
 "NSMicrophoneUsageDescription" = "SquadSpeak utilisescha il microfon tschernì per il chat vocal e per ils tests dal microfon.";
 "NSLocalNetworkUsageDescription" = "SquadSpeak scuvra e sa collia cun chanals da Vossa rait locala.";
 "NSAudioCaptureUsageDescription" = "SquadSpeak utilisescha localmain il tun dals autpledaders per reducir l'eco dal microfon. Questa referenza na vegn mai memorisada ni cundividida.";
+"NSMotionUsageDescription" = "SquadSpeak utilisescha localmain l’inclinaziun da l’apparat per muventar la glisch ed il fund en gieus.";

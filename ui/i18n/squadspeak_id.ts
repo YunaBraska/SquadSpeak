@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Host</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Terbaru</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Perbesar</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Sesuaikan dengan layar</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Selesaikan permainanmu saat ini dulu.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Izin notifikasi tidak dapat diperiksa.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Bot mengisi kursi kosong saat mulai.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Direbut</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Sel</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Peti</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Tabrakan</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Kerusakan</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Dikalahkan</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Seri</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Duel</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Emas</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Tebakan</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Kena</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Pulau</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Lobi</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Terpanjang</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Kosong</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Poin</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Pulsa</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relik</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Bantuan</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Terjawab</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Mulai permainan</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Main lagi</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Semua lawan semua</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Regu</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>tim</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Pertahankan jalur %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Rubah</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Raksasa</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Jalur %1, posisi %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Hapus</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Tunas</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Tahap membangun</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristal %1 · Emas %2 · Skor %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Api</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Peta hutan</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Embun beku</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Level %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Kilat</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Siap</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Jual</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Mulai gelombang</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Badai</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Tingkatkan · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Gelombang %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Bangun menara</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Badai es</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Ketuk + atau seret antar pulau untuk membuat rute.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Peti %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Pilih tiga kartu</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Ganda</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Sembunyikan jebakan dalam peti.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Periksa peti secara rahasia.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Pemain berikutnya membuka dua peti.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Buka peti atau mainkan satu kartu dahulu.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Intip</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Pasang jebakan</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Balik</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Balik urutan bermain.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Lewati</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Lewati giliranmu.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Jebakan</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Aman</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Pilih kata rahasia</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Bersihkan</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Tebak gambar</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Huruf atau kata</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Bawa pulang dua relik</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Jembatan Badai</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Gema</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Permainan</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Penjaga Awan</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Hutan Senja</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Kerajaan Pulau</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Harta Terlelap</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Jejak Kusut</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Kejar Neon</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Berburu Relik</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Selamatkan Kata</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Sketsa Kilat</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Seret unit ke jembatan</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Penjaga</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Pramuka</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medis</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Teknisi</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arsip</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Persediaan</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Istirahat</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filternya bersih</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Pembacaan tinggi di dalam</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Peringatan dari pemancar kami</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Tiket feri kemarin</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Tali segar di bawah jembatan</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sirene adalah sinyal docking</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Tanaman cocok dengan sampel laboratorium</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Bunga mengandung penawar racun</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Mekar pertama membuka airlock</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektor %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Untuk apa sisa daya digunakan?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Balikkan aliran udara</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Jawab sinyal</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Pasok laboratorium</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Nyalakan kereta</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Rel masih hangat</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Suara di peron 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Kereta terakhir tidak pernah berangkat</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Dua petunjuk cocok</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Alirkan listrik ke arsip</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Penyelamatan</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Kebun</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinik</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antena</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Ransel</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>P3K</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Visor</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Sarung tangan</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Anjing · kerusakan berkurang 2 pada kunjungan pertama</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drone · melindungi lokasi yang dilewati</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Pemandu · perlu satu relai lebih sedikit</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Bantu</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakuasi para penyintas</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Temukan obat</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Pulihkan pasokan air</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Bangun kembali bungker</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Selamatkan kelompok di lokasi SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Kunjungi perkemahan sebagai tenaga medis</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Bawa persediaan ke bungker</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Bangun ruangan di bungker</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Ketuk arsip untuk mengambil petunjuk</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Bawa tiga petunjuk pulang</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Putar kabel untuk menyambungkan kedua ujung</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Cocokkan puncak sinyal</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Hindari zona merah</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Bahaya ada di dalam bungker</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Kapal feri kembali menjemput kita</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Bunga-bunga menyimpan obatnya</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Kereta terakhir masih di sini</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Semua berhasil pulang</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Tempat perlindungan bertahan</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Petunjuk</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relai</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Perbaikan</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Makanan menipis. Apa yang menanti di luar?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Ulangi kilatan cahaya</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Nyalakan semua lampu. Tiap sakelar mengubah lampunya sendiri dan lampu di sebelahnya.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Seimbangkan kedua sisi</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Rubah · menemukan dua jatah di kamp</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arsiparis · petunjuk tidak memakan tempat</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mekanik · tidak cedera di relai</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Tempatkan empat unit di dua jalur</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Pertempuran berjalan otomatis</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Hancurkan kastel musuh</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Kapal mengikuti rute buatanmu secara otomatis</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Pertahankan semua pulau dan kalahkan armada terakhir</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Bangun di samping jalur</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Gelombang dimulai saat semua siap</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Lindungi kristalmu</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Penyintas terakhir menang</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Arahkan dengan menyeret atau tombol panah</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Kumpulkan buah dan hindari ekor</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Poin terbanyak menang</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Bergerak, bidik, lalu ketuk untuk menandai lawan</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Kumpulkan energi dan pulihkan rekan</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Langkah ekstra dan pergantian elemen memakan mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Pilih kata untuk lawan</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Lebih sedikit kesalahan memberi lebih banyak poin</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Menggambarlah saat yang lain menebak</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Tebakan lebih awal memberi lebih banyak poin</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Tim dengan rata-rata tertinggi menang</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Kuasai jembatan untuk mendapat poin</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Jembatan emas bernilai ganda</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Selesaikan misi dan pecahkan teka-teki</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Dua petunjuk mengungkap jawaban</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Tim terakhir atau penyintas dengan poin terbanyak menang</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>R_bah</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Musuh</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Bos</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristal</translation>
         </message>
     </context>
 </TS>

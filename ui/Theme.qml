@@ -6,6 +6,7 @@ QtObject {
     property string paletteName: "plum"
     property real textScale: 1
     readonly property real systemTextScale: typeof systemAppearance !== "undefined" ? systemAppearance.textScale : 1
+    readonly property var arcadeTilt: typeof systemAppearance !== "undefined" ? systemAppearance.arcadeTilt || null : null
     readonly property bool reducedMotion: typeof systemAppearance !== "undefined" && systemAppearance.reducedMotion
     function fontSize(size) { return Math.round(size * textScale * systemTextScale) }
     readonly property bool dark: mode === "dark" || (mode === "system" && Qt.styleHints.colorScheme === Qt.Dark)

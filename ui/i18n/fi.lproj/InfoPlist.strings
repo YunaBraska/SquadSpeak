@@ -1,3 +1,4 @@
 "NSMicrophoneUsageDescription" = "SquadSpeak käyttää valittua mikrofonia äänichattiin ja mikrofonin esikatseluihin.";
 "NSLocalNetworkUsageDescription" = "SquadSpeak etsii paikallisen verkon kanavat ja muodostaa niihin yhteyden.";
 "NSAudioCaptureUsageDescription" = "SquadSpeak käyttää kaiutinääntä paikallisesti mikrofonikaiun vähentämiseksi. Tätä vertailusignaalia ei koskaan tallenneta eikä jaeta.";
+"NSMotionUsageDescription" = "SquadSpeak käyttää laitteen kallistusta paikallisesti pelien valon ja taustan liikuttamiseen.";

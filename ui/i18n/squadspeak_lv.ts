@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Saimnieki</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Nesenie</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Tuvināt</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Ietilpināt ekrānā</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Vispirms pabeidz pašreizējo spēli.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Neizdevās pārbaudīt paziņojumu atļauju.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Boti sākumā aizņem brīvās vietas.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Iekarots</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Šūnas</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Lādes</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Sadursmes</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Bojājumi</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Uzvarēti</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Neizšķirts</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Dueļi</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Zelts</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Minējumi</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Trāpījumi</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Salas</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Uzgaidāmā telpa</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Garākā</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Brīvs</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Punkti</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Impulsi</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relikvijas</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Glābšanas</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Atminēts</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Sākt spēli</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Spēlēt vēlreiz</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Visi pret visiem</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Komandas</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>komandas</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Aizsargāt %1. ceļu</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Lapsa</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Milzis</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Ceļš %1, vieta %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Noņemt</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Asns</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Būvēšana</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristāls %1 · Zelts %2 · Punkti %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Uguns</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Meža karte</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Sals</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Līmenis %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Zibens</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Gatavs</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Pārdot</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Sākt vilni</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Vētra</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Uzlabot · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Vilnis %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Būvēt torni</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Ledus vētra</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Spied + vai velc starp salām.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Lāde %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Izvēlies trīs kārtis</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dubulti</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Paslēp lādē lamatas.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Slepus pārbaudi lādi.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Nākamais spēlētājs atver divas lādes.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Atver lādi vai vispirms izspēlē kārti.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Ieskatīties</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Izliec lamatas</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Mainīt</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Maini gājienu virzienu.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Izlaist</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Izlaid savu gājienu.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Lamatas</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Droši</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Izvēlies slepeno vārdu</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Notīrīt</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Atmini zīmējumu</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Burts vai vārds</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Atnes divas relikvijas mājās</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Vētras tilts</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Atbalss</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Spēles</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Mākoņu sardze</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Krēslas mežs</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Salu valstis</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Aizmigusī bagātība</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Sajauktās pēdas</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neona ķerenes</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Relikviju medības</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Glāb vārdu</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Ātrā skice</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Velc figūru uz tilta</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Sargs</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Skauts</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medic</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Tehniķis</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arhīvs</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Izejmateriāli</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Atpūta</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filtri ir tīri</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Augsti rādījumi iekšā</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Brīdinājumi no mūsu raidītāja</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Vakardienas prāmja biļete</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Svaigas virves zem tilta</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sirēna ir dokstacijas signāls</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Augi atbilst laboratorijas paraugiem</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Ziedi satur pretlīdzekli</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Pirmais zieds atvēra gaisa slūžu</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunkurs</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektors %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Kam izmantosim atlikušo enerģiju?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Apgriez gaisa plūsmu</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Atbildi uz signālu</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Apgādā laboratoriju</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Iedarbināt vilcienu</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Sliedes vēl ir siltas</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Balsis uz 3. perona</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Pēdējais vilciens tā arī neaizbrauca</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Divas norādes sakrīt</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Pieslēdz arhīvam elektrību</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Glābšana</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Dārzs</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klīnika</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antena</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Mugursoma</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Aptieciņa</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Vizieris</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Cimdi</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Suns · pirmajā apmeklējumā par 2 mazāk bojājumu</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drons · sargā izlaistās vietas</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Gids · vajag par vienu releju mazāk</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Palīdzēt</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakuē izdzīvojušos</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Atrodi zāles</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Atjauno ūdensapgādi</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Atjauno bunkuru</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Izglāb grupu pie SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Apmeklē nometni kā mediķis</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Atnes krājumus uz bunkuru</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Uzbūvē telpu bunkurā</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Pieskaries arhīvam, lai iegūtu pavedienu</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Atnes trīs pavedienus mājās</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Pagriez kabeļus, lai savienotu abus galus</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Saskaņo signāla virsotnes</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Izvairies no sarkanajām zonām</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Briesmas bija bunkurā</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Prāmis atgriezās mums pakaļ</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Ziedos ir zāles</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Pēdējais vilciens joprojām ir šeit</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Visi tika mājās</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Patvērums turas</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Pavedieni</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Releji</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Remonti</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Pārtika izsīkst. Kas mūs gaida ārā?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Atkārto gaismas zibšņus</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Iededz visas lampas. Katrs slēdzis maina savu un blakus lampu stāvokli.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Līdzsvaro abas puses</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Lapsa · nometnē atrod divas pārtikas devas</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arhivārs · pavedieni neaizņem vietu</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mehāniķis · pie relejiem nav bojājumu</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Izvieto četras vienības divās līnijās</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Cīņas notiek automātiski</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Iznīcini pretinieka pili</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Kuģi paši seko taviem maršrutiem</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Noturi visas salas un sakauj pēdējo floti</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Būvē blakus takai</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Vilnis sākas, kad visi ir gatavi</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Sargā savu kristālu</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Uzvar pēdējais izdzīvojušais</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Vadi ar vilkšanu vai bulttaustiņiem</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Vāc augļus un izvairies no astēm</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Uzvar lielākais punktu skaits</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Kusties, tēmē un pieskaries, lai atzīmētu pretinieku</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Vāc enerģiju un dziedē sabiedrotos</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Papildu soļi un elementa maiņa tērē manu</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Izvēlies vārdu pretiniekam</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Mazāk kļūdu dod vairāk punktu</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Zīmē, kamēr pārējie min</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Agrāks minējums dod vairāk punktu</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Uzvar komanda ar augstāko vidējo rezultātu</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Noturi tiltus, lai gūtu punktus</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Zelta tilts skaitās dubulti</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Izpildi misiju un atrisini mīklu</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Divas norādes atklāj atbildi</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Uzvar pēdējā komanda vai izdzīvojušie ar visvairāk punktiem</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>L_ps_</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Pretinieks</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Boss</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristāls</translation>
         </message>
     </context>
 </TS>

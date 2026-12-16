@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Wapangishaji</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Za karibuni</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Kuza</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Tosheleza kwenye skrini</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Maliza kwanza mchezo wako wa sasa.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Ruhusa ya arifa haikuweza kukaguliwa.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Boti hujaza nafasi wazi mchezo unapoanza.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Vilivyotekwa</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Seli</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Masanduku</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Migongano</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Uharibifu</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Walioshindwa</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Sare</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Mapambano</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Dhahabu</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Makisio</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Mipigo</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Visiwa</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Ukumbi</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Mrefu zaidi</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Wazi</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Pointi</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Mipigo ya mwanga</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Masalio</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Uokoaji</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Sahihi</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Anza mchezo</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Cheza tena</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Kila mtu kivyake</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Vikosi</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>timu</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Linda njia %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Mbweha</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Jitu</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Njia %1, nafasi %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Ondoa</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Chipukizi</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Ujenzi</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Fuwele %1 · Dhahabu %2 · Pointi %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Moto</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Ramani ya msitu</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Baridi</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Kiwango %1 · Uhai %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Radi</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Tayari</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Uza</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Anza wimbi</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Dhoruba</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Boresha · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Wimbi %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Jenga mnara</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Dhoruba ya barafu</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Gusa + au buruta kati ya visiwa.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Sanduku %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Chagua kadi tatu</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Mara mbili</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Ficha mtego ndani ya sanduku.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Kagua sanduku kwa siri.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Mchezaji anayefuata afungue masanduku mawili.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Fungua sanduku au cheza kadi moja kwanza.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Chungulia</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Weka mtego</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Geuza</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Geuza mwelekeo wa mchezo.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Ruka</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Ruka zamu yako.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Mtego</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Salama</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Chagua neno la siri</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Futa</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Kisia mchoro</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Herufi au neno</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Rudisha masalio mawili nyumbani</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Daraja la Dhoruba</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Mwangwi</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Michezo</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Walinzi wa mawingu</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Msitu wa machweo</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Falme za visiwa</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Hazina iliyolala</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Njia iliyopinda</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Kukimbizana kwa neoni</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Uwindaji wa masalia</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Okoa neno</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Mchoro wa haraka</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Kokota kikosi hadi darajani</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Mlinzi</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Skauti</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Madaktari</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Fundi</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Hifadhi</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Ugavi</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Pumzika</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Vichujio ni safi</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Usomaji wa juu ndani</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Maonyo kutoka kwa kisambazaji chetu</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Tikiti ya feri ya jana</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Kamba safi chini ya daraja</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Siren ni ishara ya docking</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Mimea inalingana na sampuli za maabara</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Maua yana dawa</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Bloom ya kwanza ilifungua kifunga hewa</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sekta %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Tutumieje umeme uliobaki?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Geuza mtiririko wa hewa</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Jibu ishara</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Peleka vifaa maabara</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Washa treni</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Reli bado zina joto</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Sauti kwenye jukwaa la 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Treni ya mwisho haikuondoka</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Vidokezo viwili vinalingana</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Washa umeme wa hifadhi ya nyaraka</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Uokoaji</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Bustani</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Kliniki</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antena</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Mkoba</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Huduma ya kwanza</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Kinga ya uso</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Glavu</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Mbwa · hupunguza madhara kwa 2 kwenye ziara ya kwanza</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Droni · hulinda maeneo yaliyopitwa</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Mwongoza njia · unahitaji relay moja pungufu</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Saidia</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Waondoe walionusurika</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Tafuta tiba</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Rejesha usambazaji wa maji</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Jenga upya bunkeri</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Okoa kundi kwenye SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Tembelea kambi kama daktari</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Rudisha vifaa kwenye bunkeri</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Jenga chumba kwenye bunkeri</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Gusa hifadhi ya kumbukumbu kupata kidokezo</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Rudisha vidokezo vitatu nyumbani</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Zungusha nyaya kuunganisha ncha zote mbili</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Linganisha vilele vya mawimbi</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Epuka maeneo mekundu</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Hatari ilikuwa ndani ya bunkeri</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Feri ilirudi kutuchukua</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Maua yana tiba</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Treni ya mwisho bado iko hapa</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Kila mtu alifika nyumbani</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Makazi yanastahimili</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Vidokezo</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Virele</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Matengenezo</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Chakula kinaisha. Ni nini kinachotusubiri nje?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Rudia miali ya mwanga</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Washa taa zote. Kila swichi hubadili taa yake na zilizo karibu nayo.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Sawazisha pande zote mbili</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Mbweha · hupata mgao miwili kambini</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Mweka kumbukumbu · vidokezo havichukui nafasi</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Fundi · hakuna madhara kwenye rilei</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Weka vikosi vinne kwenye njia mbili</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Mapigano yanaendeshwa yenyewe</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Bomoa ngome ya adui</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Meli zinafuata njia zako zenyewe</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Shikilia visiwa vyote na ushinde kundi la mwisho la meli</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Jenga kando ya njia</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Wimbi linaanza wote wakiwa tayari</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Linda fuwele yako</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Aliyesalia mwisho anashinda</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Ongoza kwa kuburuta au kwa vitufe vya mishale</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Kusanya matunda na epuka mikia</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Mwenye pointi nyingi zaidi anashinda</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Sogea, lenga na gusa kumtia alama mpinzani</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Kusanya nguvu na uponye washirika</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Hatua za ziada na kubadili elementi hutumia mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Chagua neno kwa mpinzani</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Makosa machache huleta pointi zaidi</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Chora huku wengine wakikisia</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Kukisia mapema huleta pointi zaidi</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Timu yenye wastani wa juu inashinda</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Shikilia madaraja kupata pointi</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Daraja la dhahabu linahesabika mara mbili</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Kamilisha kazi na utatue fumbo</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Vidokezo viwili hufichua jibu</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Timu ya mwisho au walionusurika wenye pointi nyingi wanashinda</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>M_weha</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Adui</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Kiongozi</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Fuwele</translation>
         </message>
     </context>
 </TS>

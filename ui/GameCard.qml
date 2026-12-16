@@ -1,10 +1,11 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import "ArcadeInfo.js" as Info
 
 Rectangle {
     id: root
-    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
     required property var game
     required property string identity
@@ -13,33 +14,96 @@ Rectangle {
     signal openRequested()
     readonly property var players: game.players || []
     readonly property bool participant: players.some(p => p.id === identity)
-    color: Theme.raised; radius: Theme.panelRadius
-    implicitHeight: content.implicitHeight + 24
+    color: Theme.raised
+    radius: Theme.panelRadius
+    border.color: Qt.tint(Theme.border, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, .28))
+    implicitHeight: content.implicitHeight + 20
+
     ColumnLayout {
         id: content
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
         spacing: 8
-        RowLayout {
-            ElementsIcon { Layout.preferredWidth: 52; Layout.preferredHeight: 52 }
-            Label { text: qsTr("Elements"); font.weight: Font.DemiBold; color: Theme.text; Layout.fillWidth: true }
-            Label { text: root.players.length + "/2"; color: Theme.muted }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: root.game.arcade ? 78 : 52
+
+            ArcadeBanner {
+                anchors.fill: parent
+                visible: !!root.game.arcade
+                gameId: root.game.game || ""
+            }
+            Rectangle {
+                anchors.fill: parent
+                visible: !!root.game.arcade
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: "#e0161d30" }
+                    GradientStop { position: .57; color: "#78161d30" }
+                    GradientStop { position: 1; color: "#26161d30" }
+                }
+            }
+            ElementsIcon {
+                visible: !root.game.arcade
+                width: 52; height: 52
+                anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                anchors.left: parent.left
+                anchors.leftMargin: root.game.arcade ? 10 : 60
+                anchors.right: seats.left
+                anchors.rightMargin: 6
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.game.arcade ? Info.title(root.game.game) : qsTr("Elements")
+                textFormat: Text.PlainText
+                color: root.game.arcade ? "#fff6dc" : Theme.text
+                font.bold: true
+                font.pixelSize: Theme.fontSize(17)
+                elide: Text.ElideRight
+            }
+            Rectangle {
+                id: seats
+                anchors.right: parent.right
+                anchors.rightMargin: 5
+                anchors.verticalCenter: parent.verticalCenter
+                width: seatLabel.implicitWidth + 14
+                height: seatLabel.implicitHeight + 8
+                radius: height / 2
+                color: root.game.arcade ? "#d024283c" : Theme.surface
+                border.color: root.game.arcade ? "#8cdbb885" : Theme.border
+                Label {
+                    id: seatLabel
+                    anchors.centerIn: parent
+                    text: root.players.length + "/" + root.game.capacity
+                    color: root.game.arcade ? "#fff0c1" : Theme.muted
+                    font.bold: true
+                    font.pixelSize: Theme.fontSize(12)
+                }
+            }
         }
         Label {
             text: qsTr("Invited by %1").arg((root.players[0] || {}).name || "")
-            textFormat: Text.PlainText; color: Theme.muted; wrapMode: Text.Wrap; Layout.fillWidth: true
+            textFormat: Text.PlainText
+            color: Theme.muted
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
         }
         RowLayout {
             Layout.fillWidth: true
             Item { Layout.fillWidth: true }
             ActionButton {
-                objectName: "gameJoin"; text: qsTr("Join"); primary: true
-                visible: !root.participant && root.game.phase === "waiting" && root.players.length < 2
+                objectName: "gameJoin"
+                text: qsTr("Join")
+                primary: true
+                visible: !root.participant && root.game.phase === "waiting" && root.players.length < root.game.capacity
                 enabled: root.canJoin
                 onClicked: root.actionRequested("join", {id: root.game.id, round: root.game.round})
             }
             ActionButton {
-                objectName: "gameOpen"; text: qsTr("Open"); primary: true
-                visible: root.participant
+                objectName: "gameOpen"
+                text: qsTr("Open")
+                primary: true
+                visible: root.participant && root.game.phase === "waiting"
                 onClicked: root.openRequested()
             }
         }

@@ -82,6 +82,17 @@ endif()
 qt_add_resources(squad_audio event_sounds PREFIX /qt/qml/SquadSpeak/ui BASE ui
     FILES ui/sounds/join.wav ui/sounds/leave.wav ui/sounds/kick.wav ui/sounds/ban.wav
           ui/sounds/message.wav ui/sounds/announcement.wav
+          ui/sounds/game-sprout.wav
+          ui/sounds/game-mist.wav
+          ui/sounds/game-reef.wav
+          ui/sounds/game-tower.wav
+          ui/sounds/game-coins.wav
+          ui/sounds/game-ward.wav
+          ui/sounds/game-phase.wav
+          ui/sounds/game-spark.wav
+          ui/sounds/game-ink.wav
+          ui/sounds/game-fold.wav
+          ui/sounds/game-bell.wav
           ui/sounds/game-choose.wav ui/sounds/game-move.wav ui/sounds/game-melt.wav ui/sounds/game-freeze.wav
           ui/sounds/game-extinguish.wav ui/sounds/game-trap.wav ui/sounds/game-win.wav ui/sounds/game-end.wav
           ui/sounds/piece-neutral.wav ui/sounds/piece-core.wav ui/sounds/piece-trap.wav
@@ -92,7 +103,9 @@ target_compile_options(squad_audio PRIVATE $<$<CXX_COMPILER_ID:AppleClang,Clang,
 
 include(cmake/TeamSpeak.cmake)
 
-add_library(squad_session src/channel_game.cpp src/channel_game.hpp src/local_channel_game.cpp src/local_channel_external.cpp src/voice_session.cpp src/voice_session.hpp src/tls_identity.cpp src/tls_identity.hpp src/local_channel.cpp src/local_channel_chat.cpp src/local_channel_private.cpp src/local_channel_control.cpp src/local_channel_discovery.cpp src/local_channel_video.cpp src/local_channel.hpp src/media_transport.cpp src/media_transport.hpp src/chat_history.cpp src/chat_history.hpp src/license.cpp src/license.hpp)
+set(squad_game_files src/channel_game.cpp src/channel_game.hpp src/arcade.cpp src/arcade.hpp
+    src/display_name.hpp src/party_deck.hpp src/party_lexicons.hpp src/arcade_strategy.cpp src/echo_expedition.cpp src/echo_expedition.hpp src/arcade_action.cpp src/arcade_party.cpp src/forest_defense.cpp src/forest_defense.hpp)
+add_library(squad_session ${squad_game_files} src/local_channel_game.cpp src/local_channel_external.cpp src/voice_session.cpp src/voice_session.hpp src/tls_identity.cpp src/tls_identity.hpp src/local_channel.cpp src/local_channel_chat.cpp src/local_channel_private.cpp src/local_channel_control.cpp src/local_channel_discovery.cpp src/local_channel_video.cpp src/local_channel.hpp src/media_transport.cpp src/media_transport.hpp src/chat_history.cpp src/chat_history.hpp src/license.cpp src/license.hpp)
 target_include_directories(squad_session PUBLIC src)
 # Version changes only rebuild entrypoints that report the version.
 set_source_files_properties(src/headless.cpp tests/headless_tests.cpp PROPERTIES
@@ -107,7 +120,7 @@ target_compile_definitions(squad_session PUBLIC SQUADSPEAK_STORE_BUILD=$<BOOL:${
 target_link_libraries(squad_session PUBLIC Qt6::Core Qt6::Network Qt6::Sql PRIVATE OpenSSL::Crypto qt6keychain PkgConfig::OPUS datachannel-static squad_teamspeak)
 target_compile_options(squad_session PRIVATE $<$<CXX_COMPILER_ID:AppleClang,Clang,GNU>:-Wall;-Wextra;-Wpedantic>)
 file(GLOB squad_translation_sources CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp" "${CMAKE_CURRENT_SOURCE_DIR}/ui/*.qml")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp" "${CMAKE_CURRENT_SOURCE_DIR}/ui/*.qml" "${CMAKE_CURRENT_SOURCE_DIR}/ui/ArcadeInfo.js")
 file(GLOB squad_catalogs CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/ui/i18n/squadspeak_*.ts")
 set(squad_languages)
 foreach(catalog IN LISTS squad_catalogs)
@@ -267,6 +280,8 @@ if(ANDROID)
     file(CONFIGURE OUTPUT "${squad_android_package}/AndroidManifest.xml" CONTENT "${squad_android_manifest}" @ONLY)
     configure_file(ui/android/src/app/squadspeak/Activity.java
         "${squad_android_package}/src/app/squadspeak/Activity.java" COPYONLY)
+    configure_file(ui/android/src/app/squadspeak/ArcadeGravity.java
+        "${squad_android_package}/src/app/squadspeak/ArcadeGravity.java" COPYONLY)
     configure_file(ui/android/src/app/squadspeak/Notifications.java
         "${squad_android_package}/src/app/squadspeak/Notifications.java" COPYONLY)
     configure_file(ui/android/res/drawable/notification.xml
@@ -833,7 +848,10 @@ if(BUILD_TESTING)
         FILES ui/icons/app.png ui/icons/teamspeak.png ui/icons/mumble.png)
     add_test(NAME tray_menu_contract COMMAND tray_menu_tests)
     set_tests_properties(tray_menu_contract PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-    qt_add_executable(channel_game_tests tests/channel_game_tests.cpp src/channel_game.cpp)
+    qt_add_executable(channel_game_tests tests/channel_game_tests.cpp ${squad_game_files})
+    qt_add_executable(forest_defense_tests tests/forest_defense_tests.cpp src/forest_defense.cpp)
+    target_link_libraries(forest_defense_tests PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME forest_defense_contract COMMAND forest_defense_tests)
     target_link_libraries(channel_game_tests PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME channel_game_contract COMMAND channel_game_tests)
     set_tests_properties(channel_game_contract PROPERTIES TIMEOUT 30)

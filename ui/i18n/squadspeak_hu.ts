@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Házigazdák</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Legutóbbiak</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Nagyítás</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Képernyőhöz igazítás</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Előbb fejezd be a jelenlegi játékodat.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Az értesítési engedély nem ellenőrizhető.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Induláskor botok töltik be az üres helyeket.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Foglalás</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Cellák</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Ládák</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Ütközés</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Sebzés</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Legyőzve</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Döntetlen</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Párbaj</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Arany</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Tippek</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Találat</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Szigetek</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Váró</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Leghosszabb</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Szabad</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Pont</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Impulzus</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Ereklyék</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Mentés</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Megoldva</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Játék indítása</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Új játék</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Mindenki mindenki ellen</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Csapatok</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>csapat</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>%1. útvonal védelme</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Róka</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Óriás</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>%1. út, %2. hely</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Eltávolítás</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Hajtás</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Építés</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristály %1 · Arany %2 · Pont %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Tűz</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Erdei térkép</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Fagy</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Szint %1 · Élet %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Villám</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Kész</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Eladás</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Hullám indítása</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Vihar</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Fejlesztés · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>%1. hullám</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Torony építése</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Jégvihar</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Koppints a + jelre vagy húzz a szigetek között.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>%1. láda</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Válassz három lapot</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dupla</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Rejts csapdát egy ládába.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Nézz bele titokban egy ládába.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>A következő játékos két ládát nyit ki.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Nyiss ki egy ládát vagy előbb játssz ki egy lapot.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Kukucskálás</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Helyezz el csapdát</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Fordítás</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Fordítsd meg a sorrendet.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Kihagyás</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Hagyd ki a köröd.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Csapda</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Biztonságos</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Válaszd ki a titkos szót</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Törlés</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Találd ki a rajzot</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Betű vagy szó</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Vigyél haza két ereklyét</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Viharhíd</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Visszhang</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Játékok</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Felhőőrség</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Alkonyerdő</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Szigetországok</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Alvó kincs</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Kusza ösvény</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neonfogó</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Ereklyevadászat</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Szómentés</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Villámrajz</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Húzz egy egységet egy hídra</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Őr</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Scout</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>orvos</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>technikus</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Archívum</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Kellékek</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Pihenj</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>A szűrők tiszták</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Magas leolvasások belül</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Figyelmeztetések adónktól</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Tegnapi kompjegy</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Friss kötelek a híd alatt</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>A sziréna egy dokkoló jel</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>A növények megegyeznek a laboratóriumi mintákkal</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>A virágok ellenszert tartalmaznak</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Az első virágzás kinyitotta a légzsilipet</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Szektor %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Mire használjuk a maradék áramot?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Fordítsd meg a légáramot</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Válaszolj a jelzésre</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Lásd el a labort</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Indítsd el a vonatot</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>A sínek még melegek</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Hangok a 3. peronon</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Az utolsó vonat sosem indult el</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Két nyom összeillik</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Adj áramot az archívumnak</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Mentés</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Kert</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinika</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenna</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Hátizsák</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>EÜ-csomag</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Rostély</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Kesztyű</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Kutya · az első látogatáskor 2-vel kevesebb sebzés</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drón · védi a kihagyott helyeket</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Vezető · eggyel kevesebb relé kell</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Segíts</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakuáld a túlélőket</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Találj gyógymódot</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Állítsd helyre a vízellátást</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Építsd újjá a bunkert</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Ments meg egy csoportot az SOS-nél</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Látogass el a táborba orvosként</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Vigyél készleteket a bunkerbe</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Építs szobát a bunkerben</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Koppints az archívumra egy nyomért</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Vigyél haza három nyomot</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Forgasd el a kábeleket a két vég összekötéséhez</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Illeszd össze a jel csúcsait</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Kerüld a piros zónákat</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>A veszély a bunkerben volt</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>A komp visszajött értünk</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>A virágokban van a gyógymód</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Az utolsó vonat még itt van</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Mindenki hazaért</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>A menedék kitart</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Nyomok</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Jelfogók</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Javítások</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Fogy az élelem. Mi vár ránk odakint?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Ismételd meg a villanásokat</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Kapcsold fel az összes lámpát. Minden kapcsoló a saját és a szomszédos lámpákat is váltja.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Egyensúlyozd ki a két oldalt</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Róka · két adag élelmet talál a táborban</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Levéltáros · a nyomok nem foglalnak helyet</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Szerelő · nincs sérülés a reléknél</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Helyezz négy egységet két vonalra</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>A csaták automatikusan zajlanak</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Pusztítsd el az ellenséges várat</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>A hajók automatikusan követik az útvonalaidat</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Tarts meg minden szigetet és győzd le az utolsó flottát</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Építs az út mellé</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>A hullám akkor indul, ha mindenki kész</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Védd a kristályodat</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Az utolsó túlélő nyer</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Irányíts húzással vagy a nyilakkal</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Gyűjts gyümölcsöt és kerüld a farkakat</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>A legtöbb pont nyer</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Mozogj, célozz és koppints az ellenfél megjelöléséhez</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Gyűjts energiát és gyógyíts szövetségeseket</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>A plusz lépések és az elemváltás manába kerülnek</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Válassz szót egy ellenfélnek</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Kevesebb hiba több pontot ér</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Rajzolj, amíg a többiek találgatnak</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>A korai tipp több pontot ér</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>A legmagasabb csapatátlag nyer</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Tartsd a hidakat a pontokért</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Az aranyhíd duplán számít</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Teljesítsd a küldetést és oldd meg a rejtvényt</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Két nyom elárulja a választ</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Az utolsó csapat vagy a legtöbb pontos túlélők nyernek</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>R_ka</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Ellenség</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Főellenfél</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristály</translation>
         </message>
     </context>
 </TS>

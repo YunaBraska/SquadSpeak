@@ -1,3 +1,4 @@
+#include "display_name.hpp"
 #include "voice_session.hpp"
 
 #include <QCoreApplication>
@@ -194,28 +195,7 @@ VoiceSession::VoiceSession(QString settingsFile, QObject* parent)
     }
 }
 
-QString VoiceSession::suggestedName(bool channel) {
-    // Display names only. Device identity and access never depend on these words.
-    static constexpr std::array adjectives{
-        "Cosmic", "Dancing", "Dapper", "Dreamy", "Fluffy", "Gentle", "Glowing", "Jolly",
-        "Lucky", "Lunar", "Mellow", "Mighty", "Mischievous", "Moonlit", "Mossy", "Nebulous",
-        "Nimble", "Plucky", "Pocket", "Polka", "Quiet", "Sleepy", "Sneaky", "Snug",
-        "Solar", "Sparkling", "Starry", "Sunny", "Velvet", "Wandering", "Whimsical", "Wobbly"};
-    static constexpr std::array members{
-        "Axolotl", "Badger", "Bumblebee", "Capybara", "Chameleon", "Dragon", "Duck", "Firefly",
-        "Fox", "Gecko", "Gnome", "Griffin", "Hedgehog", "Jellyfish", "Kiwi", "Kraken",
-        "Lemur", "Lynx", "Moth", "Narwhal", "Otter", "Owl", "Panda", "Penguin",
-        "Puffin", "Quokka", "Raccoon", "Robot", "Salamander", "Turtle", "Walrus", "Wombat"};
-    static constexpr std::array places{
-        "Airship", "Arcade", "Attic", "Bakery", "Cabin", "Cafe", "Campfire", "Castle",
-        "Clubhouse", "Conservatory", "Cove", "Den", "Garden", "Grotto", "Hammock", "Harbor",
-        "Hideout", "Igloo", "Island", "Lighthouse", "Loft", "Meadow", "Observatory", "Orchard",
-        "Outpost", "Parlor", "Planetarium", "Porch", "Station", "Teahouse", "Treehouse", "Workshop"};
-    auto* random = QRandomGenerator::global();
-    const auto& nouns = channel ? places : members;
-    return QString::fromLatin1(adjectives[random->bounded(quint32(adjectives.size()))]) + ' '
-        + QString::fromLatin1(nouns[random->bounded(quint32(nouns.size()))]);
-}
+QString VoiceSession::suggestedName(bool channel) { return displayNameSuggestion(channel); }
 
 QString VoiceSession::validatedName(const QString& value) {
     const auto name = value.trimmed();

@@ -1,3 +1,4 @@
 "NSMicrophoneUsageDescription" = "SquadSpeak koristi vaš odabrani mikrofon za glasovno ćaskanje i pregled mikrofona.";
 "NSLocalNetworkUsageDescription" = "SquadSpeak otkriva i povezuje se na kanale na vašoj lokalnoj mreži.";
 "NSAudioCaptureUsageDescription" = "SquadSpeak lokalno koristi zvuk zvučnika da smanji jeku mikrofona. Ova referenca se nikad ne čuva niti dijeli.";
+"NSMotionUsageDescription" = "SquadSpeak koristi nagib uređaja lokalno za pomjeranje svjetla i pozadine u igrama.";

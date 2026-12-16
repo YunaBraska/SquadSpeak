@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Sunucular</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Son</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Yakınlaştır</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Ekrana sığdır</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Önce mevcut oyununu bitir.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Bildirim izni kontrol edilemedi.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Başlarken boş yerleri botlar doldurur.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Fetihler</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Hücreler</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Sandıklar</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Çarpışma</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Hasar</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Yenilen</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Berabere</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Düellolar</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Altın</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Tahmin</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>İsabet</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Adalar</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Lobi</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>En uzun</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Boş</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Puan</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Atım</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Eserler</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Kurtarma</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Çözülen</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Oyunu başlat</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Tekrar oyna</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Herkes tek</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Takımlar</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>takım</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>%1. yolu savun</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Tilki</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Dev</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Yol %1, yer %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Kaldır</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Filiz</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>İnşa aşaması</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristal %1 · Altın %2 · Puan %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Ateş</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Orman haritası</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Don</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Seviye %1 · Can %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Yıldırım</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Hazır</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Sat</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Dalgayı başlat</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Fırtına</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Yükselt · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Dalga %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Kule inşa et</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Buz fırtınası</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Rota için + işaretine dokun veya adalar arasında sürükle.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Sandık %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Üç kart seç</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Çift</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Sandığa tuzak gizle.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Bir sandığı gizlice incele.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Sıradaki oyuncu iki sandık açar.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Bir sandık aç veya önce bir kart oyna.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Göz at</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Tuzak kur</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Tersine çevir</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Sırayı tersine çevir.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Pas</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Sıranı atla.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Tuzak</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Güvenli</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Gizli kelimeyi seç</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Temizle</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Çizimi tahmin et</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Harf veya kelime</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>İki eseri üsse getir</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Fırtına Köprüsü</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Yankı</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Oyunlar</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Bulut Nöbeti</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Alacakaranlık Ormanı</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Ada Krallıkları</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Uyuyan Hazine</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Dolaşık İz</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neon Ebe</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Yadigâr Avı</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Kelimeyi Kurtar</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Hızlı Çizim</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Birimi köprüye sürükle</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Muhafız</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>izci</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Doktor</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Teknisyen</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arşiv</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Sarf malzemeleri</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Dinlenme</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filtreler temiz</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>İçeride yüksek okumalar</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Vericimizden gelen uyarılar</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Dünkü feribot bileti</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Köprünün altında taze halatlar</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Siren bir yanaşma sinyalidir</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Bitkiler laboratuvar örnekleriyle eşleşiyor</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Çiçekler panzehir içerir</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>İlk çiçek hava kilidini açtı</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektör %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Kalan elektriği ne için kullanalım?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Hava akışını tersine çevir</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Sinyale yanıt ver</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Laboratuvara malzeme sağla</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Treni çalıştır</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Raylar hâlâ sıcak</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>3. peronda sesler</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Son tren hiç kalkmadı</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>İki ipucu örtüşüyor</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Arşive güç ver</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Kurtarma</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Bahçe</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinik</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Anten</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Çanta</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>İlk yardım</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Vizör</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Eldiven</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Köpek · ilk ziyarette 2 daha az hasar</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dron · atlanan yerleri korur</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Rehber · bir röle daha az gerekir</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Yardım et</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Hayatta kalanları tahliye et</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Bir tedavi bul</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Su tedarikini onar</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Sığınağı yeniden inşa et</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>SOS noktasındaki grubu kurtar</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Kampı doktor olarak ziyaret et</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Malzemeleri sığınağa getir</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Sığınakta bir oda inşa et</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>İpucu toplamak için arşive dokun</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Üç ipucunu eve getir</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>İki ucu bağlamak için kabloları döndür</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Sinyal tepelerini eşleştir</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Kırmızı bölgelerden kaçın</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Tehlike sığınağın içindeydi</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Feribot bizi almaya döndü</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Çiçekler tedaviyi barındırıyor</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Son tren hâlâ burada</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Herkes eve ulaştı</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Sığınak dayanıyor</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>İpuçları</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Röleler</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Onarımlar</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Yiyecek tükeniyor. Dışarıda bizi ne bekliyor?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Işıkları tekrarla</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Tüm lambaları yak. Her düğme kendi lambasını ve komşularını değiştirir.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>İki tarafı dengele</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Tilki · kampta iki erzak bulur</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arşivci · ipuçları yer kaplamaz</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Tamirci · rölelerde hasar almaz</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>İki hatta dört birlik yerleştir</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Savaşlar otomatik yürür</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Düşman kalesini yık</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Gemiler rotalarını otomatik izler</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Tüm adaları tut ve son filoyu yen</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Yolun yanına inşa et</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Herkes hazır olunca dalga başlar</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Kristalini koru</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Son hayatta kalan kazanır</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Sürükleyerek veya ok tuşlarıyla yön ver</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Meyve topla ve kuyruklardan kaçın</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>En çok puanı alan kazanır</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Hareket et, nişan al ve rakibi işaretlemek için dokun</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Enerji topla ve müttefikleri iyileştir</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Ek adımlar ve element değişimleri mana harcar</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Rakip için bir kelime seç</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Az hata daha çok puan getirir</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Diğerleri tahmin ederken çiz</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Erken tahmin daha çok puan getirir</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Ortalaması en yüksek takım kazanır</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Puan için köprüleri tut</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Altın köprü iki kat sayılır</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Görevi tamamla ve bulmacayı çöz</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>İki ipucu cevabı açığa çıkarır</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Son kalan takım veya en çok puanlı sağ kalanlar kazanır</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>T_lk_</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Düşman</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Baş düşman</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristal</translation>
         </message>
     </context>
 </TS>

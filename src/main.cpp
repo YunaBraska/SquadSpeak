@@ -1,5 +1,8 @@
 #include "audio_model.hpp"
 #include "app_feedback.hpp"
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
+#include "arcade_tilt.hpp"
+#endif
 #include "native_notifications.hpp"
 #include "tray_menu.hpp"
 #include "voice_session.hpp"
@@ -181,12 +184,15 @@ int main(int argc, char** argv) {
 #endif
         QQmlPropertyMap systemAppearance;
 #if defined(Q_OS_MACOS) || defined(Q_OS_IOS)
-        observeSystemAppearance(systemAppearance);
+        observeSystemAppearance(systemAppearance, !arguments.isSet("smoke-test"));
 #else
         systemAppearance.insert("reducedMotion", false);
         systemAppearance.insert("textScale", 1.0);
 #endif
         QQmlApplicationEngine engine;
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
+        installArcadeTilt(systemAppearance);
+#endif
         engine.rootContext()->setContextProperty("systemAppearance", &systemAppearance);
         engine.setUiLanguage(session.language());
         QObject::connect(&session, &VoiceSession::preferencesChanged, &engine, [&] {

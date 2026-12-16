@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>హోస్ట్‌లు</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>ఇటీవలి</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>జూమ్ ఇన్ చేయండి</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>స్క్రీన్‌కు సరిపోల్చండి</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>ముందు నీ ప్రస్తుత ఆటను పూర్తి చేయి.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>నోటిఫికేషన్ అనుమతిని తనిఖీ చేయడం సాధ్యపడలేదు.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>ఆట మొదలయ్యేటప్పుడు బాట్‌లు ఖాళీ స్థానాలను నింపుతాయి.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>ఆక్రమణలు</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>సెల్‌లు</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>పెట్టెలు</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>ఢీకొనడం</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>నష్టం</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>ఓడించినవి</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>సమం</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>ద్వంద్వాలు</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>బంగారం</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>అంచనాలు</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>దెబ్బలు</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>దీవులు</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>లాబీ</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>గరిష్ఠ పొడవు</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>ఖాళీ</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>పాయింట్లు</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>పల్స్‌లు</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>అవశేషాలు</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>రక్షణలు</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>పరిష్కరించినవి</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>ఆట ప్రారంభించండి</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>మళ్లీ ఆడండి</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>అందరితో పోటీ</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>జట్లు</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>జట్లు</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>%1 మార్గాన్ని కాపాడండి</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>నక్క</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>రాక్షసుడు</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>దారి %1, స్థానం %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>తీసివేయండి</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>మొలక</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>నిర్మాణ దశ</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>స్ఫటికం %1 · బంగారం %2 · పాయింట్లు %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>అగ్ని</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>అడవి పటం</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>మంచు</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>స్థాయి %1 · ఆరోగ్యం %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>మెరుపు</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>సిద్ధం</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>అమ్మండి</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>అల ప్రారంభించండి</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>తుఫాను</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>మెరుగుపరచండి · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>అల %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>గోపురం నిర్మించండి</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>మంచు తుఫాను</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>దారి కోసం + నొక్కండి లేదా దీవుల మధ్య లాగండి.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>పెట్టె %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>మూడు కార్డులు ఎంచుకోండి</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>రెట్టింపు</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>పెట్టెలో ఉచ్చు దాచండి.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>పెట్టెను రహస్యంగా చూడండి.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>తర్వాతి ఆటగాడు రెండు పెట్టెలు తెరవాలి.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>పెట్టె తెరవండి లేదా ముందు ఒక కార్డు ఆడండి.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>తొంగిచూడు</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>ఉచ్చు పెట్టండి</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>తిప్పండి</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>ఆట క్రమాన్ని తిప్పండి.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>వదలండి</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>మీ వంతు వదులుకోండి.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>ఉచ్చు</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>సురక్షితం</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>రహస్య పదం ఎంచుకోండి</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>తుడవండి</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>బొమ్మను ఊహించండి</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>అక్షరం లేదా పదం</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>రెండు అవశేషాలను ఇంటికి తేండి</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>తుఫాను వంతెన</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>ప్రతిధ్వని</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>ఆటలు</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>మేఘాల కాపలా</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>సంధ్యా వనం</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>దీవుల రాజ్యాలు</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>నిద్రించే నిధి</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>చిక్కుల దారి</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>నియాన్ దొంగాట</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>పురావస్తు వేట</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>పదాన్ని కాపాడు</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>వేగంగా గీయి</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>ఒక బొమ్మను వంతెనపైకి లాగండి</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>గార్డ్</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>స్కౌట్</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>వైద్యుడు</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>సాంకేతిక నిపుణుడు</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>ఆర్కైవ్</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>సరఫరా</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>విశ్రాంతి</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>ఫిల్టర్లు శుభ్రంగా ఉన్నాయి</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>లోపల అధిక రీడింగులు</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>మా ట్రాన్స్‌మిటర్ నుండి హెచ్చరికలు</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>నిన్నటి ఫెర్రీ టికెట్</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>వంతెన కింద తాజా తాళ్లు</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>సైరన్ ఒక డాకింగ్ సిగ్నల్</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>మొక్కలు ల్యాబ్ నమూనాలకు సరిపోతాయి</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>పువ్వులలో విరుగుడు ఉంటుంది</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>మొదటి బ్లూమ్ ఎయిర్‌లాక్‌ను తెరిచింది</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>బంకర్</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>సెక్టార్% 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>మిగిలిన విద్యుత్తును దేనికి వాడాలి?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>గాలి ప్రవాహాన్ని తిప్పండి</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>సంకేతానికి జవాబివ్వండి</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>ప్రయోగశాలకు సరఫరా చేయండి</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>రైలును ప్రారంభించండి</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>పట్టాలు ఇంకా వేడిగా ఉన్నాయి</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>మూడో ప్లాట్‌ఫారంపై గొంతులు</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>చివరి రైలు బయలుదేరలేదు</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>రెండు ఆధారాలు సరిపోతున్నాయి</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>ఆర్కైవ్‌కు విద్యుత్ ఇవ్వండి</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>రక్షణ</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>తోట</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>క్లినిక్</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>యాంటెనా</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>సంచి</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>వైద్య కిట్</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>ముఖ కవచం</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>చేతి తొడుగులు</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>కుక్క · మొదటి సందర్శనలో నష్టం 2 తగ్గుతుంది</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>డ్రోన్ · దాటవేసిన ప్రదేశాలను కాపాడుతుంది</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>మార్గదర్శి · ఒక రిలే తక్కువ అవసరం</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>సాయం చేయి</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>ప్రాణాలతో బయటపడినవారిని తరలించు</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>చికిత్సను కనుగొను</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>నీటి సరఫరాను పునరుద్ధరించు</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>బంకర్‌ను మళ్లీ నిర్మించు</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>SOS వద్ద ఉన్న బృందాన్ని కాపాడు</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>వైద్యుడిగా శిబిరాన్ని సందర్శించు</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>సామగ్రిని బంకర్‌కు తీసుకురా</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>బంకర్‌లో గది నిర్మించు</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>ఆధారం కోసం ఆర్కైవ్‌ను తాకండి</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>మూడు ఆధారాలను ఇంటికి తీసుకురా</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>రెండు చివరలను కలపడానికి కేబుళ్లను తిప్పు</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>సిగ్నల్ శిఖరాలను సరిపోల్చు</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>ఎరుపు ప్రాంతాలను తప్పించు</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>ప్రమాదం బంకర్ లోపల ఉంది</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>మమ్మల్ని తీసుకెళ్లడానికి ఫెర్రీ తిరిగి వచ్చింది</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>పూలలో చికిత్స ఉంది</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>చివరి రైలు ఇంకా ఇక్కడే ఉంది</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>అందరూ ఇంటికి చేరారు</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>ఆశ్రయం నిలిచి ఉంది</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>ఆధారాలు</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>రిలేలు</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>మరమ్మతులు</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>ఆహారం అయిపోతోంది. బయట ఏముంది?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>కాంతి మెరుపులను పునరావృతం చేయండి</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>అన్ని దీపాలను వెలిగించండి. ప్రతి స్విచ్ తన దీపంతో పాటు పక్క దీపాల స్థితినీ మారుస్తుంది.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>రెండు వైపులా సమతుల్యం చేయండి</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>నక్క · శిబిరంలో రెండు ఆహార రేషన్‌లు కనుగొంటుంది</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>ఆర్కైవిస్ట్ · ఆధారాలకు స్థలం అవసరం లేదు</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>మెకానిక్ · రిలేల వద్ద నష్టం లేదు</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>రెండు దారుల్లో నాలుగు దళాలను ఉంచు</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>పోరాటాలు వాటంతట అవే జరుగుతాయి</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>శత్రువు కోటను ధ్వంసం చేయి</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>ఓడలు నీ మార్గాలను వాటంతట అవే అనుసరిస్తాయి</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>అన్ని ద్వీపాలను నిలబెట్టి చివరి నౌకాదళాన్ని ఓడించు</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>బాట పక్కన నిర్మించు</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>అందరూ సిద్ధమైతే అల మొదలవుతుంది</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>నీ స్ఫటికాన్ని కాపాడు</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>చివరగా బతికినవారు గెలుస్తారు</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>లాగడం లేదా బాణం కీలతో నడిపించు</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>పండ్లు సేకరించి తోకలను తప్పించు</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>ఎక్కువ పాయింట్లు ఉన్నవారు గెలుస్తారు</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>కదులు, గురిపెట్టి ప్రత్యర్థిని గుర్తించడానికి తాకు</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>శక్తిని సేకరించి మిత్రులను స్వస్థపరచు</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>అదనపు అడుగులు, మూలకం మార్పుకు మానా ఖర్చవుతుంది</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>ప్రత్యర్థికి ఒక పదం ఎంచుకో</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>తక్కువ తప్పులకు ఎక్కువ పాయింట్లు</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>ఇతరులు ఊహిస్తుండగా గీయి</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>త్వరగా ఊహిస్తే ఎక్కువ పాయింట్లు</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>అత్యధిక సగటు గల జట్టు గెలుస్తుంది</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>పాయింట్ల కోసం వంతెనలను పట్టుకో</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>బంగారు వంతెనకు రెట్టింపు విలువ</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>మిషన్ పూర్తి చేసి పొడుపుకథను పరిష్కరించు</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>రెండు సూచనలు సమాధానాన్ని వెల్లడిస్తాయి</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>చివరి జట్టు లేదా బతికినవారిలో ఎక్కువ పాయింట్లు ఉన్నవారు గెలుస్తారు</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>న_</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>శత్రువు</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>బాస్</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>స్ఫటికం</translation>
         </message>
     </context>
 </TS>

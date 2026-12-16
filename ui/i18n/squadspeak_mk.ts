@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Домаќини</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Неодамнешни</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Зголеми</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Приспособи на екранот</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Прво заврши ја тековната игра.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Дозволата за известувања не може да се провери.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Ботовите ги пополнуваат слободните места на почеток.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Освоено</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Ќелии</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Ковчези</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Судири</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Штета</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Победени</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Нерешено</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Дуели</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Злато</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Обиди</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Погодоци</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Острови</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Чекалница</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Најдолга</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Слободно</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Поени</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Импулси</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Реликвии</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Спасувања</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Погодено</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Почни игра</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Играј повторно</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Сите против сите</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Тимови</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>тимови</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Одбрани ја патеката %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Лисица</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Џин</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Пат %1, место %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Отстрани</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Никулец</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Градење</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Кристал %1 · Злато %2 · Поени %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Оган</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Мапа на шумата</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Мраз</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Ниво %1 · Здравје %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Молња</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Подготвено</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Продај</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Почни бран</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Бура</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Надгради · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Бран %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Изгради кула</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Ледена бура</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Допрете + или повлечете меѓу островите.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Ковчег %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Избери три карти</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Двојно</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Скриј стапица во ковчег.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Тајно провери ковчег.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Следниот играч отвора два ковчега.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Отвори ковчег или прво одиграј карта.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Ѕирни</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Постави стапица</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Обрати</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Обрати го редоследот на игра.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Прескокни</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Прескокни го својот потег.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Стапица</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Безбедно</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Избери таен збор</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Исчисти</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Погоди го цртежот</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Буква или збор</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Донеси две реликвии дома</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Мост на бурата</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Одек</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Игри</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Стража на облаците</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Шума на самракот</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Островски царства</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Заспаното богатство</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Заплеткана трага</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Неонска брканица</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Лов на реликвии</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Спаси го зборот</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Брза скица</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Повлечи фигура на мост</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Чувар</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Извидник</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Медицина</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Техничар</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Архива</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Залихи</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Одмор</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Филтрите се чисти</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Високи отчитувања внатре</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Предупредувања од нашиот предавател</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Вчерашниот билет за траект</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Свежи јажиња под мостот</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Сирената е сигнал за приклучување</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Растенијата одговараат на лабораториските примероци</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Цветовите содржат противотров</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Првото цут ја отвори воздушната брава</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Бункер</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Сектор % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>За што да ја искористиме преостанатата струја?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Свртете го протокот на воздух</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Одговорете на сигналот</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Снабдете ја лабораторијата</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Стартувај го возот</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Шините сè уште се топли</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Гласови на перон 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Последниот воз не тргна</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Две траги се совпаѓаат</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Пушти струја во архивата</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Спасување</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Градина</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Клиника</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Антена</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Ранец</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Прва помош</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Визир</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Ракавици</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Куче · 2 помалку штета при првата посета</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Дрон · ги штити прескокнатите места</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Водич · потребно е едно реле помалку</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Помогни</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Евакуирај ги преживеаните</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Најди лек</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Обнови го снабдувањето со вода</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Обнови го бункерот</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Спаси група кај SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Посети го кампот како лекар</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Донеси залихи во бункерот</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Изгради соба во бункерот</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Допри го архивот за да земеш трага</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Донеси три траги дома</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Свртете ги каблите за да ги споите двата краја</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Усогласи ги врвовите на сигналот</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Избегнувај ги црвените зони</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Опасноста беше во бункерот</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Траектот се врати по нас</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Цвеќињата го кријат лекот</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Последниот воз е сè уште тука</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Сите стигнаа дома</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Засолништето издржува</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Траги</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Релеи</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Поправки</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Храната се троши. Што нè чека надвор?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Повтори ги светлосните блесоци</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Запали ги сите светилки. Секој прекинувач ја менува својата и соседните светилки.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Урамнотежи ги двете страни</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Лисица · наоѓа две порции во кампот</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Архивар · трагите не зафаќаат простор</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Механичар · без штета кај релеите</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Постави четири единици на две линии</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Битките се одвиваат автоматски</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Уништи го непријателскиот замок</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Бродовите автоматски ги следат твоите рути</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Задржи ги сите острови и победи ја последната флота</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Гради покрај патеката</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Бранот почнува кога сите се подготвени</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Заштити го својот кристал</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Победува последниот преживеан</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Управувај со влечење или стрелките</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Собирај овошје и избегнувај опашки</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Победува најголемиот број поени</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Движи се, нишани и допри за да означиш противник</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Собирај енергија и лекувај сојузници</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Дополнителните чекори и менувањето елемент трошат мана</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Избери збор за противник</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Помалку грешки носат повеќе поени</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Цртај додека другите погодуваат</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Раното погодување носи повеќе поени</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Победува тимот со највисок просек</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Држи ги мостовите за поени</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Златниот мост вреди двојно</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Заврши ја мисијата и реши ја загатката</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Две насоки го откриваат одговорот</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Победува последниот тим или преживеаните со најмногу поени</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>Л_с_ца</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Непријател</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Бос</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Кристал</translation>
         </message>
     </context>
 </TS>

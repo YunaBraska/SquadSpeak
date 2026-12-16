@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>होस्ट</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>हालिया</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>ज़ूम इन करें</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>स्क्रीन पर फ़िट करें</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>पहले अपना मौजूदा खेल पूरा करो।</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>सूचना अनुमति की जाँच नहीं हो सकी।</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>खेल शुरू होते ही बॉट खाली सीटें भर देंगे।</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>कब्ज़े</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>सेल</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>संदूक</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>टक्कर</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>नुकसान</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>हराए</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>बराबरी</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>द्वंद्व</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>सोना</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>अनुमान</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>सटीक वार</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>द्वीप</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>लॉबी</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>सबसे लंबा</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>खाली</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>अंक</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>पल्स</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>अवशेष</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>बचाव</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>हल किए</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>खेल शुरू करें</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>फिर से खेलें</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>सभी एक-दूसरे के खिलाफ़</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>टीमें</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>टीमें</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>रास्ते %1 की रक्षा करें</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>लोमड़ी</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>दैत्य</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>रास्ता %1, जगह %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>हटाएँ</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>अंकुर</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>निर्माण चरण</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>क्रिस्टल %1 · सोना %2 · अंक %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>आग</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>जंगल का नक्शा</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>पाला</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>स्तर %1 · जीवन %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>बिजली</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>तैयार</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>बेचें</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>लहर शुरू करें</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>तूफ़ान</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>सुधारें · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>लहर %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>मीनार बनाएँ</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>बर्फ़ीला तूफ़ान</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>रास्ता बनाने के लिए + दबाएँ या द्वीपों के बीच खींचें।</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>संदूक %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>तीन कार्ड चुनें</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>दोगुना</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>संदूक में जाल छिपाएँ।</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>चुपके से संदूक जाँचें।</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>अगला खिलाड़ी दो संदूक खोलेगा।</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>संदूक खोलें या पहले एक कार्ड खेलें।</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>झाँकें</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>जाल लगाएँ</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>उलटें</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>बारी का क्रम उलटें।</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>छोड़ें</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>अपनी बारी छोड़ें।</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>जाल</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>सुरक्षित</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>गुप्त शब्द चुनें</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>साफ़ करें</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>चित्र पहचानें</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>अक्षर या शब्द</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>दो अवशेष घर लाएँ</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>तूफ़ानी पुल</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>गूँज</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>खेल</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>बादलों के प्रहरी</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>साँझ का जंगल</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>द्वीपों के राज्य</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>सोया खज़ाना</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>उलझी राह</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>नियॉन पकड़म-पकड़ाई</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>धरोहर की खोज</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>शब्द बचाओ</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>झटपट चित्र</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>एक मोहरे को पुल पर खींचें</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>रक्षक</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>स्काउट</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>चिकित्सक</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>तकनीशियन</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>पुरालेख</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>आपूर्ति</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>आराम करो</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>फिल्टर साफ हैं</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>अंदर उच्च रीडिंग</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>हमारे ट्रांसमीटर से चेतावनियाँ</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>कल का नौका टिकट</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>पुल के नीचे ताज़ी रस्सियाँ</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>सायरन एक डॉकिंग सिग्नल है</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>पौधे प्रयोगशाला के नमूनों से मेल खाते हैं</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>फूलों में मारक औषधि होती है</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>सबसे पहले ब्लूम ने एयरलॉक खोला</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>बंकर</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>सेक्टर %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>बची हुई बिजली कहाँ इस्तेमाल करें?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>हवा का प्रवाह उलटें</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>संकेत का उत्तर दें</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>प्रयोगशाला को आपूर्ति दें</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>ट्रेन चालू करें</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>पटरियाँ अब भी गर्म हैं</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>प्लैटफ़ॉर्म 3 पर आवाज़ें</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>आखिरी ट्रेन कभी रवाना नहीं हुई</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>दो सुराग मेल खाते हैं</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>अभिलेखागार की बिजली चालू करें</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>बचाव</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>बगीचा</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>क्लिनिक</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>एंटीना</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>बैग</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>मेडकिट</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>चेहरा ढाल</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>दस्ताने</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>कुत्ता · पहली बार 2 कम नुकसान</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>ड्रोन · छोड़ी गई जगहों की रक्षा करता है</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>गाइड · एक रिले कम चाहिए</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>मदद करें</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>बचे लोगों को बाहर निकालो</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>इलाज खोजो</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>पानी की आपूर्ति बहाल करो</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>बंकर फिर से बनाओ</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>SOS पर एक समूह को बचाओ</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>चिकित्सक बनकर शिविर जाओ</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>सामान बंकर में वापस लाओ</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>बंकर में एक कमरा बनाओ</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>सुराग पाने के लिए अभिलेख पर टैप करो</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>तीन सुराग बंकर में लाओ</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>दोनों सिरों को जोड़ने के लिए तार घुमाओ</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>सिग्नल के शिखर मिलाओ</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>लाल क्षेत्रों से बचो</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>खतरा बंकर के अंदर था</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>नाव हमें लेने वापस आई</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>फूलों में इलाज है</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>आखिरी ट्रेन अब भी यहाँ है</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>सब घर पहुँच गए</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>आश्रय टिका हुआ है</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>सुराग</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>रिले</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>मरम्मत</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>खाना ख़त्म हो रहा है। बाहर क्या मिलेगा?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>रोशनी की चमक दोहराओ</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>सभी बत्तियाँ जलाओ। हर स्विच अपनी और पास की बत्तियों को भी बदलता है।</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>दोनों तरफ़ संतुलन बनाओ</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>लोमड़ी · शिविर में दो राशन खोजती है</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>अभिलेखपाल · सुराग जगह नहीं लेते</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>मैकेनिक · रिले पर कोई नुकसान नहीं</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>दो मार्गों पर चार दस्ते रखो</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>लड़ाइयाँ अपने आप होती हैं</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>दुश्मन का किला तोड़ो</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>जहाज़ अपने आप तुम्हारे रास्तों पर चलते हैं</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>सभी द्वीप बचाओ और आख़िरी बेड़े को हराओ</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>रास्ते के पास निर्माण करो</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>सब तैयार हों तो लहर शुरू होगी</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>अपना क्रिस्टल बचाओ</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>आख़िरी जीवित खिलाड़ी जीतता है</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>खींचकर या तीर कुंजियों से दिशा बदलो</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>फल बटोरो और पूँछों से बचो</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>सबसे ज़्यादा अंक जीतते हैं</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>चलो, निशाना लगाओ और विरोधी को चिह्नित करने के लिए टैप करो</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>ऊर्जा बटोरो और साथियों को ठीक करो</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>अतिरिक्त कदम और तत्व बदलने में माना खर्च होता है</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>विरोधी के लिए शब्द चुनो</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>कम गलतियों पर ज़्यादा अंक मिलते हैं</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>बाकी लोग अनुमान लगाएँ तब चित्र बनाओ</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>जल्दी अनुमान लगाने पर ज़्यादा अंक मिलते हैं</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>सबसे ऊँचे औसत वाली टीम जीतती है</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>अंकों के लिए पुलों पर कब्ज़ा रखो</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>सुनहरा पुल दोगुना गिना जाता है</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>मिशन पूरा करो और पहेली सुलझाओ</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>दो सुराग जवाब बता देते हैं</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>आख़िरी टीम या बचे खिलाड़ियों में सबसे अधिक अंक वाले जीतते हैं</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>लो_ड़ी</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>दुश्मन</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>बॉस</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>क्रिस्टल</translation>
         </message>
     </context>
 </TS>

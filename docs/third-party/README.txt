@@ -6,6 +6,8 @@ release build:
 
 - OpenSSL 3.6.5: OPENSSL-LICENSE.txt
 - Opus 1.6.1: OPUS-COPYING.txt
+- Unicode CLDR 48.0.0 (cldr-annotations-full, selected and adapted short
+  names for the offline drawing and word decks): UNICODE-LICENSE.txt
 - libsamplerate 0.2.2: LIBSAMPLERATE-COPYING.txt
 - RNNoise: RNNOISE-COPYING.txt
 - QtKeychain 0.16.0: QTKEYCHAIN-COPYING.txt

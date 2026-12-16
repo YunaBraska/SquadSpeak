@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Anfitriones</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Recientes</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Acercar</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Ajustar a la pantalla</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Termina primero tu partida actual.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>No se ha podido comprobar el permiso de notificaciones.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Los bots ocuparán los sitios libres al empezar.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Capturas</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Celdas</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Cofres</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Choques</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Daño</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Derrotados</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Empate</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Duelos</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Oro</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Intentos</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Aciertos</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Islas</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Sala</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Longitud</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Libre</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Puntos</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Pulsos</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Reliquias</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Rescates</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Resueltos</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Iniciar partida</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Volver a jugar</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Todos contra todos</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Equipos</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>equipos</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Defender la ruta %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Zorro</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Gigante</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Ruta %1, plaza %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Quitar</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Brote</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Construcción</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Cristal %1 · Oro %2 · Puntos %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Fuego</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Mapa del bosque</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Escarcha</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Nivel %1 · PV %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Rayo</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Listo</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vender</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Iniciar oleada</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Tormenta</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Mejorar · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Oleada %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Construir torre</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Tormenta de hielo</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Toca + o arrastra entre islas para crear rutas.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Cofre %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Elige tres cartas</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Doble</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Esconde una trampa en un cofre.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Mira un cofre en secreto.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>El siguiente jugador abre dos cofres.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Abre un cofre o juega primero una carta.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Espiar</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Coloca una trampa</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Invertir</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Invierte el sentido de los turnos.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Pasar</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Pasa tu turno.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Trampa</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Seguro</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Elige la palabra secreta</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Borrar</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Adivina el dibujo</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Letra o palabra</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Lleva dos reliquias a casa</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Puente de tormenta</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Ecos</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Juegos</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Guardia de nubes</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Bosque del ocaso</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Reinos isleños</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Tesoro dormido</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Rastro enredado</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Pilla-pilla neón</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Caza de reliquias</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Salva la palabra</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Dibujo exprés</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Arrastra una figura a un puente</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Guardia</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Explorador</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Médico</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Técnico</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Archivo</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Suministros</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Descanso</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Los filtros están limpios</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Lecturas altas en el interior</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Advertencias de nuestro transmisor</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>El billete de ferry de ayer</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Cuerdas nuevas bajo el puente</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>La sirena es una señal de atraque.</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Las plantas coinciden con las muestras de laboratorio.</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Las flores contienen un antídoto.</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>La primera floración abrió la esclusa de aire.</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Búnker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sector %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>¿En qué usamos la energía restante?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Invertir el flujo de aire</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Responder a la señal</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Abastecer el laboratorio</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Arrancar el tren</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Los raíles siguen calientes</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Voces en el andén 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>El último tren nunca salió</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Dos pistas coinciden</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Da corriente al archivo</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Rescate</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Huerto</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Clínica</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antena</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Mochila</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Botiquín</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Visor</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Guantes</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Perro · 2 menos de daño en la primera visita</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dron · protege los lugares omitidos</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Guía · hace falta un relé menos</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Ayudar</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evacuar a los supervivientes</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Encontrar una cura</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Restablecer el suministro de agua</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Reconstruir el búnker</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Rescatar a un grupo en SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Visitar el campamento como médico</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Llevar suministros al búnker</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Construir una sala en el búnker</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Toca el archivo para recoger una pista</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Lleva tres pistas al refugio</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Gira los cables para conectar ambos extremos</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Haz coincidir los picos de la señal</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Evita las zonas rojas</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>El peligro estaba dentro del búnker</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>El ferri volvió a buscarnos</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Las flores guardan la cura</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>El último tren sigue aquí</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Todos llegaron a casa</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>El refugio resiste</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Pistas</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relés</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Reparaciones</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>La comida se acaba. ¿Qué nos espera fuera?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Repite los destellos</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Enciende todas las lámparas. Cada interruptor cambia su luz y las de al lado.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Equilibra ambos lados</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Zorro · encuentra dos raciones en el campamento</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Archivista · las pistas no ocupan espacio</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mecánico · sin daños en los relés</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Coloca cuatro unidades en dos rutas</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Las batallas son automáticas</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Destruye el castillo enemigo</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Los barcos siguen tus rutas automáticamente</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Controla todas las islas y derrota a la última flota</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Construye junto al camino</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>La oleada empieza cuando todos estén listos</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Protege tu cristal</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Gana el último superviviente</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Dirige arrastrando o con las flechas</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Recoge fruta y evita las colas</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Gana quien tenga más puntos</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Muévete, apunta y toca para marcar a un rival</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Recoge energía y cura a tus aliados</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Los pasos extra y cambios de elemento cuestan maná</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Elige una palabra para un rival</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Menos errores dan más puntos</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Dibuja mientras los demás adivinan</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Adivina pronto para ganar más puntos</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Gana el equipo con mayor promedio</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Controla los puentes para sumar puntos</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>El puente dorado vale el doble</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Completa la misión y resuelve el acertijo</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Dos pistas revelan la respuesta</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Gana el último equipo o quien tenga más puntos entre los supervivientes</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>Z_rr_</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Enemigo</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Jefe</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Cristal</translation>
         </message>
     </context>
 </TS>

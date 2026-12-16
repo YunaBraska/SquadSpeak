@@ -1,3 +1,4 @@
 "NSMicrophoneUsageDescription" = "SquadSpeak izmanto jūsu izvēlēto mikrofonu balss tērzēšanai un mikrofona priekšskatījumiem.";
 "NSLocalNetworkUsageDescription" = "SquadSpeak atklāj kanālus jūsu lokālajā tīklā un izveido savienojumu ar tiem.";
 "NSAudioCaptureUsageDescription" = "SquadSpeak lokāli izmanto skaļruņa skaņu, lai mazinātu mikrofona atbalsi. Šī atsauce nekad netiek saglabāta vai kopīgota.";
+"NSMotionUsageDescription" = "SquadSpeak lokāli izmanto ierīces slīpumu, lai spēlēs pārvietotu gaismu un fonu.";

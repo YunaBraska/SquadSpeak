@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>হোস্ট</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>সাম্প্রতিক</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>জুম ইন করুন</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>স্ক্রিনে মানানসই করুন</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>আগে তোমার বর্তমান খেলা শেষ করো।</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>বিজ্ঞপ্তির অনুমতি পরীক্ষা করা যায়নি।</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>শুরুতে বটগুলো খালি আসন পূরণ করবে।</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>দখল</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>সেল</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>সিন্দুক</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>সংঘর্ষ</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>ক্ষতি</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>পরাজিত</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>সমতা</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>দ্বন্দ্ব</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>সোনা</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>অনুমান</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>আঘাত</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>দ্বীপ</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>লবি</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>দীর্ঘতম</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>খালি</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>পয়েন্ট</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>স্পন্দন</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>নিদর্শন</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>উদ্ধার</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>সমাধান</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>খেলা শুরু করুন</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>আবার খেলুন</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>সবাই সবার বিরুদ্ধে</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>দল</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>দল</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>%1 নম্বর পথ রক্ষা করুন</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>শিয়াল</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>দৈত্য</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>পথ %1, আসন %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>সরান</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>চারা</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>নির্মাণ পর্ব</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>স্ফটিক %1 · সোনা %2 · পয়েন্ট %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>আগুন</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>বনের মানচিত্র</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>তুষার</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>স্তর %1 · জীবন %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>বজ্র</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>প্রস্তুত</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>বিক্রি করুন</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>ঢেউ শুরু করুন</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>ঝড়</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>উন্নত করুন · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>ঢেউ %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>টাওয়ার তৈরি করুন</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>বরফঝড়</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>পথের জন্য + চাপুন বা দ্বীপগুলোর মধ্যে টানুন।</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>সিন্দুক %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>তিনটি কার্ড বাছুন</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>দ্বিগুণ</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>সিন্দুকে ফাঁদ লুকান।</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>গোপনে সিন্দুক দেখুন।</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>পরের খেলোয়াড় দুটি সিন্দুক খুলবে।</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>সিন্দুক খুলুন বা আগে একটি কার্ড খেলুন।</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>উঁকি দিন</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>ফাঁদ পাতুন</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>উল্টান</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>খেলার ক্রম উল্টে দিন।</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>বাদ দিন</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>নিজের পালা বাদ দিন।</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>ফাঁদ</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>নিরাপদ</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>গোপন শব্দ বাছুন</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>মুছুন</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>ছবিটি অনুমান করুন</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>অক্ষর বা শব্দ</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>দুটি নিদর্শন ঘরে আনুন</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>ঝড়ের সেতু</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>প্রতিধ্বনি</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>গেম</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>মেঘের প্রহরা</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>গোধূলির বন</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>দ্বীপরাজ্য</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>ঘুমন্ত গুপ্তধন</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>জটিল পথ</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>নিয়ন ছোঁয়াছুঁয়ি</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>নিদর্শনের খোঁজ</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>শব্দ বাঁচাও</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>ঝটপট আঁকো</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>একটি ঘুঁটি সেতুতে টেনে আনুন</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>গার্ড</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>স্কাউট</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>চিকিত্সক</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>টেকনিশিয়ান</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>সংরক্ষণাগার</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>সরবরাহ</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>বিশ্রাম</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>ফিল্টার পরিষ্কার</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>ভিতরে উচ্চ রিডিং</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>আমাদের ট্রান্সমিটার থেকে সতর্কতা</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>গতকালের ফেরির টিকিট</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>সেতুর নিচে তাজা দড়ি</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>সাইরেন একটি ডকিং সংকেত</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>গাছপালা ল্যাব নমুনা মেলে</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>ফুলে একটি প্রতিষেধক রয়েছে</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>প্রথম প্রস্ফুটিত এয়ারলক খুলে দিল</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>বাঙ্কার</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>সেক্টর % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>বাকি বিদ্যুৎ কোথায় ব্যবহার করব?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>বায়ুপ্রবাহ উল্টে দাও</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>সংকেতের জবাব দাও</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>পরীক্ষাগারে সরবরাহ দাও</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>ট্রেন চালু করুন</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>রেললাইন এখনও গরম</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>৩ নম্বর প্ল্যাটফর্মে কণ্ঠস্বর</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>শেষ ট্রেনটি ছাড়েনি</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>দুটি সূত্র মিলে যায়</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>আর্কাইভে বিদ্যুৎ দিন</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>উদ্ধার</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>বাগান</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>ক্লিনিক</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>অ্যান্টেনা</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>ব্যাগ</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>ওষুধ</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>মুখঢাল</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>দস্তানা</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>কুকুর · প্রথমবার ২ কম ক্ষতি</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>ড্রোন · বাদ দেওয়া স্থান রক্ষা করে</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>পথপ্রদর্শক · একটি রিলে কম লাগে</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>সাহায্য</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>বেঁচে থাকা লোকদের সরিয়ে নাও</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>একটি প্রতিকার খুঁজে বের করো</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>পানি সরবরাহ পুনরুদ্ধার করো</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>বাঙ্কার আবার তৈরি করো</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>SOS স্থানে একটি দলকে উদ্ধার করো</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>চিকিৎসক হিসেবে শিবিরে যাও</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>সরঞ্জাম বাঙ্কারে ফিরিয়ে আনো</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>বাঙ্কারে একটি ঘর বানাও</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>সূত্র পেতে আর্কাইভে ট্যাপ করো</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>তিনটি সূত্র বাঙ্কারে আনো</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>দুই প্রান্ত যুক্ত করতে তারগুলো ঘোরাও</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>সংকেতের চূড়াগুলো মেলাও</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>লাল অঞ্চল এড়াও</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>বিপদটি বাঙ্কারের ভেতরেই ছিল</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>ফেরিটি আমাদের নিতে ফিরে এসেছিল</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>ফুলের মধ্যেই প্রতিকার আছে</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>শেষ ট্রেনটি এখনও এখানে আছে</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>সবাই বাড়ি ফিরেছে</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>আশ্রয়কেন্দ্র টিকে আছে</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>সূত্র</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>রিলে</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>মেরামত</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>খাবার ফুরিয়ে আসছে। বাইরে কী অপেক্ষা করছে?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>আলোর ঝলকগুলো আবার দাও</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>সব বাতি জ্বালাও। প্রতিটি সুইচ নিজের ও পাশের বাতিগুলোর অবস্থা বদলায়।</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>দুই পাশের ভার সমান করো</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>শিয়াল · শিবিরে দুই রেশন খুঁজে পায়</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>নথিরক্ষক · সূত্রে জায়গা লাগে না</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>মেকানিক · রিলেতে কোনো ক্ষতি হয় না</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>দুই সারিতে চারটি ইউনিট বসাও</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>লড়াই স্বয়ংক্রিয়ভাবে চলে</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>শত্রুর দুর্গ ধ্বংস করো</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>জাহাজ নিজেই তোমার পথ ধরে চলে</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>সব দ্বীপ ধরে রাখো আর শেষ নৌবহর হারাও</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>পথের পাশে নির্মাণ করো</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>সবাই প্রস্তুত হলে ঢেউ শুরু হবে</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>তোমার স্ফটিক রক্ষা করো</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>শেষ জীবিত খেলোয়াড় জেতে</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>টেনে বা তীরচিহ্ন দিয়ে চালাও</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>ফল কুড়াও আর লেজ এড়াও</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>সবচেয়ে বেশি পয়েন্ট জেতে</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>চলো, নিশানা করো আর প্রতিপক্ষকে চিহ্নিত করতে ট্যাপ করো</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>শক্তি জড়ো করো আর মিত্রদের সারিয়ে তোলো</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>অতিরিক্ত ধাপ ও উপাদান বদলাতে মানা লাগে</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>প্রতিপক্ষের জন্য শব্দ বেছে নাও</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>কম ভুলে বেশি পয়েন্ট মেলে</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>অন্যরা অনুমান করার সময় আঁকো</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>আগে অনুমান করলে বেশি পয়েন্ট মেলে</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>সর্বোচ্চ গড়ের দল জেতে</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>পয়েন্টের জন্য সেতু ধরে রাখো</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>সোনার সেতুর মূল্য দ্বিগুণ</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>মিশন শেষ করো আর ধাঁধা মেলাও</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>দুটি সূত্রেই উত্তর প্রকাশ পায়</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>শেষ দল বা জীবিতদের মধ্যে সর্বোচ্চ পয়েন্টধারীরা জেতে</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>শিয়া_</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>শত্রু</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>বস</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>স্ফটিক</translation>
         </message>
     </context>
 </TS>

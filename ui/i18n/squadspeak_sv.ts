@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Värdar</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Senaste</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Zooma in</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Anpassa till skärmen</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Avsluta ditt nuvarande spel först.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Aviseringsbehörigheten kunde inte kontrolleras.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Botar fyller lediga platser vid start.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Erövrat</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Celler</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Kistor</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Krockar</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Skada</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Besegrade</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Oavgjort</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Dueller</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Guld</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Gissningar</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Träffar</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Öar</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Lobby</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Längsta</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Ledig</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Poäng</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Pulser</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Reliker</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Räddningar</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Lösta</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Starta spel</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Spela igen</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Alla mot alla</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Lag</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>lag</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Försvara väg %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Räv</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Jätte</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Väg %1, plats %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Ta bort</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Grodd</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Byggfas</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristall %1 · Guld %2 · Poäng %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Eld</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Skogskarta</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Frost</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Nivå %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Blixt</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Redo</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Sälj</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Starta våg</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Storm</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Uppgradera · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Våg %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Bygg torn</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Isstorm</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Tryck på + eller dra mellan öar för en rutt.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Kista %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Välj tre kort</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dubbelt</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Göm en fälla i en kista.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Undersök en kista i smyg.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Nästa spelare öppnar två kistor.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Öppna en kista eller spela ett kort först.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Kika</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Placera en fälla</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Vänd</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Vänd spelriktningen.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Passa</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Stå över en tur.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Fälla</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Säker</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Välj det hemliga ordet</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Rensa</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Gissa teckningen</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Bokstav eller ord</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Ta hem två reliker</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Stormbron</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Eko</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Spel</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Molnvakt</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Skymningsskogen</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Öriken</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Sovande skatt</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Trassliga spår</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neonkull</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Relikjakt</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Rädda ordet</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Blixtskiss</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Dra en figur till en bro</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Vakt</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Scout</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medic</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Tekniker</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arkiv</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Tillbehör</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Vila</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filtren är rena</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Höga värden inuti</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Varningar från vår sändare</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Gårdagens färjebiljett</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Färska rep under bron</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Siren är en dockningssignal</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Växter matchar laboratorieprover</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Blommor innehåller ett motgift</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Första blomningen öppnade luftslussen</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektor %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Vad ska vi använda den sista strömmen till?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Vänd luftflödet</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Svara på signalen</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Förse laboratoriet</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Starta tåget</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Rälsen är fortfarande varm</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Röster på perrong 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Det sista tåget åkte aldrig</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Två ledtrådar stämmer överens</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Ge arkivet ström</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Räddning</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Trädgård</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinik</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenn</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Ryggsäck</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Första hjälpen</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Visir</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Handskar</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Hund · 2 mindre skada vid första besöket</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drönare · skyddar platser ni hoppar över</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Guide · ett relä mindre behövs</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Hjälp</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakuera överlevande</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Hitta ett botemedel</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Återställ vattenförsörjningen</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Bygg upp bunkern igen</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Rädda en grupp vid SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Besök lägret som läkare</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Ta med förnödenheter till bunkern</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Bygg ett rum i bunkern</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Tryck på arkivet för att samla en ledtråd</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Ta hem tre ledtrådar</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Vrid kablarna för att koppla ihop båda ändarna</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Matcha signalens toppar</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Undvik de röda zonerna</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Faran fanns inne i bunkern</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Färjan kom tillbaka efter oss</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Blommorna innehåller botemedlet</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Det sista tåget är fortfarande här</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Alla kom hem</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Skyddsrummet håller</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Ledtrådar</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Reläer</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Reparationer</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Maten tar snart slut. Vad väntar oss där ute?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Upprepa ljusblixtrarna</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Tänd alla lampor. Varje knapp växlar sin egen lampa och grannarnas.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Balansera båda sidor</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Räv · hittar två ransoner i lägret</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arkivarie · ledtrådar tar ingen plats</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mekaniker · ingen skada vid reläer</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Placera fyra enheter på två vägar</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Striderna går automatiskt</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Förstör fiendens slott</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Fartygen följer automatiskt dina rutter</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Håll alla öar och besegra den sista flottan</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Bygg bredvid stigen</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Vågen börjar när alla är redo</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Skydda din kristall</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Den sista överlevande vinner</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Styr genom att dra eller med piltangenterna</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Samla frukt och undvik svansar</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Flest poäng vinner</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Rör dig, sikta och tryck för att markera en motståndare</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Samla energi och läk allierade</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Extra steg och elementbyten kostar mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Välj ett ord åt en motståndare</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Färre misstag ger fler poäng</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Rita medan de andra gissar</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Gissa tidigt för fler poäng</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Laget med högst snitt vinner</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Håll broarna för poäng</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Den gyllene bron räknas dubbelt</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Slutför uppdraget och lös pusslet</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Två ledtrådar avslöjar svaret</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Sista laget eller överlevarna med flest poäng vinner</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>R_v</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Fiende</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Boss</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristall</translation>
         </message>
     </context>
 </TS>

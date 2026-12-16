@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Hosts</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Recent</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Inzoomen</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Aanpassen aan scherm</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Maak eerst je huidige spel af.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>De toestemming voor meldingen kon niet worden gecontroleerd.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Bots vullen bij de start de lege plekken.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Veroverd</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Cellen</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Kisten</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Botsingen</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Schade</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Verslagen</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Gelijkspel</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Duels</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Goud</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Pogingen</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Treffers</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Eilanden</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Lobby</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Langste</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Vrij</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Punten</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Pulsen</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relieken</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Reddingen</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Opgelost</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Spel starten</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Opnieuw spelen</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Ieder voor zich</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Teams</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>teams</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Verdedig route %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Vos</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Reus</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Pad %1, plek %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Verwijderen</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Spruit</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Bouwfase</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristal %1 · Goud %2 · Score %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Vuur</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Boskaart</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Vorst</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Niveau %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Bliksem</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Klaar</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Verkopen</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Golf starten</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Storm</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Verbeteren · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Golf %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Toren bouwen</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>IJsstorm</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Tik op + of sleep tussen eilanden voor een route.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Kist %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Kies drie kaarten</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dubbel</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Verstop een val in een kist.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Bekijk stiekem een kist.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>De volgende speler opent twee kisten.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Open een kist of speel eerst een kaart.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Gluren</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Plaats een val</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Omkeren</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Keer de speelrichting om.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Passen</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Sla je beurt over.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Val</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Veilig</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Kies het geheime woord</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Wissen</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Raad de tekening</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Letter of woord</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Breng twee relieken thuis</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Stormbrug</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Nagalm</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Spellen</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Wolkenwacht</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Schemerbos</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Eilandrijken</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Slapende schat</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Kronkelspoor</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neontikkertje</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Relikwieënjacht</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Red het woord</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Flitstekening</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Sleep een figuur naar een brug</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Bewaker</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Verkenner</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medic</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Technicus</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Archief</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Benodigdheden</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Rust</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filters zijn schoon</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Hoge meetwaarden binnen</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Waarschuwingen van onze zender</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Het veerbootticket van gisteren</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Verse touwen onder de brug</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sirene is een dockingsignaal</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Planten komen overeen met laboratoriummonsters</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Bloemen bevatten een tegengif</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>De eerste bloei opende de luchtsluis</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sector %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Waar gebruiken we de rest van de stroom voor?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Keer de luchtstroom om</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Beantwoord het signaal</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Bevoorraad het laboratorium</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Start de trein</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>De rails zijn nog warm</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Stemmen op perron 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>De laatste trein is nooit vertrokken</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Twee aanwijzingen komen overeen</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Zet het archief onder stroom</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Redding</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Tuin</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Kliniek</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenne</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Rugzak</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>EHBO-kit</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Vizier</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Handschoenen</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Hond · 2 minder schade bij het eerste bezoek</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drone · beschermt overgeslagen locaties</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Gids · één relais minder nodig</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Helpen</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Overlevenden evacueren</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Een geneesmiddel vinden</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>De watervoorziening herstellen</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>De bunker herbouwen</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Een groep bij SOS redden</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Het kamp als medic bezoeken</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Voorraden naar de bunker brengen</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Een kamer in de bunker bouwen</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Tik op het archief om een aanwijzing te verzamelen</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Breng drie aanwijzingen naar huis</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Draai de kabels om beide uiteinden te verbinden</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Laat de signaalpieken samenvallen</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Vermijd de rode zones</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Het gevaar zat in de bunker</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>De veerboot kwam voor ons terug</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>De bloemen bevatten het geneesmiddel</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>De laatste trein staat hier nog</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Iedereen kwam thuis</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>De schuilplaats houdt stand</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Aanwijzingen</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relais</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Reparaties</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Het eten raakt op. Wat wacht ons buiten?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Herhaal de lichtflitsen</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Zet alle lampen aan. Elke schakelaar verandert zijn eigen lamp en de naburige.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Breng beide kanten in evenwicht</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Vos · vindt twee rantsoenen in het kamp</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Archivaris · aanwijzingen kosten geen ruimte</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Monteur · geen schade bij relais</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Plaats vier eenheden op twee routes</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Gevechten verlopen automatisch</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Vernietig het vijandelijke kasteel</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Schepen volgen automatisch je routes</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Houd alle eilanden vast en versla de laatste vloot</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Bouw naast het pad</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>De golf begint als iedereen klaar is</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Bescherm je kristal</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>De laatste overlevende wint</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Stuur door te slepen of met de pijltjestoetsen</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Verzamel fruit en vermijd staarten</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>De meeste punten winnen</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Beweeg, richt en tik om een tegenstander te markeren</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Verzamel energie en genees bondgenoten</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Extra stappen en elementwissels kosten mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Kies een woord voor een tegenstander</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Minder fouten leveren meer punten op</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Teken terwijl de anderen raden</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Raad vroeg voor meer punten</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Het team met het hoogste gemiddelde wint</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Houd de bruggen vast voor punten</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>De gouden brug telt dubbel</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Voltooi de missie en los de puzzel op</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Twee aanwijzingen onthullen het antwoord</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Het laatste team of de overlevenden met de meeste punten winnen</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>V_s</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Vijand</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Baas</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristal</translation>
         </message>
     </context>
 </TS>

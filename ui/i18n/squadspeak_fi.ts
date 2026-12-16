@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Isännät</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Viimeisimmät</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Lähennä</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Sovita näyttöön</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Pelaa nykyinen pelisi ensin loppuun.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Ilmoituslupaa ei voitu tarkistaa.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Botit täyttävät vapaat paikat alussa.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Valtaukset</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Kennot</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Arkkuja</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Törmäykset</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Vahinko</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Voitettu</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Tasapeli</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Kaksintaistelut</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Kulta</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Arvaukset</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Osumat</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Saaret</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Aula</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Pisin</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Vapaa</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Pisteet</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Pulssit</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Jäänteet</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Pelastukset</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Ratkaistu</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Aloita peli</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Pelaa uudelleen</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Kaikki vastaan kaikki</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Joukkueet</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>joukkuetta</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Puolusta reittiä %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Kettu</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Jätti</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Reitti %1, paikka %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Poista</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Verso</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Rakennusvaihe</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristalli %1 · Kulta %2 · Pisteet %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Tuli</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Metsäkartta</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Pakkanen</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Taso %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Salama</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Valmis</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Myy</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Aloita aalto</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Myrsky</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Paranna · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Aalto %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Rakenna torni</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Jäämyrsky</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Napauta + tai vedä saarten välillä.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Arkku %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Valitse kolme korttia</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Tupla</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Kätke ansa arkkuun.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Tutki arkku salaa.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Seuraava pelaaja avaa kaksi arkkua.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Avaa arkku tai pelaa ensin kortti.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Kurkista</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Aseta ansa</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Käännä</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Käännä pelisuunta.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Ohita</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Ohita vuorosi.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Ansa</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Turvallinen</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Valitse salainen sana</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Tyhjennä</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Arvaa piirros</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Kirjain tai sana</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Tuo kaksi muinaisjäännöstä kotiin</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Myrskysilta</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Kaiku</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Pelit</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Pilvivahti</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Hämärämetsä</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Saarivaltakunnat</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Nukkuva aarre</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Sotkupolku</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neonhippa</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Muinaisjahti</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Pelasta sana</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Pikapiirros</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Vedä hahmo sillalle</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Vartija</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Scout</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medic</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Teknikko</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arkisto</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Tarvikkeet</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Lepo</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Suodattimet puhtaat</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Korkeat lukemat sisällä</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Varoitukset lähettimeltämme</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Eilisen lauttalippu</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Tuoreet köydet sillan alla</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sireeni on telakointisignaali</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Kasvit vastaavat laboratorionäytteitä</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Kukat sisältävät vastalääkettä</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Ensimmäinen kukinta avasi ilmalukon</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunkkeri</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektori %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Mihin käytetään jäljellä oleva sähkö?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Käännä ilmavirta</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Vastaa signaaliin</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Huolla laboratorio</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Käynnistä juna</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Kiskot ovat yhä lämpimät</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Ääniä laiturilla 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Viimeinen juna ei koskaan lähtenyt</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Kaksi vihjettä sopii yhteen</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Kytke arkistoon virta</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Pelastus</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Puutarha</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinikka</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenni</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Reppu</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Ensiapu</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Visiiri</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Käsineet</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Koira · 2 vähemmän vahinkoa ensi käynnillä</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drooni · suojaa ohitettuja paikkoja</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Opas · yksi rele vähemmän tarvitaan</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Auta</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakuoi selviytyjät</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Löydä parannuskeino</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Palauta vedenjakelu</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Rakenna bunkkeri uudelleen</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Pelasta ryhmä SOS-paikasta</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Käy leirillä lääkärinä</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Tuo tarvikkeet bunkkeriin</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Rakenna huone bunkkeriin</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Kerää vihje napauttamalla arkistoa</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Tuo kolme vihjettä kotiin</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Käännä kaapeleita yhdistääksesi molemmat päät</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Sovita signaalin huiput yhteen</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Vältä punaisia alueita</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Vaara oli bunkkerin sisällä</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Lautta palasi hakemaan meitä</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Kukissa on parannuskeino</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Viimeinen juna on yhä täällä</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Kaikki pääsivät kotiin</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Suoja kestää</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Vihjeet</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Releet</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Korjaukset</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Ruoka loppuu pian. Mikä meitä odottaa ulkona?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Toista valonvälähdykset</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Sytytä kaikki lamput. Jokainen kytkin vaihtaa oman ja viereisten lamppujen tilan.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Tasapainota molemmat puolet</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Kettu · löytää kaksi annosta leiriltä</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arkistonhoitaja · vihjeet eivät vie tilaa</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mekaanikko · ei vahinkoa releillä</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Aseta neljä yksikköä kahdelle kaistalle</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Taistelut käydään automaattisesti</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Tuhoa vihollisen linna</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Laivat seuraavat reittejäsi automaattisesti</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Pidä kaikki saaret ja kukista viimeinen laivasto</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Rakenna polun viereen</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Aalto alkaa, kun kaikki ovat valmiita</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Suojaa kristalliasi</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Viimeinen selviytyjä voittaa</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Ohjaa vetämällä tai nuolinäppäimillä</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Kerää hedelmiä ja vältä häntiä</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Eniten pisteitä saanut voittaa</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Liiku, tähtää ja merkitse vastustaja napauttamalla</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Kerää energiaa ja paranna liittolaisia</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Lisäaskeleet ja elementtien vaihdot maksavat manaa</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Valitse sana vastustajalle</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Vähemmät virheet tuovat enemmän pisteitä</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Piirrä, kun muut arvaavat</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Arvaa aikaisin saadaksesi enemmän pisteitä</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Suurimman keskiarvon joukkue voittaa</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Pidä sillat saadaksesi pisteitä</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Kultainen silta lasketaan kaksinkertaisena</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Suorita tehtävä ja ratkaise pulma</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Kaksi vihjettä paljastaa vastauksen</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Viimeinen joukkue tai eniten pisteitä saanut selviytyjä voittaa</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>K_ttu</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Vihollinen</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Pomo</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristalli</translation>
         </message>
     </context>
 </TS>

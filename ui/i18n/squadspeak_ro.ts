@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Gazde</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Recente</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Mărește</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Potrivește pe ecran</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Termină mai întâi jocul curent.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Permisiunea pentru notificări nu a putut fi verificată.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Boții ocupă locurile libere la început.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Capturi</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Celule</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Cufere</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Ciocniri</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Daune</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Învinși</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Egalitate</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Dueluri</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Aur</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Încercări</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Lovituri</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Insule</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Sală</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Lungime</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Liber</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Puncte</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Pulsuri</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relicve</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Salvări</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Ghicite</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Începe jocul</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Joacă din nou</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Fiecare pentru sine</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Echipe</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>echipe</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Apără ruta %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Vulpe</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Uriaș</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Rută %1, loc %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Elimină</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Lăstar</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Construcție</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Cristal %1 · Aur %2 · Scor %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Foc</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Harta pădurii</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Ger</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Nivel %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Fulger</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Gata</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vinde</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Pornește valul</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Furtună</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Îmbunătățește · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Valul %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Construiește un turn</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Furtună de gheață</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Apasă + sau trage între insule.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Cufăr %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Alege trei cărți</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dublu</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Ascunde o capcană într-un cufăr.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Verifică un cufăr în secret.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Următorul jucător deschide două cufere.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Deschide un cufăr sau joacă întâi o carte.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Privește</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Pune o capcană</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Inversare</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Inversează ordinea jocului.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Sari</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Sari peste tură.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Capcană</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Sigur</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Alege cuvântul secret</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Șterge</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Ghicește desenul</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Literă sau cuvânt</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Adu acasă două relicve</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Podul furtunii</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Ecou</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Jocuri</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Straja norilor</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Pădurea înserării</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Regate insulare</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Comoara adormită</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Urmă încâlcită</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Leapșa neon</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Vânătoare de relicve</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Salvează cuvântul</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Schiță rapidă</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Trage o piesă pe un pod</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>gardian</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Cercetaș</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medic</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Tehnician</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arhiva</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Rechizite</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Odihnește-te</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filtrele sunt curate</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Citiri ridicate în interior</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Avertismente de la emițătorul nostru</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Biletul de feribot de ieri</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Funii proaspete sub pod</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sirena este un semnal de andocare</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Plantele se potrivesc cu mostrele de laborator</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Florile conțin un antidot</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Prima înflorire a deschis ecluza</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Buncăr</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sector %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Cum folosim energia rămasă?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Inversează fluxul de aer</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Răspunde la semnal</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Aprovizionează laboratorul</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Pornește trenul</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Șinele sunt încă calde</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Voci pe peronul 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Ultimul tren nu a mai plecat</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Două indicii se potrivesc</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Alimentează arhiva cu energie</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Salvare</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Grădină</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Clinică</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenă</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Rucsac</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Trusă</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Vizieră</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Mănuși</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Câine · cu 2 daune mai puțin la prima vizită</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dronă · protejează locurile omise</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Ghid · e nevoie de un releu mai puțin</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Ajută</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evacuează supraviețuitorii</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Găsește un remediu</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Restabilește alimentarea cu apă</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Reconstruiește buncărul</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Salvează un grup la SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Vizitează tabăra ca medic</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Adu provizii în buncăr</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Construiește o cameră în buncăr</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Atinge arhiva pentru a lua un indiciu</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Adu trei indicii acasă</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Rotește cablurile pentru a conecta ambele capete</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Potrivește vârfurile semnalului</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Evită zonele roșii</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Pericolul era în buncăr</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Feribotul s-a întors după noi</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Florile conțin leacul</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Ultimul tren este încă aici</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Toți au ajuns acasă</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Adăpostul rezistă</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Indicii</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relee</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Reparații</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Mâncarea e pe terminate. Ce ne așteaptă afară?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Repetă licăririle</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Aprinde toate lămpile. Fiecare întrerupător schimbă lampa sa și pe cele vecine.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Echilibrează ambele părți</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Vulpe · găsește două rații în tabără</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arhivist · indiciile nu ocupă spațiu</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mecanic · fără daune la relee</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Așază patru unități pe două linii</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Luptele se desfășoară automat</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Distruge castelul inamic</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Corăbiile urmează automat rutele tale</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Păstrează toate insulele și învinge ultima flotă</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Construiește lângă drum</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Valul începe când toți sunt gata</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Protejează-ți cristalul</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Ultimul supraviețuitor câștigă</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Condu prin tragere sau cu săgețile</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Adună fructe și evită cozile</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Câștigă cel cu cele mai multe puncte</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Mișcă-te, țintește și atinge pentru a marca adversarul</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Adună energie și vindecă aliații</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Pașii suplimentari și schimbarea elementului costă mană</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Alege un cuvânt pentru adversar</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Mai puține greșeli aduc mai multe puncte</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Desenează în timp ce ceilalți ghicesc</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Dacă ghicești devreme, primești mai multe puncte</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Câștigă echipa cu media cea mai mare</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Ține podurile pentru puncte</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Podul de aur valorează dublu</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Termină misiunea și rezolvă puzzle-ul</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Două indicii dezvăluie răspunsul</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Câștigă ultima echipă sau supraviețuitorii cu cele mai multe puncte</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>V_lpe</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Inamic</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Șef</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Cristal</translation>
         </message>
     </context>
 </TS>

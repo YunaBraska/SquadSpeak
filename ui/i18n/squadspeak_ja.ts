@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>ホスト</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>履歴</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>拡大</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>画面に合わせる</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>まず今のゲームを終えてね。</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>通知の許可を確認できませんでした。</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>開始時に空席をボットが埋めます。</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>占領</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>セル</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>宝箱</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>衝突</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>ダメージ</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>撃破</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>引き分け</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>決闘</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>ゴールド</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>回答</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>命中</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>島</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>ロビー</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>最長</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>空席</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>得点</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>パルス</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>遺物</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>救助</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>正解</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>ゲーム開始</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>もう一度遊ぶ</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>個人戦</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>チーム戦</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>チーム</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>レーン%1を守る</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>キツネ</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>巨人</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>道 %1、位置 %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>外す</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>若芽</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>建設フェーズ</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>クリスタル %1 · ゴールド %2 · 得点 %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>炎</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>森の防衛マップ</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>霜</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>レベル %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>稲妻</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>準備完了</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>売却</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>ウェーブ開始</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>嵐</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>強化 · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>ウェーブ %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>塔を建てる</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>氷の嵐</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>＋をタップするか、島の間をドラッグして航路を作ろう。</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>宝箱 %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>カードを3枚選択</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>2倍</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>宝箱に罠を隠します。</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>宝箱をひそかに調べます。</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>次のプレイヤーは宝箱を2つ開けます。</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>宝箱を開けるか、先にカードを1枚使います。</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>のぞく</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>罠を仕掛ける</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>反転</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>順番を逆にします。</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>パス</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>自分の番を飛ばします。</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>罠</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>安全</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>秘密の単語を選択</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>消去</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>絵を当てよう</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>文字または単語</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>遺物を2つ持ち帰ろう</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>嵐の橋</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>残響</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>ゲーム</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>雲の番人</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>黄昏の森</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>島の王国</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>眠る宝</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>もつれた軌跡</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>ネオン鬼ごっこ</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>秘宝ハント</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>言葉を救え</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>速描き</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>ユニットを橋にドラッグ</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>ガード</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>スカウト</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>メディック</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>技術者</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>アーカイブ</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>消耗品</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>休憩</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>フィルターはきれいです</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>内部の高い測定値</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>警告は自分たちの送信機から</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>昨日のフェリーチケット</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>橋の下に新しいロープ</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>サイレンはドッキング信号です</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>植物は実験室のサンプルと一致する</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>花には解毒剤が含まれている</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>最初の花がエアロックを開いた</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>地下シェルター</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>セクター %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>残りの電力をどこに使う？</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>空気の流れを逆転する</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>信号に応答する</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>研究室に補給する</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>列車を動かす</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>レールはまだ温かい</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>3番ホームから話し声がする</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>最終列車は発車していない</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>2つの手がかりが一致する</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>資料室に電力を供給</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>救助</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>菜園</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>診療所</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>アンテナ</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>リュック</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>救急箱</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>バイザー</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>手袋</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>犬 · 最初の訪問時のダメージを2軽減</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>ドローン · 素通りした場所を守る</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>ガイド · 必要な中継器が1つ減る</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>助ける</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>生存者を避難させる</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>治療薬を見つける</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>水の供給を復旧する</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>地下壕を再建する</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>SOS地点の集団を救助する</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>医療担当としてキャンプを訪れる</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>物資を地下壕に持ち帰る</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>地下壕に部屋を作る</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>アーカイブをタップして手掛かりを集める</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>手掛かりを3つ持ち帰る</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>ケーブルを回して両端をつなぐ</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>信号の山を合わせる</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>赤い区域を避ける</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>危険は地下壕の中にあった</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>フェリーが迎えに戻ってきた</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>花に治療薬が隠されている</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>最後の列車はまだここにある</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>全員が無事に帰った</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>避難所は持ちこたえている</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>手掛かり</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>中継器</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>修理</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>食料が尽きそうだ。外では何が待っている？</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>光の点滅を順番どおりに繰り返す</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>すべてのランプを点灯させよう。各スイッチは自分と隣のランプを切り替える。</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>左右を釣り合わせる</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>キツネ · キャンプで食料を2つ見つける</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>記録係 · 手掛かりは場所を取らない</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>整備士 · 中継器でダメージを受けない</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>2本のレーンに4部隊を配置</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>戦闘は自動で進行</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>敵の城を破壊</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>船は指定したルートを自動で進む</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>全ての島を守り最後の艦隊を倒す</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>道のそばに建設</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>全員の準備ができるとウェーブ開始</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>自分の水晶を守る</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>最後まで生き残れば勝ち</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>ドラッグか矢印キーで操縦</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>果物を集めて尻尾を避ける</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>最多得点が勝ち</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>移動して狙い、タップして敵に印を付ける</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>エネルギーを集め味方を回復</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>追加移動と属性変更にはマナが必要</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>相手のために単語を選ぶ</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>ミスが少ないほど高得点</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>みんなが推測する間に絵を描く</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>早く当てるほど高得点</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>平均点が最も高いチームの勝ち</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>橋を確保して得点</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>金の橋は得点が2倍</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>任務を完了して謎を解く</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>2つの手がかりで答えが判明</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>最後のチームか、生存者の最多得点者が勝ち</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>キ_ネ</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>敵</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>ボス</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>クリスタル</translation>
         </message>
     </context>
 </TS>

@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>主机</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>最近</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>放大</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>适应屏幕</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>请先完成当前游戏。</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>无法检查通知权限。</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>开始时机器人会填补空位。</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>占领</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>能量格</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>宝箱</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>碰撞</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>伤害</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>击败</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>平局</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>对决</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>金币</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>猜测</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>命中</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>岛屿</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>大厅</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>最长</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>空位</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>得分</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>脉冲</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>遗物</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>救援</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>猜中</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>开始游戏</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>再玩一次</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>自由混战</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>组队</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>支队伍</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>防守第 %1 条路线</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>狐狸</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>巨人</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>路线 %1，位置 %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>移除</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>嫩芽</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>建造阶段</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>水晶 %1 · 金币 %2 · 得分 %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>火焰</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>森林防御地图</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>冰霜</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>等级 %1 · 生命值 %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>闪电</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>已就绪</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>出售</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>开始进攻波次</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>风暴</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>升级 · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>第 %1 波</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>建造防御塔</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>冰风暴</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>点按 + 或在岛屿之间拖动来设置航线。</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>宝箱 %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>选择三张牌</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>双倍</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>在宝箱里藏一个陷阱。</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>偷偷查看一个宝箱。</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>下一位玩家要打开两个宝箱。</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>打开宝箱，或先出一张牌。</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>窥探</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>设置陷阱</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>反转</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>反转出手顺序。</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>跳过</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>跳过本回合。</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>陷阱</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>安全</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>选择秘密词语</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>清空</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>猜猜画的是什么</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>字母或单词</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>带回两件遗物</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>风暴之桥</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>余响</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>游戏</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>云端守卫</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>暮色森林</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>海岛王国</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>沉睡的宝藏</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>蜿蜒轨迹</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>霓虹追逐</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>遗物寻踪</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>拯救单词</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>闪电涂鸦</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>将角色拖到桥上</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>守卫</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>侦察兵</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>军医</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>技术员</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>档案馆</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>补给</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>休息</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>过滤器干净</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>内部读数高</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>来自我们发射机的警告</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>昨天的船票</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>桥下有新绳索</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>警报器是对接信号</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>植物与实验室样品相符</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>花中含有解毒剂</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>第一朵花打开了气闸</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>地堡</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>扇区%1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>剩余电力用在哪里？</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>反转气流</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>回应信号</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>为实验室补给</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>启动列车</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>铁轨还有余温</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>3 号站台传来人声</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>末班车从未发车</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>两条线索相符</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>给档案室供电</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>救援</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>菜园</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>诊所</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>天线</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>背包</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>医疗包</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>面罩</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>手套</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>狗狗 · 首次到访时少受 2 点伤害</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>无人机 · 保护跳过的地点</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>向导 · 少需一个中继器</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>帮助</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>疏散幸存者</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>寻找解药</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>恢复供水</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>重建地堡</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>救出 SOS 点的队伍</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>以医护身份前往营地</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>将物资带回地堡</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>在地堡里建造房间</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>点击档案馆收集线索</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>将三条线索带回基地</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>旋转电缆以连接两端</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>对齐信号峰值</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>避开红色区域</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>危险就在地堡里</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>渡轮回来接我们了</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>花中藏着解药</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>最后一列火车还在这里</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>大家都回家了</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>避难所撑住了</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>线索</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>继电器</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>修复</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>食物快吃完了。外面有什么在等着我们？</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>重复闪光顺序</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>点亮所有灯。每个开关都会切换自身和相邻灯的状态。</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>平衡两边</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>狐狸 · 在营地找到两份口粮</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>档案员 · 线索不占空间</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>机械师 · 在继电器处不受伤</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>在两条线路上放置四支部队</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>战斗自动进行</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>摧毁敌方城堡</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>船只自动沿你的路线航行</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>守住所有岛屿并击败最后的舰队</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>在道路旁建造</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>所有人准备好后开始下一波</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>保护你的水晶</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>最后的生还者获胜</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>拖动或用方向键操控</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>收集水果并避开尾巴</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>得分最高者获胜</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>移动、瞄准并点击标记对手</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>收集能量并治疗队友</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>额外步数和切换元素会消耗魔力</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>为对手选择一个词</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>错误越少得分越高</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>其他人猜词时作画</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>越早猜中得分越高</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>平均分最高的队伍获胜</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>控制桥梁来得分</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>金色桥梁计双倍分</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>完成任务并解开谜题</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>两条线索揭示答案</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>最后的队伍或幸存者中得分最高的人获胜</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>狐_</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>敌人</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>首领</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>水晶</translation>
         </message>
     </context>
 </TS>

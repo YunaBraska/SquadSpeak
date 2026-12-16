@@ -318,6 +318,7 @@ private slots:
     void eventSoundAssetsAreDistinctBoundedPcm() {
         QSet<QByteArray> hashes;
         for (const auto* name : {"join", "leave", "kick", "ban", "message", "announcement",
+                "game-sprout", "game-mist", "game-reef", "game-tower", "game-coins", "game-ward", "game-phase", "game-spark", "game-ink", "game-fold", "game-bell",
                 "game-choose", "game-move", "game-melt", "game-freeze", "game-extinguish", "game-trap", "game-win", "game-end",
                 "piece-neutral", "piece-core", "piece-trap", "piece-fire", "piece-water", "piece-ice"}) {
             QFile file(QString(":/qt/qml/SquadSpeak/ui/sounds/%1.wav").arg(name));
@@ -350,7 +351,7 @@ private slots:
             QCOMPARE(u16(44), 0); QCOMPARE(u16(int(bytes.size()) - 2), 0);
             hashes.insert(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256));
         }
-        QCOMPARE(hashes.size(), 20);
+        QCOMPARE(hashes.size(), 31);
     }
 
     void echoDefaultsAndDeviceProfilesPersist() {

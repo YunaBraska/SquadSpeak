@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Masu masauki</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Na baya-bayan nan</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Ƙara girma</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Daidaita da allo</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Ka fara gama wasanka na yanzu.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>An kasa duba izinin sanarwa.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Bot za su cika guraben da babu kowa a farkon wasa.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Kwacewa</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Ƙwayoyi</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Akwatuna</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Karo</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Lahani</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>An kayar</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Canjaras</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Karawa</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Zinariya</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Zato</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Bugun da ya samu</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Tsibirai</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Ɗakin jira</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Mafi tsawo</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>A buɗe</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Maki</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Bugun haske</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Kayan tarihi</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Ceto</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>An gano</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Fara wasa</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Sake bugawa</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Kowa da kansa</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Rukunoni</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>ƙungiyoyi</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Kare hanya ta %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Dila</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Gwarzo</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Hanya %1, wuri %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Cire</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Tsiro</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Gini</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Lu’ulu’u %1 · Zinariya %2 · Maki %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Wuta</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Taswirar daji</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Sanyi</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Mataki %1 · Lafiya %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Walƙiya</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>A shirye</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Sayar</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Fara tawaga</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Guguwa</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Inganta · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Tawaga %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Gina hasumiya</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Guguwar ƙanƙara</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Taɓa + ko ja tsakanin tsibirai.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Akwati %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Zaɓi katuna uku</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Ninki biyu</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Ɓoye tarko cikin akwati.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Duba akwati a ɓoye.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Mai wasa na gaba zai buɗe akwatuna biyu.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Buɗe akwati ko fara da kati ɗaya.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Leƙa</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Saka tarko</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Juya</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Juya tsarin wasa.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Tsallake</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Tsallake lokacinka.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Tarko</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Lafiya</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Zaɓi kalmar sirri</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Goge</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Gano hoton</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Harafi ko kalma</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Kawo kayan tarihi biyu gida</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Gadar guguwa</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Amo</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Wasanni</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Masu gadin girgije</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Dajin yamma</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Masarautun tsibirai</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Taska mai barci</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Hanya mai sarƙaƙiya</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Kamun neon</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Farautar kayan tarihi</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Ceto kalma</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Zane mai sauri</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Ja ɗan wasa zuwa gada</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Mai gadi</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Scout</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Magani</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Mai fasaha</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Taskoki</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Kayayyaki</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Huta</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Tace suna da tsabta</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Babban karatu a ciki</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Gargadi daga mai watsa mu</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Tikitin jirgin ruwa na jiya</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Sabbin igiyoyi a ƙarƙashin gada</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Siren siginar docking ne</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Tsire-tsire sun dace da samfuran lab</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Furen suna ɗauke da maganin rigakafi</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Farko Bloom ya bude airlock</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Bangaren %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Me za mu yi da sauran wutar lantarki?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Juya kwararar iska</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Amsa siginar</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Samar wa ɗakin gwaje-gwaje</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Tada jirgin ƙasa</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Dogayen ƙarfen har yanzu suna da ɗumi</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Muryoyi a dandali na 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Jirgin ƙasa na ƙarshe bai tashi ba</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Alamu biyu sun dace</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Samar da wuta ga rumbun bayanai</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Ceto</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Lambu</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Asibiti</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Eriya</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Jaka</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Agaji</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Kariyar fuska</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Safar hannu</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Kare · rauni ya ragu da 2 a ziyarar farko</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Jirgi marar matuƙi · yana kare wuraren da aka tsallake</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Jagora · ana buƙatar na'urar watsawa ɗaya ƙasa</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Taimaka</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Kwashe waɗanda suka tsira</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Nemo magani</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Mayar da samar da ruwa</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Sake gina mafaka</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Ceto rukuni a wurin SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Ziyarci sansanin a matsayin likita</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Kawo kayayyaki zuwa mafaka</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Gina ɗaki a mafaka</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Taɓa rumbun bayanai don samun alama</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Kawo alamomi uku gida</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Juya wayoyi don haɗa ƙarshen biyu</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Daidaita kololuwar sigina</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Guji yankunan ja</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Haɗarin yana cikin mafaka</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Jirgin ruwa ya dawo ya ɗauke mu</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Furannin suna ɗauke da magani</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Jirgin ƙasa na ƙarshe yana nan</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Kowa ya koma gida</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Mafakar tana da ƙarfi</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Alamomi</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relaye</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Gyare-gyare</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Abinci na ƙarewa. Me ke jiranmu a waje?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Maimaita walƙiyar hasken</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Kunna duk fitilu. Kowane maɓalli yana canza fitilarsa da na kusa da ita.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Daidaita ɓangarorin biyu</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Dila · ya sami rabon abinci biyu a sansani</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Mai adana bayanai · alamomi ba sa ɗaukar wuri</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mai gyara · babu lahani a wuraren isar da sigina</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Sanya runduna huɗu a layi biyu</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Ana gudanar da yaƙe-yaƙe kai tsaye</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Rushe ginin abokan gaba</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Jiragen ruwa suna bin hanyoyinka da kansu</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Riƙe duk tsibirai ka kayar da rundunar jiragen ƙarshe</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Gina a gefen hanya</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Ruwa zai taso idan kowa ya shirya</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Kare kristal ɗinka</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Na ƙarshe da ya tsira ne ya ci</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Juya da jan allo ko maɓallan kibiyoyi</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Tattara ’ya’yan itace ka guji wutsiyoyi</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Mai yawan maki ne ya ci</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Motsa, yi nufi, ka taɓa don yi wa abokin gaba alama</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Tattara kuzari ka warkar da abokan haɗin kai</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Ƙarin matakai da sauya sinadari suna cin mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Zaɓi kalma ga abokin hamayya</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Ƙarancin kuskure yana ba da ƙarin maki</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Zana yayin da sauran ke hasashe</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Hasashen da aka yi da wuri yana ba da ƙarin maki</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Ƙungiyar da matsakaicinta ya fi ce ta ci</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Riƙe gadoji don samun maki</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Gadar zinariya tana ba da maki ninki biyu</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Kammala manufa ka warware kacici-kacici</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Alamomi biyu suna bayyana amsa</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Ƙungiya ta ƙarshe ko waɗanda suka tsira da maki mafi yawa su ci</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>D_la</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Abokin gaba</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Shugaba</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Lu’ulu’u</translation>
         </message>
     </context>
 </TS>

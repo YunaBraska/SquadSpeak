@@ -696,6 +696,7 @@ public slots:
         engine->rootContext()->setContextProperty("fixtures", this);
         systemAppearance_.insert("reducedMotion", false);
         systemAppearance_.insert("textScale", 1.0);
+        systemAppearance_.insert("arcadeTilt", QVariant::fromValue<QObject*>(nullptr));
         engine->rootContext()->setContextProperty("systemAppearance", &systemAppearance_);
         session_ = std::make_unique<VoiceSession>(folder_.filePath("session.json"));
         notifications_ = std::make_unique<DesktopNotifications>(*session_, DesktopNotifications::Platform{

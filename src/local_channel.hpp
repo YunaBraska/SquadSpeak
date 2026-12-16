@@ -66,6 +66,8 @@ class LocalChannel final : public QObject {
     Q_PROPERTY(QVariantList games READ games NOTIFY chatChanged)
     Q_PROPERTY(QString gameId READ gameId NOTIFY chatChanged)
     Q_PROPERTY(QVariantMap currentGame READ currentGame NOTIFY chatChanged)
+    Q_PROPERTY(QStringList arcadeGames READ arcadeGames NOTIFY chatChanged)
+    Q_PROPERTY(bool canStartArcade READ canStartArcade NOTIFY chatChanged)
     Q_PROPERTY(bool canStartGame READ canStartGame NOTIFY chatChanged)
     Q_PROPERTY(QVariantList chatMembers READ chatMembers NOTIFY participantsChanged)
     Q_PROPERTY(QStringList chatOnlineIds READ chatOnlineIds NOTIFY participantsChanged)
@@ -194,6 +196,8 @@ public:
     Q_INVOKABLE bool setPrivateBlocked(const QString& conversation, bool blocked);
     [[nodiscard]] QVariantList games() const;
     [[nodiscard]] QString gameId() const;
+    [[nodiscard]] QStringList arcadeGames() const;
+    [[nodiscard]] bool canStartArcade() const;
     [[nodiscard]] bool canStartGame() const;
     [[nodiscard]] QVariantMap currentGame() const;
     Q_INVOKABLE QVariantMap gameView(const QString& host, const QString& id, const QString& identity = {}) const;
@@ -294,6 +298,7 @@ signals:
     void chatChanged();
     void chatSent(const QString& text, const QString& hostId);
     void chatNotification(const QString& hostId, const QVariantMap& message);
+    void gameUpdated();
     void gameInvitation(const QString& hostId, const QVariantMap& game);
     void imagesChanged();
     void channelEvent(const QString& kind, const QString& text = {});
@@ -491,8 +496,9 @@ private:
         QString avatar = QStringLiteral("mossling");
         qint64 lastSpoke = 0;
         qint64 gameWindow = 0;
-        int gameRequests = 0;
+        int gameRequests = 0, arcadeInputs = 0;
         QSet<QString> gameInvitations;
+        QJsonObject lastGameView;
         bool pending = false;
         bool controller = false;
         bool held = false;
@@ -575,7 +581,7 @@ private:
     void blockControl(QString reason, bool revoked = false);
     void controlMessage(const QJsonObject& message);
     void sendControlState();
-    void sendRemoteView(QSslSocket* socket = nullptr);
+    void sendRemoteView(QSslSocket* socket = nullptr, bool gameOnly = false);
     void sendSnapshot(QSslSocket* socket, const QByteArray& bytes);
     void sendSnapshotChunk(QSslSocket* socket);
     void acknowledgeSnapshot(QSslSocket* socket, const QJsonObject& message);
@@ -684,6 +690,8 @@ private:
     } discovery_{*this};
     bool hostGameAction(QSslSocket* socket, const QJsonObject& command);
     bool applyGame(Client& client, const QJsonObject& state, const QString& removed = {}, bool invitation = false);
+    static QJsonObject gameDelta(const QJsonObject& before, const QJsonObject& after);
+    static QJsonObject mergeGameDelta(const QJsonObject& before, const QJsonObject& delta);
     static bool validGameState(const QJsonObject& state);
     void sendGames(QSslSocket* socket);
     void publishGame(const QString& id, QSslSocket* actor = nullptr, const QString& receipt = {});

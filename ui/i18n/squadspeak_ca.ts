@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Amfitrions</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Recents</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Amplia</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Ajusta a la pantalla</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Acaba primer la partida actual.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>No s'ha pogut comprovar el permís de notificacions.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Els bots ocupen els llocs buits en començar.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Captures</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Cel·les</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Cofres</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Xocs</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Dany</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Vençuts</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Empat</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Duels</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Or</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Intents</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Encerts</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Illes</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Sala</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Longitud</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Lliure</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Punts</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Polsos</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relíquies</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Rescats</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Resolts</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Inicia la partida</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Torna a jugar</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Tothom contra tothom</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Equips</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>equips</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Defensa el camí %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Guineu</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Gegant</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Camí %1, lloc %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Treu</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Brot</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Construcció</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Cristall %1 · Or %2 · Punts %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Foc</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Mapa del bosc</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Gebre</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Nivell %1 · PV %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Llamp</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>A punt</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Ven</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Inicia l’onada</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Tempesta</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Millora · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Onada %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Construeix una torre</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Tempesta de gel</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Toca + o arrossega entre illes.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Cofre %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Tria tres cartes</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Doble</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Amaga un parany en un cofre.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Mira un cofre en secret.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>El jugador següent obre dos cofres.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Obre un cofre o juga primer una carta.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Espia</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Posa un parany</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Inverteix</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Inverteix el sentit dels torns.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Passa</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Passa el torn.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Parany</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Segur</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Tria la paraula secreta</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Esborra</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Endevina el dibuix</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Lletra o paraula</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Porta dues relíquies a casa</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Pont de la tempesta</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Ressò</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Jocs</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Guàrdia dels núvols</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Bosc del capvespre</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Regnes insulars</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Tresor adormit</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Rastre enredat</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Atrapa el neó</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Caça de relíquies</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Salva el mot</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Esbós ràpid</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Arrossega una figura a un pont</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Guàrdia</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Escolta</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Mèdic</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Tècnic</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arxiu</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Subministraments</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Descansa</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Els filtres estan nets</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Lectures altes a l'interior</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Avisos del nostre transmissor</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Bitllet de ferri d'ahir</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Cordes fresques sota el pont</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>La sirena és un senyal d'acoblament</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Les plantes coincideixen amb mostres de laboratori</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Les flors contenen un antídot</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>La primera floració va obrir la tanca d'aire</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Búnquer</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sector % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>On destinem l’energia que queda?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Inverteix el flux d’aire</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Respon al senyal</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Abasteix el laboratori</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Engega el tren</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Els rails encara són calents</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Veus a l’andana 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>L’últim tren no va sortir</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Dues pistes coincideixen</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Dona corrent a l’arxiu</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Rescat</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Hort</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Clínica</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antena</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Motxilla</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Farmaciola</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Visera</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Guants</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Gos · 2 menys de dany a la primera visita</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dron · protegeix els llocs omesos</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Guia · cal un relé menys</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Ajuda</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evacua els supervivents</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Troba una cura</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Restableix el subministrament d’aigua</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Reconstrueix el búnquer</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Rescata un grup al SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Visita el camp com a metge</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Porta subministraments al búnquer</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Construeix una sala al búnquer</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Toca l’arxiu per obtenir una pista</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Porta tres pistes a casa</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Gira els cables per connectar tots dos extrems</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Fes coincidir els pics del senyal</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Evita les zones vermelles</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>El perill era dins del búnquer</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>El ferri va tornar a buscar-nos</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Les flors contenen la cura</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>L’últim tren encara és aquí</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Tothom va tornar a casa</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>El refugi aguanta</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Pistes</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relés</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Reparacions</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>S’acaba el menjar. Què ens espera fora?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Repeteix els flaixos</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Encén tots els llums. Cada interruptor canvia el seu llum i els veïns.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Equilibra tots dos costats</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Guineu · troba dues racions al camp</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arxiver · les pistes no ocupen espai</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mecànic · cap dany als relés</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Col·loca quatre unitats en dues línies</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Les batalles són automàtiques</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Destrueix el castell enemic</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Els vaixells segueixen les rutes automàticament</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Mantén totes les illes i derrota l’última flota</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Construeix al costat del camí</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>L’onada comença quan tothom està a punt</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Protegeix el teu cristall</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Guanya l’últim supervivent</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Gira arrossegant o amb les fletxes</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Recull fruita i evita les cues</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Guanya qui té més punts</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Mou-te, apunta i toca per marcar rivals</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Recull energia i guareix aliats</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Els passos extra i els canvis d’element costen manà</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Tria una paraula per a un rival</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Menys errors donen més punts</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Dibuixa mentre els altres endevinen</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Endevinar aviat dona més punts</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Guanya l’equip amb la mitjana més alta</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Controla els ponts per guanyar punts</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>El pont daurat val el doble</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Completa la missió i resol el trencaclosques</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Dues pistes revelen la resposta</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Guanya l’últim equip o els supervivents amb més punts</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>G_ine_</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Enemic</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Cap</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Cristall</translation>
         </message>
     </context>
 </TS>

@@ -31,6 +31,11 @@ TestCase {
     Component { id: atlasImage; Image { visible: false } }
     Component { id: literalName; Text { textFormat: Text.PlainText } }
     QtObject {
+        id: deviceTilt
+        property bool active: false
+        property point offset: Qt.point(0,0)
+    }
+    QtObject {
         id: languageDisplay
         property var preparation: ({})
         property int downloads: 0
@@ -167,6 +172,7 @@ TestCase {
         session.setTextScale(100)
         systemAppearance.reducedMotion = false
         systemAppearance.textScale = 1
+        systemAppearance.arcadeTilt = null
         view.touchControls = Qt.platform.os === "ios" || Qt.platform.os === "android"
         controllerView.touchControls = view.touchControls
         licenseDisplay.reset()
@@ -1236,7 +1242,8 @@ TestCase {
         const panel = findChild(view, "chatPanel")
         verify(fixtures.pressAccessible(findChild(panel, "chatAdd")))
         tryCompare(findChild(panel, "chatAddMenu"), "opened", true)
-        verify(fixtures.pressAccessible(findChild(panel, "startGame")))
+        findChild(panel, "chatAddMenu").close()
+        verify(channel.gameAction("start", {id:"", round:0}))
         tryCompare(channel, "canStartGame", false)
         tryVerify(function() { return !!channel.currentGame.id })
         const id = channel.currentGame.id
@@ -1247,13 +1254,16 @@ TestCase {
         verify(board !== null)
         compare(board.Window.window, view, "The game uses the channel window on every platform")
         const tab = name => {
-            const button = visualChild(findChild(view, "gameViewTabs"), name)
+            const wide = data.tag === "wide"
+            const button = wide
+                ? visualChild(findChild(view, "gameSidebarTabs"), "gameSidebarChatTab")
+                : visualChild(findChild(view, "gameViewTabs"), name)
             verify(button !== null && button.visible)
             verify(waitForPolish(view)); mouseClick(button)
             return true
         }
         verify(tab("gameChatTab"))
-        tryCompare(board, "visible", false)
+        tryCompare(board, "visible", data.tag === "wide")
         verify(channel.joined && channel.currentGame.id === id)
         let card
         tryVerify(function() { card = findChild(panel, "gameCard_" + id); return card && card.visible })
@@ -1387,7 +1397,14 @@ TestCase {
         tryVerify(function() { return ownGame().round === 7 && otherGame().round === 7 })
         tryCompare(ownBoard, "effectRunning", false)
         const cuesBeforeChat = gameFeedback.count
-        const chatBadge = visualChild(findChild(view, "gameViewTabs"), "gameChatUnread")
+        if (data.tag === "wide") {
+            const hostsTab = visualChild(findChild(view, "gameSidebarTabs"), "gameHostsTab")
+            verify(hostsTab && hostsTab.visible)
+            mouseClick(hostsTab)
+        }
+        const chatBadge = data.tag === "wide"
+            ? visualChild(findChild(view, "gameSidebarTabs"), "gameSidebarChatUnread")
+            : visualChild(findChild(view, "gameViewTabs"), "gameChatUnread")
         verify(chatBadge)
         verify(!chatBadge.visible)
         verify(remoteChannel.sendChat("Ready? Let's play."))
@@ -1583,6 +1600,1413 @@ TestCase {
         }
     }
 
+    Component { id: echoPanel; EchoPuzzle { width:280; height:238 } }
+    function test_arcadeEchoSwitchesAndScalesSubmitOnlySolvedBoards_data() {
+        return [{tag:"memory",panel:[3,2,1,3,1],presses:[2,1,3,1],animate:true},
+                {tag:"memoryStill",panel:[3,1,2,0,3],presses:[1,2,0,3]},
+                {tag:"lamps",panel:[4,0,1,0,1],presses:[1,3]},
+                {tag:"balance",panel:[5,5,2,6,3],presses:[0,3]}]
+    }
+    function test_arcadeEchoSwitchesAndScalesSubmitOnlySolvedBoards(row) {
+        const panel=createTemporaryObject(echoPanel,view.contentItem,
+            {panel:row.panel,seed:42,mine:false,motion:!!row.animate})
+        verify(panel && waitForPolish(view))
+        const tile=i=>visualChild(panel,"echoTile_"+i)
+        const submissions=[]
+        panel.solved.connect(v=>submissions.push(v.slice()))
+        verify(!tile(0).enabled)
+        panel.mine=true
+        function tap(i) {
+            const control=tile(i)
+            verify(control.enabled && control.visible && control.width>=40 && control.height>=40)
+            verify(control.Accessible.name.length>6)
+            mouseClick(control)
+        }
+        if(row.animate) {
+            tryVerify(()=>tile(0).enabled)
+            mouseClick(visualChild(panel,"echoRepeat"))
+            verify(!tile(0).enabled)
+            tryVerify(()=>tile(0).enabled)
+        }
+        tap(0)
+        if(row.panel[0]!==3) tap(0)
+        if(row.animate) {
+            verify(!tile(0).enabled)
+            tryVerify(()=>tile(0).enabled)
+        }
+        compare(submissions.length,0)
+        for(const i of row.presses) tap(i)
+        tryCompare(submissions,"length",1)
+        compare(submissions[0], row.panel[0]===5?[1,0,0,1]:row.panel.slice(1))
+        verify(!tile(0).enabled)
+    }
+
+    function test_arcadeEchoEncounterAndTwoSectorSupport() {
+        verify(session.setLanguage("de"))
+        if (Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
+            view.width=360
+            view.height=525
+        }
+        verify(fixtures.startHost())
+        verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"echo",capacity:1,teams:1}))
+        const pane=findChild(view,"gamePane")
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        function press(name) {
+            const item=visualChild(pane.contentItem,name)
+            verify(item && item.visible && item.enabled,name)
+            verify(waitForPolish(view))
+            verify(fixtures.pressAccessible(item))
+        }
+        press("arcadeLaunch")
+        tryVerify(()=>pane.game.phase==="playing")
+        const encounter=pane.game.data.encounter
+        press("echoRole_1")
+        const portrait=visualChild(pane.contentItem,"echoVisitor_"+encounter.site)
+        verify(portrait.visible && waitForPolish(view))
+        mouseClick(portrait)
+        tryVerify(()=>visualChild(pane.contentItem,"echoClose").visible)
+        press("echoClose")
+        compare(pane.game.data.food,6)
+        press("echoSite_"+encounter.site)
+        const help=visualChild(pane.contentItem,"echoHelp")
+        verify(waitForPolish(view))
+        const corner=help.mapToItem(view.contentItem,help.width,help.height)
+        verify(corner.x<=view.width && corner.y<=view.height && help.width>=84)
+        if(imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/arcade-echo-meeting.png"))
+        }
+        press("echoHelp")
+        const companion="echoSupport_"+encounter.kind
+        tryVerify(()=>pane.game.data.support[encounter.kind]===3)
+        verify(visualChild(pane.contentItem,companion).visible)
+        compare(pane.game.data.food,encounter.site===1?6:4)
+        press("echoRole_0")
+        press("echoSite_0")
+        tryVerify(()=>pane.game.data.clues.length===1)
+        press("echoHome")
+        tryVerify(()=>pane.game.data.stage==="bunker")
+        press("echoBuild_2")
+        tryVerify(()=>pane.game.data.rooms[0]===2)
+        press("echoGear_1")
+        tryVerify(()=>pane.game.data.gear[0]===1)
+        if(imageDirectory.length) {
+            verify(waitForPolish(view));verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/arcade-echo-bunker-small.png"))
+        }
+        const route=visualChild(pane.contentItem,"echoRoute_0")
+        const contact=pane.game.data.contacts[0]
+        verify(route.Accessible.name.includes(" · "))
+        verify(visualChild(pane.contentItem,"echoContact_0").visible)
+        press("echoRoute_0")
+        tryVerify(()=>pane.game.data.support[encounter.kind]===2)
+        compare(pane.game.data.encounter.kind,contact)
+        compare(pane.game.data.need,encounter.kind===2?0:1)
+        verify(pane.game.data.strength<=2)
+        if(imageDirectory.length) {
+            verify(waitForPolish(view));verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/arcade-echo-companion.png"))
+        }
+        verify(pane.act("leave"))
+        tryVerify(()=>!pane.playing)
+        pane.finishClose()
+    }
+
+    function test_arcadeEchoSoloReturnsWithThreeCluesAndReplays_data() {
+        return [{tag:"phone",compact:false},{tag:"short",compact:true},
+                {tag:"crew",compact:false,crew:true},{tag:"miss",compact:true,miss:true}]
+    }
+    function test_arcadeEchoSoloReturnsWithThreeCluesAndReplays(size) {
+        verify(session.setLanguage("de"))
+        if (Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
+            view.width=size.compact?360:390
+            view.height=size.compact?525:760
+        }
+        verify(fixtures.startHost())
+        verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"echo",capacity:4,teams:1}))
+        const pane=findChild(view,"gamePane")
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        const id=pane.game.id
+        function press(name) {
+            const item=visualChild(pane.contentItem,name)
+            verify(item && item.visible && item.enabled,name)
+            verify(waitForPolish(view))
+            verify(fixtures.pressAccessible(item))
+            if(name.startsWith("echoSite_") && visualChild(pane.contentItem,"echoSolo")?.visible)
+                press("echoSolo")
+        }
+        verify(visualChild(pane.contentItem,"echoBriefing").visible)
+        if(imageDirectory.length && size.crew) {
+            verify(waitForPolish(view));verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/arcade-echo-lobby.png"))
+        }
+        for(let i=3;!size.crew && i>=1;--i) {
+            press("arcadeShrink")
+            tryVerify(()=>pane.game.capacity===i)
+            compare(pane.game.teams,1)
+        }
+        press("arcadeLaunch")
+        tryVerify(()=>pane.game.phase==="playing")
+        verify(visualChild(pane.contentItem,"echoMission").text.length>3)
+        verify(visualChild(pane.contentItem,"echoNextAction").text.includes("Archiv"))
+        if(size.crew) {
+            for(let step=0;step<40;++step) {
+                tryVerify(()=>pane.game.data.turn===0,6500)
+                const state=pane.game.data
+                if(state.stage==="puzzle") break
+                const before=pane.game.round
+                if(state.stage==="bunker") {
+                    if(!state.rooms.length && state.saved+state.supplies>0) press("echoBuild_1")
+                    else press("echoRoute_"+(state.hp<6?1:0))
+                } else if(state.missionSeat===-1 && state.mission!==3 && state.last.site<0) {
+                    const site=[3,2,1][state.mission]
+                    press(state.mission===1?"echoRole_2":"echoRole_1")
+                    press("echoSite_"+site)
+                } else if(state.sites[0].used || state.focus<0 || state.clues.length===3) {
+                    press("echoHome")
+                } else {
+                    press("echoRole_"+state.role)
+                    press("echoSite_"+state.focus)
+                }
+                tryVerify(()=>pane.game.round!==before)
+            }
+        } else {
+            for(let i=1;i<=3;i++) {
+                tryVerify(()=>pane.game.data.stage==="field" && pane.game.data.sector===i)
+                compare(pane.game.data.need,i-1)
+                if (i===1) {
+                    press("echoRole_1")
+                    press("echoSite_3")
+                    tryVerify(()=>pane.game.data.rescued===1)
+                    verify(visualChild(pane.contentItem,"echoCover").visible)
+                    if(imageDirectory.length) {
+                        const avatar=visualChild(pane.contentItem,"arcadeAvatar_0")
+                        const cover=visualChild(pane.contentItem,"echoCover")
+                        tryVerify(()=>Math.abs(avatar.x+avatar.width/2-cover.x-cover.width/2)<1 &&
+                                      Math.abs(avatar.y+avatar.height*.87-cover.y-cover.height/2)<1)
+                        verify(waitForPolish(view));verify(waitForFrame(view.contentItem))
+                        verify(fixtures.saveWindow(view,imageDirectory+"/arcade-echo-sos.png"))
+                    }
+                    press("echoRole_0")
+                }
+                for(let step=0;step<i-1;step++) {
+                    const state=pane.game.data
+                    verify(!visualChild(pane.contentItem,"echoSite_0").enabled)
+                    const pin=visualChild(pane.contentItem,"echoSite_"+state.focus)
+                    verify(state.sites[state.focus].relay && pin.enabled)
+                    verify(pin.Accessible.name.includes("ϟ"))
+                    if(imageDirectory.length && step===0) {
+                        verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
+                        verify(fixtures.saveWindow(view,imageDirectory+"/arcade-echo-relay-"+i+".png"))
+                    }
+                    press(pin.objectName)
+                    tryVerify(()=>pane.game.data.need===i-2-step)
+                }
+                press("echoSite_0")
+                tryVerify(()=>pane.game.data.clues.length===i)
+                press("echoHome")
+                tryVerify(()=>pane.game.data.saved===i)
+                verify(!visualChild(pane.contentItem,"echoImpact").visible)
+                if(i<3) {
+                    compare(pane.game.data.stage,"bunker")
+                    const goal=visualChild(pane.contentItem,"echoBonus")
+                    verify(goal && goal.visible && goal.text.includes("/"))
+                    verify(goal.paintedWidth<=goal.width+1)
+                    verify(visualChild(pane.contentItem,"echoTurn_0").visible)
+                    verify(visualChild(pane.contentItem,"arcadeLandscape").indoors,"The bunker stays sheltered from weather")
+                    const both=pane.game.data.routes
+                    compare(both.length,2)
+                    verify(both[0]!==both[1])
+                    press("echoBuild_"+(i-1))
+                    tryVerify(()=>pane.game.data.rooms.length===i)
+                    verify(!visualChild(pane.contentItem,"echoBuild_2").enabled)
+                    press("echoGear_"+(i+1))
+                    tryVerify(()=>pane.game.data.gear[0]===i+1)
+                    if(imageDirectory.length) {
+                        wait(650)
+                        verify(fixtures.saveWindow(view,imageDirectory+"/arcade-echo-bunker-"+i+".png"))
+                    }
+                    press("echoRoute_"+(i-1))
+                    tryVerify(()=>pane.game.data.seed%4===both[i-1])
+                }
+            }
+            // The archive can be complete before the expedition's actual objective.
+            if(pane.game.data.missionSeat===-1) {
+                compare(pane.game.data.stage,"bunker")
+                const medic=pane.game.data.mission===1
+                verify(medic || pane.game.data.mission===2)
+                press("echoRoute_1")
+                tryVerify(()=>pane.game.data.stage==="field")
+                verify(!visualChild(pane.contentItem,"echoSite_0").visible)
+                press(medic?"echoRole_2":"echoRole_1")
+                press(medic?"echoSite_2":"echoSite_1")
+                tryVerify(()=>pane.game.data.missionSeat>=0 || pane.game.data.items.length>0)
+                press("echoHome")
+            }
+        }
+        tryVerify(()=>pane.game.data.stage==="puzzle")
+        verify(pane.game.data.missionSeat>=0)
+        const panel=pane.game.data.panel
+        tryVerify(()=>visualChild(pane.contentItem,"echoTile_0")?.visible)
+        verify(waitForPolish(view))
+        const corner=visualChild(pane.contentItem,"echoTile_"+(panel[0]===2?15:3))
+        const end=corner.mapToItem(view.contentItem,corner.width,corner.height)
+        verify(end.x<=view.width && end.y<=view.height && corner.width>=38)
+        if(imageDirectory.length) {
+            // Capture the bars and the scale after their entrance animations.
+            if(panel[0]===1 || panel[0]===5) wait(260)
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/arcade-echo-puzzle-"+panel[0]+"-"+size.tag+".png"))
+        }
+        if(panel[0]===3) tryVerify(()=>visualChild(pane.contentItem,"echoTile_0").enabled)
+        const weights=panel.slice(1)
+        const heavy=Math.max(...weights)
+        const needsPair=weights.reduce((a,b)=>a+b,0)>2*heavy
+        for(let i=0;i<4;i++) {
+            if(panel[0]===5) {
+                if(weights[i]===heavy || (needsPair && weights[i]===Math.min(...weights))) press("echoTile_"+i)
+            } else if(panel[0]===4) {
+                if(panel[i+1]) press("echoTile_"+i)
+            } else if(panel[0]===3) {
+                press("echoTile_"+panel[i+1])
+            } else if(panel[0]===2) {
+                press("echoTile_"+(panel[i+1]*4+i))
+            } else {
+                const tile=visualChild(pane.contentItem,"echoTile_"+i)
+                for(let n=0;n<4 && !tile.Accessible.checked;n++) press(tile.objectName)
+                verify(tile.Accessible.checked)
+            }
+        }
+        tryVerify(()=>pane.game.data.stage==="final")
+        tryVerify(()=>visualChild(pane.contentItem,"echoTurn_0")?.visible)
+        verify(waitForPolish(view))
+        const last=visualChild(pane.contentItem,"echoFinal_2")
+        const bottom=last.mapToItem(view.contentItem,last.width,last.height)
+        verify(bottom.y<=view.height && bottom.x<=view.width,
+               "All three endings fit on the short screen")
+        if(imageDirectory.length) {
+            verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/arcade-echo-finale-"+size.tag+".png"))
+        }
+        const data=pane.game.data
+        const sources=data.clues.map(c=>Math.floor(c/3))
+        const answer=data.choices.findIndex(k=>sources.filter(s=>s===k).length===2)
+        verify(answer>=0)
+        press("echoFinal_"+(size.miss?(answer+1)%3:answer))
+        tryVerify(()=>pane.game.phase==="finished")
+        compare(pane.game.winner,size.miss?"":channel.ownId)
+        tryVerify(()=>!!visualChild(pane.contentItem,"arcadeStat_0_4"))
+        compare(pane.game.data.results.length,size.crew?4:1)
+        compare(pane.game.data.results.reduce((n,r)=>n+r[0],0),3)
+        compare(pane.game.data.results.reduce((n,r)=>n+r[3],0),size.crew?2:3)
+        for(let seat=0;seat<pane.game.players.length;seat++) {
+            const scores=[pane.game.players[seat].score,...pane.game.data.results[seat]]
+            verify(visualChild(pane.contentItem,"arcadeName_"+seat).visible)
+            for(let i=0;i<5;i++) {
+                const cell=visualChild(pane.contentItem,"arcadeStat_"+seat+"_"+i)
+                verify(cell.visible && cell.text.endsWith(String(scores[i])))
+                verify(cell.Accessible.name.length>1)
+            }
+        }
+        const outcome=visualChild(pane.contentItem,"echoOutcome")
+        verify(outcome.visible && outcome.text.length>10)
+        if(size.miss) verify(outcome.text.includes("× ") && outcome.text.includes("✓ "),
+                             "The team can compare its choice with the correct one")
+        else {
+            const result=pane.game.data
+            const earned=[result.rescued>=3, result.hp===8, result.supplies>=2, result.rooms.length===2]
+            verify(outcome.text.includes(earned[result.mission]?"★":"☆"))
+        }
+        const ranking=visualChild(pane.contentItem,"arcadeResultsTable")
+        verify(ranking.contentWidth<=ranking.width+1)
+        if(imageDirectory.length) {
+            verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/arcade-echo-"+(size.miss?"defeat":"win")+"-"+size.tag+".png"))
+        }
+        press("arcadeRematch")
+        tryVerify(()=>pane.game.phase==="waiting" && pane.game.id!==id)
+        compare(pane.game.rematchOf,id)
+        press("arcadeLaunch")
+        tryVerify(()=>pane.game.phase==="playing")
+        compare(pane.game.data.rooms.length,0)
+        compare(pane.game.data.gear[0],0)
+        verify(pane.game.data.support.every(n=>n===0))
+        verify(pane.act("leave"))
+        tryVerify(()=>!pane.playing)
+        pane.finishClose()
+    }
+    function test_arcadeForestCrystalLosesLifeOnImpact() {
+        verify(session.setLanguage("de"))
+        if (Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
+            view.width=390; view.height=760
+        }
+        verify(fixtures.startHost())
+        verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:1,teams:1}))
+        const host=findChild(view,"gamePane")
+        tryVerify(()=>host.visible && host.game.phase==="waiting")
+        verify(host.act("launch"))
+        tryVerify(()=>!!visualChild(host.contentItem,"forestReady"))
+        const bar=visualChild(host.contentItem,"crystalHealth_0")
+        verify(bar && bar.visible,"The team crystal shows its health before the first wave")
+        const fill=visualChild(bar,"crystalFill")
+        compare(bar.value,12)
+        verify(fill.width>0)
+        const full=fill.width
+        verify(fixtures.pressAccessible(visualChild(host.contentItem,"forestReady")))
+        // One human, no towers. A full first wave costs seven lives.
+        tryVerify(()=>host.game.data.lives[0]<12,16000)
+        const impact=()=>visualChild(host.contentItem,"crystalHit_0")
+        tryVerify(()=>impact()?.visible)
+        compare(impact().text,"−1")
+        compare(bar.value,11)
+        fuzzyCompare(fill.width,full*11/12,.1)
+        if (imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/crystal-hit.png"))
+        }
+        tryVerify(()=>host.game.data.phase==="build",9000)
+        compare(bar.value,5)
+        tryVerify(()=>!impact(),2200)
+        systemAppearance.reducedMotion=true
+        verify(fixtures.pressAccessible(visualChild(host.contentItem,"forestReady")))
+        tryVerify(()=>host.game.phase==="finished",16000)
+        tryVerify(()=>impact()?.visible,500)
+        compare(impact().text,"−1")
+        compare(bar.value,0)
+        compare(fill.width,0)
+        tryVerify(()=>!!visualChild(host.contentItem,"arcadeResults"),2500)
+        verify(!impact())
+        systemAppearance.reducedMotion=false
+        host.finishClose()
+    }
+    function test_arcadeForestReadinessTracksHumans() {
+        verify(session.setLanguage("de"))
+        if (Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
+            view.width=390; view.height=760
+        }
+        verify(fixtures.startHost())
+        verify(channel.decide(remoteChannel.ownId,true))
+        verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
+        tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined)
+        verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:4,teams:2}))
+        const host=findChild(view,"gamePane")
+        tryVerify(()=>host.visible && host.game.phase==="waiting" && remoteChannel.games.length>0)
+        const id=host.game.id
+        verify(remoteChannel.gameAction("join",{id:id,round:host.game.round}))
+        tryVerify(()=>host.players.length===2)
+        verify(host.act("launch"))
+        tryVerify(()=>host.game.data?.ready?.[3]===1)
+        const ready=visualChild(host.contentItem,"forestReady")
+        verify(ready.text.includes("0/2"),"Two humans must confirm. Both bots are automatic.")
+        verify(fixtures.pressAccessible(ready))
+        tryVerify(()=>ready.text.includes("1/2") && !ready.enabled)
+        compare(host.game.data.phase,"build")
+        compare(ready.Accessible.description,host.players[1].name)
+        verify(visualChild(host.contentItem,"readyMark_0").visible)
+        verify(!visualChild(host.contentItem,"readyMark_1").visible)
+        if(imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/arcade-forest-ready.png"))
+        }
+        tryVerify(()=>remoteChannel.currentGame.data?.ready?.[0]===1)
+        verify(remoteChannel.gameAction("play",{id:id,round:remoteChannel.currentGame.round,input:{op:"ready"}}))
+        tryVerify(()=>host.game.data.phase==="fight")
+        verify(!ready.visible)
+        verify(!visualChild(host.contentItem,"readyMark_0").visible)
+        verify(host.act("leave"))
+        tryVerify(()=>host.game.phase==="cancelled")
+    }
+
+    function test_arcadeScoreboardOffersHostFirstReplayAfterTwoHumanRounds() {
+        verify(session.setLanguage("de"))
+        if (Qt.platform.os !== "ios" && Qt.platform.os !== "android") {
+            view.width = 390; view.height = 760
+            controllerView.width = 390; controllerView.height = 760
+        }
+        verify(fixtures.startHost())
+        verify(channel.decide(remoteChannel.ownId,true))
+        verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
+        controllerView.show(); controllerView.chatExpanded=true
+        tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined)
+        verify(channel.gameAction("start",{id:"",round:0,game:"word",capacity:2,teams:2,language:"fr"}))
+        const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
+        tryVerify(()=>host.visible && host.game.phase==="waiting" && remoteChannel.games.length>0)
+        const id=host.game.id
+        verify(remoteChannel.gameAction("join",{id:id,round:host.game.round}))
+        tryVerify(()=>host.players.length===2 && guest.visible)
+        verify(host.act("launch"))
+        for(const [author,reader] of [[guest,host],[host,guest]]) {
+            tryVerify(()=>author.game.data?.choices?.length===3,8000)
+            const word=author.game.data.choices[0]
+            verify(author.act("play",{input:{op:"select",index:0}}))
+            tryVerify(()=>reader.game.data.phase===1)
+            verify(reader.act("play",{input:{op:"guess",text:word}}))
+            tryVerify(()=>author.game.data.phase===2)
+        }
+        tryVerify(()=>host.game.phase==="finished" && guest.game.phase==="finished",8000)
+        verify(waitForPolish(view))
+        const table=visualChild(host.contentItem,"arcadeResultsTable")
+        if (view.width===390) verify(table.contentWidth<=table.width,"Word scores fit without horizontal scrolling")
+        if(imageDirectory.length) {
+            wait(400) // Allow the result portraits to load.
+            verify(fixtures.saveWindow(view,imageDirectory+"/arcade-results.png"))
+        }
+        verify(channel.sendChat("Noch eine Runde?"))
+        tryVerify(()=>remoteChannel.messages.some(m=>m.text==="Noch eine Runde?"))
+        verify(fixtures.pressAccessible(visualChild(host.contentItem,"arcadeRematch")))
+        tryVerify(()=>host.game.id!==id && host.game.phase==="waiting")
+        const replayId=host.game.id
+        compare(host.game.language,"fr")
+        compare(host.players.length,1)
+        tryVerify(()=>remoteChannel.games.some(g=>g.id===replayId && g.phase==="waiting"))
+        compare(guest.game.id,id,"The guest remains in the previous result until opting in")
+        const tabs=findChild(controllerView,"gameViewTabs")
+        const chatTab=visualChild(tabs,"gameChatTab")
+        tryVerify(()=>chatTab && chatTab.visible)
+        mouseClick(chatTab)
+        const panel=findChild(controllerView,"chatPanel")
+        let card
+        tryVerify(()=>{card=findChild(panel,"gameCard_"+replayId);return card && card.visible})
+        const records=panel.records
+        compare(records.filter(r=>r.game===replayId).length,1,"The replay has one invitation")
+        compare(records.filter(r=>r.game===id).length,0,"The finished match is not an invitation")
+        const invitationIndex=records.findIndex(r=>r.game===replayId)
+        const messageIndex=records.findIndex(r=>r.text==="Noch eine Runde?")
+        verify(messageIndex>=0 && invitationIndex>messageIndex,"The replay invitation follows the latest message")
+        compare(card.game.owner,channel.ownId)
+        compare(card.game.id,replayId)
+        verify(findChild(card,"gameJoin").visible && findChild(card,"gameJoin").enabled)
+        if(imageDirectory.length) {
+            wait(400)
+            verify(waitForFrame(controllerView.contentItem))
+            verify(fixtures.saveWindow(controllerView,imageDirectory+"/arcade-rematch.png"))
+        }
+        verify(fixtures.pressAccessible(findChild(card,"gameJoin")))
+        tryVerify(()=>host.players.length===2 && guest.game.id===host.game.id)
+        tryVerify(()=>guest.game.phase==="waiting" && guest.players.length===2)
+        const hostTabs=findChild(view,"gameViewTabs")
+        mouseClick(visualChild(hostTabs,"gameChatTab"))
+        const hostPanel=findChild(view,"chatPanel")
+        let hostCard
+        tryVerify(()=>{hostCard=findChild(hostPanel,"gameCard_"+replayId);return hostCard && hostCard.visible})
+        compare(hostPanel.records.filter(r=>r.game===replayId).length,1)
+        verify(findChild(hostCard,"gameOpen").visible)
+        verify(fixtures.pressAccessible(findChild(hostCard,"gameOpen")))
+        tryCompare(host,"visible",true)
+        mouseClick(chatTab)
+        let fullCard
+        tryVerify(()=>{fullCard=findChild(panel,"gameCard_"+replayId);return fullCard && fullCard.visible},
+                  5000,"A full waiting lobby remains available to its participants")
+        compare(panel.records.filter(r=>r.game===replayId).length,1)
+        verify(findChild(fullCard,"gameOpen").visible)
+        verify(!findChild(fullCard,"gameJoin").visible)
+        verify(host.act("leave"))
+        tryVerify(()=>guest.game.phase==="cancelled")
+        mouseClick(visualChild(tabs,"gamePlayTab"))
+        tryCompare(guest,"visible",true)
+        verify(fixtures.pressAccessible(visualChild(host.contentItem,"arcadeRematch")))
+        tryVerify(()=>host.game.id!==replayId && host.game.phase==="waiting")
+        verify(fixtures.pressAccessible(visualChild(guest.contentItem,"arcadeRematch")))
+        tryVerify(()=>host.players.length===2 && guest.game.id===host.game.id)
+        verify(host.act("leave"))
+        tryVerify(()=>guest.game.phase==="cancelled")
+        host.finishClose();guest.finishClose()
+    }
+    function test_arcadeGuestJoinsFromChatUntilHostLaunches() {
+        verify(fixtures.startHost())
+        verify(channel.decide(remoteChannel.ownId,true))
+        verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"trail",capacity:6,teams:6,duration:90}))
+        const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
+        tryVerify(()=>host.visible && host.game.phase==="waiting")
+        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
+        controllerView.show(); controllerView.chatExpanded=true
+        const remotePanel=findChild(controllerView,"chatPanel")
+        let card
+        tryVerify(()=>{card=findChild(remotePanel,"gameCard_"+host.game.id);return card && card.visible})
+        verify(fixtures.pressAccessible(findChild(card,"gameJoin")))
+        tryVerify(()=>guest.visible && guest.players.length===2 && host.players.length===2)
+        compare(guest.players[1].id,remoteChannel.ownId)
+        compare(guest.game.phase,"waiting")
+        verify(!visualChild(guest.contentItem,"arcadeLaunch").visible)
+        const info=visualChild(guest.contentItem,"gameInfo")
+        const guide=findChild(guest,"gameInformation")
+        verify(fixtures.pressAccessible(info))
+        tryCompare(guide,"opened",true)
+        verify(host.act("launch"))
+        tryVerify(()=>guest.game.phase==="playing" && guest.players.length===6)
+        verify(guide.opened)
+        verify(fixtures.pressAccessible(findChild(guide,"gameHelpClose")))
+        tryCompare(guide,"opened",false)
+        const seconds=guest.game.data.seconds
+        verify(guest.act("play",{input:{op:"steer",angle:1.2}}))
+        // The two boards load independently. A guest avatar alone says nothing about the host board.
+        tryVerify(()=>visualChild(host.contentItem,"playerRing_5")?.visible &&
+                      visualChild(guest.contentItem,"playerRing_5")?.visible)
+        const colors=new Set()
+        for(let i=0;i<6;++i) {
+            const local=visualChild(host.contentItem,"playerRing_"+i)
+            const remote=visualChild(guest.contentItem,"playerRing_"+i)
+            verify(local && remote && local.visible && remote.visible)
+            compare(local.border.color,remote.border.color)
+            compare(visualChild(guest.contentItem,"snakeName_"+i).color,remote.border.color)
+            colors.add(String(remote.border.color))
+        }
+        compare(colors.size,6)
+        tryVerify(()=>guest.game.data.seconds<seconds)
+        verify(fixtures.pressAccessible(info))
+        tryCompare(guide,"opened",true)
+        verify(host.act("leave"))
+        tryVerify(()=>guest.game.phase==="cancelled")
+        tryCompare(guide,"visible",false)
+        const previous=guest.game.id
+        verify(fixtures.pressAccessible(visualChild(guest.contentItem,"arcadeRematch")))
+        verify(fixtures.pressAccessible(visualChild(host.contentItem,"arcadeRematch")))
+        tryVerify(()=>host.game.id!==previous && guest.game.id===host.game.id && host.players.length===2 && guest.game.phase==="waiting")
+        compare(host.game.capacity,6)
+        compare(host.game.owner,channel.ownId)
+        verify(host.act("leave"))
+        tryVerify(()=>guest.game.phase==="cancelled")
+        host.finishClose();guest.finishClose()
+    }
+    Timer {
+        id: arcadeSpeech
+        interval: 20; repeat: true
+        onTriggered: fixtures.sendShowcaseSpeechFrame()
+    }
+    function test_arcadeAvatarFollowsDecodedSpeechAndSilence_data() {
+        return [{tag:"animated",setting:"on"}, {tag:"still",setting:"off"}]
+    }
+    function test_arcadeAvatarFollowsDecodedSpeechAndSilence(data) {
+        const previousVolume=audio.outputVolume, previousMuted=remoteSession.muted
+        try {
+            if(audio.outputAvailable) verify(audio.setOutputVolume(0))
+            verify(session.setAvatarAnimation(data.setting))
+            verify(fixtures.startHost())
+            verify(channel.decide(remoteChannel.ownId,true))
+            verify(remoteSession.setMuted(false))
+            verify(channel.joinSaved(channel.ownId))
+            verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
+            tryVerify(()=>channel.chatReady && remoteChannel.chatReady && channel.joined && remoteChannel.joined)
+            verify(fixtures.bindAudioToChannel())
+            verify(fixtures.bindShowcaseAudioToChannel())
+            view.chatExpanded=true
+            verify(channel.gameAction("start",{id:"",round:0,game:"cloud",capacity:4,teams:2}))
+            const pane=findChild(view,"gamePane")
+            tryVerify(()=>pane.visible && pane.game.phase==="waiting" && remoteChannel.games.length>0)
+            verify(remoteChannel.gameAction("join",{id:pane.game.id,round:pane.game.round}))
+            tryVerify(()=>pane.players.length===2)
+            verify(pane.act("launch"))
+            tryVerify(()=>pane.game.phase==="playing" && !!visualChild(pane.contentItem,"arcadeAvatar_1"))
+            const avatar=visualChild(pane.contentItem,"arcadeAvatar_1")
+            const bot=visualChild(pane.contentItem,"arcadeAvatar_2")
+            compare(avatar.identity,remoteChannel.ownId)
+            verify(avatar.visible && !avatar.speaking)
+            arcadeSpeech.start()
+            tryVerify(()=>avatar.speaking && avatar.level>.001,5000,"Channel audio reaches the in-game speaker")
+            compare(avatar.animated,data.setting==="on")
+            if (avatar.animated) {
+                const frame=avatar.column
+                tryVerify(()=>avatar.speaking && avatar.column!==frame,2000,"The speaker portrait animates")
+            } else compare(avatar.column,0)
+            verify(!bot.speaking)
+            arcadeSpeech.stop()
+            tryCompare(avatar,"speaking",false,5000)
+            verify(pane.act("leave"))
+            tryVerify(()=>!pane.playing)
+            pane.finishClose()
+        } finally {
+            arcadeSpeech.stop()
+            fixtures.unbindShowcaseAudioFromChannel()
+            fixtures.unbindAudioFromChannel()
+            remoteSession.setMuted(previousMuted)
+            if(audio.outputAvailable) audio.setOutputVolume(previousVolume)
+        }
+    }
+
+    function test_arcadeMotionFollowsTheVisibleGame() {
+        systemAppearance.arcadeTilt=deviceTilt
+        view.width=390; view.height=760
+        verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"trail",capacity:4,teams:4,duration:90}))
+        const pane=findChild(view,"gamePane")
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        compare(deviceTilt.active,false)
+        verify(pane.act("launch"))
+        tryCompare(deviceTilt,"active",true)
+        const light=visualChild(pane.contentItem,"sceneLight")
+        const tabs=findChild(view,"gameViewTabs")
+        if (tabs.visible) mouseMove(tabs,2,2)
+        deviceTilt.offset=Qt.point(.8,-.4)
+        tryVerify(()=>light.x>2 && light.y<0)
+        systemAppearance.reducedMotion=true
+        tryCompare(deviceTilt,"active",false)
+        tryCompare(light,"x",0)
+        systemAppearance.reducedMotion=false
+        tryCompare(deviceTilt,"active",true)
+        if(tabs.visible) {
+            mouseClick(visualChild(tabs,"gameChatTab"))
+            tryCompare(deviceTilt,"active",false)
+            mouseClick(visualChild(tabs,"gamePlayTab"))
+            tryCompare(deviceTilt,"active",true)
+        }
+        verify(pane.act("leave"))
+        tryCompare(deviceTilt,"active",false)
+        pane.finishClose()
+    }
+    function test_arcadeLobbyAndPlay_data() {
+        const games=["cloud","islands","forest","loot","trail","neon","word","draw","relic","elements","storm","echo"]
+        return games.map(id=>({tag:id,game:id,narrow:false})).concat(games.map(id=>({tag:id+"-narrow",game:id,narrow:true})),
+            [{tag:"storm-small",game:"storm",narrow:true,small:true},
+             {tag:"echo-small",game:"echo",narrow:true,small:true},
+             {tag:"relic-duel",game:"relic",narrow:false,seats:2},
+             {tag:"relic-six-narrow",game:"relic",narrow:true,seats:6},
+             {tag:"relic-eight-narrow",game:"relic",narrow:true,seats:8},
+             {tag:"relic-eight",game:"relic",narrow:false,seats:8},
+             {tag:"loot-six-narrow",game:"loot",narrow:true,fullTable:true},
+             {tag:"forest-three-narrow",game:"forest",narrow:true,groups:3},
+             {tag:"forest-eight-narrow",game:"forest",narrow:true,groups:4},
+             {tag:"forest-eight",game:"forest",narrow:false,groups:4}])
+    }
+    function test_arcadeLobbyAndPlay(data) {
+        compare(Theme.reducedMotion,false)
+        if (data.narrow) verify(session.setLanguage("de"))
+        if (Qt.platform.os !== "ios" && Qt.platform.os !== "android") {
+            view.width = data.small ? 360 : data.narrow ? 390 : 1120
+            view.height = data.small ? 525 : 760
+        }
+        verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
+        tryVerify(() => channel.joined && channel.chatReady)
+        view.chatExpanded = true
+        const chat = findChild(view,"chatPanel"), pane = findChild(view,"gamePane")
+        function press(item) {
+            verify(item && item.visible && item.enabled, item ? item.objectName : "missing control")
+            verify(waitForPolish(view))
+            verify(fixtures.pressAccessible(item))
+        }
+        press(findChild(chat,"chatAdd"))
+        tryCompare(findChild(chat,"chatAddMenu"), "opened", true)
+        press(findChild(chat,"startArcade"))
+        const picker = findChild(chat,"arcadePicker")
+        tryCompare(picker,"opened",true)
+        compare(picker.available.slice().sort(),picker.choices.slice().sort(),"One advertised entry per playable title")
+        const suffix = data.narrow ? "-narrow" : ""
+        if (data.narrow && data.game === "cloud" && view.height>=760 && view.width===390) {
+            verify(waitForPolish(view))
+            const last=visualChild(picker.contentItem,"pick_echo")
+            verify(last.mapToItem(picker.contentItem,0,last.height).y<=picker.contentItem.height,
+                   "All twelve titles fit on a 390 by 760 screen")
+        }
+        if (imageDirectory.length && data.game === "cloud") {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view, imageDirectory + "/arcade-selection" + suffix + ".png"))
+        }
+        verify(!findChild(chat, "startGame").visible)
+        verify(!visualChild(picker.contentItem, "arcadeInvite"))
+        const option=visualChild(picker.contentItem,"pick_"+data.game)
+        const title=option.text
+        press(option)
+        tryVerify(()=>pane.visible && pane.game.phase === "waiting")
+        function readRules(lobby) {
+            const id=pane.game.id
+            const button=visualChild(pane.contentItem,"gameInfo")
+            verify(button && button.visible && button.Accessible.name.length>0, data.game+" has accessible help")
+            if (lobby) press(button)
+            else mouseClick(button)
+            const help=findChild(pane,"gameInformation")
+            tryCompare(help,"opened",true)
+            compare(help.title,title)
+            verify(waitForPolish(view))
+            const picture=findChild(help,"gameExample_"+data.game)
+            verify(picture && picture.visible && picture.width>200 && picture.height>60, data.game+" visual example")
+            const guide=findChild(help,"gameHelpScroll").contentItem
+            verify(guide.contentWidth<=guide.width+1,"No sideways scrolling")
+            compare(guide.contentY,0)
+            const close=findChild(help,"gameHelpClose")
+            const edge=close.mapToItem(view.contentItem,close.width,close.height)
+            verify(edge.x<=view.width+1 && edge.y<=view.height+1)
+            if (data.narrow) {
+                compare(close.text,"Schließen")
+                if(data.game==="word") compare(findChild(picture,"wordExample").text,"F_chs")
+                if(data.game==="echo") compare(visualChild(picture.parent,"gameRule_2").text,"Zwei Spuren verraten die Lösung")
+            }
+            if(data.game!=="elements") {
+                const rule=visualChild(picture.parent,"gameRule_0")
+                verify(rule && rule.text.length && !rule.truncated)
+            }
+            if(data.game==="forest") {
+                compare(visualChild(picture,"crystalCost_0").text,"−1 ♥")
+                compare(visualChild(picture,"crystalCost_1").text,"−3 ♥")
+                if(data.narrow) compare(visualChild(picture,"crystalKind_0").text,"Gegner")
+            }
+            if(data.game==="loot" || data.game==="elements") {
+                const description=findChild(help,"exampleDetail")
+                const hint=description.text
+                const sample=visualChild(picture,data.game==="loot"?"exampleCard_1":"examplePiece_trap")
+                press(sample)
+                verify(description.text && description.text!==hint)
+                if(data.game==="elements") {
+                    press(sample)
+                    compare(description.text,hint)
+                }
+            }
+            if(!lobby && data.tag==="trail") {
+                const seconds=pane.game.data.seconds
+                tryVerify(()=>pane.game.data.seconds<seconds,3000,"Opening help does not stop the match")
+            }
+            if(imageDirectory.length && (lobby || data.small)) {
+                verify(waitForFrame(view.contentItem))
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/guide-"+data.tag+(lobby?"":"-playing")+".png"))
+            }
+            mouseClick(close)
+            tryCompare(help,"opened",false)
+            compare(pane.game.id,id)
+            compare(pane.game.phase==="waiting",lobby)
+            tryVerify(()=>!findChild(help,"gameExample_"+data.game))
+        }
+        readRules(true)
+        verify(!visualChild(pane.contentItem,"arcadeViewport_elements"), "Lobby must not load a dormant Elements map")
+        const deck = data.narrow ? "de" : data.game === "draw" ? "fr" : "ja"
+        if (data.game === "draw" || data.game === "word") {
+            const language = visualChild(pane.contentItem, "arcadeLanguage")
+            verify(language.visible)
+            compare(language.count, view.voice.languages.length)
+            if (!data.narrow) {
+                language.currentIndex = language.indexOfValue(deck)
+                language.activated(language.currentIndex)
+            }
+            tryVerify(()=>pane.game.language===deck)
+        }
+        tryVerify(()=>pane.visible && pane.game.phase === "waiting")
+        compare(pane.players.length,1)
+        const launch = visualChild(pane.contentItem,"arcadeLaunch")
+        if (data.game === "cloud") {
+            press(visualChild(pane.contentItem,"arcadeGrow"))
+            tryVerify(()=>pane.game.capacity===6)
+        }
+        if (imageDirectory.length && data.game==="cloud") {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/arcade-lobby"+suffix+".png"))
+        }
+        if (data.game==="relic") {
+            compare(pane.game.capacity,4)
+            if (data.seats===2) {
+                press(visualChild(pane.contentItem,"arcadeShrink"))
+                tryVerify(()=>pane.game.capacity===2)
+            }
+            for (let n=6;n<=data.seats;n+=2) {
+                press(visualChild(pane.contentItem,"arcadeGrow"))
+                tryVerify(()=>pane.game.capacity===n)
+                compare(pane.game.teams,n/2)
+            }
+        }
+        if (data.fullTable) {
+            for(let n=5;n<=6;++n) {
+                press(visualChild(pane.contentItem,"arcadeGrow"))
+                tryVerify(()=>pane.game.capacity===n)
+            }
+        }
+        if (data.groups) {
+            for(let n=5;n<=data.groups*2;++n) {
+                press(visualChild(pane.contentItem,"arcadeGrow"))
+                tryVerify(()=>pane.game.capacity===n)
+            }
+            for(let n=3;n<=data.groups;++n) {
+                press(visualChild(pane.contentItem,"forestTeams"))
+                tryVerify(()=>pane.game.teams===n)
+            }
+        }
+        if (data.game==="elements") {
+            press(visualChild(pane.contentItem,"arcadeGrow"))
+            tryVerify(()=>pane.game.capacity===8)
+        }
+        press(launch)
+        tryVerify(()=>pane.game.phase === (data.game==="elements" ? "preparing" : "playing"))
+        tryVerify(()=>!!visualChild(pane.contentItem,"board_"+data.game))
+        compare(pane.players.length,pane.game.capacity)
+        readRules(false)
+        compare(!!visualChild(pane.contentItem,"arcadeViewport_elements"),data.game==="elements")
+        verify(!visualChild(pane.contentItem,"arcadeLaunch"), "Release lobby controls after launch")
+        verify(!visualChild(pane.contentItem,"gamePlayer_0"), "Use only in-game avatars")
+        verify(pane.players[1].computer)
+        tryVerify(()=>!!visualChild(pane.contentItem,"arcadeAvatar_0"))
+        if(data.game==="cloud") {
+            const avatar=visualChild(pane.contentItem,"arcadeAvatar_0")
+            session.setAvatarAnimation("on")
+            tryCompare(avatar,"animated",true)
+            compare(avatar.animationTime,view.avatarTime)
+            session.setMuted(true)
+            tryCompare(avatar,"muted",true)
+            session.setMuted(false)
+            tryCompare(avatar,"muted",false)
+            session.setMuted(true)
+            session.setAvatarAnimation("system")
+        }
+        if (data.game === "draw" || data.game === "word")
+            compare(pane.game.language, deck)
+        if (data.game!=="neon") {
+            const landscape = visualChild(pane.contentItem, "arcadeLandscape")
+            verify(landscape && landscape.visible && landscape.width > 0 && landscape.height > 0, data.game+" scenery")
+            if (!data.narrow && !Theme.reducedMotion && Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
+                const light=visualChild(landscape,"sceneLight")
+                const field=visualChild(pane.contentItem,"board_"+data.game)
+                const target=data.game==="cloud" ? visualChild(field,"cloudSlot_0") :
+                    data.game==="loot" ? visualChild(field,"lootCard_0") : field
+                const start=target.mapToItem(pane.contentItem,0,0)
+                mouseMove(field,field.width*.2,field.height*.44)
+                tryVerify(()=>light.x < -1,1500,data.game+" responds to movement on the left")
+                mouseMove(field,field.width*.8,field.height*.5)
+                tryVerify(()=>light.x > 1,1500,data.game+" responds to movement on the right")
+                compare(target.mapToItem(pane.contentItem,0,0),start,"Parallax must not move game targets")
+            }
+        }
+        if (imageDirectory.length) {
+            verify(waitForPolish(view))
+            verify(waitForFrame(view.contentItem))
+            wait(580) // Let atlas loading, board canvas and entry transitions settle for visual checks.
+            verify(fixtures.saveWindow(view, imageDirectory + "/arcade-" + data.tag + ".png"))
+        }
+        if (["cloud","islands","forest","elements","relic","storm"].includes(data.game) && data.narrow && !data.groups) {
+            const map=visualChild(pane.contentItem,"arcadeViewport_"+data.game)
+            const lens=visualChild(pane.contentItem,"arcadeZoom")
+            verify(map && lens && lens.visible,"Map zoom must be available in the game header")
+            if(data.game==="forest") press(lens)
+            verify(waitForPolish(view))
+            const x=map.width/2,y=map.height/2
+            const initial=map.contentWidth, height=map.contentHeight
+            const finger=touchEvent(map)
+            finger.press(0,map,x-21,y).press(1,map,x+21,y).commit()
+            for(let step=1;step<=5;step++) {
+                finger.move(0,map,x-21-step*13,y).move(1,map,x+21+step*13,y).commit()
+                waitForRendering(map)
+            }
+            finger.release(0,map,x-86,y).release(1,map,x+86,y).commit()
+            tryVerify(()=>map.contentWidth>initial+40,1500,"Pinch must zoom the map")
+            const before=map.contentX
+            mouseDrag(map,x,y,before>50?75:-75,0,Qt.LeftButton)
+            tryVerify(()=>Math.abs(map.contentX-before)>10,1500,"Pan the enlarged board")
+            tryCompare(map,"moving",false)
+            if(imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-zoom-"+data.tag+".png"))
+            }
+            press(lens)
+            tryVerify(()=>map.contentWidth<=initial+.1 && map.contentHeight<=height+.1)
+            mouseWheel(map,x,y,0,120)
+            tryVerify(()=>map.contentWidth>initial+5,1500,"Mouse wheel zoom")
+            press(lens)
+            tryVerify(()=>map.contentWidth<=initial+.1)
+            if(data.game==="forest") press(lens)
+            if(data.game==="islands") verify(!pane.game.data.started)
+            if(data.game==="elements") compare(pane.trap,-1)
+            if(data.game==="cloud") verify(pane.game.data.line.every(k=>k===-1))
+        }
+        if (data.game==="storm") {
+            const field = visualChild(pane.contentItem,"stormField")
+            const card = visualChild(pane.contentItem,"stormCard_1")
+            compare(pane.game.data.power,600)
+            compare(pane.game.data.units.length,0,"Camera gestures must never deploy units")
+            verify(field.width>0 && field.height>0)
+            for(let i=0;i<2;++i)
+                compare(visualChild(field,"stormLink_"+i).visible,!!(pane.game.data.links & (1<<i)))
+            const gates=[0,1,2].map(n=>visualChild(field,"stormGate_"+n))
+            verify(gates.every(g=>g && g.visible),"Each approach shows its direction")
+            const crossing=pane.game.data.crossing
+            verify(gates[crossing].mapToItem(field,0,0).x>gates[crossing+1].mapToItem(field,0,0).x)
+            const lane=gates[crossing]
+            const pos = lane.mapToItem(card,lane.width/2,lane.height/2)
+            mouseDrag(card,card.width/2,card.height/2,pos.x-card.width/2,pos.y-card.height/2,Qt.LeftButton)
+            tryVerify(()=>pane.game.data.units.length>0)
+            compare(pane.game.data.units[0].slice(1,4).join(","),"0,"+crossing+",1")
+            press(visualChild(pane.contentItem,"stormCard_0"))
+            mouseClick(visualChild(field,"stormLane_"+(crossing+1)))
+            tryVerify(()=>pane.game.data.units.some(u=>u[1]===0 && u[2]===crossing+1 && u[3]===0))
+            tryVerify(()=>!visualChild(pane.contentItem,"stormCard_2").enabled)
+            tryVerify(()=>pane.game.data.points.some(v=>v>0),9000)
+            if(imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-playing-"+data.tag+".png"))
+            }
+        }
+        if (data.game==="echo") {
+            function verifyTurn(seat) {
+                const objective=visualChild(pane.contentItem,"echoGoal")
+                verify(objective && objective.visible && !objective.truncated,"The expedition goal must fit next to the supplies")
+                verify(objective.text.includes(pane.game.data.clues.length+"/3"))
+                for(let i=0;i<pane.game.players.length;i++) {
+                    const arrow=visualChild(pane.contentItem,"echoTurn_"+i)
+                    verify(!!arrow,"Each explorer needs a turn marker")
+                    compare(arrow.visible,i===seat)
+                    if(i===seat) {
+                        const avatar=visualChild(pane.contentItem,"arcadeAvatar_"+seat)
+                        verify(avatar.Accessible.description.length>0)
+                        const pos=arrow.mapToItem(avatar,arrow.width/2,arrow.height/2)
+                        verify(Math.abs(pos.x-avatar.width/2)<1 && (pos.y<0 || pos.y>avatar.height))
+                    }
+                }
+            }
+            verifyTurn(0)
+            for(let i=0;i<4;i++) {
+                const role = visualChild(pane.contentItem,"echoRole_"+i)
+                verify(role.visible && role.width>=45 && role.height>=36,"Each role is a readable, usable button")
+            }
+            const pins=[0,1,2,3].map(n=>visualChild(pane.contentItem,"echoSite_"+n))
+            verify(pins.every(p=>p && p.visible))
+            press(visualChild(pane.contentItem,"echoRole_1"))
+            verify(pins[0].Accessible.name.includes("↪"))
+            press(visualChild(pane.contentItem,"echoRole_0"))
+            for(const pin of pins) {
+                verify(pin.height>=36)
+                for(const other of pins) if(pin!==other) {
+                    const p=pin.mapToItem(other,0,0)
+                    verify(p.x>=other.width || p.x+pin.width<=0 || p.y>=other.height || p.y+pin.height<=0,
+                            "Expedition destinations must not cover each other")
+                }
+            }
+            press(visualChild(pane.contentItem,"echoSite_0"))
+            tryVerify(()=>pane.game.data.clues.length===1)
+            compare(pane.game.data.turn,1)
+            verifyTurn(1)
+            if(imageDirectory.length) {
+                wait(750)
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-playing-"+data.tag+".png"))
+            }
+            tryVerify(()=>pane.game.data.turn===0,6000)
+            verifyTurn(0)
+        }
+        if (data.game === "cloud") {
+            for(const i of [0,1,4,5]) {
+                const slot=visualChild(pane.contentItem,"cloudSlot_"+i)
+                mouseClick(slot)
+                const kind=i%3
+                const option=visualChild(pane.contentItem,"cloudKind_"+kind)
+                tryVerify(()=>option.visible)
+                if(i===5 && imageDirectory.length) {
+                    verify(waitForFrame(view.contentItem))
+                    verify(fixtures.saveWindow(view,imageDirectory+"/arcade-deploy-"+data.tag+".png"))
+                }
+                mouseClick(option)
+                tryVerify(()=>pane.game.data.line[i]===kind)
+            }
+            verify(!visualChild(pane.contentItem,"cloudReady"))
+            tryVerify(()=>pane.game.data.fighting)
+            if(imageDirectory.length) {
+                wait(1150)
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-wave-"+data.tag+".png"))
+            }
+            verify(visualChild(pane.contentItem,"cloudHealth_0").visible)
+            tryVerify(()=>pane.game.data.units.length<24 || pane.game.data.wave>1,14000)
+        }
+        if(data.game==="forest") {
+            const map=visualChild(pane.contentItem,"forestCellPicker")
+            const viewport=visualChild(pane.contentItem,"arcadeViewport_forest")
+            const overview=visualChild(pane.contentItem,"arcadeZoom")
+            verify(viewport && overview, "A pannable map needs a way to see the whole battlefield")
+            verify(waitForPolish(view))
+            const state=pane.game.data
+            const side=state.width
+            compare(side,state.height)
+            compare(state.cores.length,data.groups || 2)
+            function tap(x,y) {
+                const finger=touchEvent(map)
+                finger.press(0,map,x,y).commit()
+                finger.release(0,map,x,y).commit()
+            }
+            function buildMenu() {
+                const option=visualChild(pane.contentItem,"forestBuild_frost")
+                return !!option && option.visible
+            }
+            if (data.narrow && Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
+                verify(map.width>viewport.width)
+                const x=viewport.contentX, start=viewport.width*.5, y=viewport.height*.5
+                const dx=x>viewport.width/3 ? 1 : -1
+                const finger=touchEvent(viewport)
+                finger.press(0,viewport,start,y).commit()
+                for(let i=1;i<=5;++i) {
+                    finger.move(0,viewport,start+dx*i*20,y).commit()
+                    waitForRendering(viewport)
+                }
+                finger.release(0,viewport,start+dx*100,y).commit()
+                tryVerify(()=>Math.abs(viewport.contentX-x)>20)
+                tryCompare(viewport,"moving",false)
+                verify(!buildMenu(),"Dragging the forest must not open the build menu")
+                compare(pane.game.data.towers.filter(t=>t.owner===0).length,0)
+            }
+            if (data.groups && !data.narrow && viewport.contentHeight>viewport.height+100) {
+                const before=viewport.contentY
+                mouseDrag(viewport,viewport.width/2,viewport.height/2,0,-80,Qt.LeftButton)
+                tryVerify(()=>viewport.contentY>before+20)
+                tryCompare(viewport,"moving",false)
+                verify(!buildMenu())
+            }
+            const origin=map.mapFromItem(viewport,0,0), tile=map.width/side
+            const rotated=state.teams===2 && viewport.height>viewport.width
+            function cellX(i) { return ((rotated ? Math.floor(i/side) : i%side)+.5)*tile }
+            function cellY(i) { return ((rotated ? side-1-i%side : Math.floor(i/side))+.5)*tile }
+            const cell=state.roads.findIndex((road,i)=>{
+                const x=cellX(i)-origin.x, y=cellY(i)-origin.y
+                return !road && x>4 && y>4 && x<viewport.width-4 && y<viewport.height-4 &&
+                    !pane.game.data.towers.some(t=>t.cell===i)
+            })
+            verify(cell>=0)
+            function pickCell() { tap(cellX(cell),cellY(cell)) }
+            pickCell()
+            tryVerify(buildMenu)
+            const option=visualChild(pane.contentItem,"forestBuild_frost")
+            const pos=option.mapToItem(viewport,0,0)
+            verify(pos.x>=0 && pos.x+option.width<=viewport.width && pos.y>=0 && pos.y+option.height<=viewport.height)
+            if (imageDirectory.length) {
+                verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-build-"+data.tag+".png"))
+            }
+            mouseClick(option)
+            tryVerify(()=>pane.game.data.towers.some(t=>t.cell===cell))
+            tryVerify(()=>!!visualChild(pane.contentItem,"forestTower_"+cell))
+            pickCell()
+            press(visualChild(pane.contentItem,"forestUpgrade"))
+            tryVerify(()=>pane.game.data.towers.some(t=>t.cell===cell && t.level===2))
+            press(visualChild(pane.contentItem,"forestSell"))
+            tryVerify(()=>!pane.game.data.towers.some(t=>t.cell===cell))
+            tryVerify(()=>!visualChild(pane.contentItem,"forestTower_"+cell),1000,"A sold tower must disappear without waiting for the next wave")
+            const wave=visualChild(pane.contentItem,"forestReady")
+            const edge=wave.mapToItem(viewport,wave.width,0)
+            verify(edge.x<=viewport.width, "Start wave must fit in the HUD")
+            if (overview.visible) press(overview)
+            tryVerify(()=>map.width<=viewport.width+.01 && map.height<=viewport.height+.01)
+            verify(waitForPolish(view))
+            for(let team=0;team<state.teams;++team) {
+                const bar=visualChild(pane.contentItem,"crystalHealth_"+team)
+                const crystal=visualChild(pane.contentItem,"crystal_"+team)
+                verify(bar && crystal && bar.visible,"All teams have a health bar")
+                const pos=bar.mapToItem(map,0,0)
+                verify(pos.x>=-.1 && pos.y>=-.1 && pos.x+bar.width<=map.width+.1 && pos.y+bar.height<=map.height+.1)
+                verify(bar.mapToItem(crystal,0,bar.height).y<=0,"Bar stays above the crystal even at the top gate")
+            }
+            tap(map.width/2,map.height/2)
+            verify(!buildMenu(), "The central crossing is part of every road")
+            if(imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-map-"+data.tag+".png"))
+            }
+            if (overview.visible) {
+                press(overview)
+                tryVerify(()=>map.width>viewport.width || map.height>viewport.height)
+                verify(waitForFrame(view.contentItem))
+            }
+            const gate=state.cores[0]
+            const home=state.roads.findIndex((road,i)=>!road && !pane.game.data.towers.some(t=>t.cell===i) &&
+                Math.abs(cellX(i)-cellX(gate))<=2*tile && Math.abs(cellY(i)-cellY(gate))<=2*tile)
+            verify(home>=0)
+            tap(cellX(home),cellY(home))
+            tryVerify(buildMenu)
+            if (imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-choose-"+data.tag+".png"))
+            }
+            press(visualChild(pane.contentItem,"forestBuild_fire"))
+            tryVerify(()=>pane.game.data.towers.some(t=>t.cell===home && t.kind==="fire"))
+            press(visualChild(pane.contentItem,"forestReady"))
+            tryVerify(()=>pane.game.data.mobs.length>0)
+            if (imageDirectory.length) tryVerify(()=>pane.game.data.mobs.length>=pane.game.teams*2)
+            press(visualChild(pane.contentItem,"forestIce"))
+            tryVerify(()=>pane.game.data.skill[0]>0)
+            if (imageDirectory.length) {
+                wait(225)
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-wave-"+data.tag+".png"))
+            }
+        }
+        if(data.game==="islands") {
+            if (data.narrow) {
+                const map=visualChild(pane.contentItem,"arcadeViewport_islands")
+                const port=visualChild(pane.contentItem,"port_0")
+                const target=visualChild(pane.contentItem,"port_1")
+                mouseWheel(map,map.width/2,map.height/2,0,120)
+                tryVerify(()=>map.contentWidth>map.width)
+                const from=port.mapToItem(map,port.width/2,port.height/2)
+                const to=target.mapToItem(map,target.width/2,target.height/2)
+                mouseDrag(map,from.x,from.y,to.x-from.x,to.y-from.y,Qt.LeftButton)
+                tryVerify(()=>pane.game.data.ports[0][4].includes(1),2000,"Drag a route on a zoomed map")
+                press(visualChild(pane.contentItem,"arcadeZoom"))
+            } else mouseClick(visualChild(pane.contentItem,"port_1"))
+            tryVerify(()=>pane.game.data.started)
+            tryVerify(()=>pane.game.data.ships.length>0)
+            if(imageDirectory.length) {
+                wait(550)
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-ships-"+data.tag+".png"))
+            }
+        }
+        if (data.game==="neon") {
+            mouseClick(visualChild(pane.contentItem,"neonField"))
+            tryVerify(()=>pane.game.data.pilots[0][11]===1)
+        }
+        if (data.game==="relic") {
+            const n=pane.game.capacity
+            for(let s=0;s<n;++s)
+                verify(visualChild(pane.contentItem,"arcadeAvatar_"+s).visible)
+            const pos=pane.game.data.units[0][0]
+            const dst=pos-(n===2 ? 7 : 9)
+            if(n>2) {
+                const mate=pane.game.data.units[3*n/2][0]
+                verify(!visualChild(pane.contentItem,"relicTile_"+mate).enabled)
+            }
+            const goal=visualChild(pane.contentItem,"relicGoal")
+            verify(goal && goal.visible && goal.Accessible.name.length>0)
+            const tile=visualChild(pane.contentItem,"relicTile_"+pos)
+            const target=visualChild(pane.contentItem,"relicTile_"+dst)
+            const before=target.mapToItem(pane.contentItem,0,0)
+            const piece=visualChild(pane.contentItem,"relicPiece_0")
+            compare(piece.mapToItem(tile,0,0),Qt.point(0,0),"Zoom must not detach a piece from its tile")
+            mouseClick(tile)
+            tryVerify(()=>target.enabled)
+            verify(waitForPolish(view))
+            compare(target.mapToItem(pane.contentItem,0,0),before,"Element choice must not move the board")
+            if(imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-selected-"+data.tag+".png"))
+            }
+            mouseClick(target)
+            tryVerify(()=>pane.game.data.moves>=1)
+        }
+        if (data.game==="word") {
+            tryVerify(()=>pane.game.data.phase===1)
+            verify(pane.game.data.mask.includes("_"))
+            const answer=visualChild(pane.contentItem,"partyAnswer")
+            verify(answer && answer.visible && answer.placeholderText.length>0)
+            verify(!visualChild(pane.contentItem,"partyInstruction").visible, "The guess prompt belongs in the input only")
+            if(imageDirectory.length) {
+                verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-turn-"+data.tag+".png"))
+            }
+        }
+        if (data.game === "loot") {
+            const table=visualChild(pane.contentItem,"lootTable")
+            verify(table && table.visible && table.width>0 && table.height>0, "A visible table surrounds the dragon")
+            const draft=visualChild(pane.contentItem,"lootDraft")
+            verify(draft && draft.visible,"Choose cards over the full table")
+            for(let i=0;i<6;++i) {
+                const card=visualChild(draft,"lootCard_"+i)
+                const pos=card.mapToItem(draft,0,0)
+                verify(card.height>card.width && pos.x>=0 && pos.y>=0 &&
+                       pos.x+card.width<=draft.width+1 && pos.y+card.height<=draft.height+1,
+                       "All six portrait cards fit in the draft")
+            }
+            const first=visualChild(draft,"lootCard_0")
+            press(first)
+            tryVerify(()=>first.Accessible.checked)
+            const hint=visualChild(draft,"lootDraftHint")
+            verify(hint && hint.visible)
+            compare(hint.text,first.Accessible.description)
+            if(imageDirectory.length) {
+                wait(160)
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-picked-"+data.tag+".png"))
+            }
+            press(first)
+            tryVerify(()=>!first.Accessible.checked)
+            for(let i=0;i<3;i++) press(visualChild(draft,"lootCard_"+i))
+            verify(!visualChild(pane.contentItem,"takeCards"))
+            tryVerify(()=>pane.game.data.stage==="place")
+            verify(!draft.visible)
+            mouseClick(visualChild(pane.contentItem,"chest_0"))
+            tryVerify(()=>pane.game.data.stage==="open")
+            compare(pane.game.data.hand.length,3)
+            const held=visualChild(pane.contentItem,"lootCard_0")
+            const chest=visualChild(pane.contentItem,"chest_0")
+            verify(waitForPolish(view))
+            const before=chest.mapToItem(view.contentItem,0,0)
+            press(held)
+            tryVerify(()=>held.Accessible.checked)
+            const detail=visualChild(pane.contentItem,"lootHandHint")
+            verify(detail && detail.visible)
+            compare(detail.text,held.Accessible.description)
+            verify(waitForPolish(view))
+            compare(chest.mapToItem(view.contentItem,0,0),before)
+            verify(detail.mapToItem(table,0,detail.height).y<=0,
+                   "Card hints stay in the header, clear of the avatars and chests")
+            if(imageDirectory.length) {
+                wait(160)
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-hand-"+data.tag+".png"))
+            }
+            press(held)
+            tryVerify(()=>!held.Accessible.checked)
+            if(imageDirectory.length) {
+                verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-table-"+data.tag+".png"))
+            }
+            mouseClick(visualChild(pane.contentItem,"chest_0"))
+            tryVerify(()=>pane.game.data.life[0]===1)
+            if(imageDirectory.length) {
+                wait(600)
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-trap-"+data.tag+".png"))
+            }
+        }
+        if (data.game === "draw") {
+            press(visualChild(pane.contentItem,"secret_0"))
+            tryVerify(()=>pane.game.data.phase===1)
+            const paper = visualChild(pane.contentItem,"drawingPaper")
+            verify(waitForPolish(view))
+            mouseDrag(paper,10,10,60,55,Qt.LeftButton)
+            tryVerify(()=>pane.game.data.strokes.length>1)
+        }
+        if (data.game === "elements") {
+            const own=pane.game.board.findIndex(p=>p.owner===channel.ownId)
+            const board=visualChild(pane.contentItem,"board_elements")
+            const colors=new Set()
+            for(const player of pane.players) {
+                const cell=pane.game.board.findIndex(p=>p.owner===player.id)
+                const base=visualChild(board,"gameTeam_"+cell)
+                verify(base && base.visible)
+                colors.add(String(base.color))
+            }
+            compare(colors.size,pane.players.length,"Teammates need distinct piece colours")
+            if (!data.narrow && Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
+                // In a square viewport the avatars have no margins outside the board.
+                const map=visualChild(pane.contentItem,"arcadeViewport_elements")
+                view.height+=Math.round(map.width-map.height)
+                tryVerify(()=>Math.abs(map.width-map.height)<2)
+                verify(waitForPolish(view))
+                verify(waitForFrame(view.contentItem))
+                if (imageDirectory.length) verify(fixtures.saveWindow(view,imageDirectory+"/arcade-elements-square.png"))
+            }
+            for(let seat=0;seat<pane.players.length;++seat) {
+                const cell=pane.game.board.findIndex(p=>p.owner===pane.players[seat].id)
+                const ring=visualChild(pane.contentItem,"playerRing_"+seat)
+                compare(visualChild(board,"gameTeam_"+cell).color,ring.border.color)
+                const pos=ring.mapToItem(board,0,0)
+                for(const [i,piece] of pane.game.board.entries()) {
+                    if(!piece.owner) continue
+                    const tile=board.point(i)
+                    verify(tile.x+board.tileSize<=pos.x || tile.x>=pos.x+ring.width ||
+                           tile.y+board.tileSize<=pos.y || tile.y>=pos.y+ring.height,
+                           "Avatar "+seat+" covers a starting piece at "+i)
+                }
+            }
+            if(data.narrow) {
+                press(visualChild(pane.contentItem,"arcadeZoom"))
+                const map=visualChild(pane.contentItem,"arcadeViewport_elements")
+                tryVerify(()=>map.contentWidth>map.width)
+                verify(waitForPolish(view))
+                for(const [i,piece] of pane.game.board.entries()) {
+                    if(piece.owner!==channel.ownId) continue
+                    const cell=visualChild(board,"gameCell_"+i)
+                    const pos=cell.mapToItem(map,0,0)
+                    verify(pos.x>=0 && pos.y>=0 && pos.x+cell.width<=map.width+1 && pos.y+cell.height<=map.height+1,
+                           "Focus the player's pieces on zoom")
+                }
+                for(const i of [own,own+1]) {
+                    const cell=visualChild(board,"gameCell_"+i)
+                    mouseClick(cell)
+                    if(i===own && imageDirectory.length) {
+                        verify(waitForFrame(view.contentItem))
+                        verify(fixtures.saveWindow(view,imageDirectory+"/arcade-setup-"+data.tag+".png"))
+                    }
+                }
+            } else {
+                press(visualChild(board,"gameCell_"+own))
+                press(visualChild(board,"gameCell_"+(own+1)))
+            }
+            tryVerify(()=>pane.game.phase==="playing")
+        }
+        verify(waitForPolish(view))
+        verify(pane.act("leave"))
+        tryVerify(()=>!pane.playing)
+        verify(visualChild(pane.contentItem,"arcadeResults").visible)
+        verify(visualChild(pane.contentItem,"arcadeRematch").visible)
+        pane.finishClose()
+        tryVerify(()=>!pane.visible)
+    }
+    function test_wideGameKeepsBoardAndChannelChatTogether_data() {
+        return [{tag:"elements"},{tag:"echo",echo:true}]
+    }
+    function test_wideGameKeepsBoardAndChannelChatTogether(row) {
+        if(row.echo) verify(session.setLanguage("de"))
+        view.width = 1100; view.height = 760
+        verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
+        verify(channel.decide(remoteChannel.ownId, true))
+        verify(remoteChannel.join(channel.ownId, "127.0.0.1", channel.servicePort))
+        tryVerify(function() { return channel.joined && channel.chatReady && remoteChannel.chatReady })
+        view.chatExpanded = true
+        const chat = findChild(view, "chatPanel")
+        const draft = findChild(chat, "chatDraft")
+        draft.text = "Keep this game message"
+        verify(channel.gameAction("start", row.echo ? {id:"",round:0,game:"echo",capacity:4,teams:1}
+                                                     : {id:"",round:0}))
+        const board = findChild(view, "gamePane")
+        const hosts = findChild(view, "channelsScroll")
+        const tabs = findChild(view, "gameSidebarTabs")
+        tryVerify(function() { return board.visible && chat.visible && tabs && tabs.visible })
+        verify(!hosts.visible)
+        verify(chat.active)
+        if(row.echo) {
+            verify(fixtures.pressAccessible(visualChild(board,"arcadeLaunch")))
+            tryVerify(()=>board.game.phase==="playing")
+        }
+        verify(waitForPolish(view))
+        verify(chat.width > 180 && chat.height > 100)
+        verify(draft.visible && draft.width > 20)
+        if (imageDirectory.length) {
+            if(row.echo) verify(waitForFrame(view.contentItem))
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view, imageDirectory + (row.echo?"/arcade-echo-chat.png":"/game-wide-chat.png")))
+        }
+        const boardPosition = board.mapToItem(view.contentItem, 0, 0)
+        const chatPosition = chat.mapToItem(view.contentItem, 0, 0)
+        verify(chatPosition.x + chat.width <= boardPosition.x + 1,
+               "Chat replaces the host list beside the game")
+        const hostTab = visualChild(tabs, "gameHostsTab")
+        const chatTab = visualChild(tabs, "gameSidebarChatTab")
+        verify(hostTab && chatTab)
+        mouseClick(hostTab)
+        tryVerify(function() { return hosts.visible && board.visible && !chat.visible })
+        verify(!chat.active)
+        verify(remoteChannel.sendChat("Message while viewing hosts"))
+        tryVerify(function() { return channel.messages.some(m => m.text === "Message while viewing hosts") })
+        mouseClick(chatTab)
+        tryVerify(function() { return chat.visible && board.visible && !hosts.visible })
+        compare(draft.text, "Keep this game message")
+        view.width = 390; view.height = 700
+        tryVerify(function() { return board.visible && !chat.visible })
+        const compactTabs = findChild(view, "gameViewTabs")
+        mouseClick(visualChild(compactTabs, "gameChatTab"))
+        tryVerify(function() { return chat.visible && !board.visible })
+        compare(draft.text, "Keep this game message")
+        const back = findChild(view, "backToChannels")
+        verify(back.visible)
+        mouseClick(back)
+        tryVerify(function() { return hosts.visible && !chat.visible && !board.visible })
+        verify(view.openHostChat(channel.ownId))
+        tryCompare(chat, "visible", true)
+        compare(draft.text, "Keep this game message")
+        mouseClick(visualChild(compactTabs, "gamePlayTab"))
+        tryCompare(board, "visible", true)
+        view.width = 1100; view.height = 760
+        tryVerify(function() { return chat.visible && board.visible })
+        verify(waitForPolish(view))
+        verify(chat.mapToItem(board,chat.width,0).x<=1,"Chat still fits after switching back to the wide layout")
+        compare(draft.text, "Keep this game message")
+    }
+
     function test_gameComputerSeat_data() {
         if (Qt.platform.os === "ios" || Qt.platform.os === "android")
             return [{tag: "portrait", landscape: false}, {tag: "landscape", landscape: true}]
@@ -1609,7 +3033,8 @@ TestCase {
         const chat = findChild(view, "chatPanel")
         tap(findChild(chat, "chatAdd"))
         tryCompare(findChild(chat, "chatAddMenu"), "opened", true)
-        tap(findChild(chat, "startGame"))
+        findChild(chat, "chatAddMenu").close()
+        verify(channel.gameAction("start", {id:"", round:0}))
         const pane = findChild(view, "gamePane")
         tryVerify(function() { return pane.visible && pane.canAddComputer })
         const seat = visualChild(pane.contentItem, "gameAddComputer")
@@ -1657,11 +3082,19 @@ TestCase {
         tryVerify(function() { return channel.currentGame.round >= before + 2 })
         compare(channel.currentGame.turn, channel.ownId, "Computer returns the turn without user intervention")
         const match = channel.currentGame.id
-        tap(visualChild(findChild(view, "gameViewTabs"), "gameChatTab"))
-        tryCompare(pane, "visible", false)
+        if (data.tag === "wide") {
+            const tabs = findChild(view, "gameSidebarTabs")
+            tap(visualChild(tabs, "gameHostsTab"))
+            tryCompare(pane, "visible", true)
+            tap(visualChild(tabs, "gameSidebarChatTab"))
+            tryCompare(chat, "visible", true)
+        } else {
+            tap(visualChild(findChild(view, "gameViewTabs"), "gameChatTab"))
+            tryCompare(pane, "visible", false)
+            tap(visualChild(findChild(view, "gameViewTabs"), "gamePlayTab"))
+        }
         verify(channel.joined && channel.currentGame.id === match)
         if (imageDirectory.length) verify(fixtures.saveWindow(view, imageDirectory + "/computer-chat-" + data.tag + ".png"))
-        tap(visualChild(findChild(view, "gameViewTabs"), "gamePlayTab"))
         tryCompare(pane, "visible", true)
         verify(waitForPolish(view)); view.update(); verify(waitForRendering(pane.contentItem))
         tryVerify(function() { return fixtures.portraitsHaveDetail(players) }, 5000,
@@ -1681,7 +3114,7 @@ TestCase {
             const water = fixtures.renderedColor(helpIcon, helpIcon.width * 0.5, helpIcon.height * 0.23)
             return water.b > water.r * 1.5 && water.g > water.r * 1.5
         }, 2000, "Help paints its element circle before capture")
-        const helpClose = help.standardButton(Dialog.Close)
+        const helpClose = findChild(help,"gameHelpClose")
         verify(waitForPolish(view))
         if (imageDirectory.length) verify(fixtures.saveWindow(view, imageDirectory + "/computer-help-" + data.tag + ".png"))
         const closeBottom = helpClose.mapToItem(view.contentItem, helpClose.width, helpClose.height)
@@ -5794,7 +7227,8 @@ TestCase {
         }
         verify(fixtures.pressAccessible(findChild(chat, "chatAdd")))
         tryCompare(findChild(chat, "chatAddMenu"), "opened", true)
-        verify(fixtures.pressAccessible(findChild(chat, "startGame")))
+        findChild(chat, "chatAddMenu").close()
+        verify(remoteChannel.gameAction("start", {id:"", round:0}))
         tryVerify(function() { return channel.currentGame.phase === "waiting" && controllerView.currentGame.id === channel.currentGame.id })
         controllerQuitRequests.clear()
         controllerView.confirmQuit()

@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Domaćini</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Nedavno</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Povećaj</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Prilagodi ekranu</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Prvo završi trenutnu igru.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Dozvolu za obavijesti nije moguće provjeriti.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Botovi na početku popunjavaju prazna mjesta.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Osvojeno</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Ćelije</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Škrinje</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Sudari</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Šteta</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Poraženi</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Neriješeno</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Dvoboji</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Zlato</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Pokušaji</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Pogoci</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Ostrva</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Čekaonica</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Najduža</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Slobodno</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Bodovi</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Impulsi</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relikvije</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Spašavanja</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Pogođeno</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Pokreni igru</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Igraj ponovo</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Svi protiv svih</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Timovi</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>timovi</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Brani stazu %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Lisica</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Div</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Put %1, mjesto %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Ukloni</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Klica</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Gradnja</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristal %1 · Zlato %2 · Bodovi %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Vatra</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Karta šume</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Mraz</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Nivo %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Munja</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Spremno</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Prodaj</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Pokreni talas</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Oluja</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Nadogradi · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Talas %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Izgradi toranj</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Ledena oluja</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Dodirni + ili povuci između ostrva.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Škrinja %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Odaberi tri karte</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dvostruko</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Sakrij zamku u škrinju.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Potajno pregledaj škrinju.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Sljedeći igrač otvara dvije škrinje.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Otvori škrinju ili prvo odigraj kartu.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Zaviri</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Postavi zamku</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Obrni</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Obrni redoslijed igre.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Preskoči</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Preskoči svoj potez.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Zamka</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Sigurno</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Odaberi tajnu riječ</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Očisti</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Pogodi crtež</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Slovo ili riječ</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Donesi kući dvije relikvije</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Most oluje</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Odjek</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Igre</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Straža oblaka</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Šuma sumraka</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Otočne države</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Uspavano blago</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Zamršeni trag</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neonska igra lovice</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Lov na relikvije</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Spasi riječ</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Brza skica</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Prevuci figuru na most</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Guard</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Scout</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medic</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Technician</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arhiva</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Zalihe</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Odmori se</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filteri su čisti</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Visoka očitavanja unutra</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Upozorenja sa našeg predajnika</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Jučerašnja karta za trajekt</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Sveži užad ispod mosta</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sirena je signal za pristajanje</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Biljke odgovaraju laboratorijskim uzorcima</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Cvijeće sadrži protuotrov</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Prvi cvijet je otvorio zračnu komoru</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektor %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Kako iskoristiti preostalu energiju?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Preokreni tok zraka</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Odgovori na signal</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Snabdij laboratoriju</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Pokreni voz</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Šine su još tople</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Glasovi na peronu 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Posljednji voz nije krenuo</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Dva traga se podudaraju</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Dovedi struju u arhiv</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Spašavanje</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Vrt</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinika</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antena</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Ruksak</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Prva pomoć</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Vizir</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Rukavice</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Pas · 2 manje štete pri prvoj posjeti</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dron · štiti preskočena mjesta</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Vodič · treba jedan relej manje</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Pomozi</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakuiši preživjele</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Pronađi lijek</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Obnovi snabdijevanje vodom</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Obnovi bunker</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Spasi grupu kod SOS-a</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Posjeti kamp kao ljekar</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Donesi zalihe u bunker</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Izgradi sobu u bunkeru</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Dodirni arhiv za trag</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Donesi tri traga kući</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Okreni kablove da spojiš oba kraja</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Poravnaj vrhove signala</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Izbjegavaj crvene zone</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Opasnost je bila u bunkeru</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Trajekt se vratio po nas</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Cvijeće krije lijek</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Posljednji voz je još ovdje</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Svi su stigli kući</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Sklonište izdržava</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Tragovi</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Releji</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Popravke</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Hrana ponestaje. Šta nas čeka vani?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Ponovi bljeskove</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Upali sve lampe. Svaki prekidač mijenja svoju i susjedne lampe.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Uravnoteži obje strane</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Lisica · nalazi dva obroka u kampu</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arhivista · tragovi ne zauzimaju prostor</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mehaničar · bez štete kod releja</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Postavi četiri jedinice na dvije rute</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Bitke se odvijaju automatski</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Uništi neprijateljski dvorac</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Brodovi automatski slijede tvoje rute</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Zadrži sve otoke i porazi posljednju flotu</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Gradi uz stazu</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Val počinje kad su svi spremni</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Zaštiti svoj kristal</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Pobjeđuje posljednji preživjeli</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Upravljaj povlačenjem ili strelicama</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Skupljaj voće i izbjegavaj repove</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Pobjeđuje najviše bodova</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Kreći se, ciljaj i dodirni da označiš protivnika</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Skupljaj energiju i liječi saveznike</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Dodatni koraci i promjene elementa koštaju manu</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Odaberi riječ za protivnika</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Manje grešaka donosi više bodova</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Crtaš dok ostali pogađaju</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Pogodi rano za više bodova</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Pobjeđuje ekipa s najvišim prosjekom</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Drži mostove za bodove</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Zlatni most vrijedi dvostruko</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Završi misiju i riješi zagonetku</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Dva traga otkrivaju odgovor</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Pobjeđuje zadnja ekipa ili preživjeli s najviše bodova</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>L_s_ca</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Neprijatelj</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Šef</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristal</translation>
         </message>
     </context>
 </TS>

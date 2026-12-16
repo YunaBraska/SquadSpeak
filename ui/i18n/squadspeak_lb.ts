@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Hosten</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Rezent</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Vergréisseren</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Un de Bildschierm upassen</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Maach fir d’éischt däin aktuellt Spill fäerdeg.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>D'Notifikatiounsberechtegung konnt net iwwerpréift ginn.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Beim Start fëlle Botten déi fräi Plazen.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Eruewert</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Zellen</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Këschten</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Kollisiounen</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Schued</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Besiegt</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Gläichstand</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Dueller</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Gold</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Versich</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Treffer</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Inselen</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Lobby</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Längst</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Fräi</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Punkten</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Impulser</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Reliquien</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Rettungen</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Geléist</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Spill starten</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Nach eng Kéier spillen</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>All géint all</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Ekippen</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>Ekippen</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Wee %1 verdeedegen</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Fuuss</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Ris</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Wee %1, Plaz %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Ewechhuelen</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Spross</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Bauphas</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristall %1 · Gold %2 · Punkten %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Feier</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Bëschkaart</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Frascht</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Niveau %1 · LP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Blëtz</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Prett</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Verkafen</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Well starten</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Stuerm</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Ausbauen · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Well %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Tuerm bauen</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Äisstuerm</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Tipp op + oder zéi tëscht den Inselen.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Këscht %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Wiel dräi Kaarten</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Duebel</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Verstopp eng Fal an enger Këscht.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Kuck heemlech an eng Këscht.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Deen nächsten mécht zwou Këschten op.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Maach eng Këscht op oder spill fir d’éischt eng Kaart.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Spicken</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Lee eng Fal</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Ëmdréinen</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Dréi d’Spillrichtung ëm.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Aussetzen</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Setz eng Kéier aus.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Fal</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Sécher</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Wiel dat geheimt Wuert</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Läschen</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Rot d’Zeechnung</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Buschtaf oder Wuert</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Bréng zwou Reliquien heem</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Stuermbréck</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Nohall</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Spiller</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Wollekenuecht</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Dämmerbësch</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Inselräicher</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Schlofende Schatz</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Verwurre Spuer</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neonfänken</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Reliquiejuegd</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Rett d'Wuert</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Blëtzzeechnung</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Zéi eng Figur op eng Bréck</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Garde</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Scout</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medeziner</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Techniker</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Archiv</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Ëmgeréits</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Rescht</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filtere si propper</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Héich Liesungen bannen</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Warnungen vun eisem Sender</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Gëschter Fähr Ticket</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Frësch Seeler ënner der Bréck</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sirene ass en Dockingsignal</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Planzen passen Labo Echantillon</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Blummen enthalen en Antidot</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Éischt Bléi huet de Loftschloss opgemaach</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Secteur %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Fir wat benotze mir de Rescht Stroum?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Loftstroum ëmdréinen</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Op d'Signal äntweren</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Laboratoire versuergen</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Zuch starten</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>D’Schinne sinn nach waarm</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Stëmmen um Quai 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>De leschten Zuch ass ni fortgefuer</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Zwee Hiweiser passen zesummen</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Gëff dem Archiv Stroum</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Rettung</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Gaart</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinick</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenn</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Rucksak</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Éischt Hëllef</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Viséier</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Händschen</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Hond · 2 manner Schued beim éischte Besuch</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dron · schützt iwwerspronge Plazen</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Guide · ee Relais manner néideg</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Hëllefen</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Iwwerliewender evakuéieren</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Eng Heelung fannen</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>D’Waasserversuergung restauréieren</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>De Bunker nei opbauen</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Eng Grupp beim SOS retten</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>De Camp als Dokter besichen</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Material an de Bunker bréngen</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>E Raum am Bunker bauen</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Tippt op den Archiv fir en Hiweis ze sammelen</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Bréng dräi Hiweiser heem</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Dréi d’Kabele fir béid Enner ze verbannen</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Riicht d’Signalspëtzen aus</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Vermeit déi rout Zonen</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>D’Gefor war am Bunker</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>D’Fär ass fir eis zeréckkomm</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>D’Blummen enthalen d’Heelung</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>De leschten Zuch ass nach hei</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Jidderee koum heem</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Den Ënnerdaach hält</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Hiweiser</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relaisen</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Reparaturen</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>D’Iesse gëtt knapp. Wat erwaart eis dobaussen?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Widderhuel d’Liichtblëtzer</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Maach all Luuchten un. All Schalter ännert seng eege Luucht an déi niewendrun.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Bréng béid Säiten an d’Gläichgewiicht</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Fuuss · fënnt zwou Ratiounen am Camp</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Archivar · Hiweiser huele keng Plaz an</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mechaniker · kee Schued bei Relaisen</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Setz véier Eenheeten op zwou Linnen</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>D’Kämpf lafen automatesch</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Zerstéier déi feindlech Buerg</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>D’Schëffer follegen automatesch denge Strecken</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Haal all Inselen a besieg déi lescht Flott</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Bau nieft dem Wee</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>D’Well fänkt un, wann all prett sinn</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Schütz däi Kristall</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>De leschten Iwwerliewende gewënnt</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Steier mam Zéien oder de Feiltasten</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Sammel Friichten a mell de Schwänzen aus dem Wee</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Déi meescht Punkte gewannen</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Beweeg dech, viséier a tippt op de Géigner fir en ze markéieren</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Sammel Energie an heel deng Alliéierter</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Extra Schrëtt an Elementwiessel kaschte Mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Wiel e Wuert fir e Géigner</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Manner Feeler brénge méi Punkten</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Zeechen, wärend déi aner roden</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Fréit Rode bréngt méi Punkten</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>D’Team mam héchsten Duerchschnëtt gewënnt</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Haal d’Brécke fir Punkten</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Déi gëllen Bréck zielt duebel</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Erfëll d’Missioun a léis d’Rätsel</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Zwee Hiweiser verroden d’Äntwert</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Dat lescht Team oder déi Iwwerliewend mat de meeschte Punkten gewannen</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>F__ss</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Géigner</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Chef</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristall</translation>
         </message>
     </context>
 </TS>

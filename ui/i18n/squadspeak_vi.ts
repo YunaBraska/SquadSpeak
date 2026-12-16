@@ -422,6 +422,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Hosts</source>
+            <translation>Máy chủ</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Gần đây</translation>
         </message>
@@ -3385,6 +3389,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Phóng to</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Vừa màn hình</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Hãy kết thúc trò chơi hiện tại trước.</translation>
         </message>
@@ -3538,6 +3550,764 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Không thể kiểm tra quyền thông báo.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Bot sẽ lấp chỗ trống khi bắt đầu.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Đã chiếm</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Pin</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Rương</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Va chạm</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Sát thương</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Đã hạ</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Hòa</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Đấu tay đôi</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Vàng</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Lượt đoán</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Trúng</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Đảo</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Phòng chờ</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Dài nhất</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Trống</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Điểm</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Xung</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Di vật</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Cứu</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Đoán đúng</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Bắt đầu chơi</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Chơi lại</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Đấu tự do</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Đấu đội</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>đội</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Phòng thủ đường %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Cáo</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Khổng lồ</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Đường %1, ô %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Bỏ</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Chồi non</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Build phase</source>
+            <translation>Xây dựng</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Pha lê %1 · Vàng %2 · Điểm %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Lửa</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Bản đồ rừng</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Băng giá</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Cấp %1 · Máu %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Sét</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Sẵn sàng</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Bán</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Bắt đầu đợt</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Bão</translation>
+        </message>
+        <message>
+            <source>Upgrade · 9</source>
+            <translation>Nâng cấp · 9</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Đợt %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Xây tháp</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Bão băng</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Chạm + hoặc kéo giữa các đảo để tạo tuyến.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Rương %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Chọn ba lá bài</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Gấp đôi</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Giấu bẫy trong rương.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Bí mật kiểm tra một rương.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Người kế tiếp mở hai rương.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Mở rương hoặc đánh một lá bài trước.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Xem lén</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Đặt bẫy</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Đảo chiều</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Đảo ngược thứ tự chơi.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Bỏ lượt</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Bỏ qua lượt của bạn.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Bẫy</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>An toàn</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Chọn từ bí mật</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Xóa</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Đoán hình vẽ</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Chữ cái hoặc từ</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Mang hai di vật về căn cứ</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Cầu bão tố</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Tiếng vọng</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Trò chơi</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Canh mây</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Rừng hoàng hôn</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Vương quốc đảo</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Kho báu ngủ say</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Đường mòn rối</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Đuổi bắt neon</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Săn cổ vật</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Giải cứu từ</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Vẽ chớp nhoáng</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Kéo một đơn vị lên cầu</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>bảo vệ</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>trinh sát</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>y tế</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>kỹ thuật viên</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Lưu trữ</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Vật tư</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Nghỉ ngơi</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Bộ lọc sạch sẽ</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Số đọc cao bên trong</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Cảnh báo từ máy phát của chúng tôi</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Chiếc vé phà ngày hôm qua</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Dây tươi dưới cầu</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Còi báo động là tín hiệu kết nối</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Thực vật phù hợp với mẫu phòng thí nghiệm</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Hoa có chứa chất giải độc</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Nụ hoa đầu tiên mở cửa gió</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>hầm trú ẩn</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Lĩnh vực %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Dùng nguồn điện còn lại vào việc gì?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Đảo luồng khí</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Trả lời tín hiệu</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Tiếp tế phòng thí nghiệm</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Khởi động tàu</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Đường ray vẫn còn ấm</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Tiếng người ở sân ga số 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Chuyến tàu cuối chưa hề rời ga</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Hai manh mối trùng khớp</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Cấp điện cho kho lưu trữ</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Giải cứu</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Vườn</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Phòng khám</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Ăng-ten</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Ba lô</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Túi cứu thương</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Kính chắn</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Găng tay</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Chó · giảm 2 sát thương ở lần ghé đầu tiên</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drone · bảo vệ địa điểm bị bỏ qua</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Hướng dẫn viên · cần ít hơn một rơ-le</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Giúp</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Sơ tán những người sống sót</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Tìm phương thuốc</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Khôi phục nguồn cấp nước</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Xây lại hầm trú ẩn</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Cứu một nhóm ở điểm SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Đến trại với vai trò bác sĩ</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Mang vật tư về hầm</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Xây một phòng trong hầm</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Chạm vào kho lưu trữ để lấy manh mối</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Mang ba manh mối về nhà</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Xoay dây cáp để nối hai đầu</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Khớp các đỉnh tín hiệu</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Tránh các vùng đỏ</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Mối nguy ở trong hầm</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Phà đã quay lại đón chúng ta</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Hoa chứa phương thuốc</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Chuyến tàu cuối vẫn ở đây</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Mọi người đã về nhà</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Nơi trú ẩn vẫn trụ vững</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Manh mối</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Rơ le</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Sửa chữa</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Sắp hết thức ăn rồi. Điều gì đang chờ chúng ta bên ngoài?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Lặp lại các nháy sáng</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Bật tất cả đèn. Mỗi công tắc đổi trạng thái của đèn mình và các đèn bên cạnh.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Cân bằng hai bên</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Cáo · tìm hai phần ăn ở trại</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Người lưu trữ · manh mối không chiếm chỗ</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Thợ máy · không bị hại ở trạm tiếp sóng</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Đặt bốn đơn vị trên hai tuyến</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Trận chiến diễn ra tự động</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Phá lâu đài địch</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Tàu tự đi theo tuyến bạn vạch</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Giữ mọi đảo và đánh bại hạm đội cuối</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Xây cạnh đường đi</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Đợt bắt đầu khi mọi người sẵn sàng</translation>
+        </message>
+        <message>
+            <source>Protect your crystal</source>
+            <translation>Bảo vệ pha lê của bạn</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Người sống sót cuối cùng thắng</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Lái bằng cách kéo hoặc dùng phím mũi tên</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Nhặt trái cây và tránh các đuôi</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Ai nhiều điểm nhất thắng</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Di chuyển, ngắm rồi chạm để đánh dấu đối thủ</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Thu năng lượng và chữa lành đồng đội</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Bước thêm và đổi nguyên tố tốn mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Chọn từ cho đối thủ</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Ít lỗi hơn được nhiều điểm hơn</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Vẽ trong khi mọi người khác đoán</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Đoán sớm được nhiều điểm hơn</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Đội có điểm trung bình cao nhất thắng</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Giữ cầu để ghi điểm</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Cầu vàng tính gấp đôi</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Hoàn thành nhiệm vụ và giải đố</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Hai manh mối tiết lộ đáp án</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Đội cuối cùng hoặc người sống sót có nhiều điểm nhất thắng</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>C_o</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Kẻ địch</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Trùm</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Pha lê</translation>
         </message>
     </context>
 </TS>

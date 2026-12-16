@@ -233,15 +233,43 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
         }
         const auto kind = payload.value("kind").toString();
         if (kind == "game") {
-            if (!c.privatePeer.isEmpty() || c.external() || !c.capabilities.contains("channel-games")
-                || !payload.value("state").isObject() || (payload.contains("removed") && !payload.value("removed").isString())
-                || (payload.contains("invitation") && !payload.value("invitation").isBool())
-                || !applyGame(c, payload.value("state").toObject(), payload.value("removed").toString(), payload.value("invitation").toBool()))
+            if (payload.contains("delta")) {
+                if (c.gameId.isEmpty() || payload.value("id") != c.gameId || !payload.value("delta").isObject() ||
+                    payload.contains("state") || payload.contains("removed") || payload.contains("invitation"))
+                    throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid game state."));
+                for (auto item : std::as_const(c.games)) {
+                    const auto prior = item.toObject();
+                    if (prior.value("id") != c.gameId) continue;
+                    const auto state = mergeGameDelta(prior, payload.value("delta").toObject());
+                    if (!state.isEmpty()) payload.insert("state", state);
+                    break;
+                }
+            }
+            const auto update = payload.value("state").toObject();
+            const bool frame =
+                update.value("arcade").toBool() && update.value("game") != "elements" &&
+                update.value("phase") == "playing" && c.gameId == update.value("id").toString() &&
+                std::any_of(c.games.cbegin(), c.games.cend(), [&](const auto& g) {
+                    return g.toObject().value("id") == c.gameId && g.toObject().value("phase") == "playing";
+                });
+            if ((update.value("arcade").toBool() && !c.capabilities.contains(Arcade::protocols().value(update.value("game").toString()))) ||
+                !c.privatePeer.isEmpty() ||
+                c.external() || !c.capabilities.contains("channel-games") || !payload.value("state").isObject() ||
+                (payload.contains("removed") && !payload.value("removed").isString()) ||
+                (payload.contains("invitation") && !payload.value("invitation").isBool()) ||
+                !applyGame(c, payload.value("state").toObject(), payload.value("removed").toString(),
+                           payload.value("invitation").toBool()))
                 throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid game state."));
             if (c.id == pendingGameHost_ && payload.value("request").toString() == pendingGameRequest_) {
                 pendingGameHost_.clear(); pendingGameRequest_.clear();
             }
             c.chatError = payload.value("error").toString().left(256);
+            if (frame && c.chatError.isEmpty()) {
+                emit gameUpdated();
+                if (std::any_of(peers_.cbegin(), peers_.cend(), [](const auto& p) { return p.controller; }))
+                    sendRemoteView(nullptr, true);
+                return true;
+            }
             emit chatChanged(); emit hostsChanged(); return true;
         }
         if (kind == "error") {
