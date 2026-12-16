@@ -241,7 +241,7 @@ same framing, validation and peer state; there is no second protocol model.
 For macOS, install CMake, Ninja, pkg-config and Python. The prepare phase
 installs missing tools (Meson, protoc and Intel NASM) in the build directory.
 The reproducible package path builds deployment-compatible audio, TLS and FFmpeg libraries.
-FFmpeg 7.1.5 includes VideoToolbox dropped-frame and failed-initialization
+FFmpeg 7.1.6 includes VideoToolbox dropped-frame and failed-initialization
 cleanup recorded in `cmake/Dependencies.cmake`. Build-tree tests and the installed
 Qt multimedia plugin use the same patched runtime; package checks reject duplicate
 or unpatched copies.
@@ -827,7 +827,7 @@ translated speech, run
 The first run offers Apple's model downloads. Later runs reuse those shared
 models and need neither microphone capture nor audible playback.
 
-Direct macOS packages use pinned Sparkle 2.10.1 for updates. Set the repository
+Direct macOS packages use pinned Sparkle 2.11.0 for updates. Set the repository
 variable `SQUADSPEAK_UPDATE_PUBLIC_KEY` to its base64 Ed25519 public key and the
 Actions secret `SQUADSPEAK_UPDATE_PRIVATE_KEY` to the matching base64 32-byte seed.
 The private key is used by stable-release preflight and macOS packaging. App binaries receive
@@ -987,8 +987,8 @@ directory. Large portrait sheets are linked as resource data rather than
 recompiled as hundreds of megabytes of C++ after each QML change.
 
 The common dependency builder retains separate target prefixes and validates
-architecture on reuse. Android uses the exact FFmpeg 7.1.5 shared runtime from
-its Qt kit, plus matching headers, rather than loading a second codec build.
+architecture on reuse. Android uses the FFmpeg 7.1 shared runtime from
+its Qt kit, plus ABI-compatible headers, rather than loading a second codec build.
 OpenSSL uses distinct `_3` filenames and SONAMEs. The APK and native libraries
 are aligned for 16 KiB pages. The current emulator runs 4 KiB pages, so this
 does not establish 16 KiB runtime behavior.

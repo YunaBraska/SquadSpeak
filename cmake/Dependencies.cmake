@@ -232,8 +232,8 @@ endif()
 add_library(squad_ffmpeg INTERFACE)
 if(APPLE AND NOT SQUADSPEAK_IOS)
     FetchContent_Declare(ffmpeg
-        URL https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.5.tar.gz
-        URL_HASH SHA256=e3963a50831c985933e1a625ed566ec4c7adb5c012c34fa9f84438e1d61bdacc
+        URL https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.6.tar.gz
+        URL_HASH SHA256=49aad8687dbbe198ddedff319716fc6e2bbff34e8ed20b633c6ff174abaabc90
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
     FetchContent_MakeAvailable(ffmpeg)
     # FFmpeg 04ff86d0355a58c3d02dbf562ccb708942a29435: a dropped

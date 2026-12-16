@@ -81,7 +81,7 @@ if (Test-DependencyPrefix) {
     }
     $opus = Get-Source "opus-1.6.1.tar.gz" "https://distfiles.macports.org/libopus/opus-1.6.1.tar.gz" "6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1"
     $samplerate = Get-Source "libsamplerate-0.2.2.tar.xz" "https://github.com/libsndfile/libsamplerate/releases/download/0.2.2/libsamplerate-0.2.2.tar.xz" "3258da280511d24b49d6b08615bbe824d0cacc9842b0e4caf11c52cf2b043893"
-    $openssl = Get-Source "openssl-3.6.5.tar.gz" "https://github.com/openssl/openssl/releases/download/openssl-3.6.5/openssl-3.6.5.tar.gz" "a2157c2830efdec3788939b00c9b0638306d3f0bbb76dc4832ee503bb397df98"
+    $openssl = Get-Source "openssl-3.5.10.tar.gz" "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz" "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
 
     Push-Location $openssl
     Invoke-Checked perl @("Configure", "VC-WIN64A", "shared", "no-tests", "--prefix=$prefix")
@@ -107,7 +107,7 @@ if ($DependenciesOnly) {
 $appBuild = "$BuildRoot/app"
 $env:PATH = "$appBuild/qt-qml/bin;$QtRoot/bin;$prefix/bin;$appBuild/audio-processing/bin;$env:PATH"
 if ($Phase -in @("all", "build")) {
-$ffmpeg = Get-Source "FFmpeg-n7.1.5.tar.gz" "https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.5.tar.gz" "e3963a50831c985933e1a625ed566ec4c7adb5c012c34fa9f84438e1d61bdacc"
+$ffmpeg = Get-Source "FFmpeg-n7.1.6.tar.gz" "https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.6.tar.gz" "49aad8687dbbe198ddedff319716fc6e2bbff34e8ed20b633c6ff174abaabc90"
 
 # The Qt kit supplies the runtime DLLs. Generate only matching MSVC import
 # libraries from their exports, then compile against official FFmpeg headers.

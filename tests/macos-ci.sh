@@ -100,13 +100,13 @@ if test -f "$stamp"; then
     done
     printf 'Reusing validated native dependencies.\n'
 else
-fetch openssl-3.6.5.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.6.5/openssl-3.6.5.tar.gz a2157c2830efdec3788939b00c9b0638306d3f0bbb76dc4832ee503bb397df98
+fetch openssl-3.5.10.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
 fetch opus-1.6.1.tar.gz https://distfiles.macports.org/libopus/opus-1.6.1.tar.gz 6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1
 fetch libsamplerate-0.2.2.tar.xz https://github.com/libsndfile/libsamplerate/releases/download/0.2.2/libsamplerate-0.2.2.tar.xz 3258da280511d24b49d6b08615bbe824d0cacc9842b0e4caf11c52cf2b043893
-fetch FFmpeg-n7.1.5.tar.gz https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.5.tar.gz e3963a50831c985933e1a625ed566ec4c7adb5c012c34fa9f84438e1d61bdacc
+fetch FFmpeg-n7.1.6.tar.gz https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.6.tar.gz 49aad8687dbbe198ddedff319716fc6e2bbff34e8ed20b633c6ff174abaabc90
 
 (
-    cd "$build_root/dependencies/openssl-3.6.5"
+    cd "$build_root/dependencies/openssl-3.5.10"
     ./Configure "$openssl_target" shared no-tests --prefix="$prefix" --libdir=lib \
         "-O3" "-mmacosx-version-min=13.0"
     make -j 3
@@ -143,7 +143,7 @@ cmake -S "$source_root" -B "$build_root/app" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_PREFIX_PATH="$qt_prefix;$prefix" \
     -DCMAKE_OSX_ARCHITECTURES="$architecture" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
     -DOPENSSL_ROOT_DIR="$prefix" \
-    -DFETCHCONTENT_SOURCE_DIR_FFMPEG="$build_root/dependencies/FFmpeg-n7.1.5" "$@"
+    -DFETCHCONTENT_SOURCE_DIR_FFMPEG="$build_root/dependencies/FFmpeg-n7.1.6" "$@"
 cmake --build "$build_root/app" --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-3}"
 if command -v ccache >/dev/null 2>&1; then ccache --show-stats; fi
 fi
