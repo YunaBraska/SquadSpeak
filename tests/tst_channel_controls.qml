@@ -270,6 +270,8 @@ TestCase {
         tryVerify(function() {
             return channel.hostClients.length === 0 && remoteChannel.hostClients.length === 0
         })
+        // On Cocoa an active window can stop rendering between rows. Re-expose it in init().
+        if (Qt.platform.pluginName === "cocoa") view.hide()
         view.width = Qt.platform.os === "android" ? view.Screen.desktopAvailableWidth : 520
         view.height = Qt.platform.os === "android" ? view.Screen.desktopAvailableHeight : 700
     }
