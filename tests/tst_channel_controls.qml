@@ -190,9 +190,8 @@ TestCase {
         session.setMuted(true)
         session.setPttButtonHeld(false)
         session.setPushToTalk(false)
-        view.update()
-        verify(waitForRendering(view.contentItem))
-
+        // The window is already active. An unchanged layout may never swap another frame.
+        verify(waitForPolish(view))
     }
     function cleanup() {
         verify(fixtures.populateMembers(0))
@@ -738,11 +737,11 @@ TestCase {
             if (ancestor.objectName === "discoverDialog") { ancestor.open(); break }
             ancestor = ancestor.parent
         }
-        waitForRendering(target.contentItem)
+        verify(waitForPolish(target))
         const scroll = findChild(target, scrollName)
         const flick = scroll.contentItem
         flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, item.mapToItem(flick.contentItem, 0, 0).y - 20))
-        waitForRendering(item)
+        verify(waitForPolish(target))
     }
 
     function visualChild(parent, name) {
@@ -2395,14 +2394,14 @@ TestCase {
         tryCompare(view, "active", true)
         languageDisplay.preparation = {source: "fr", target: "de"}
         tryCompare(dialog, "opened", true)
-        verify(waitForRendering(dialog.contentItem))
+        verify(waitForPolish(view))
         if (imageDirectory.length > 0) verify(fixtures.saveWindow(view, imageDirectory + "/language-download.png"))
         mouseClick(findChild(dialog, "cancelLanguageDownload"))
         tryCompare(dialog, "visible", false)
         compare(languageDisplay.downloads, 0)
         languageDisplay.preparation = {source: "en", target: "de", speech: true}
         tryCompare(dialog, "opened", true)
-        verify(waitForRendering(dialog.contentItem))
+        verify(waitForPolish(view))
         mouseClick(findChild(dialog, "confirmLanguageDownload"))
         tryCompare(dialog, "visible", false)
         tryCompare(languageDisplay, "downloads", 1)
@@ -2444,8 +2443,8 @@ TestCase {
         verify(!outgoing.enabled && !listening.enabled)
         if (messages.enabled) {
             reveal(messages)
-            verify(waitForRendering(messages))
             mouseClick(messages)
+            tryCompare(messages, "checked", true)
             compare(audio.language.channelPreferences(channel.ownId).messages, true)
             compare(outgoing.enabled, true)
             outgoing.forceActiveFocus()
@@ -2511,7 +2510,8 @@ TestCase {
         verify(audio.language.configureChannel(channel.ownId, true, "", false, ""))
         tryCompare(row, "hasTranslation", true, 15000)
         verify(toggle.visible && !original.visible)
-        verify(waitForRendering(toggle)); mouseClick(toggle)
+        verify(waitForPolish(view))
+        mouseClick(toggle)
         tryCompare(original, "visible", true)
         verify(original.text.includes("Hello, this sentence"))
         compare(channel.messages.find(m => m.sequence === record.sequence).text, message)

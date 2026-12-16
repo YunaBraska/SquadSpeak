@@ -65,6 +65,26 @@ constexpr bool instrumentedTiming = __has_feature(address_sanitizer);
 constexpr bool instrumentedTiming = false;
 #endif
 
+// A port occupied by another process can become free before the host starts.
+// Only count contiguous loopback ports held by this test through the assertion.
+std::vector<std::unique_ptr<QUdpSocket>> occupyUdpRange(size_t count) {
+    std::vector<std::unique_ptr<QUdpSocket>> sockets;
+    quint16 port = 0;
+    for (int tried = 0; tried < 65536 - 1024 && sockets.size() < count; ++tried) {
+        auto socket = std::make_unique<QUdpSocket>();
+        if (socket->bind(QHostAddress::LocalHost, port, QUdpSocket::DontShareAddress)) {
+            port = socket->localPort();
+            sockets.push_back(std::move(socket));
+        } else {
+            if (!port || (socket->error() != QAbstractSocket::AddressInUseError
+                && socket->error() != QAbstractSocket::SocketAccessError)) return {};
+            sockets.clear();
+        }
+        port = port == 65535 ? 1024 : quint16(port + 1);
+    }
+    return sockets;
+}
+
 bool listenWithReservedUdp(QTcpServer& server, QUdpSocket& udp, QString* error = nullptr, quint16 firstPort = 0) {
     udp.close(); server.close();
     if (!firstPort) {
@@ -109,7 +129,7 @@ struct Device final {
     bool listenWithUdp(const QHostAddress& address = QHostAddress::LocalHost, quint16 firstPort = 0) {
         if (!firstPort) {
             QTcpServer reservation;
-            if (!reservation.listen(QHostAddress::Any, 0)) {
+            if (!reservation.listen(address, 0)) {
                 qWarning() << "Unable to reserve device access port:" << reservation.errorString();
                 return false;
             }
@@ -123,8 +143,8 @@ struct Device final {
             // which may still be inside the same UDP exclusion range.
             QTcpServer reservation;
             QUdpSocket mediaReservation;
-            if (reservation.listen(QHostAddress::Any, port)
-                && mediaReservation.bind(QHostAddress::Any, port, QUdpSocket::DontShareAddress)) {
+            if (reservation.listen(address, port)
+                && mediaReservation.bind(address, port, QUdpSocket::DontShareAddress)) {
                 reservation.close();
                 if (channel.startService(address, port)) return channel.listen(address, port);
             }
@@ -3128,22 +3148,10 @@ private slots:
         const auto identity = TlsIdentity::create(); auto configuration = identity.configuration();
         configuration.setPeerVerifyMode(QSslSocket::VerifyNone);
         QSslServer server; server.setSslConfiguration(configuration);
-        std::vector<std::unique_ptr<QUdpSocket>> occupiedRange;
-        quint16 firstPort = 0;
-        if (scenario == "udp-range-unavailable") {
-            auto first = std::make_unique<QUdpSocket>();
-            QVERIFY(first->bind(QHostAddress::LocalHost, 0, QUdpSocket::DontShareAddress));
-            firstPort = first->localPort();
-            occupiedRange.push_back(std::move(first));
-            for (int offset = 1; offset < 64; ++offset) {
-                auto socket = std::make_unique<QUdpSocket>();
-                const auto port = quint16(1024 + (int(firstPort) - 1024 + offset) % (65536 - 1024));
-                QVERIFY(socket->bind(QHostAddress::LocalHost, port, QUdpSocket::DontShareAddress)
-                    || socket->error() == QAbstractSocket::AddressInUseError
-                    || socket->error() == QAbstractSocket::SocketAccessError);
-                occupiedRange.push_back(std::move(socket));
-            }
-        }
+        const size_t occupiedCount = scenario == "udp-range-unavailable" ? 64 : 0;
+        const auto occupiedRange = occupyUdpRange(occupiedCount);
+        QCOMPARE(occupiedRange.size(), occupiedCount);
+        const quint16 firstPort = occupiedRange.empty() ? 0 : occupiedRange.front()->localPort();
         // Hold both protocols until the real media transport takes over UDP.
         QUdpSocket reservation;
         QString endpointError;
@@ -3448,21 +3456,12 @@ private slots:
     void hostingClientsKeepVoiceAndScreenDatagramsIndependent() {
         QFETCH(QString, occupiedProtocol);
         QFETCH(int, occupiedCount);
-        QUdpSocket occupiedUdp;
         QTcpServer occupiedTcp;
-        std::vector<std::unique_ptr<QUdpSocket>> occupiedRange;
+        const auto occupiedRange = occupyUdpRange(occupiedProtocol == "udp" ? occupiedCount : 0);
         quint16 firstPort = 0;
         if (occupiedProtocol == "udp") {
-            QVERIFY(occupiedUdp.bind(QHostAddress::LocalHost, 0, QUdpSocket::DontShareAddress));
-            firstPort = occupiedUdp.localPort();
-            for (int offset = 1; offset < occupiedCount; ++offset) {
-                auto socket = std::make_unique<QUdpSocket>();
-                const auto port = quint16(1024 + (int(firstPort) - 1024 + offset) % (65536 - 1024));
-                QVERIFY(socket->bind(QHostAddress::LocalHost, port, QUdpSocket::DontShareAddress)
-                    || socket->error() == QAbstractSocket::AddressInUseError
-                    || socket->error() == QAbstractSocket::SocketAccessError);
-                occupiedRange.push_back(std::move(socket));
-            }
+            QCOMPARE(occupiedRange.size(), size_t(occupiedCount));
+            firstPort = occupiedRange.front()->localPort();
         } else if (occupiedProtocol == "tcp") {
             QVERIFY(occupiedTcp.listen(QHostAddress::LocalHost, 0));
             firstPort = occupiedTcp.serverPort();
