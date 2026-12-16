@@ -196,6 +196,9 @@ TestCase {
     function cleanup() {
         verify(fixtures.populateMembers(0))
         view.language = audio.language
+        const translation = audio.language.channelPreferences(channel.ownId)
+        if (translation.messages || translation.voice || translation.outgoing || translation.voiceTarget)
+            verify(audio.language.configureChannel(channel.ownId, false, "", false, ""))
         languageDisplay.preparation = ({})
         languageDisplay.downloads = 0
         view.network = channel
@@ -2449,10 +2452,18 @@ TestCase {
             tryCompare(messages, "checked", true)
             compare(audio.language.channelPreferences(channel.ownId).messages, true)
             compare(outgoing.enabled, true)
-            outgoing.forceActiveFocus()
-            keyClick(Qt.Key_Down); keyClick(Qt.Key_Return)
-            tryVerify(function() { return outgoing.currentValue !== "" })
-            compare(audio.language.channelPreferences(channel.ownId).outgoing, outgoing.currentValue)
+            reveal(outgoing)
+            tryVerify(() => outgoing.count > 1)
+            const language = outgoing.valueAt(1)
+            verify(language.length > 0)
+            mouseClick(outgoing)
+            tryCompare(outgoing.popup, "opened", true)
+            const choices = outgoing.popup.contentItem
+            tryVerify(() => choices.itemAtIndex(1) !== null)
+            mouseClick(choices.itemAtIndex(1))
+            tryCompare(outgoing.popup, "visible", false)
+            tryCompare(outgoing, "currentValue", language)
+            compare(audio.language.channelPreferences(channel.ownId).outgoing, language)
             verify(!speech.checked)
         }
         if (speech.enabled) {
@@ -2484,7 +2495,6 @@ TestCase {
         menu.open(); tryCompare(menu, "opened", true)
         compare(messages.checked, audio.language.available)
         compare(speech.checked, audio.language.speechAvailable && audio.language.available)
-        verify(audio.language.configureChannel(channel.ownId, false, "", false, ""))
     }
 
     function test_incomingChannelTranslationKeepsOriginalAndHostHistory() {
