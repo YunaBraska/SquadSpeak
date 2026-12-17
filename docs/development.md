@@ -241,7 +241,7 @@ same framing, validation and peer state; there is no second protocol model.
 For macOS, install CMake, Ninja, pkg-config and Python. The prepare phase
 installs missing tools (Meson, protoc and Intel NASM) in the build directory.
 The reproducible package path builds deployment-compatible audio, TLS and FFmpeg libraries.
-FFmpeg 7.1.5 includes VideoToolbox dropped-frame and failed-initialization
+FFmpeg 7.1.6 includes VideoToolbox dropped-frame and failed-initialization
 cleanup recorded in `cmake/Dependencies.cmake`. Build-tree tests and the installed
 Qt multimedia plugin use the same patched runtime; package checks reject duplicate
 or unpatched copies.
@@ -278,7 +278,7 @@ not the existence of this script.
 
 For Linux, `tests/linux.Dockerfile` and `tests/linux-ci.sh` define the same isolated dependency, virtual-audio and Secret Service environment used by CI. Run `release`, `store` or `sanitizers`; mount the checkout read-only at `/source` and a writable artifact directory at `/output`. Release and sanitizer capture tests additionally need Docker's `--device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined` for the real desktop portal's private document mount. The default Docker AppArmor profile denies that mount even with the device and capability. Use a disposable Linux runner; Store and runtime-only package checks do not require these privileges. `tests/discovery-network.sh` additionally exercises independent network namespaces.
 
-Linux packages use the system Qt runtime, including `libqt6sql6-sqlite` for encrypted chat storage. With Qt 6.10.2, CMake rebuilds and bundles ABI-matching Multimedia, Qml and Network libraries. The corresponding patches are `qt-wayland.patch`, `qt-qml-gc.patch` and `qt-network-security.patch` under `cmake/`. Network includes the upstream NTLM and HTTP/2 security fixes for CVE-2026-105946, CVE-2026-95620 and CVE-2026-96432. Its build uses the installed Core/CorePrivate and preserves every exported Network feature. It does not build or bundle another Core. Image import and Supporter HTTPS requests also explicitly use HTTP/1.1. Remove these version-specific repairs only after upgrading and verifying the complete Linux runtime.
+Linux packages use the system Qt runtime, including `libqt6sql6-sqlite` for encrypted chat storage. With Qt 6.10.2, CMake rebuilds and bundles ABI-matching Multimedia, Qml and Network libraries. The corresponding patches are `qt-wayland.patch`, `qt-qml-gc.patch`, `qt-network-security.patch` and `qt-network-http-limits.patch` under `cmake/`. Network includes the upstream NTLM, HTTP/2 and HTTP response limit fixes for CVE-2026-105946, CVE-2026-95620, CVE-2026-96432 and CVE-2026-116337. Its build uses the installed Core/CorePrivate and preserves every exported Network feature. It does not build or bundle another Core. Image import and Supporter HTTPS requests also explicitly use HTTP/1.1. Remove these version-specific repairs only after upgrading and verifying the complete Linux runtime.
 
 These module builds require matching private development headers and exactly Qt 6.10.2 on Linux. The Docker `runtime` stage contains no development packages. CI extracts the archive as a non-root user, verifies the bundled modules' runtime resolution, and checks GUI, image-worker and headless entrypoints. All desktop builds also apply `qt-qml-runtime.patch` to their exact Qml source, 6.10.2 on Linux and 6.11.3 on macOS/Windows. It preserves the JIT accumulator after property writes, uses unaligned-safe pointer accesses, and retains live allocations made during garbage collection. `qt-qml-reparent.patch` backports [QTBUG-152364](https://github.com/qt/qtdeclarative/commit/7b661c13bacb528f94acbc3159c6f72ef0a11993). A live control must retain its QML properties and methods when it acquires a parent during garbage collection. `qt_runtime_contract` exercises both collector regressions against the rebuilt library. UI tests lower the JIT threshold and collect garbage frequently. Linux CI then repeats compact Markdown/theme cases 20 times and stops on the first failure. Package checks reject unpatched runtime copies.
 
@@ -827,7 +827,7 @@ translated speech, run
 The first run offers Apple's model downloads. Later runs reuse those shared
 models and need neither microphone capture nor audible playback.
 
-Direct macOS packages use pinned Sparkle 2.10.1 for updates. Set the repository
+Direct macOS packages use pinned Sparkle 2.11.0 for updates. Set the repository
 variable `SQUADSPEAK_UPDATE_PUBLIC_KEY` to its base64 Ed25519 public key and the
 Actions secret `SQUADSPEAK_UPDATE_PRIVATE_KEY` to the matching base64 32-byte seed.
 The private key is used by stable-release preflight and macOS packaging. App binaries receive
@@ -987,8 +987,8 @@ directory. Large portrait sheets are linked as resource data rather than
 recompiled as hundreds of megabytes of C++ after each QML change.
 
 The common dependency builder retains separate target prefixes and validates
-architecture on reuse. Android uses the exact FFmpeg 7.1.5 shared runtime from
-its Qt kit, plus matching headers, rather than loading a second codec build.
+architecture on reuse. Android uses the FFmpeg 7.1 shared runtime from
+its Qt kit, plus ABI-compatible headers, rather than loading a second codec build.
 OpenSSL uses distinct `_3` filenames and SONAMEs. The APK and native libraries
 are aligned for 16 KiB pages. The current emulator runs 4 KiB pages, so this
 does not establish 16 KiB runtime behavior.

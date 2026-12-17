@@ -4,7 +4,7 @@ This directory is installed with release packages as THIRD_PARTY_NOTICES.
 The license texts below are copied from the exact source revisions used by the
 release build:
 
-- OpenSSL 3.6.5: OPENSSL-LICENSE.txt
+- OpenSSL 3.5.10: OPENSSL-LICENSE.txt
 - Opus 1.6.1: OPUS-COPYING.txt
 - libsamplerate 0.2.2: LIBSAMPLERATE-COPYING.txt
 - RNNoise: RNNOISE-COPYING.txt
@@ -20,10 +20,10 @@ release build:
   plog and usrsctp submodules: LIBJUICE-LICENSE.txt, LIBSRTP-LICENSE.txt,
   PLOG-LICENSE.txt and USRSCTP-LICENSE.txt. Exact source hashes are in
   cmake/source_archives.json.
-- Sparkle 2.10.1 (configured direct macOS updates only): SPARKLE-LICENSE.txt
+- Sparkle 2.11.0 (configured direct macOS updates only): SPARKLE-LICENSE.txt
 
 Qt and its multimedia plugin are supplied by the selected Qt SDK. macOS
-rebuilds the matching FFmpeg 7.1.5 runtime with the VideoToolbox lifetime
+rebuilds the matching FFmpeg 7.1.6 runtime with the VideoToolbox lifetime
 fixes recorded in QT-FFMPEG-ATTRIBUTION.txt; Windows uses the SDK runtime.
 Linux Qt 6.10.2 builds rebuild the matching Multimedia and Qml libraries with
 the portal and QML garbage-collector fixes recorded in that file; other
@@ -31,7 +31,7 @@ libraries remain system packages. The exact Qt Multimedia and Qt Declarative
 6.10.2 source archives and checksums are in cmake/source_archives.json.
 The package must use a Qt SDK whose SBOM and license terms are available to the
 recipient. The macOS ARM64 Qt 6.11.3 kit used for local release checks identifies Qt
-modules, bundled third-party components, and the FFmpeg 7.1.5 backend in its
+modules, bundled third-party components, and the original FFmpeg backend in its
 SBOM. Complete SPDX records for the selected Qt modules are installed under
 QT-SBOM/. The records are copied without lossy extraction, including their
 copyright and license fields. The repository records describe the original

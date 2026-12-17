@@ -12,6 +12,13 @@ TestCase {
         item.Window.window.update()
         return waitForRendering(item)
     }
+    function verifyLayout(target) {
+        // Cocoa may withhold display updates on hosted runners. A software grab
+        // renders the pending layout synchronously without waiting for a refresh.
+        if (Qt.platform.pluginName === "cocoa" && isPolishScheduled(target))
+            verify(grabImage(target.contentItem).width > 0)
+        verify(waitForPolish(target))
+    }
     width: 560
     height: 760
     readonly property var view: scene.item ? scene.item.view : null
@@ -190,13 +197,14 @@ TestCase {
         session.setMuted(true)
         session.setPttButtonHeld(false)
         session.setPushToTalk(false)
-        view.update()
-        verify(waitForRendering(view.contentItem))
-
+        verifyLayout(view)
     }
     function cleanup() {
         verify(fixtures.populateMembers(0))
         view.language = audio.language
+        const translation = audio.language.channelPreferences(channel.ownId)
+        if (translation.messages || translation.voice || translation.outgoing || translation.voiceTarget)
+            verify(audio.language.configureChannel(channel.ownId, false, "", false, ""))
         languageDisplay.preparation = ({})
         languageDisplay.downloads = 0
         view.network = channel
@@ -738,11 +746,11 @@ TestCase {
             if (ancestor.objectName === "discoverDialog") { ancestor.open(); break }
             ancestor = ancestor.parent
         }
-        waitForRendering(target.contentItem)
+        verifyLayout(target)
         const scroll = findChild(target, scrollName)
         const flick = scroll.contentItem
         flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, item.mapToItem(flick.contentItem, 0, 0).y - 20))
-        waitForRendering(item)
+        verifyLayout(target)
     }
 
     function visualChild(parent, name) {
@@ -2395,14 +2403,14 @@ TestCase {
         tryCompare(view, "active", true)
         languageDisplay.preparation = {source: "fr", target: "de"}
         tryCompare(dialog, "opened", true)
-        verify(waitForRendering(dialog.contentItem))
+        verifyLayout(view)
         if (imageDirectory.length > 0) verify(fixtures.saveWindow(view, imageDirectory + "/language-download.png"))
         mouseClick(findChild(dialog, "cancelLanguageDownload"))
         tryCompare(dialog, "visible", false)
         compare(languageDisplay.downloads, 0)
         languageDisplay.preparation = {source: "en", target: "de", speech: true}
         tryCompare(dialog, "opened", true)
-        verify(waitForRendering(dialog.contentItem))
+        verifyLayout(view)
         mouseClick(findChild(dialog, "confirmLanguageDownload"))
         tryCompare(dialog, "visible", false)
         tryCompare(languageDisplay, "downloads", 1)
@@ -2444,14 +2452,23 @@ TestCase {
         verify(!outgoing.enabled && !listening.enabled)
         if (messages.enabled) {
             reveal(messages)
-            verify(waitForRendering(messages))
             mouseClick(messages)
+            tryCompare(messages, "checked", true)
             compare(audio.language.channelPreferences(channel.ownId).messages, true)
             compare(outgoing.enabled, true)
-            outgoing.forceActiveFocus()
-            keyClick(Qt.Key_Down); keyClick(Qt.Key_Return)
-            tryVerify(function() { return outgoing.currentValue !== "" })
-            compare(audio.language.channelPreferences(channel.ownId).outgoing, outgoing.currentValue)
+            reveal(outgoing)
+            tryVerify(() => outgoing.count > 1)
+            const language = outgoing.valueAt(1)
+            verify(language.length > 0)
+            mouseClick(outgoing)
+            tryCompare(outgoing.popup, "opened", true)
+            verifyLayout(view)
+            const choices = outgoing.popup.contentItem
+            tryVerify(() => choices.itemAtIndex(1) !== null)
+            mouseClick(choices.itemAtIndex(1))
+            tryCompare(outgoing.popup, "visible", false)
+            tryCompare(outgoing, "currentValue", language)
+            compare(audio.language.channelPreferences(channel.ownId).outgoing, language)
             verify(!speech.checked)
         }
         if (speech.enabled) {
@@ -2483,7 +2500,6 @@ TestCase {
         menu.open(); tryCompare(menu, "opened", true)
         compare(messages.checked, audio.language.available)
         compare(speech.checked, audio.language.speechAvailable && audio.language.available)
-        verify(audio.language.configureChannel(channel.ownId, false, "", false, ""))
     }
 
     function test_incomingChannelTranslationKeepsOriginalAndHostHistory() {
@@ -2511,7 +2527,8 @@ TestCase {
         verify(audio.language.configureChannel(channel.ownId, true, "", false, ""))
         tryCompare(row, "hasTranslation", true, 15000)
         verify(toggle.visible && !original.visible)
-        verify(waitForRendering(toggle)); mouseClick(toggle)
+        verifyLayout(view)
+        mouseClick(toggle)
         tryCompare(original, "visible", true)
         verify(original.text.includes("Hello, this sentence"))
         compare(channel.messages.find(m => m.sequence === record.sequence).text, message)

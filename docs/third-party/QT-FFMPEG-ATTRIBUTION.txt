@@ -2,7 +2,7 @@ Qt and FFmpeg runtime attribution
 
 The macOS and Windows application packages use Qt 6.11.3 and its multimedia
 plugin. Windows uses the FFmpeg runtime supplied by that SDK. macOS builds
-ABI-compatible FFmpeg 7.1.5 from the pinned source with the upstream
+ABI-compatible FFmpeg 7.1.6 from the pinned source with the upstream
 VideoToolbox dropped-frame allocation fix:
 https://github.com/FFmpeg/FFmpeg/commit/04ff86d0355a58c3d02dbf562ccb708942a29435
 The extradata initializer also releases its locally owned queue node when

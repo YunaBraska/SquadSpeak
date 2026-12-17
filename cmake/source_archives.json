@@ -2,11 +2,11 @@
   "qt_version": "6.11.3",
   "archives": [
     {
-      "name": "Sparkle-2.10.1-source.tar.gz",
-      "binary_url": "https://github.com/sparkle-project/Sparkle/releases/download/2.10.1/Sparkle-2.10.1.tar.xz",
-      "binary_sha256": "1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27",
-      "url": "https://codeload.github.com/sparkle-project/Sparkle/tar.gz/refs/tags/2.10.1",
-      "sha256": "cd6f47568af791c2d2bb49da6a55519b1726ecaad7dad032c9f86590953ff3a9"
+      "name": "Sparkle-2.11.0-source.tar.gz",
+      "binary_url": "https://github.com/sparkle-project/Sparkle/releases/download/2.11.0/Sparkle-2.11.0.tar.xz",
+      "binary_sha256": "34940e60a4f8a0b1c3bcbb8a6ecc15a0708b55d0b667e9a3bfc732df354bb89e",
+      "url": "https://codeload.github.com/sparkle-project/Sparkle/tar.gz/refs/tags/2.11.0",
+      "sha256": "ff582ca10279673c4525a0da14ba6715f65743c7a1bfe8308c9a2a993ef0e688"
     },
     {
       "name": "abseil-cpp-20240722.0.tar.gz",
@@ -19,9 +19,9 @@
       "sha256": "12dd8df1488a314c53e3751abd2750cf233b830651d168b6a9f15e7d0cf71f7b"
     },
     {
-      "name": "FFmpeg-n7.1.5.tar.gz",
-      "url": "https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.5.tar.gz",
-      "sha256": "e3963a50831c985933e1a625ed566ec4c7adb5c012c34fa9f84438e1d61bdacc"
+      "name": "FFmpeg-n7.1.6.tar.gz",
+      "url": "https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.6.tar.gz",
+      "sha256": "49aad8687dbbe198ddedff319716fc6e2bbff34e8ed20b633c6ff174abaabc90"
     },
     {
       "name": "libsamplerate-0.2.2.tar.xz",
@@ -29,9 +29,9 @@
       "sha256": "3258da280511d24b49d6b08615bbe824d0cacc9842b0e4caf11c52cf2b043893"
     },
     {
-      "name": "openssl-3.6.5.tar.gz",
-      "url": "https://github.com/openssl/openssl/releases/download/openssl-3.6.5/openssl-3.6.5.tar.gz",
-      "sha256": "a2157c2830efdec3788939b00c9b0638306d3f0bbb76dc4832ee503bb397df98"
+      "name": "openssl-3.5.10.tar.gz",
+      "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
+      "sha256": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
     },
     {
       "name": "opus-1.6.1.tar.gz",
