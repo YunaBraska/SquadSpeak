@@ -19,13 +19,28 @@ if test "$qt_prefix" = auto; then qt_prefix="$build_root/toolchain/Qt/$qt_versio
 host_tools="$build_root/toolchain/host"
 export PATH="$host_tools/bin:$PATH"
 if test "$phase" = tools || test "$phase" = prepare; then
-    for tool in cmake ninja pkg-config python3; do
-        command -v "$tool" >/dev/null || { printf 'Missing macOS build tool: %s\n' "$tool" >&2; exit 1; }
+    for tool in cmake ninja pkg-config; do
+        if ! command -v "$tool" >/dev/null; then
+            prefix=$(brew --prefix 2>/dev/null || true)
+            test -n "$prefix" && test -x "$prefix/bin/$tool" || {
+                printf 'Missing macOS build tool: %s\n' "$tool" >&2; exit 1;
+            }
+            mkdir -p "$host_tools/bin"
+            ln -s "$prefix/bin/$tool" "$host_tools/bin/$tool"
+        fi
     done
     # Keep build tools out of the runner's shared Homebrew prefix. In particular,
     # Intel runners can rebuild LLVM and relink Python when installing ccache.
     if ! command -v meson >/dev/null; then
-        python3 -m venv "$host_tools"
+        python=python3
+        if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+            prefix=$(brew --prefix 2>/dev/null || true)
+            python="$prefix/bin/python3"
+            test -n "$prefix" && test -x "$python" && "$python" -c 'import sys; sys.exit(sys.version_info < (3, 10))' || {
+                printf 'Meson requires Python 3.10 or later.\n' >&2; exit 1;
+            }
+        fi
+        "$python" -m venv "$host_tools"
         "$host_tools/bin/python3" -m pip install --only-binary=:all: --disable-pip-version-check meson==1.12.1
     fi
     meson --version
@@ -217,14 +232,28 @@ if ! cmake --install "$build_root/app" --prefix "$stage_root/install"; then
 fi
 app="$stage_root/install/squadspeak.app"
 if test "${MACOS_SIGNING_IDENTITY:--}" != -; then
+    keychain=${MACOS_SIGNING_KEYCHAIN:?Missing signing keychain}
     # macdeployqt signs the framework, but not Sparkle's nested executables.
     sparkle="$app/Contents/Frameworks/Sparkle.framework/Versions/B"
     for helper in XPCServices/Installer.xpc Autoupdate Updater.app; do
-        codesign --force --sign "$MACOS_SIGNING_IDENTITY" --options runtime --timestamp "$sparkle/$helper"
+        codesign --force --keychain "$keychain" --sign "$MACOS_SIGNING_IDENTITY" --options runtime --timestamp "$sparkle/$helper"
     done
-    codesign --force --sign "$MACOS_SIGNING_IDENTITY" --options runtime --timestamp \
+    codesign --force --keychain "$keychain" --sign "$MACOS_SIGNING_IDENTITY" --options runtime --timestamp \
         --preserve-metadata=entitlements "$sparkle/XPCServices/Downloader.xpc"
-    "$qt_prefix/bin/macdeployqt" "$app" "-sign-for-notarization=$MACOS_SIGNING_IDENTITY"
+    # Qt invokes codesign by name but has no option for a signing keychain.
+    mkdir "$stage_root/signing"
+    cat > "$stage_root/signing/codesign" <<'SH'
+#!/bin/sh
+for arg do
+    case "$arg" in
+        -s|--sign) exec /usr/bin/codesign --keychain "$MACOS_SIGNING_KEYCHAIN" "$@" ;;
+    esac
+done
+exec /usr/bin/codesign "$@"
+SH
+    chmod 700 "$stage_root/signing/codesign"
+    MACOS_SIGNING_KEYCHAIN="$keychain" PATH="$stage_root/signing:$PATH" \
+        "$qt_prefix/bin/macdeployqt" "$app" "-sign-for-notarization=$MACOS_SIGNING_IDENTITY"
     # macdeployqt can replace the patched FFmpeg ABI libraries with the Qt SDK
     # copies while scanning multimedia plugins. Restore the tested runtime and
     # sign the final bundle after that mutation.
@@ -234,7 +263,7 @@ if test "${MACOS_SIGNING_IDENTITY:--}" != -; then
         test -s "$source"
         cp -f "$source" "$target"
         cmp -s "$source" "$target"
-        codesign --force --sign "$MACOS_SIGNING_IDENTITY" --options runtime --timestamp "$target"
+        codesign --force --keychain "$keychain" --sign "$MACOS_SIGNING_IDENTITY" --options runtime --timestamp "$target"
     done
 fi
 # Sign only the final app here. --deep would also give its microphone access to
@@ -242,7 +271,7 @@ fi
 # it to every library it deploys. Ad-hoc packages exercise the same capabilities.
 set -- --force --sign "${MACOS_SIGNING_IDENTITY:--}" --entitlements "$source_root/scripts/macos.entitlements"
 if test "${MACOS_SIGNING_IDENTITY:--}" != -; then
-    set -- "$@" --options runtime --timestamp
+    set -- "$@" --keychain "$keychain" --options runtime --timestamp
 fi
 codesign "$@" "$app"
 python3 "$source_root/tests/check_macos_bundle.py" "$app" \
@@ -252,10 +281,10 @@ if test -n "${MACOS_NOTARY_PROFILE:-}"; then
     ditto -c -k --sequesterRsrc --keepParent "$app" "$stage_root/notarization.zip"
     report="$build_root/artifacts/notarization.json"
     xcrun notarytool submit "$stage_root/notarization.zip" --keychain-profile "$MACOS_NOTARY_PROFILE" \
-        --keychain "$RUNNER_TEMP/native-build.keychain-db" --wait --timeout 15m --output-format json > "$report"
+        --keychain "$keychain" --wait --timeout 15m --output-format json > "$report"
     submission=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["id"])' "$report")
     xcrun notarytool log "$submission" --keychain-profile "$MACOS_NOTARY_PROFILE" \
-        --keychain "$RUNNER_TEMP/native-build.keychain-db" "$build_root/artifacts/notarization-log.json"
+        --keychain "$keychain" "$build_root/artifacts/notarization-log.json"
     cat "$build_root/artifacts/notarization-log.json"
     python3 - "$report" <<'PYNOTARY'
 import json, sys
