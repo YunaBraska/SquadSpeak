@@ -15,7 +15,7 @@ concurrency:
 jobs:
   draft:
     if: github.event.pull_request.draft
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_draft.yml@55e5278c8e7b2f67c53dec309b23008f761c2389
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_draft.yml@a990344e3001e39ecc748246211e571cc57495a9
 
   build:
     if: github.event.pull_request.draft != true

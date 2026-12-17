@@ -289,7 +289,7 @@ jobs:
   macos:
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@c9e11b8aae78d255aa3982c3aff2bc11a234f433
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@a990344e3001e39ecc748246211e571cc57495a9
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
