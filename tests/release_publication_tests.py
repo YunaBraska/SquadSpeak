@@ -296,6 +296,25 @@ else: sys.exit(7)
                                 str(self.root / "build"), phase], check=True,
                                env=dict(os.environ, PATH=f"{tools}:/usr/bin:/bin"))
 
+    def test_apple_tools_use_existing_pkg_config_outside_the_runner_path(self):
+        tools = self.root / "bin"
+        prefix = self.root / "local tools"
+        (prefix / "bin").mkdir(parents=True)
+        for name in ("sh", "dirname", "mkdir", "ln", "uname", "grep", "python3"):
+            (tools / name).symlink_to(shutil.which(name))
+        for name in ("cmake", "ninja", "meson", "protoc", "nasm", "brew"):
+            tool = tools / name
+            tool.write_text("#!/bin/sh\n" + {
+                "brew": 'test "$*" = --prefix || exit 91\necho "$TEST_PREFIX"\n',
+                "nasm": "echo 'NASM version 3.02'\n",
+            }.get(name, "exit 0\n"))
+            tool.chmod(0o755)
+        (prefix / "bin/pkg-config").symlink_to(tools / "cmake")
+        for _ in range(2):
+            subprocess.run(["sh", str(self.repo / "tests/macos-ci.sh"), "auto", str(self.root / "build"), "tools"],
+                           check=True, env=dict(os.environ, PATH=str(tools), TEST_PREFIX=str(prefix)))
+        self.assertTrue((self.root / "build/toolchain/host/bin/pkg-config").samefile(prefix / "bin/pkg-config"))
+
     def test_windows_bootstrap_retries_transient_protobuf_download_failures(self):
         workflow = (self.repo / ".github/workflows/verify.yml").read_text()
         protobuf_install = re.search(
@@ -638,6 +657,7 @@ elif name == "xcrun" and args[:2] == ["notarytool", "log"]:
                     str(self.root), str(build), "package"], capture_output=True, text=True, timeout=20,
                     env=dict(os.environ, PATH=str(self.root / "bin") + os.pathsep + os.environ["PATH"],
                         TRACE=str(trace), SCENARIO=scenario, TMPDIR=str(self.root), RUNNER_TEMP=str(self.root),
+                        MACOS_SIGNING_KEYCHAIN=str(self.root / "job signing.keychain-db"),
                         MACOS_SIGNING_IDENTITY="-" if scenario == "Adhoc" else "Release Test",
                         MACOS_NOTARY_PROFILE="" if scenario == "Adhoc" else "test-profile", SIGN_UPDATES="false"))
                 calls = [json.loads(line) for line in trace.read_text().splitlines()]
@@ -668,6 +688,8 @@ elif name == "xcrun" and args[:2] == ["notarytool", "log"]:
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(stapling, [["stapler", "staple"], ["stapler", "validate"]])
                     signed = [call for call in calls if call[0] == "codesign" and "--sign" in call]
+                    for call in signed + [item for item in calls if item[1:2] == ["notarytool"]]:
+                        self.assertEqual(call[call.index("--keychain") + 1], str(self.root / "job signing.keychain-db"))
                     self.assertEqual(len(signed), 10)
                     nested_helpers = signed[:4]
                     self.assertEqual({Path(call[-1]).name for call in nested_helpers},

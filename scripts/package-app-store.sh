@@ -4,6 +4,7 @@ set -eu
 test "$#" -eq 2 || { printf 'Expected marketing version and build number.\n' >&2; exit 2; }
 : "${APP_STORE_BUNDLE_ID:?}" "${APP_STORE_TEAM_ID:?}"
 : "${MACOS_APP_STORE_APPLICATION_IDENTITY:?}"
+: "${MACOS_SIGNING_KEYCHAIN:?Missing Store signing keychain}"
 : "${MACOS_APP_STORE_PROFILE_PATH:?}"
 case "$2" in *[!0-9]*|'') printf 'Invalid build number.\n' >&2; exit 2 ;; esac
 root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
@@ -34,15 +35,15 @@ cp "$root/scripts/app-store.entitlements" "$stage/app.entitlements"
 # Sign nested Mach-O code before its enclosing frameworks and application.
 find "$app/Contents" -type f ! -path '*/MacOS/squadspeak' ! -path '*/MacOS/squad_image_worker' -print | while IFS= read -r item; do
     if file -b "$item" | grep -q 'Mach-O'; then
-        codesign --force --sign "$MACOS_APP_STORE_APPLICATION_IDENTITY" --timestamp "$item"
+        codesign --force --keychain "$MACOS_SIGNING_KEYCHAIN" --sign "$MACOS_APP_STORE_APPLICATION_IDENTITY" --timestamp "$item"
     fi
 done
 find "$app/Contents/Frameworks" -depth -type d -name '*.framework' -print | while IFS= read -r framework; do
-    codesign --force --sign "$MACOS_APP_STORE_APPLICATION_IDENTITY" --timestamp "$framework"
+    codesign --force --keychain "$MACOS_SIGNING_KEYCHAIN" --sign "$MACOS_APP_STORE_APPLICATION_IDENTITY" --timestamp "$framework"
 done
-codesign --force --sign "$MACOS_APP_STORE_APPLICATION_IDENTITY" --timestamp \
+codesign --force --keychain "$MACOS_SIGNING_KEYCHAIN" --sign "$MACOS_APP_STORE_APPLICATION_IDENTITY" --timestamp \
     --entitlements "$root/scripts/app-store-helper.entitlements" "$app/Contents/MacOS/squad_image_worker"
-codesign --force --sign "$MACOS_APP_STORE_APPLICATION_IDENTITY" --timestamp \
+codesign --force --keychain "$MACOS_SIGNING_KEYCHAIN" --sign "$MACOS_APP_STORE_APPLICATION_IDENTITY" --timestamp \
     --entitlements "$stage/app.entitlements" "$app"
 codesign --verify --deep --strict "$app"
 mkdir -p "$root/dist/app-store"
