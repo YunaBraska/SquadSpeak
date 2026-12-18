@@ -6,15 +6,8 @@ on:
       version:
         description: Stable date SemVer from the release coordinator.
         type: string
-        required: true
+        required: false
   workflow_dispatch:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    paths:
-      - .github/workflows/windows-store.yml
-      - .github/workflows/verify.yml
-      - tests/windows-ci.ps1
-      - src/license.cpp
 
 permissions:
   contents: read
@@ -25,14 +18,13 @@ concurrency:
 
 jobs:
   version:
-    if: github.event.pull_request.draft != true
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     outputs:
       value: ${{ steps.version.outputs.version }}
     steps:
       - id: version
-        uses: YunaBraska/YunaBraska/.github/actions/app-version@4ab666f0e6e6444a2eacd9351ccdc1afa24f6eeb
+        uses: YunaBraska/YunaBraska/.github/actions/app-version@e61db0913db7a3054a7e32a979e142d43e593afb
         with:
           version: ${{ inputs.version }}
 
@@ -46,7 +38,7 @@ jobs:
 
   package:
     needs: [version, build]
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_windows_msix.yml@4ab666f0e6e6444a2eacd9351ccdc1afa24f6eeb
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_windows_msix.yml@e61db0913db7a3054a7e32a979e142d43e593afb
     with:
       version: ${{ needs.version.outputs.value }}
       source_artifact: store-windows-x64
