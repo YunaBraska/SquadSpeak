@@ -1,3 +1,6 @@
+---
+layout: null
+---
 <!doctype html>
 <html lang="en">
 <head>
@@ -20,7 +23,9 @@
     <label hidden id="manual">Invitation<input readonly dir="ltr"></label>
     <footer>
       <a href="../install.html" id="install" rel="noreferrer">Download SquadSpeak</a>
-      <small id="compatibility">Room links require a newer build than 2026.12.7.</small>
+      {% if site.room_links_preview %}
+      <small id="compatibility">Room links currently require the preview build.</small>
+      {% endif %}
     </footer>
   </main>
 </body>
