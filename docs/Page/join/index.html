@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>SquadSpeak · Room invitation</title>
+  <link rel="stylesheet" href="join.css">
+  <script defer src="join.js"></script>
+</head>
+<body>
+  <main>
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 42 42" width="38" height="38"><rect width="42" height="42" rx="14" fill="#7954ca"/><path d="M9 19v4m6-10v16m6-21v26m6-19v12m6-9v6" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>SquadSpeak</div>
+    <h1>Room invitation</h1>
+    <p id="description" role="status">Paste the full link into Add a room in SquadSpeak.</p>
+    <a hidden class="primary" id="open">Open SquadSpeak</a>
+    <button hidden id="copy" type="button">Copy invitation</button>
+    <label hidden id="manual">Invitation<input readonly dir="ltr"></label>
+    <footer>
+      <a href="../install.html" id="install" rel="noreferrer">Download SquadSpeak</a>
+      <small id="compatibility">Room links require a newer build than 2026.12.7.</small>
+    </footer>
+  </main>
+</body>
+</html>
