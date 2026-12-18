@@ -1,0 +1,22 @@
+:root {color-scheme:light dark;font:100%/1.5 system-ui,sans-serif;color:#302441;background:#f2effa}
+body {margin:0;background-image:radial-gradient(ellipse at 50% 20%,#9167ef22,transparent 58%);display:grid;place-items:center;min-height:100svh}
+main {overflow-wrap:anywhere;box-sizing:border-box;width:min(28rem,94vw);padding:clamp(1.3rem,6vw,2.4rem);border-radius:1.75rem;background:white;box-shadow:0 1rem 5rem #42217718}
+.brand {display:flex;align-items:center;gap:.65rem;font-weight:750;font-size:1.15rem}
+h1 {line-height:1.15;letter-spacing:-.04em;margin:2.5rem 0 0;font-size:clamp(1.65rem,6vw,2.15rem)}
+p {color:#625872;margin:.85rem 0 1.6rem}
+a {color:#6536b2;text-underline-offset:.2em}
+.primary,button,input {box-sizing:border-box;display:block;width:100%;margin:.65rem 0;padding:.85rem;border-radius:.9rem;font:inherit;font-weight:650;text-align:center;border:0;text-decoration:none;cursor:pointer}
+.primary {background:#663ec0;color:white}
+button,input {background:#f1ebfc;color:#503484}
+footer {border-top:1px solid #977bb548;padding-top:1.25rem;margin-top:1.65rem;font-size:.95rem;text-align:center}
+small {display:block;margin:.6rem auto 0;color:#625872;font-size:.85rem;text-wrap:pretty}
+:focus-visible {outline:3px solid #e08424;outline-offset:3px}
+[hidden] {display:none}
+@media (prefers-color-scheme:dark) {
+ :root {background:#191522;color:#f6f1ff}
+ main {background:#292337}
+ p,small {color:#cec4dc}
+ a {color:#d1baff}
+ .primary {background:#cdadff;color:#251834}
+ button,input {background:#3a304e;color:#efe9ff}
+}
