@@ -47,7 +47,7 @@ else: sys.exit(7)
 ''', encoding="utf-8")
         gh.chmod(0o700)
 
-    def run_step(self, name, workflow="publish.yml", **values):
+    def run_step(self, name, workflow="delivery.yml", **values):
         # Execute the actual workflow shell body, replacing only the external
         # GitHub CLI boundary. Do not duplicate publication logic in the test.
         lines = (self.repo / ".github/workflows" / workflow).read_text(encoding="utf-8").splitlines()
@@ -66,7 +66,7 @@ else: sys.exit(7)
                    GITHUB_OUTPUT=str(self.root / "output"), SOURCE_DATE_EPOCH="1791072000",
                    GH_REPO="owner/project", GH_TOKEN="test-token", SOURCE_REF="refs/heads/main",
                    RELEASE_VERSION="2026.10.4", SOURCE_REVISION="a" * 40,
-                   REQUEST_MODE="release", FORCE="false", PUBLISH="false", DEFAULT_BRANCH="main",
+                   REQUEST_MODE="release", FORCE="false", PLANNED_VERSION="", DEFAULT_BRANCH="main",
                    RELEASE_MODE="release", SNAPSHOT_VERSION="2026.10.4-SNAPSHOT", GITHUB_RUN_ID="17",
                    SIGN_MACOS="true", TRIGGER="workflow_dispatch")
         env.update(values)
@@ -130,13 +130,19 @@ else: sys.exit(7)
     def test_snapshot_verifies_without_signing_secrets_before_shared_testflight(self):
         workflows = self.repo / ".github/workflows"
         snapshot = (workflows / "build-merge.yml").read_text()
-        build, delivery = snapshot.split("\n  testflight:\n")
-        self.assertIn("uses: ./.github/workflows/verify.yml", build)
-        self.assertNotRegex(build, r"release_mode:|secrets:|contents: write|publish\.yml")
-        self.assertIn("needs: build", delivery)
-        self.assertRegex(delivery, r"wc_apple_testflight\.yml@[0-9a-f]{40}")
+        release = (workflows / "release.yml").read_text()
+        delivery = (workflows / "delivery.yml").read_text()
+        for entry in (snapshot, release):
+            self.assertIn("uses: ./.github/workflows/delivery.yml", entry)
+            self.assertIn("group: app-delivery\n  queue: max", entry)
+        self.assertIn("mode: snapshot", snapshot)
+        self.assertNotIn("contents: write", snapshot)
+        self.assertRegex(delivery, r"wc_app_plan\.yml@[0-9a-f]{40}")
+        self.assertRegex(delivery, r"wc_app_delivery\.yml@[0-9a-f]{40}")
+        self.assertIn("needs.verify.result == 'success'", delivery)
         self.assertIn("ios: true", delivery)
-        self.assertNotIn("if:", delivery)
+        for job in ("windows_store", "chocolatey"):
+            self.assertIn("!inputs.macos_preflight", release.split(f"\n  {job}:\n")[1].split("\n\n")[0])
         self.assertNotIn("concurrency:", (workflows / "verify.yml").read_text())
 
     def test_signed_preflight_uses_default_branch_without_reserving_a_release(self):
@@ -172,14 +178,14 @@ else: sys.exit(7)
     def test_only_the_shared_action_can_enable_a_stable_build(self):
         self.repository()
         workflow = (self.repo / ".github/workflows/verify.yml").read_text()
-        self.assertIn("PUBLISH: ${{ steps.date.outputs.release }}", workflow)
-        self.assertIn("inputs.release_mode == 'release'", workflow)
+        self.assertIn("version: ${{ inputs.planned_version }}", workflow)
+        self.assertNotIn("steps.date.outputs.release", workflow)
         self.assertNotIn("git tag --merged", workflow)
-        self.assertEqual(self.mode(PUBLISH="true")["release_mode"], "release")
-        self.assertEqual(self.mode(PUBLISH="false", FORCE="true")["release_mode"], "build")
-        self.assertEqual(self.mode(PUBLISH="true", REQUEST_MODE="build")["release_mode"], "build")
-        self.assertEqual(self.mode(PUBLISH="true", SOURCE_REF="refs/heads/topic")["release_mode"], "build")
-        self.assertEqual(self.mode(PUBLISH="true", SOURCE_REF="refs/heads/trunk", DEFAULT_BRANCH="trunk")["release_mode"], "release")
+        self.assertEqual(self.mode(PLANNED_VERSION="2026.10.4")["release_mode"], "release")
+        self.assertEqual(self.mode(PLANNED_VERSION="", FORCE="true")["release_mode"], "build")
+        self.assertEqual(self.mode(PLANNED_VERSION="2026.10.4", REQUEST_MODE="build")["release_mode"], "build")
+        self.assertEqual(self.mode(PLANNED_VERSION="2026.10.4", SOURCE_REF="refs/heads/topic")["release_mode"], "build")
+        self.assertEqual(self.mode(PLANNED_VERSION="2026.10.4", SOURCE_REF="refs/heads/trunk", DEFAULT_BRANCH="trunk")["release_mode"], "release")
 
     def test_snapshot_version_is_reused_across_workflow_runs(self):
         for run_id in ("17", "18"):
@@ -724,12 +730,12 @@ elif name == "xcrun" and args[:2] == ["notarytool", "log"]:
                 self.assertEqual(list(self.root.glob("squadspeak-package.*")), [])
 
     def test_release_uses_the_canonical_shared_publisher(self):
-        workflow = (self.repo / ".github/workflows/publish.yml").read_text(encoding="utf-8")
+        workflow = (self.repo / ".github/workflows/delivery.yml").read_text(encoding="utf-8")
         self.assertRegex(
             workflow,
-            r"YunaBraska/YunaBraska/\.github/workflows/wc_github_create_release\.yml@[0-9a-f]{40}",
+            r"YunaBraska/YunaBraska/\.github/workflows/wc_app_delivery\.yml@[0-9a-f]{40}",
         )
-        self.assertIn("artifact_name: release-assets-${{ inputs.commit_sha }}", workflow)
+        self.assertIn("artifact_name: release-assets-${{ github.sha }}", workflow)
         self.assertIn("release_notes_file: release-notes.md", workflow)
         self.assertNotIn("gh release ", workflow)
 

@@ -11,10 +11,9 @@ on:
         description: Build, stable release or signed macOS preflight.
         type: string
         default: build
-      force:
-        description: Release unchanged source. Never replaces a stable release.
-        type: boolean
-        default: false
+      planned_version:
+        description: Shared UTC date for a planned delivery.
+        type: string
       windows_store_version:
         description: Run only the Windows Store build for this date SemVer.
         type: string
@@ -64,7 +63,6 @@ jobs:
       - name: "🧑‍💻 Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 0
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
       - name: "🛡️ Validate Workflows"
@@ -76,7 +74,8 @@ jobs:
             https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$archive"
           printf '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  %s\n' "$archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
-          "$RUNNER_TEMP/actionlint" -shellcheck=''
+          # actionlint 1.7.12 predates GitHub's concurrency queue.
+          "$RUNNER_TEMP/actionlint" -shellcheck='' -ignore '^unexpected key "queue" for "concurrency" section\.'
       - name: "🛡️ Validate PowerShell Entry Points"
         shell: pwsh
         run: |
@@ -105,15 +104,15 @@ jobs:
           python3 tests/process_deadline_tests.py
           for script in tests/*.sh; do sh -n "$script"; done
       - id: date
-        uses: YunaBraska/YunaBraska/.github/actions/app-version@2962de4ffc9976f6ed2681a8dd056090b2886645
+        uses: YunaBraska/YunaBraska/.github/actions/app-version@c8f909cc0d89594f240a8e05208490d5417f9e70
         with:
-          release: ${{ inputs.release_mode == 'release' && (inputs.force && 'force' || 'auto') || '' }}
+          version: ${{ inputs.planned_version }}
       - id: sdk
         run: jq -er '"qt_version=" + .qt_version' cmake/source_archives.json >> "$GITHUB_OUTPUT"
       - name: "🧾 Read build mode"
         id: mode
         env:
-          PUBLISH: ${{ steps.date.outputs.release }}
+          PLANNED_VERSION: ${{ inputs.planned_version }}
           REQUEST_MODE: ${{ inputs.release_mode }}
           SOURCE_REF: ${{ github.ref }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
@@ -133,7 +132,7 @@ jobs:
               exit 1
             fi
             release_mode=preflight
-          elif test "$REQUEST_MODE" = release && test "$SOURCE_REF" = "refs/heads/$DEFAULT_BRANCH" && test "$PUBLISH" = true; then
+          elif test "$REQUEST_MODE" = release && test "$SOURCE_REF" = "refs/heads/$DEFAULT_BRANCH" && test -n "$PLANNED_VERSION" && test "$TRIGGER" = workflow_dispatch; then
             release_mode=release
           fi
           sign_macos=false

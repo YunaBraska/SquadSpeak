@@ -2,7 +2,8 @@ name: "🔄 CD · Snapshot"
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
     paths-ignore:
       - README.md
       - docs/Page/**
@@ -11,21 +12,16 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
-  group: squadspeak-merge-${{ github.sha }}
-  cancel-in-progress: false
+  group: app-delivery
+  queue: max
 
 jobs:
-  build:
-    uses: ./.github/workflows/verify.yml
-
-  testflight:
-    needs: build
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_apple_testflight.yml@2962de4ffc9976f6ed2681a8dd056090b2886645
+  snapshot:
+    uses: ./.github/workflows/delivery.yml
     with:
-      app_name: SquadSpeak
-      bundle_id: berlin.yuna.squadspeak
-      ios: true
+      mode: snapshot
     secrets: inherit

@@ -19,12 +19,12 @@ class ReleaseVersionTests(unittest.TestCase):
     def test_apple_bundle_identifier_matches_the_registered_store_identifier(self):
         source = Path(__file__).resolve().parents[1]
         app_store = (source / ".github/workflows/app-store.yml").read_text(encoding="utf-8")
-        snapshot = (source / ".github/workflows/build-merge.yml").read_text(encoding="utf-8")
+        snapshot = (source / ".github/workflows/delivery.yml").read_text(encoding="utf-8")
         bundle = (source / "ui/CMakeLists.txt").read_text(encoding="utf-8")
         appcast = (source / "cmake/build_appcasts.py").read_text(encoding="utf-8")
         self.assertIn("bundle_id: berlin.yuna.squadspeak", app_store)
         self.assertIn("version: ${{ inputs.version }}", app_store)
-        self.assertRegex(snapshot, r"wc_apple_testflight\.yml@[0-9a-f]{40}")
+        self.assertRegex(snapshot, r"wc_app_delivery\.yml@[0-9a-f]{40}")
         self.assertIn("bundle_id: berlin.yuna.squadspeak", snapshot)
         self.assertRegex(app_store, r"wc_ios_app_store\.yml@[0-9a-f]{40}")
         self.assertIn("ios: true", snapshot)
