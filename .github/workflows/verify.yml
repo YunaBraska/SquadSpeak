@@ -105,7 +105,7 @@ jobs:
           python3 tests/process_deadline_tests.py
           for script in tests/*.sh; do sh -n "$script"; done
       - id: date
-        uses: YunaBraska/YunaBraska/.github/actions/app-version@e61db0913db7a3054a7e32a979e142d43e593afb
+        uses: YunaBraska/YunaBraska/.github/actions/app-version@13000e1173dcb4fb7454ba1edb26551be96fea99
         with:
           release: ${{ inputs.release_mode == 'release' && (inputs.force && 'force' || 'auto') || '' }}
       - id: sdk
@@ -221,7 +221,7 @@ jobs:
             mode: store
           - runner: ubuntu-24.04
             mode: sanitizers
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@e61db0913db7a3054a7e32a979e142d43e593afb
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@13000e1173dcb4fb7454ba1edb26551be96fea99
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -283,7 +283,7 @@ jobs:
   macos:
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@e61db0913db7a3054a7e32a979e142d43e593afb
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@13000e1173dcb4fb7454ba1edb26551be96fea99
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -343,7 +343,7 @@ jobs:
   windows:
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.release_mode != 'preflight' }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@e61db0913db7a3054a7e32a979e142d43e593afb
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@13000e1173dcb4fb7454ba1edb26551be96fea99
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ inputs.windows_store_version || needs.prepare.outputs.version }}

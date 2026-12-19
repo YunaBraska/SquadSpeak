@@ -114,9 +114,10 @@ else: sys.exit(7)
         request = (workflows / "build-pr.yml").read_text()
         self.assertNotIn("paths-ignore:", request)
         self.assertRegex(request, r"wc_app_changes\.yml@[0-9a-f]{40}")
-        self.assertIn("needs: [scope, pages, build, windows, snap]", request)
+        self.assertIn("needs: [scope, build, windows, snap]", request)
         self.assertRegex(request, r"actions/app-check@[0-9a-f]{40}")
-        for job in ("build", "pages", "windows", "snap"):
+        self.assertNotIn("pages: write", request)
+        for job in ("build", "windows", "snap"):
             self.assertIn(f"contains(fromJSON(needs.scope.outputs.required || '[]'), '{job}')",
                           request.split(f"\n  {job}:\n", 1)[1].split("\n\n", 1)[0])
         verify = (workflows / "verify.yml").read_text()
