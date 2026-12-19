@@ -110,6 +110,8 @@ class ReleaseVersionTests(unittest.TestCase):
             'Expected marketing version and build number.',
             'SQUADSPEAK_VERSION="$1"',
             'SQUADSPEAK_APPLE_BUILD_NUMBER="$2"',
+            'rustup_home=$(rustup show home)',
+            'CMAKE_XCODE_ATTRIBUTE_RUSTUP_HOME="$rustup_home"',
             'CMAKE_XCODE_ATTRIBUTE_CODE_SIGN_STYLE=Manual',
             'CMAKE_XCODE_ATTRIBUTE_OTHER_CODE_SIGN_FLAGS="$OTHER_CODE_SIGN_FLAGS"',
             'CMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED=YES',
