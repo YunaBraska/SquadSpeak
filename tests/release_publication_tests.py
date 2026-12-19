@@ -111,16 +111,20 @@ else: sys.exit(7)
 
     def test_only_documentation_prs_skip_native_builds(self):
         workflows = self.repo / ".github/workflows"
-        self.assertNotIn("paths-ignore:", (workflows / "build-pr.yml").read_text())
+        request = (workflows / "build-pr.yml").read_text()
+        self.assertNotIn("paths-ignore:", request)
+        self.assertRegex(request, r"wc_app_changes\.yml@[0-9a-f]{40}")
+        self.assertIn("needs: [scope, build, windows, snap]", request)
+        self.assertRegex(request, r"actions/app-check@[0-9a-f]{40}")
+        self.assertNotIn("pages: write", request)
+        for job in ("build", "windows", "snap"):
+            self.assertIn(f"contains(fromJSON(needs.scope.outputs.required || '[]'), '{job}')",
+                          request.split(f"\n  {job}:\n", 1)[1].split("\n\n", 1)[0])
         verify = (workflows / "verify.yml").read_text()
-        self.assertRegex(verify, r"wc_app_changes\.yml@[0-9a-f]{40}")
-        prepare = verify.split("\n  prepare:\n", 1)[1].split("\n    steps:", 1)[0]
-        self.assertIn("needs: changes", prepare)
-        self.assertIn("needs.changes.outputs.docs_only != 'true'", prepare)
+        self.assertNotIn("wc_app_changes", verify)
         for job in ("linux", "macos", "windows", "sources"):
             header, condition = verify.split(f"\n  {job}:\n", 1)[1].split("\n    if: ", 1)
             self.assertIn("needs: prepare", header)
-            # A skipped PR-only ancestor must not suppress the snapshot after prepare succeeds.
             self.assertIn("!cancelled() && needs.prepare.result == 'success'", condition.splitlines()[0], job)
 
     def test_snapshot_verifies_without_signing_secrets_before_shared_testflight(self):

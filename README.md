@@ -149,7 +149,8 @@ Found a bug or a translation that reads strangely? [Open an issue](https://githu
 If you would like to support development, [buy Yuna a coffee](https://buymeacoffee.com/YunaBraska).
 Voice, chat, radio, remote control and screen sharing are free. Yuna Supporter uses GitHub sign-in and adds more own channels, avatars and longer chat history. The one-time 12 USD tier is being prepared and is not available for purchase yet. It will cover one year across participating apps, with no device limit and up to seven days between online checks.
 
-Building, testing, architecture and release details belong in [docs](docs/development.md).
+On macOS, use `make build`, `make test`, `make run`, `make check` (full local checks) or `make package` (local package only).
+See [development](docs/development.md) for toolchains and other platforms.
 
 ## License
 
