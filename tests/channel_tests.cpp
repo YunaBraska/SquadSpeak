@@ -3474,12 +3474,17 @@ private slots:
         QVERIFY(host.channel.setScreenSharing(true));
         QVERIFY(host.channel.decide(client.channel.ownId(), true)); QVERIFY(host.channel.decide(speaker.channel.ownId(), true));
         DelayedLink link(host.channel.port()); link.udpDelay = 0;
-        QVERIFY(client.channel.join(host.channel.ownId(), "127.0.0.1", link.port())); QVERIFY(speaker.join(host.channel));
-        QTRY_COMPARE(client.channel.participants().size(), 2);
+        QVERIFY(client.channel.join(host.channel.ownId(), "127.0.0.1", link.port()));
+        QVERIFY2(waitForVoiceJoin(client.channel, host.channel.ownId()), qPrintable(client.channel.status()));
+        QVERIFY2(speaker.joinAndWait(host.channel), qPrintable(speaker.channel.status()));
+        QVERIFY(waitForEvents(&client.channel, &LocalChannel::participantsChanged,
+            [&] { return client.channel.participants().size() == 2; }));
         QVERIFY(client.channel.watchScreen(host.channel.ownId(), true));
-        QTRY_COMPARE(client.channel.screenInfo(host.channel.ownId()).value("tier").toInt(), 1);
+        QVERIFY(waitForEvents(&client.channel, &LocalChannel::screenChanged,
+            [&] { return client.channel.screenInfo(host.channel.ownId()).value("tier").toInt() == 1; }));
         QVERIFY(speaker.session.setMuted(false));
-        QTRY_VERIFY(!participant(client.channel, speaker.channel.ownId()).value("muted").toBool());
+        QVERIFY(waitForEvents(&client.channel, &LocalChannel::participantsChanged,
+            [&] { return !participant(client.channel, speaker.channel.ownId()).value("muted", true).toBool(); }));
         connect(&client.channel, &LocalChannel::screenFrameReceived, &client.channel, [&](const QString& id, qint64 serial, const QJsonObject&, const QByteArray&) {
             QVERIFY(client.channel.acknowledgeScreen(id, serial, 1));
         });
