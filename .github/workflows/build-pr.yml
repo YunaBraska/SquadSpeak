@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   scope:
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_changes.yml@13000e1173dcb4fb7454ba1edb26551be96fea99
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_changes.yml@2962de4ffc9976f6ed2681a8dd056090b2886645
     with:
       checks: |
         windows .github/workflows/windows-store.yml .github/workflows/verify.yml tests/windows-ci.ps1 src/license.cpp
@@ -45,6 +45,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - uses: YunaBraska/YunaBraska/.github/actions/app-check@13000e1173dcb4fb7454ba1edb26551be96fea99
+      - uses: YunaBraska/YunaBraska/.github/actions/app-check@2962de4ffc9976f6ed2681a8dd056090b2886645
         with:
           results: ${{ toJSON(needs) }}
