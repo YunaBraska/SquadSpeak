@@ -81,6 +81,7 @@ PanelDialog {
             ["♜", qsTr("Destroy the enemy castle")]]
         case "storm": return [
             ["➜", qsTranslate("StormBoard","Drag a unit onto a bridge")],
+            ["» ⚔", qsTranslate("ForestBoard","Speed")+" ↑ · "+qsTranslate("ArcadePane","Damage")+" ↑"],
             ["×2", qsTr("Gold counts double")],
             ["★ 60", qsTr("Hold the bridges to score")]]
         case "islands": return [

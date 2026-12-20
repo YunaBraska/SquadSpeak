@@ -39,7 +39,11 @@ SceneFigure {
     // here and release their projectile at the contact pose.
     readonly property int releaseTime: clock ? clock.releaseTime : 0
     property bool contactOnly: false
-    readonly property real recoil: hitAt && visible && clock ? 1-clock.fraction(hitAt,hitDuration) : 0
+    // When the same exchange deals and receives damage, finish the contact
+    // pose before recoil. A later hit still interrupts an earlier swing.
+    readonly property int contactEnd: releaseTime+(heavy ? 137 : pouncing ? 84 : 110)
+    readonly property real recoil: hitAt && visible && clock && !(contactOnly && swingMs<contactEnd)
+        ? 1-clock.fraction(hitAt,hitDuration) : 0
     readonly property real swingMs: !swingAt || !clock?.travelActive ? swingDuration :
         Math.min(swingDuration,Math.max(0,clock.frameTime-swingAt)+(contactOnly ? releaseTime : 0))
     readonly property real thrust: 1-swingMs/swingDuration
@@ -77,7 +81,7 @@ SceneFigure {
         if (!visible || !clock?.travelActive) return 0
         if (recoil>.18) return 9
         if (swingMs<releaseTime || (!thrust && preparation>.72)) return 10
-        if (swingMs<releaseTime+(heavy ? 137 : pouncing ? 84 : 110)) return 11
+        if (swingMs<contactEnd) return 11
         if (thrust>.06) return 12
         return moving ? 1+(((strideFrame>=0 ? strideFrame : clock.stepFrame)+actorId*3)&7) : 0
     }

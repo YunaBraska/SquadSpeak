@@ -38,7 +38,7 @@ ColumnLayout {
         readonly property var objects: {
             switch(example.gameId) {
             case "cloud": return [[0,62,38,38],[1,102,38,38],[2,62,79,41],[0,102,79,38]]
-            case "storm": return [[1,168,50,45],[0,59,46,36]]
+            case "storm": return [[1,169,46,44],[1,38,86,39]]
             case "forest": return [["frost",94,29,48],[3,53,60,37],[1,280,60,37],["fire",243,92,47]]
             case "trail": return [[Info.trailFruitScores(example.variant)?2:0,266,60,32],[3,310,28,40],[4,310,92,40]]
             case "islands": return [["castle",56,55,93],["beacon",279,55,87]]
@@ -124,11 +124,24 @@ ColumnLayout {
                     for(const y of [40,72]) arrow(135,y,246,paper)
                     box(272,97,62,7,ink); box(274,99,36,3,coral)
                     break
-                case "storm":
-                    dot(170,54,30,gold); dot(170,54,26,ink)
-                    badge(211,32,39,"×2",gold)
-                    arrow(88,88,158,gold)
+                case "storm": {
+                    // Show the actual crossed approach and pair the fox's
+                    // insignia on the deployment card with its destination.
+                    const path=Bridges.routes(340,120,0,[0,1,2])[1]
+                    dot(38,86,27,ink)
+                    arrow(64,96,path[33].x,mint)
+                    for(let n=33;n>=20;n-=2) {
+                        dot(path[n].x,path[n].y,4,ink)
+                        dot(path[n].x,path[n].y,2.4,mint)
+                    }
+                    dot(170,50,27,gold); dot(170,50,24,ink)
+                    badge(209,28,38,"×2",gold)
+                    for (const [x,y] of [[58,68],[191,67]]) {
+                        dot(x,y,14,ink)
+                        Bridges.seal(c,x,y,22,1)
+                    }
                     break
+                }
                 case "islands":
                     arrow(106,62,229,gold)
                     dot(311,31,14,ink);dot(311,31,12,gold)
@@ -249,6 +262,13 @@ ColumnLayout {
                 y: scene.height*(index ? .09 : .83)
                 value: index ? to-3 : to-1
             }
+        }
+        Label {
+            visible:example.gameId==="storm"
+            x:scene.width*.61; y:scene.height*.46
+            text:"» ↑   ⚔ ↑"; color:"#8af5d2"; font.bold:true
+            font.pixelSize:Math.round(scene.width*.048); padding:3
+            background: Rectangle { radius:5; color:"#102037" }
         }
         Text {
             visible:example.gameId==="word"

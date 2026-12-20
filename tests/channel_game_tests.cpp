@@ -1375,10 +1375,16 @@ private slots:
         QCOMPARE(layouts.size(), 6);
     }
 
+    void stormCountersWinAnUnsupportedDuelOnNeutralGround_data() {
+        QTest::addColumn<int>("seed");
+        for (int seed=0; seed<64; ++seed) QTest::newRow(qPrintable(QString::number(seed))) << seed;
+    }
+
     void stormCountersWinAnUnsupportedDuelOnNeutralGround() {
+        QFETCH(int, seed);
         for (int kind = 0; kind < 3; ++kind) {
             for (int side : {0, 1}) {
-                Match m(32);
+                Match m(seed);
                 QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game","storm"},{"capacity",2},{"teams",2}}));
                 m.id = m.view()["id"].toString();
                 QVERIFY(m.act(1,"join").accepted);
@@ -2147,7 +2153,7 @@ private slots:
     }
 
     void stormBotsFinishSeededMatchesWithBoundedTeams() {
-        for (int n : {2,4,6,8}) {
+        for (int n : {2,4,6,8,10,12}) {
             Match m(57);
             QVERIFY(m.game.start(owner,"Host",0,500,{{"game","storm"},{"capacity",n},{"teams",2}}));
             m.id=m.view()["id"].toString();

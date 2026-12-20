@@ -34,7 +34,7 @@ function walk(path,distance,own) {
     return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,k:a.k+(b.k-a.k)*f,
             dx:(b.x-a.x)*sign,dy:(b.y-a.y)*sign}
 }
-function nearest(paths,x,y,crossing) {
+function nearest(paths,x,y,crossing,radius) {
     let best=-1, distance=Infinity
     for (let lane=0;lane<3;lane++) {
         const path=paths[lane]
@@ -45,7 +45,7 @@ function nearest(paths,x,y,crossing) {
             if (d<distance || (lane===crossing && d<=distance+1)) { best=lane; distance=d }
         }
     }
-    return best
+    return distance<=radius*radius ? best : -1
 }
 
 // The inset on the platform and on its matching deployment card use the same seal.
@@ -184,12 +184,29 @@ function paint(g,width,height,seed,side,crossing,links,terrain,season=seed%4,sun
        const deck=pts.reduce((a,p)=>a.concat([p.x,p.y]),[])
        poly(deck.map((v,i)=>i%2?v+scale*6:v),'#563c4a')
        poly(deck,top ? ['#d7975b','#ffd18a','#edb774'][j%3] : ['#a77963','#dea87c','#c49271'][j%3])
-       line(pts[0].x,pts[0].y,pts[1].x,pts[1].y,'#78543239',scale*1.1)
+       // Bake the sunlit plank lips, seams and underpass shade into the
+       // static surface. Actors and lighting share the same projection.
+       line(pts[0].x,pts[0].y,pts[1].x,pts[1].y,'#87593936',scale*1.2)
+       line(pts[0].x,pts[0].y+scale,pts[1].x,pts[1].y+scale,'#76ffefc3',scale)
+       if (lane===crossing+1 && j>=2 && j<=6)
+        poly(deck,['#19231b3b','#50231b3b','#79231b3b','#58231b3b','#19231b3b'][j-2])
+       for (const fraction of [.14,.86]) {
+        const px=pts[0].x+(pts[1].x-pts[0].x)*fraction, py=pts[0].y+(pts[1].y-pts[0].y)*fraction
+        ellipse(px,py+scale*2.6,scale*1.45,scale*1.15,'#8755403b')
+       }
        for (const [i,k] of [[0,3],[1,2]]) {
         const u=pts[i],v=pts[k]
         line(u.x,u.y,v.x,v.y,'#674046',4*scale)
         line(u.x,u.y-scale,v.x,v.y-scale,top?'#ffe9a7':'#ffd49e',2.4*scale)
-        if (j%3===0) box(a.x+(i?w:-w),a.z,.026,.026,a.h+.092,a.h,['#ffe8a3','#84574b','#52313f'])
+        if (j%3===0) {
+         const px=a.x+(i?w:-w)
+         box(px,a.z,.026,.026,a.h+.092,a.h,['#ffe8a3','#84574b','#52313f'])
+         if(j===0 || j===9) {
+          const lamp=project(px,a.z,a.h+.106)
+          if (sun.light<.5) Landscape.glow(g,lamp.x,lamp.y,9*scale,8*scale,"#ffb555",.78)
+          ellipse(lamp.x,lamp.y,scale*2.1,scale*2.5,"#fff2b0")
+         }
+        }
        }
       }
      }

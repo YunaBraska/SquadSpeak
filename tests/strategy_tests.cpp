@@ -2120,6 +2120,32 @@ private slots:
         QVERIFY(giant);
         QVERIFY(ChannelGame::validView(m.view()));
     }
+    void stormBotsPreferGoldTheyCanReachBeforeItShifts() {
+        int now = 0, later = 0;
+        for (int seed = 1; seed <= 64; ++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(host,"Host",0,500,{{"game","storm"},{"capacity",2},{"teams",2}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(host,"launch"));
+            const auto view=m.data();
+            const int gold=view["wind"].toInt(), next=view["nextGold"].toInt();
+            // The first defender answers a rush on the ordinary bridge.
+            // Neither bonus platform is contested when reinforcements leave.
+            QVERIFY(m.play(host,{{"op","deploy"},{"kind",2},{"lane",3-gold-next}}));
+            QVERIFY(m.tick(40));
+            for (const auto& unit : m.data()["units"].toArray()) {
+                const auto row=unit.toArray();
+                // The third deployment is the bot's first reinforcement.
+                if (row[1]!=1 || row[0]!=3) continue;
+                if (row[2]==gold) ++now;
+                if (row[2]==next) ++later;
+            }
+        }
+        qInfo()<<"Unopposed bonus bridge, current / next"<<now<<later;
+        QVERIFY(now > later);
+        QVERIFY(later > 0);
+    }
+
     void stormBotsContestAnUnopposedOpeningRush() {
         for(int seed=1;seed<=36;++seed) {
             Match m(seed);

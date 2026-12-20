@@ -116,7 +116,7 @@ struct Arcade final {
         QJsonObject view(const Arcade&, int) const;
     };
     struct Storm {
-        static constexpr int laneLimit = 5;
+        static constexpr int laneLimit = 5, terrainStride = 2, terrainAttack = 1;
         struct Unit {
             int id, owner, lane, kind, hp;
             int progress=0, wait=0;

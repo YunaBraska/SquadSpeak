@@ -600,9 +600,13 @@ Item {
                     model: parent.visible ? root.game.teams : 0
                     TeamLabel {
                         required property int index
+                        objectName: "arcadeStanding_"+index
                         readonly property var seats: root.players.filter(p=>p.team===index)
                         readonly property bool champion: !!root.winner && root.winner.team===index
-                        readonly property int total: seats.reduce((s,p)=>s+p.score,0)
+                        // Bridge credits are rounded per seat. Only the host's
+                        // team counter preserves points split across players.
+                        readonly property int total: root.game.game==="storm" ? root.dataState.points[index]
+                            : seats.reduce((s,p)=>s+p.score,0)
                         team: index; height: 28
                         width: Math.min(root.width-6,implicitWidth+12)
                         label: !seats.length ? "" : (champion?"♛  ":root.winner?"×  ":"") + root.teamName(index) +

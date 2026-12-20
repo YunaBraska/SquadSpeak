@@ -24,11 +24,10 @@ Item {
     property string styleName: "cloud"
     readonly property bool effectRunning: art.effectRunning
     Rectangle {
-        visible: !root.onBridge
-        width: parent.width*.73; height: parent.height*.20; radius: height/2
-        anchors.horizontalCenter: parent.horizontalCenter; y: parent.height*.72
-        color: Qt.alpha(root.ink,.52)
-        border.color: "#73223041"; border.width: 1/root.zoom
+        width: parent.width*(root.onBridge?.68:.73); height: parent.height*.20; radius: height/2
+        anchors.horizontalCenter: parent.horizontalCenter; y: parent.height*(root.onBridge?.76:.72)
+        color: root.onBridge ? "#99121c32" : Qt.alpha(root.ink,.52)
+        border.color: root.onBridge ? root.ink : "#73223041"; border.width: (root.onBridge?1.5:1)/root.zoom
     }
     ArcadeFigure {
         id: art

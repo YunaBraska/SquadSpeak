@@ -7060,6 +7060,116 @@ TestCase {
         return {host,guest}
     }
 
+    Component {
+        id: matchSummary
+        GamePane { anchors.fill:parent; network:channel; voice:session }
+    }
+    function test_stormResultsShowTheSameTeamPointsAsTheLastTick() {
+        resizeGameWindow(390,760)
+        const game=fixtures.stormResult()
+        compare(game.phase,"finished")
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        tryVerify(()=>!!visualChild(pane.contentItem,"arcadeResultsTable"))
+        let rounded=false
+        for(const [team,score] of game.data.points.entries()) {
+            const members=game.players.filter(p=>p.team===team)
+            if (members.reduce((sum,p)=>sum+p.score,0)!==score) rounded=true
+            const label=visualChild(pane.contentItem,"arcadeStanding_"+team)
+            verify(label.visible && label.label.endsWith("  "+score+" ★"),label.label+" expected "+score)
+        }
+        verify(rounded,"Exercise a team whose individual scores lose fractions when rounded")
+        if(imageDirectory.length) {
+            tryCompare(visualChild(pane.contentItem,"arcadeResults").parent,"opacity",1)
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/storm-totals.png"))
+        }
+    }
+
+    function launchStorm() {
+        const {host,guest}=joinArcadeFromChat({game:"storm",capacity:2,teams:2})
+        verify(host.act("launch"))
+        tryVerify(()=>host.game.phase==="playing" && guest.game.phase==="playing")
+        for(const pane of [host,guest])
+            tryVerify(()=>!!visualChild(pane.contentItem,"stormCard_2")?.visible)
+        return {host,guest}
+    }
+
+    function test_stormBothFrontFightersStrikeBeforeRecoiling() {
+        const {host,guest}=launchStorm()
+        const lane=host.game.data.terrain.indexOf(0)
+        for(const pane of [host,guest]) {
+            mouseClick(visualChild(pane.contentItem,"stormCard_2"))
+            mouseClick(visualChild(pane.contentItem,"stormLane_"+lane))
+        }
+        tryVerify(()=>host.game.data.units.length===2)
+        const field=visualChild(host.contentItem,"stormField")
+        const fighters=[0,1].map(side=>visualChild(field,"strategyUnit_"+side))
+        verify(fighters.every(item=>item && item.visible))
+        const figures=fighters.map(unit=>unit.children.find(item=>item instanceof ArcadeFigure))
+        verify(figures.every(item=>!!item))
+        // Same host tick. Both figures must reach the contact drawing at once.
+        tryVerify(()=>figures.every(actor=>actor.frame===11),6500)
+        tryVerify(()=>figures.every(actor=>actor.frame===9),550)
+        verify(host.game.data.units.every(row=>row[5]<25))
+    }
+
+    function test_stormFlankedIslandsExplainTheirActualScoringRate() {
+        const {host,guest}=launchStorm()
+        const left=host.game.data.links & 1 ? 0 : 1
+        for(const [side,pane] of [host,guest].entries()) {
+            mouseClick(visualChild(pane.contentItem,"stormCard_1"))
+            mouseClick(visualChild(pane.contentItem,"stormLane_"+(left+side)))
+        }
+        tryVerify(()=>host.game.data.control[left]===0 && host.game.data.control[left+1]===1,5000)
+        for(const pane of [host,guest]) {
+            const armour=visualChild(pane.contentItem,"stormSupply_1")
+            verify(armour.visible && armour.enabled && armour.width>=44 && armour.height>=44,
+                   "Supply actions must be reachable on touch screens")
+            mouseClick(armour)
+            tryVerify(()=>pane.game.data.supply===2)
+        }
+        for(const lane of [left,left+1]) {
+            const gold=host.game.data.wind===lane
+            const island=visualChild(host.contentItem,"stormLane_"+lane)
+            verify(island.Accessible.name.includes(gold ? "×2" : "×½"))
+            compare(visualChild(host.contentItem,"stormFlank_"+lane).visible,!gold)
+        }
+    }
+
+    function test_stormOpenSkyCancelsDeploymentWithoutSpendingEnergy() {
+        const {host,guest}=launchStorm()
+        const field=visualChild(host.contentItem,"stormField")
+        const card=visualChild(host.contentItem,"stormCard_1")
+        verify(waitForFrame(field))
+        const x=field.width*.95, y=field.height*.92
+        const sky=field.mapToItem(card,x,y)
+        mouseDrag(card,card.width/2,card.height/2,sky.x-card.width/2,sky.y-card.height/2,Qt.LeftButton)
+        mouseClick(field,x,y)
+        // The first real deployment starts the host clock. A cancelled drag must not.
+        const lane=host.game.data.terrain.indexOf(1)
+        mouseClick(visualChild(field,"stormLane_"+lane))
+        tryVerify(()=>guest.game.data.units.length>0)
+        compare(guest.game.data.units.length,1)
+        compare(guest.game.data.units[0].slice(1,4).join(","),"0,"+lane+",1")
+        tryVerify(()=>host.game.data.power>=300 && host.game.data.power<400)
+    }
+
+    function test_stormSelectedUnitShowsItsTerrainAdvantageBeforeCommitting() {
+        const {host,guest}=launchStorm()
+        for (const pane of [host,guest]) {
+            const field=visualChild(pane.contentItem,"stormField")
+            for(const kind of [2,0,1]) {
+                mouseClick(visualChild(pane.contentItem,"stormCard_"+kind))
+                for(let lane=0;lane<3;++lane) {
+                    const bonus=visualChild(field,"stormBonus_"+lane)
+                    verify(!!bonus,"The matching island shows the unit's speed and attack bonus")
+                    compare(bonus.visible,pane.game.data.terrain[lane]===kind)
+                }
+            }
+            compare(pane.game.data.units.length,0)
+        }
+    }
+
     function deployCloudFoxes(separateLanes) {
         const {host,guest}=joinArcadeFromChat({game:"cloud",capacity:2,teams:2})
         verify(host.act("launch"))

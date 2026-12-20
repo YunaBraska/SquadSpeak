@@ -6,6 +6,7 @@
 #include "voice_session.hpp"
 #include "identity_fixture.hpp"
 #include "local_channel.hpp"
+#include "channel_game.hpp"
 #include "chat_content.hpp"
 #include "ptt_key.hpp"
 #include "license.hpp"
@@ -716,6 +717,21 @@ public slots:
         return owner && owner->setMusicState(name, state, active);
     }
     QString botId() const { return channel_ ? channel_->musicId() : QString{}; }
+    // Run the real host to completion without waiting minutes for its wall clock.
+    Q_INVOKABLE QVariantMap stormResult() const {
+        ChannelGame match(57);
+        const auto host = channel_->ownId();
+        if (!match.start(host,"Host",0,500,{{"game","storm"},{"capacity",12},{"teams",2}})) return {};
+        const auto id = match.view(host)["id"].toString();
+        const auto play = [&](QString action, QJsonObject data, int time) {
+            return match.act(id,match.view(host)["round"].toInt(),host,"Host",action,data,time).accepted;
+        };
+        if (!play("launch",{},1) || !play("play",{{"op","deploy"},{"lane",1},{"kind",1}},2)) return {};
+        for (int tick=1; tick<=4500 && match.active(); ++tick)
+            if (!match.advanceComputer(2+200*tick).accepted) return {};
+        return match.view(host).toVariantMap();
+    }
+
     Q_INVOKABLE bool startHost() { return channel_->listen(QHostAddress::LocalHost); }
     void qmlEngineAvailable(QQmlEngine* engine) {
         QDesktopServices::setUrlHandler("https", this, "captureOpenedUrl");

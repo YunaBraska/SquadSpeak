@@ -145,7 +145,7 @@ a game in someone else's channel does not grant control of its radio.
 | Reliktjagd | 2, 4, 6, 8 | Duel or play in pairs. Bring two relics to your team's camp. Extra steps and transformations cost mana. |
 | Wortrettung | 2 to 16 | Choose a word for another player to guess. Roles rotate each round. |
 | Kritzelblitz | 2 to 16 | Draw while the other players guess. Hints gradually lower the score. |
-| Sturmbrücke | 2 to 12, even | Two equal teams. Drag a unit onto one of three bridges or select it and tap the bridge. Holding the middle platform earns points. The golden bridge counts double and changes every 15 seconds. First team to 60 wins. |
+| Sturmbrücke | 2 to 12, even | Two equal teams. Drag a unit onto one of three bridges or select it and tap the bridge. Hold any of the three middle islands to score. The golden bridge counts double and changes every 15 seconds. First team to 60 wins. |
 | Nachhall | 1 to 4 | Complete the expedition objective, bank three clues, solve a panel and decide where to send the last power. Everyone shares the outcome. |
 | Grenzlande | 2 to 12, even | Two equal teams. Protect your castle and destroy every opposing castle. Each player owns one village. Team members share vision. |
 | Funkenhain | 1 to 8 | Grow territories, link trade routes and fulfil public contracts. Highest score wins. |
@@ -430,6 +430,7 @@ The thin route arrow indicates the direction of the current.
 Sturmbrücke starts with the first deployment. Each player spends their own
 energy. Sprouts counter foxes, foxes counter giants and giants counter sprouts.
 On neutral ground without support the counter survives a one-on-one duel.
+Damage rolls can favour the counter but cannot erase its advantage.
 Terrain, armour and support from connected islands can alter that outcome.
 Each side can queue five units per bridge. Only the leading units fight or
 claim points. Tied simultaneous strikes can remove both leaders.
@@ -441,10 +442,17 @@ One or both pairs of neighbouring islands have a transverse bridge (↔).
 Each uncontested island adds one damage to its team's strikes on each
 connected island. Both teams resolve support from the same start-of-tick
 positions. Dragging over a gate highlights its destination. Tapping the
-island directly selects the same route. Gates change the path, never the
-time needed for the same unit to reach its destination. Matching a unit
-to an island’s terrain increases speed and damage. Holding a platform
-unlocks a supply choice. The forecast shows which platform turns gold next.
+island directly selects the same route. Dropping outside a route cancels
+the order without spending energy. Gates change the path, never the time
+needed for the same unit to reach its destination. Matching the terrain
+adds two movement steps per tick and one damage per strike. Holding a
+platform unlocks a supply choice. The forecast shows which platform turns
+gold next. Bots weigh travel time against the next rotation.
+
+An enemy on a connected island halves normal scoring (½). Gold always
+scores double (×2). Team standings use the final counters from the host.
+Individual contributions round down separately and can add up to less
+than the team total.
 
 Nachhall starts with dwindling food in the bunker. Tap the highlighted
 archive to collect the first clue. The mission line also shows what the

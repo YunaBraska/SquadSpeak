@@ -802,8 +802,7 @@ bool Arcade::Storm::act(Arcade&, int s, const QJsonObject& in) {
 
 bool Arcade::Storm::tick(Arcade& a) {
     constexpr int stride[] = {10,15,8};
-    constexpr int distance = 180, terrainBonus = 2;
-    constexpr int fastestStride = *std::max_element(std::begin(stride), std::end(stride));
+    constexpr int distance = 180;
     const auto connected = [](int from, int to, int mask) {
         return std::abs(from - to) == 1 && (mask & (1 << std::min(from, to)));
     };
@@ -828,26 +827,29 @@ bool Arcade::Storm::tick(Arcade& a) {
             if (u.owner % 2 == s % 2) ++defending[u.lane];
             else if (!threat[u.lane] || threat[u.lane]->progress < u.progress) threat[u.lane] = &u;
         }
-        int lane = -1, best = -100;
+        int lane = -1, kind = 0, best = -100;
+        const int preferred = a.roll(3) < bot.skill ? -1 : a.roll(3);
+        const bool counter = a.roll(4) <= bot.skill;
         for (int i = 0; i < 3; ++i) {
             if (defending[i] >= laneLimit) continue;
-            int value = a.roll(10 - 3*bot.skill) + (i == nextGold ? 3 : 0);
+            const int candidate = threat[i] && counter ? (threat[i]->kind + 2) % 3
+                                : preferred < 0 ? terrain[i] : preferred;
+            const int speed = stride[candidate] + (candidate == terrain[i] ? terrainStride : 0);
+            const int arrival = (distance + speed - 1) / speed;
+            // A bridge is only worth rushing if this unit can hold it before
+            // the announced rotation. Experienced bots allow time to score.
+            const bool changing = arrival + 2 * bot.skill > 75 - a.clock % 75;
+            int value = a.roll(10 - 3*bot.skill) + (i == (changing ? nextGold : wind) ? 3 : 0);
             if (control[i] == s%2 && bot.style == BotProfile::Cautious) value += 4;
             if (control[i] == 1-s%2 && bot.style == BotProfile::Bold) value += 4;
-            // If even the fastest unit cannot reach the current span,
-            // plan support via the publicly announced replacement.
-            const int fastest = std::max(fastestStride, stride[terrain[i]] + terrainBonus);
-            const bool changing = (75 - a.clock%75) * fastest < distance;
             const int mask = bot.skill && changing ? nextLinks : links;
             for (int other = 0; other < 3; ++other)
                 if (connected(i, other, mask) && control[other] == s % 2) value += 2;
             value += defending[i] * (bot.support - 8);
             if (threat[i] && !defending[i]) value += 18 + threat[i]->progress / 12;
-            if (value > best) { lane = i; best = value; }
+            if (value > best) { lane = i; kind = candidate; best = value; }
         }
         if (lane < 0) continue;
-        int kind = a.roll(3) < bot.skill ? terrain[lane] : a.roll(3);
-        if (threat[lane] && a.roll(4) <= bot.skill) kind = (threat[lane]->kind + 2) % 3;
         const bool urgent = threat[lane] && !defending[lane];
         const bool sent = deploy(s, lane, kind) || (kind && (urgent || !a.roll(4)) && deploy(s,lane,0));
         nextBot[s] = a.clock + (sent ? 14 + bot.patience - bot.skill + a.roll(8) : 3);
@@ -858,7 +860,7 @@ bool Arcade::Storm::tick(Arcade& a) {
     for (auto& unit : units) {
         const int side = unit.owner % 2;
         auto& next = limit[side][unit.lane];
-        const int bonus = terrain[unit.lane] == unit.kind ? terrainBonus : 0;
+        const int bonus = terrain[unit.lane] == unit.kind ? terrainStride : 0;
         unit.progress = std::min(next, unit.progress + stride[unit.kind] + bonus);
         next = std::max(0, unit.progress - 39);
         if (unit.progress == distance) front[side][unit.lane] = &unit;
@@ -876,12 +878,17 @@ bool Arcade::Storm::tick(Arcade& a) {
                 // Resolve both strikes together. A neutral counter must survive the
                 // exchange, even when a fox needs three hits to fell a giant.
                 int hit = damage[actor->kind];
-                if ((actor->kind + 1) % 3 == rival->kind) hit = hit * 2 + 1;
+                const bool counter = (actor->kind + 1) % 3 == rival->kind;
+                if (counter) hit = hit * 2 + 1;
                 else if (actor->kind != rival->kind) --hit;
-                if (terrain[lane] == actor->kind) ++hit;
+                if (terrain[lane] == actor->kind) hit += terrainAttack;
                 for (int other = 0; other < 3; ++other)
                     if (connected(lane, other, links) && front[side][other] && !front[1-side][other]) ++hit;
-                hits[side][lane] = strikePower(hit, a.botSeed, a.clock, actor->id);
+                // Luck can amplify a counter but cannot cancel it. A fox
+                // deals at least 3 × 9 and takes at most 3 × 4 on neutral ground.
+                const int roll = strikePower(hit, a.botSeed, a.clock, actor->id);
+                hits[side][lane] = actor->kind == rival->kind ? roll
+                    : counter ? std::max(hit, roll) : std::min(hit, roll);
                 actor->wait = 5;
             } else if (actor) {
                 control[lane] = side;
