@@ -873,7 +873,10 @@ Rectangle {
                         Rectangle {width:6;height:78;rotation:29;x:28;y:-8;color:"#40ffffff"}
                     }
                 }
-                Rectangle {width:parent.width;height:4;y:64;color:"#526174"}
+                Rectangle {
+                    width:parent.width;height:5;y:63;color:"#293b49"
+                    Rectangle {width:parent.width;height:1.5;y:1;color:"#b7d2d7"}
+                }
                 SceneMotion.Trim {
                     anchors.fill:parent
                     festival:glazing.trim
@@ -895,7 +898,10 @@ Rectangle {
                         Rectangle {x:28;y:3;width:9;height:63;rotation:29;color:"#38ffffff"}
                     }
                 }
-                Rectangle {width:parent.width;height:4;y:66;color:"#526174"}
+                Rectangle {
+                    width:parent.width;height:5;y:65;color:"#354c59"
+                    Rectangle {width:parent.width;height:1.5;y:1;color:"#c8e3df"}
+                }
             }
         }
         Panes {model:parent.layout.panes;place:parent.place;panoramic:parent.layout.exterior.length>0}
@@ -968,10 +974,18 @@ Rectangle {
         required property var layoutRoom
         anchors.fill:parent
         property real strength:root.build?.35:1
-        Behavior on strength {NumberAnimation{duration:480}}
-        opacity:strength*((light.layoutRoom.theme===8?.30:.46)*(1-root.daylight)+.07*(1-root.sunPower))
+        Behavior on strength {NumberAnimation{duration:Theme.reducedMotion?0:480}}
+        opacity:strength*((light.layoutRoom.theme===8?.33:.47)*(1-root.daylight)+.07*(1-root.sunPower))
         readonly property bool cut:light.layoutRoom.tiles?light.layoutRoom.tiles.includes("."):!!light.layoutRoom.style?.[2]
-        Rectangle {anchors.fill:parent;color:"#15123e";visible:!light.cut}
+        Rectangle {
+            anchors.fill:parent;visible:!light.cut
+            gradient:Gradient {
+                GradientStop {position:0;color:"#ed18243e"}
+                GradientStop {position:.25;color:"#af293751"}
+                GradientStop {position:.68;color:"#8e34415b"}
+                GradientStop {position:1;color:"#cf18263f"}
+            }
+        }
         Loader {
             anchors.fill:parent;active:light.cut
             sourceComponent: Canvas {
@@ -980,7 +994,10 @@ Rectangle {
                 onPaint:{
                     const c=getContext("2d");c.reset();c.save()
                     Art.clipRoom(c,light.layoutRoom)
-                    c.fillStyle="#15123e";c.fillRect(0,0,width,height);c.restore()
+                    const g=c.createLinearGradient(0,0,0,height)
+                    g.addColorStop(0,"#ed18243e");g.addColorStop(.25,"#af293751")
+                    g.addColorStop(.68,"#8e34415b");g.addColorStop(1,"#cf18263f")
+                    c.fillStyle=g;c.fillRect(0,0,width,height);c.restore()
                 }
             }
         }
@@ -1180,12 +1197,19 @@ Rectangle {
             Rectangle {
                 required property int index
                 readonly property var spec:root.room.items[index]||[0,0,0]
+                readonly property var profile:Art.shadowProfile(spec[2])
                 visible:!spec[5] && root.sunPower>.02
-                x:(spec[0]+.5)*60-width/2+root.sunX*width*.36
-                y:93+spec[1]*48
-                width:([0,1,7,8,10].includes(spec[2])?74:36)*(1+.5*Math.abs(root.sunX))
-                height:14+14*Math.abs(root.sunX);rotation:root.sunX*17;radius:height*.5
-                color:"#221135";opacity:root.sunPower*.29
+                width:profile[0]*(spec[4]%2?.68:1)
+                height:profile[1]+profile[2]*(.25+.75*Math.abs(root.sunX))
+                x:(spec[0]+.5)*60-width/2
+                y:96+spec[1]*48-height*.15
+                transformOrigin:Item.Top;rotation:-root.sunX*46;radius:width*.40
+                gradient:Gradient {
+                    GradientStop {position:0;color:"#9c22303f"}
+                    GradientStop {position:.48;color:"#5023303d"}
+                    GradientStop {position:1;color:"#0023303d"}
+                }
+                opacity:root.sunPower*.66
                 Behavior on opacity {NumberAnimation{duration:Theme.reducedMotion?0:1000}}
             }
         }
@@ -1316,11 +1340,11 @@ Rectangle {
                     Canvas {
                         width:obj.mount===3?320:160;height:obj.mount===3?280:170;x:-width/2;y:obj.mount===3?-140:-115
                         readonly property int mask:Art.joinMask(root.joins,obj.spec)
-                        readonly property string stateKey:mask+":"+obj.spec.join(".")+":"+(Art.luminous.has(obj.kind)?Math.round((1-root.sunPower)*30):obj.kind===11?root.minutes:0)
+                        readonly property string stateKey:mask+":"+obj.spec.join(".")+":"+(Art.luminous.has(obj.kind)?Math.round((1-root.sunPower)*30):obj.kind===11?root.minutes:obj.kind===104?root.season:0)
                         onStateKeyChanged:requestPaint()
                         onPaint:{
                             const c=getContext("2d");c.reset();c.translate(-x,-y)
-                            c.save();Art.item(c,obj.spec[2],obj.spec[3],obj.spec[4],1-root.sunPower,root.minutes,mask);c.restore()
+                            c.save();Art.item(c,obj.spec[2],obj.spec[3],obj.spec[4],1-root.sunPower,root.minutes,mask,root.season,obj.mount);c.restore()
                             Art.finish(c,obj.spec[6],x,y,width,height,true)
                         }
                     }
@@ -1553,7 +1577,7 @@ Rectangle {
                                 c.save();c.translate((v[0]+.5)*60,v[5]===1?68:96+v[1]*48)
                                 if(v[5]===2){c.translate(0,-28);c.scale(.71,.71)}
                                 if(Art.tv(v[2]))c.scale(Art.screenScale(v[2]),v[5]===1 && v[2]===77?1.09:Art.screenScale(v[2]))
-                                Art.item(c,v[2],v[3],v[4],root.dark,root.minutes,Art.joinMask(links,v))
+                                Art.item(c,v[2],v[3],v[4],root.dark,root.minutes,Art.joinMask(links,v),root.season,v[5]||0)
                                 c.restore()
                             }
                         }
@@ -1918,8 +1942,9 @@ Rectangle {
                         return centre
                     }
                     y:(actor.person.look?.[4]?-81:-71)-height-(actor.seated?8:0)-above*35
-                    color:actor.talking?"#15634c":actor.idle?"#424959":actor.self?"#654296":"#383043";radius:height/2
-                    border.width:actor.talking?2:0;border.color:"#70ffc0"
+                    color:actor.talking?"#df195e48":actor.idle?"#d94c525a":"#de263645";radius:height/2
+                    border.width:actor.talking || actor.self?1.5:0
+                    border.color:actor.talking?"#70ffc0":"#ffe0a0"
                     Row {
                         id:labels;anchors.centerIn:parent;spacing:4;height:parent.height
                         Glyph { width:15;height:15;anchors.verticalCenter:parent.verticalCenter;visible:!!actor.member.muted;symbol:"mute";color:"white"
@@ -2211,7 +2236,9 @@ Rectangle {
     }
     Rectangle {
         id:tools;objectName:"studioTools";visible:!planLoader.active && root.tool!=="ink" && !root.build && !travel.visible;anchors.bottom:parent.bottom;anchors.bottomMargin:6+root.toolbarInset;anchors.horizontalCenter:parent.horizontalCenter
-        color:Theme.surface;radius:Theme.panelRadius;border.color:Theme.border;width:Math.min(root.width-10,root.tool?(root.tool==="rooms"?544:400):buttons.implicitWidth+16)
+        color:Theme.surface;radius:root.tool?Theme.panelRadius:height/2
+        border.color:Theme.border;border.width:root.tool?1:0
+        width:Math.min(root.width-10,root.tool?(root.tool==="rooms"?544:400):buttons.implicitWidth+16)
         height:buttons.height+10+(root.tool?tray.height+6:0)
         Row {
             id:buttons;visible:!root.shifting;height:visible?implicitHeight:0;spacing:3;y:5;anchors.horizontalCenter:parent.horizontalCenter
@@ -2434,6 +2461,7 @@ Rectangle {
                         model:root.managingPets?root.residents.length:0
                         StudioButton {
                             id:slot
+                            quiet:true
                             required property int index
                             readonly property int kind:root.residents[index]||0
                             objectName:"studioPetSlot_"+index

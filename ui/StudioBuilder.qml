@@ -206,7 +206,7 @@ Rectangle {
     readonly property bool tight:compact && height<266 && swatches.visible
     anchors.right:parent.right;anchors.rightMargin:attached?0:!selected?(studio.width-width)/2:6
     anchors.bottom:parent.bottom;anchors.bottomMargin:attached?0:6+studio.toolbarInset
-    radius:attached?0:Theme.panelRadius;color:Theme.surface;clip:true
+    radius:attached?0:!selected?height/2:Math.min(14,Theme.panelRadius);color:Theme.surface;clip:true
     component Chip: StudioButton {
         quiet:!picked
         implicitWidth:36;implicitHeight:34
@@ -406,13 +406,15 @@ Rectangle {
                 contentItem:Canvas {
                     readonly property int accent:option.picked?dock.paint:[1,9,2,5,0,3][option.modelData%6]
                     onAccentChanged:requestPaint()
+                    readonly property int season:dock.studio.season
+                    onSeasonChanged:requestPaint()
                     onPaint:{
                         const c=getContext("2d"), id=option.modelData
                         const carpet=dock.surface===3
                         c.reset();c.translate(width/2,height*(carpet?.5:.84))
                         const ratio=Math.min(width/92,height/90)*(carpet?(id===69?.28:.44):Art.tv(id)?(id===76?.59:id===7?.8:1):1)
                         c.scale(ratio,ratio)
-                        Art.item(c,id,accent,0,0,640)
+                        Art.item(c,id,accent,0,0,640,0,season,dock.surface)
                     }
                 }
                 Text {

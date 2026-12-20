@@ -69,10 +69,20 @@ function house(c,k,x,y,w,ink,separateSails=false) {
         poly(c,"#ffdf84",[0,-7,4,-2,0,3,-4,-2]);c.restore()
     }
     // Stone apron and the soft cast shadow anchor every structure to the ground.
-    oval(c,"#55303929",4,28,47,15)
-    oval(c,"#514434",0,25,45,14)
-    oval(c,"#c4ab80",0,23,44,13)
-    oval(c,"#e1cc9e",0,21,41,11)
+    poly(c,"#59143438",[-43,22,-18,-5,27,-11,53,8,43,33,12,41,-24,36])
+    const skirt=[-45,17,-28,7,30,7,46,16,46,25,25,36,-21,36,-44,27]
+    poly(c,"#443843",skirt)
+    poly(c,"#826354",[-42,20,1,29,44,19,44,24,24,34,-21,34,-42,27])
+    for(let k=-2;k<=2;k++)line(c,[k*10,26,k*10,34],"#594749",1.3)
+    poly(c,"#ffe5a9",[-44,17,-26,5,28,5,45,17,26,30,-21,30,-44,23])
+    poly(c,"#ccaa77",[-42,17,-25,7,28,7,42,17,25,28,-20,28,-42,22])
+    if(k===0) {
+        for(let i=0;i<3;i++) {
+            const y=30+3*i,span=10+i*2
+            line(c,[-span,y,span,y],"#564146",3.4)
+            line(c,[-span,y-1,span,y-1],"#ffdc93",1.9)
+        }
+    }
     for(let row=0;row<3;row++) {
         const yy=15+row*6
         line(c,[-34+row*2,yy,34-row*2,yy],"#987f60",.75)
@@ -133,7 +143,13 @@ function house(c,k,x,y,w,ink,separateSails=false) {
         spire(0,0,.92);battlement(-28,15,56)
         arch(-8,16,15,19,"#46332a");shield(13,1,.75);flag(0,-54,.9)
     } else if(k===0) {
+        // A two-tier donjon and gold pennants give the capital a taller silhouette.
         wall(-32,5,65,31)
+        for(const s of [-1,1]) {
+            poly(c,ink,[s*11,-24,s*19,-24,s*19,-48,s*9,-59,s*6,-33])
+            line(c,[s*8,-57,s*18,-47],"#ffe594",1.6)
+            poly(c,"#fdb857",[s*10,-55,s*10,-64,s*21,-58])
+        }
         spire(-23,-2,.76);spire(23,-2,.76);spire(0,-6,.94)
         battlement(-31,21,63)
         spire(-30,20,.60);spire(30,20,.60)

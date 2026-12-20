@@ -316,6 +316,12 @@ ArcadeBoard {
             const shadow=terrain.shadowStep*k*4
             poly([[x-22,y],[x+23,y+5],[x+23+shadow,y-12],[x-22+shadow,y-16]],"#60243234")
             block(x,y,29,14,z,pal[5],"#896754","#523f3c")
+            block(x,y-z+2,31,16,5,"#bfa078","#cf9266","#5d4e4b")
+            if(k>1) {
+                line(x+13,y-z-6,x+13,y-z-35,"#34273d",2.5)
+                line(x+5,y-z-23,x+21,y-z-31,"#323850",2.5)
+                beacon(x+13,y-z-36,4,"#ff5e43")
+            }
             for(let n=0;n<Math.ceil(k);n++) for(let j=0;j<3;j++) {
                 const u=x-25+j*8, v=y-z+9+j*4+n*24
                 poly([[u,v],[u+5,v+2],[u+5,v+10],[u,v+8]],n%2?"#a9b592":"#e4b979")
@@ -354,6 +360,12 @@ ArcadeBoard {
             furniture(x-9,y-4,r<.5?Interiors.fixtures.wardrobe:Interiors.fixtures.bed,r<.5 ? .34 : .32)
             ctx.save();ctx.translate(x-27,y-7);ctx.scale(.18,.18)
             Scenery.lantern(ctx,"#43566c",.45);ctx.restore()
+            Scenery.glow(ctx,x-27,y-13,30,23,"#ff962e",.78)
+            for(const offset of [2,17,29]){
+                const u=x+offset,v=y-33+offset*.43
+                line(u,v,u-2,v+17+offset%9,"#32493e",3)
+                for(let l=0;l<4;l++)oval(u+(l%2?1:-3),v+l*5,4,2,"#718740")
+            }
             for(let j=0;j<4;++j) {
                 const u=x-23+j*14,v=y+6+(j%2)*4
                 block(u,v,5,3,3+j%2*3,"#8d9179","#52635c","#394b48")
@@ -386,6 +398,23 @@ ArcadeBoard {
         }
         ctx.clearRect(0,0,1100,680)
         oval(553,387,475,187,"#41101b25")
+        if(field) {
+            // The sector is a cutaway above the flooded city, not a flat mat.
+            // These strata end at the same projected cell corners as the roads.
+            for(let i=0;i<13;i++)for(const s of [-1,1]) {
+                const x=550+s*40*i,y=577-19.7*i,d=34+hash(i,s)*26
+                const base=themeIndex===3?"#35516b":"#293949"
+                poly([[x,y],[x+s*40,y-20],[x+s*40,y-20+d],[x+s*4,y+d]],base)
+                poly([[x,y],[x+s*40,y-20],[x+s*31,y+4],[x+s*17,y+d*.77]],s<0?"#495767":"#214051")
+                line(x,y+22,x+s*38,y+3,"#869b91",2.5)
+                if(i%4===1) {
+                    const u=x+s*9
+                    line(u,y+15,u,y+d*.77,"#151e35",8)
+                    line(u,y+22,u,y+d*.66,"#ffaf62",3)
+                    beacon(u,y+27,7,"#ffae46")
+                }
+            }
+        }
         if (!field) {
             for(let n=0;n<=16;n++) for(let x=2;x<=10;x++) {
                 const y=n+4-x
@@ -735,10 +764,28 @@ ArcadeBoard {
                         c.fillStyle=k===1?(t<2?"#ffedab":"#dcf7ff"):"#26ffecc3"
                         c.beginPath(); c.arc(cx,cy,r*(.62+k*.38),0,Math.PI*2); c.fill()
                     }
+                    Scenery.glow(c,cx,cy,r*5,r*4,t<2?"#ffd397":"#9bebff",.52)
+                    // Derelict elevated track against the sun. Its gaps and
+                    // pylons sit behind the playable diorama, outside fog data.
+                    for(let k=0;k<12;k++) {
+                        const x=k*w/11,y=h*(.166+.035*Math.sin(k*.47))
+                        if(k===3 || k===8)continue
+                        c.fillStyle="#8548364b";c.fillRect(x,y,w*.017,h*.25)
+                        const next=h*(.166+.035*Math.sin((k+1)*.47))
+                        Scenery.line(c,x,y,x+w/11,next,h*.015,"#89452d46")
+                        Scenery.line(c,x,y-3,x+w/11,next-3,1,"#e4be8b")
+                    }
                     Scenery.skyline(c,w,h,key,["#70546770","#ad1f3a4b","#e2142e37"],true)
                     const fog=c.createLinearGradient(0,h*.27,0,h*.49)
                     fog.addColorStop(0,"#00152d35");fog.addColorStop(1,"#152d35")
                     c.fillStyle=fog;c.fillRect(0,h*.27,w,h*.73)
+                    const ripples=Scenery.randomFor(key)
+                    for(let i=0;i<108;i++){
+                        const y=.46+ripples()*.54,x=ripples()
+                        c.fillStyle=i%3?"#245aadb3":"#1c9be8dd"
+                        c.fillRect(x*w,y*h,w*(.02+ripples()*.07),.6+1.6*y)
+                    }
+                    Scenery.glow(c,w*.5,h*.578,w*.68,h*.41,"#20bca7",.38)
                 }
             }
             Rectangle {

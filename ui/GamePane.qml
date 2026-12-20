@@ -199,9 +199,36 @@ Pane {
         readonly property bool inPlay: !!root.game.arcade && root.playing && root.game.phase!=="waiting"
         readonly property color ink: inPlay ? "#f0f7fa" : Theme.text
         Rectangle {
+            id:headerWash
             visible: parent.inPlay
             width: parent.width; height: gameHeader.height
-            color: Theme.gameBar
+            // The same space carries turn ownership in every turn-based game.
+            // Simultaneous games keep the scene colour until a turn is assigned.
+            readonly property color cue: {
+                if(actorRow.visible)return actorIcon.mine ? "#ffd582" : Info.playerColor(gameHeader.actor)
+                switch(root.game.game) {
+                case "loot": case "word": case "relic":return "#ed9764"
+                case "neon": case "trail": case "storm":return "#b889ff"
+                case "elements": case "echo": case "convoy":case "islands":return "#69cafd"
+                default:return "#66e7ba"
+                }
+            }
+            gradient:Gradient {
+                orientation:Gradient.Horizontal
+                GradientStop { position:0; color:Qt.tint(Theme.gameBar,Qt.alpha(headerWash.cue,actorRow.visible?.22:.12)) }
+                GradientStop { position:.66; color:Theme.gameBar }
+                GradientStop { position:1; color:"#10212e" }
+            }
+            Rectangle {
+                anchors.bottom:parent.bottom
+                width:parent.width;height:actorRow.visible?2:1
+                gradient:Gradient {
+                    orientation:Gradient.Horizontal
+                    GradientStop {position:0;color:Qt.alpha(headerWash.cue,.22)}
+                    GradientStop {position:.14;color:headerWash.cue}
+                    GradientStop {position:1;color:"transparent"}
+                }
+            }
         }
         component GameAction: StudioButton {
             id: button
@@ -267,7 +294,7 @@ Pane {
                     Accessible.name:Info.turnLabel(root.players,root.players.indexOf(root.me),seat)
                     Layout.preferredWidth:root.height<410 ? 22 : 26
                     Layout.preferredHeight:Layout.preferredWidth
-                    onSeatChanged: if(seat>=0 && !Theme.reducedMotion) handover.restart()
+                    onSeatChanged: if(seat>=0 && visible && !Theme.reducedMotion) handover.restart()
                     NumberAnimation {id:handover; target:actorIcon; property:"scale"; from:.72; to:1; duration:320; easing.type:Easing.OutBack}
                 }
                 Label {

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import "ArcadeInfo.js" as Info
+import "ArcadeScenery.js" as Scenery
 
 Item {
     id: root
@@ -82,17 +83,24 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: "transparent"
-        visible: root.columnsCount>7
+        visible: root.columnsCount>7 || root.inArcade
         radius: 6
-        opacity: .8
         Canvas {
             anchors.fill: parent
             readonly property string matchId: root.game.id || ""
             onMatchIdChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
             onPaint: {
                 const c=getContext("2d"); c.reset()
                 const n=root.columnsCount, t=root.tileSize
-                c.fillStyle="#99142634"
+                if(root.inArcade && t>0) {
+                    c.save();c.scale(t,t)
+                    Scenery.paving(c,n,root.cellCount/n,false,false,root.game.board)
+                    c.restore()
+                }
+                if(n===7)return
+                c.fillStyle="#24142634"
                 c.beginPath()
                 if (n===23) {
                     // Trace the host's playable squares, including the gaps between camps.
@@ -117,7 +125,7 @@ Item {
                 // Inlaid compass, fixed beneath the playable squares.
                 c.translate(width/2,height/2)
                 c.scale(width/400,height/400)
-                c.strokeStyle="#ffdc84"; c.lineWidth=1.6
+                c.globalAlpha=.52;c.strokeStyle="#ffdc84"; c.lineWidth=1.6
                 for(const r of [36,42,66,71]) {
                     c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.stroke()
                 }
@@ -170,10 +178,10 @@ Item {
                     readonly property bool darkTile: (Math.floor(cellButton.cell / root.columnsCount) + cellButton.cell % root.columnsCount) % 2 === 1
                     radius: root.inArcade ? Math.min(8,width*.12) : 0
                     color: root.inArcade ? (cellButton.piece.owner ?
-                        (root.game.sides?.[cellButton.seat]===0 ? "#df176084" : "#df8d3e42") : darkTile ? "#9a173338" : "#96547866") :
+                        Qt.alpha(Info.color(root.game.sides?.[cellButton.seat]??0),.48) : "transparent") :
                         darkTile ? (Theme.dark ? "#253e3e" : "#d8cfb4") : (Theme.dark ? "#34514b" : "#eee4c9")
                     border.color: root.selected === cellButton.cell || cellButton.fighting || cellButton.activeFocus || (cellButton.candidate && cellButton.hovered) ?
-                        (root.inArcade ? "#ffd872" : Theme.accent) : root.inArcade ? "#3da0eec4" : Qt.rgba(0,0,0,.13)
+                        (root.inArcade ? "#ffd872" : Theme.accent) : root.inArcade ? "transparent" : Qt.rgba(0,0,0,.13)
                     border.width: root.selected === cellButton.cell || cellButton.fighting || (cellButton.candidate && cellButton.hovered) ? 3 : 1
                     Rectangle {
                         anchors.fill: parent; radius: width/4
@@ -200,7 +208,7 @@ Item {
                         font.bold:true; font.pixelSize:Math.max(11,root.tileSize*.44)
                         z: 5
                     }
-                    Rectangle { anchors.centerIn: parent; width: 9; height: 9; radius: 5; visible: root.legal(cellButton.cell) && !cellButton.piece.owner; color: Theme.accent }
+                    Rectangle { anchors.centerIn: parent; width: Math.max(8,root.tileSize*.27); height: width; radius: width/2; visible: root.legal(cellButton.cell) && !cellButton.piece.owner; color: root.inArcade ? "#ffe39b" : Theme.accent; border.color:"#683922" }
                 }
                 contentItem: Item {
                     opacity: cellButton.hiddenForMotion ? 0 : root.highlightedSeat>=0 && cellButton.seat!==root.highlightedSeat ? .30 : 1

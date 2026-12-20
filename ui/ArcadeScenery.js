@@ -328,7 +328,205 @@ function branch(c,seed,season) {
     }
 }
 
-function cloudLane(tall,lane) {return tall?(lane?.669:.327):(lane?.597:.335)}
+// Broken planes of colour, baked into the existing map texture. The long
+// axis follows wind over water and the shorter slopes of a grass terrace.
+function facets(c,w,h,seed,water) {
+    const random=randomFor(seed^0x2d0b)
+    const cols=Math.ceil(9*w/Math.min(w,h)),rows=Math.ceil((water?20:11)*h/Math.min(w,h))
+    const dx=w/cols,dy=h/rows
+    const light=water?["#1477f3ff","#1666cfb2","#15234570","#10a2ffff","#1b042046"]:
+                      ["#10fffac5","#1023314c","#17234e45","#19fff291","#0bc7ffdd"]
+    let previous=[]
+    for(let j=0;j<=rows;j++) {
+        const points=[]
+        for(let i=0;i<=cols;i++){
+            const x=dx*(i+(i===0||i===cols ? 0 : (random()-.5)*.8))
+            const y=dy*(j+(j===0||j===rows ? 0 : (random()-.5)*.76))
+            points.push([x,y])
+            if(!j||!i)continue
+            const a=previous[i-1],b=previous[i],d=points[i-1]
+            polygon(c,light[Math.floor(random()*5)],[a[0],a[1],b[0],b[1],x,y])
+            if(random()<.55)polygon(c,light[Math.floor(random()*5)],[a[0],a[1],x,y,d[0],d[1]])
+        }
+        previous=points
+    }
+}
+
+// Trim vertical land faces with a sunlit lip and a deep blue contact shadow.
+function escarpment(c,x,y,width,depth,seed,ice) {
+    const rand=randomFor(seed),n=8
+    for(let i=0;i<n;++i) {
+        const a=x+width*i/n,b=x+width*(i+1)/n
+        const base=y+Math.sin(i*Math.PI/n)*depth*.18
+        const fall=depth*(.55+rand()*.45)
+        polygon(c,ice?"#38516c":"#433456",[a,base,b+1,base,b-3,base+fall,a+3,base+fall*.8])
+        polygon(c,ice?"#729eb1":"#765268",[a,base,b-1,base,a+5,base+fall*.8])
+        polygon(c,ice?"#c5eff1":"#ffda88",[a,base,b+1,base,b-1,base+2,a+1,base+4])
+    }
+}
+// One baked set of cut stones per board. Pieces, legal targets and ownership
+// are independent overlays, so no repaint is needed when the turn changes.
+function paving(c,cols,rows,hex,ruins,board) {
+    const stone=ruins ? ["#914d46","#853e42"] : ["#33636d","#20445a"]
+    const faces=ruins ? ["#ab6752","#733e47"] : ["#407582","#274c63"]
+    const diamond=[.5,.36,.6,.48,.5,.61,.4,.48]
+    const path=hex?[.5,.012,.97,.244,.97,.737,.5,.969,.03,.737,.03,.244]:
+                   [.08,.015,.92,.015,.985,.08,.985,.856,.919,.921,.08,.921,.015,.856,.015,.08]
+    c.save()
+    for(let i=0;i<rows*cols;i++){
+        const x=i%cols,y=Math.floor(i/cols)
+        if((hex && Math.abs(x+y-8)>4)||board?.[i]?.void)continue
+        const alt=(x+y)%2
+        c.save();c.translate(x+(hex?(y-4)*.5:0),y+(hex?(4-y)*.1339746:0))
+        c.translate(0,.068);polygon(c,"#0c1828",path);c.translate(0,-.068)
+        polygon(c,stone[alt],path)
+        polygon(c,faces[alt],hex?[.5,.03,.96,.25,.37,.6,.04,.68,.04,.25]:
+                                  [.025,.08,.08,.02,.92,.02,.96,.08,.35,.55,.026,.64])
+        polygon(c,"#53ffdfa2",hex?[.03,.244,.5,.012,.97,.244,.5,.086]:
+                                      [.015,.08,.08,.015,.92,.015,.985,.08,.12,.064,.05,.7])
+        polygon(c,"#40122639",hex?[.03,.737,.5,.969,.97,.737,.5,.90]:
+                                      [.015,.856,.919,.838,.985,.45,.985,.856,.919,.921,.08,.921])
+        if(ruins) {
+            polygon(c,"#37ffcf96",diamond)
+            if((x+y*3)%5===0)polygon(c,"#55402332",[.12,.14,.37,.31,.29,.33,.41,.54,.22,.33,.3,.31])
+        }
+        c.restore()
+    }
+    c.restore()
+}
+
+// The interactive paper remains a 400:260 sheet for every drawing client.
+// Paint the desk into the letterbox margins only, never into a shared stroke.
+function desk(c,w,h,paperW,paperH) {
+    c.reset()
+    if(w<1 || h<1)return
+    const l=(w-paperW)/2,t=(h-paperH)/2
+    const grain=c.createLinearGradient(0,0,w,h)
+    grain.addColorStop(0,"#664047");grain.addColorStop(.4,"#bc7352");grain.addColorStop(1,"#613745")
+    c.fillStyle=grain;c.fillRect(0,0,w,h)
+    const rand=randomFor(991)
+    for(let i=0;i<h;i+=6) {
+        c.beginPath();c.moveTo(0,i)
+        c.bezierCurveTo(w*.37,i-8*rand(),w*.67,i+9*rand(),w,i-2)
+        c.lineWidth=i%60===0 ? 2 : 1;c.strokeStyle=i%60===0 ? "#48301330" : "#1dffd690";c.stroke()
+    }
+    const colors=["#e76755","#ffbe3d","#65dece","#569efb","#d585ee"]
+    for(let side=0;side<2;side++) {
+        c.save()
+        if(side){c.translate(w,h);c.rotate(Math.PI)}
+        if(l>t){c.translate(0,h);c.rotate(-Math.PI/2)}
+        const gap=Math.max(l,t),span=l>t?h:w
+        if(gap>22){
+            c.translate(span*.5,gap*.51)
+            const s=Math.min(span/350,gap/81)
+            c.scale(s,s)
+            for(let j=0;j<3;j++){
+                c.save();c.translate(-115,(j-1)*21);c.rotate((j-1)*.059)
+                box(c,-51,-4,163,14,4,"#562b1427")
+                box(c,-51,-8,144,13,3,colors[side*2+j])
+                box(c,-46,-6,139,3,1,"#64fffbde");box(c,-44,-8,9,13,1,"#ead1a2")
+                polygon(c,"#f9d5a5",[93,-8,118,-2,93,5])
+                polygon(c,"#36283a",[110,-4,119,-2,110,1]);c.restore()
+            }
+            c.rotate(-.16)
+            // Loose curls and a sharpened point look like studio materials,
+            // not a colour selector. The game uses one shared ink colour.
+            c.save();c.translate(88,0);c.rotate(side?.16:-.22)
+            box(c,-51,-20,102,53,4,"#9d341c32")
+            box(c,-54,-25,102,53,3,"#fff1c8")
+            for(let i=0;i<4;i++) {
+                c.beginPath();c.moveTo(-44+rand()*53,-16+i*10);c.lineTo(35-rand()*18,-17+i*10)
+                c.strokeStyle=colors[i];c.lineWidth=4;c.lineCap="round";c.stroke()
+            }
+            box(c,-16,-31,30,11,0,"#bbe9c28b");c.restore()
+        }
+        c.restore()
+    }
+    box(c,l+2,t+6,paperW,paperH,3,"#88251121")
+    box(c,l-3,t-3,paperW+6,paperH+7,2,"#f3d09d")
+}
+function library(c,w,h) {
+    c.reset()
+    if(w<1 || h<1)return
+    const light=c.createLinearGradient(0,0,0,h)
+    light.addColorStop(0,"#342152");light.addColorStop(.39,"#985051")
+    light.addColorStop(.5,"#52314a");light.addColorStop(.545,"#ffd690");light.addColorStop(1,"#fae7bd")
+    c.fillStyle=light;c.fillRect(0,0,w,h)
+    const mid=w*.5,limit=h*.48,rand=randomFor(345)
+    for(let row=0;row<3;row++){
+        const pitch=limit/3,y=(row+1)*pitch
+        for(let x=0;x<w;){
+            const size=6+rand()*12,height=pitch*(.45+rand()*.45)
+            const flag=["#407b82","#ae5544","#5c4a79","#c17f51","#5d9c8b"][Math.floor(rand()*5)]
+            box(c,x,y-height,size,height,2,flag)
+            box(c,x+1,y-height+3,size-2,2,0,"#b2ffda9b");box(c,x,y-8,size,1,0,"#dba56f")
+            box(c,x+size*.7,y-height+1,size*.3,height-1,0,"#61201139")
+            x+=size+1
+        }
+        box(c,0,y-3,w,6,0,"#35192e");box(c,0,y-5,w,2,0,"#d59860")
+    }
+    const r=Math.min(w*.35,limit*.68)
+    glow(c,mid,limit*.48,r*1.72,r*1.4,"#ffbe64",.83)
+    const y=limit*.56
+    oval(c,"#361c38",mid,y,r,r);oval(c,"#eab068",mid,y,r*.944,r*.944)
+    oval(c,"#3d3155",mid,y,r*.91,r*.91)
+    c.save();c.translate(mid,y)
+    for(let j=0;j<16;j++){
+        c.rotate(Math.PI/8)
+        polygon(c,j%2 ? "#cb6656" : "#ffbc6c",[0,-r*.89,r*.15,-r*.65,0,-r*.31,-r*.15,-r*.65])
+    }
+    c.restore()
+    glow(c,mid,y,r,r,"#fff39d",.86)
+    for(let i=0;i<42;i++)oval(c,"#dfffe6a4",rand()*w,rand()*limit,rand()*1.7+.3,1.15)
+    // An open folio behind the guess. No decoration crosses the letter wells.
+    polygon(c,"#5f3241",[0,h*.54,mid,h*.465,w,h*.54,w,h,0,h])
+    for(const dir of [-1,1]){
+        c.save();c.translate(mid,0);c.scale(dir,1)
+        for(let j=3;j>=0;j--){
+            c.beginPath();c.moveTo(0,h*.518+3*j);c.quadraticCurveTo(w*.22,h*.433+4*j,mid,h*.506+j*4)
+            c.lineTo(mid,h);c.lineTo(0,h);c.closePath()
+            c.fillStyle=j?"#b78461":"#ffedc5";c.fill()
+            c.strokeStyle="#ddb984";c.lineWidth=1;c.stroke()
+        }
+        for(let j=h*.72;j<h;j+=21)line(c,12,j,mid-10,j-2,1,"#38ae7236")
+        c.restore()
+    }
+}
+function sanctuary(c,w,h,seed,ruins) {
+    const rand=randomFor(seed), sky=c.createLinearGradient(0,0,0,h)
+    const hues=ruins?["#2b1539","#d26056","#faba73","#442347","#191730"]:["#091d40","#386895","#76ede9","#1f4569","#13142d"]
+    for(let j=0;j<hues.length;j++)sky.addColorStop([0,.14,.25,.49,1][j],hues[j])
+    c.fillStyle=sky;c.fillRect(0,0,w,h)
+    const sun=w*(.3+rand()*.4)
+    glow(c,sun,h*.175,135,135,ruins?"#ffd996":"#99fbff",.85)
+    oval(c,ruins?"#fff0b5":"#e6ffff",sun,h*.175,38,38)
+    for(let j=0;j<3;j++) {
+        const base=(.29+j*.052)*h
+        for(let x=-90;x<w+120;x+=72) {
+            const high=(30+rand()*99)/(1+j*.29)
+            polygon(c,["#96514870","#c431385f","#ec202745"][j],[x-70,base,x+14,base-high,x+115,base,x+94,base+h*.12,x-70,base+h*.12])
+            polygon(c,"#38ffdfb5",[x-70,base,x+14,base-high,x-9,base-high*.29,x+8,base-high*.37])
+        }
+    }
+    for(const dir of [-1,1]) {
+        c.save();c.translate(dir<0?w:0,0);c.scale(dir,1)
+        for(let j=0;j<5;j++) {
+            const y=h*(.16+j*.20)+28*rand(),x=34*rand(),size=32+rand()*43
+            polygon(c,"#141d34",[x-17,y,x-13,y-size,x,y-size-19,x+14,y-size,x+16,y])
+            polygon(c,"#364361",[x-15,y,x-12,y-size,x,y-size-17,x,y])
+            for(let k=0;k<2;k++){
+                const v=y-size+6+k*7
+                polygon(c,"#c4a26e",[x-18,v,x+18,v,x+18,v+3,x-18,v+3])
+            }
+            const ink=ruins?"#ffbe53":"#4dffe0"
+            glow(c,x,y-size-16,40,47,ink,.58)
+            polygon(c,ink,[x,y-size-32,x+6,y-size-20,x,y-size-11,x-6,y-size-20])
+        }
+        c.restore()
+    }
+    for(let i=0;i<105;i++)oval(c,"#9cffeeaf",rand()*w,rand()*h,1.1,1.25)
+}
+function cloudLane(tall,lane) {return tall?(lane?.685:.315):(lane?.665:.295)}
 function paint(c,width,height,scene,seed,season=seed%4) {
     c.reset()
     const scale=Math.min(width,height)/460, w=width/scale, h=height/scale, tau=Math.PI*2
@@ -380,7 +578,8 @@ function paint(c,width,height,scene,seed,season=seed%4) {
             const x=random()*w,y=random()*h,s=9+random()*54
             oval(x,y,s,s*.57,i%2 ? "rgba(255,243,156,.035)" : "rgba(4,42,49,.048)")
         }
-        for(let i=0;i<700;i++) {
+        facets(c,w,h,seed,false)
+        for(let i=0;i<480;i++) {
             const x=random()*w,y=random()*h,r=1+random()*2
             poly([x-r*2,y-r,x,y,x+r,y-r*1.65,x+r*.6,y+r],i%2 ? gleam : "rgba(14,47,50,.18)")
             if(i%11===0) oval(x+2,y-3,1.3,1.4,i%3 ? "#ffe495" : "#c2aafa")
@@ -415,11 +614,22 @@ function paint(c,width,height,scene,seed,season=seed%4) {
                      ["#061934","#154d6e","#37a7ae"],["#193558","#3175a2","#99eee8"]][season]
         box(0,0,w,h,gradient(0,h,water[0],water[1]))
         wash(w*.46,h*.48,Math.min(w,h)*.68,water[2])
-        for(let i=0;i<52;i++) {
-            const x=random()*w,y=random()*h,r=random()*48+17
-            oval(x,y,r,r*.67,"rgba(9,43,82,.08)")
+        facets(c,w,h,seed,true)
+        // The pale shallows outline the shelves, leaving a dark shipping channel.
+        for(let side of [-1,1]) {
+            const x=side<0 ? 0 : w
+            for(let j=0;j<4;++j) {
+                const y=(j+random()*.65)*h/4
+                glow(c,x,y,w*.35,h*.23,"#4efcce",.33)
+                for(let k=0;k<3;++k) {
+                    c.beginPath()
+                    c.moveTo(x,y-h*.13)
+                    c.bezierCurveTo(x-side*w*(.26-.034*k),y-h*.045,x-side*w*.08,y+h*.056,x,y+h*.13)
+                    c.lineWidth=k===0 ? 2 : 1;c.strokeStyle="#32bcfff4";c.stroke()
+                }
+            }
         }
-        for(let i=0;i<690;i++) {
+        for(let i=0;i<375;i++) {
             const x=random()*w,y=random()*h,r=1+random()*8
             oval(x,y,r,.55,i%3 ? "rgba(156,248,255,.21)" : "rgba(14,55,99,.29)")
             if(i%47===0) {box(x-1,y-3,1,6,"#96edee");box(x-4,y,7,1,"#e2ffff")}
@@ -529,11 +739,16 @@ function paint(c,width,height,scene,seed,season=seed%4) {
         c.save()
         if(!tall)c.transform(0,1,1,0,0,0)
         const cut=length/2
+        const abyss=c.createLinearGradient(0,cut-39,0,cut+37)
+        abyss.addColorStop(0,"#245768");abyss.addColorStop(.39,"#48cfcf")
+        abyss.addColorStop(.66,"#227495");abyss.addColorStop(1,"#152b58")
+        box(43,cut-27,cross-86,54,abyss)
+        for(let i=0;i<6;i++)escarpment(c,43+i*(cross-86)/6,cut-30,(cross-86)/6,19,seed+i,season===3)
         for(let i=0;i<2;i++){
             const s=i?1:-1
-            for(let u=58;u<cross-60;u+=10) {
-                const d=10+Math.sin(u*.067)*5+random()*11
-                box(u,cut,11,s*d,"#71636491")
+            for(let u=42;u<cross-42;u+=10) {
+                const d=27+Math.sin(u*.067)*4+random()*6
+                box(u,cut+s*d,11,s*6,"#53634941")
                 poly([u,cut+s*d,u+9,cut+s*(d-7),u+13,cut+s*(d+8),u+3,cut+s*(d+10)],s>0?"#785044":"#493453")
                 box(u,cut+s*(d+7),11,s*3,leaves[2])
             }
@@ -559,6 +774,8 @@ function paint(c,width,height,scene,seed,season=seed%4) {
                     poly([x-b,y,x,y-d-1,x+b,y-2,x+b*.8,y+1,x-b,y+d-1],"#98ffebbf")
                 }
             }
+            c.save()
+            c.translate(0,cut);c.scale(1.48,1.77);c.translate(0,-cut)
             box(-36,cut-23,72,46,"#503549")
             for(let i=-2;i<=2;i++) {
                 box(-34,cut+i*9-4,68,8,i%2?"#b76a39":"#d49350")
@@ -575,6 +792,15 @@ function paint(c,width,height,scene,seed,season=seed%4) {
                 }
             }
             c.restore()
+            c.restore()
+            // Half-buried shoulder stones and pairs of signal fires line the approaches.
+            for(const sign of [-1,1]) for(const dir of [-1,1]) {
+                const [x,y]=local(axis+sign*56,cut+dir*44)
+                stone(c,x,y+6,10)
+                glow(c,x,y-6,29,25,"#ffc33d",.86)
+                poly([x-6,y+2,x+1,y-20,x+6,y-2,x,y+6],"#ff7b32")
+                oval(x,y-2,3,6,"#fffaaa")
+            }
         }
         const mid=cross*(cloudLane(tall,0)+cloudLane(tall,1))*.5
         for(const side of [-1,1]) for(let i=0;i<6;i++) {
@@ -590,8 +816,12 @@ function paint(c,width,height,scene,seed,season=seed%4) {
             c.restore()
         }
         oval(cx,cy,10,10,"#594059");oval(cx,cy,7,7,"#aaf4ff")
-        fortress(tall?w/2:46,tall?h-26:h*.48,false)
-        fortress(tall?w/2:w-46,tall?65:h*.48,true)
+        for(const red of [false,true]) {
+            const x=tall ? w/2 : red?w-69:69, y=tall ? red?82:h-38 : h*.48
+            glow(c,x,y,107,82,red?"#ff7848":"#4bd9ff",.52)
+            c.save();c.translate(x,y);c.scale(1.16,1.16)
+            fortress(0,0,red);c.restore()
+        }
     }
     function vault() {
         const glow=["#ff9853","#ffba5d","#96ddff","#cfaaff"][season]
@@ -669,6 +899,7 @@ function paint(c,width,height,scene,seed,season=seed%4) {
         }
     }
     if(scene==="word" || scene==="draw")studio()
+    else if(scene==="elements" || scene==="relic")sanctuary(c,w,h,seed,scene==="relic")
     else if(scene==="loot")vault()
     else if(scene==="islands")sea()
     else if(scene==="cloud")skyKeep()

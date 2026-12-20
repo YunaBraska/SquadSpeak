@@ -111,7 +111,7 @@ function shore(c,x,y,land) {
 }
 function ground(c,kind,seed,season=1) {
     const r=Scenery.randomFor(seed+311)
-    const groundColors=["#9fbc79","#a1b56c","#b5a16b","#a9bda9"]
+    const groundColors=["#a6cd72","#91bc60","#d69d4c","#bedacf"]
     c.fillStyle=groundColors[season%4];c.fillRect(0,0,100,100)
     // Local vegetation follows the terrain without hard tile edges.
     const tint=kind===1?"75,116,75":kind===2?"109,119,99":kind===3?"167,135,75":
@@ -137,7 +137,10 @@ function ground(c,kind,seed,season=1) {
 }
 function feature(c,kind,mask,seat,seed,season=1) {
     const r=Scenery.randomFor(seed+17)
-    if(kind===9) { castle(c,51,79,seat) }
+    if(kind===9) {
+        tree(c,15,62,.76,season);tree(c,85,55,.81,season)
+        c.save();c.translate(50,81);c.scale(1.38,1.38);castle(c,0,0,seat);c.restore()
+    }
     else if(kind===1) {
         for(const [x,y,s] of [[25,60,.82],[57,49,.87],[78,73,.86],[42,85,1.02]])
             tree(c,x+r()*4-2,y,s,season)
@@ -210,6 +213,14 @@ function guard(c,x,y,scale,seat) {
 }
 function landTile(c,row,land,seed,season) {
     const [x,y,kind,mask,seat]=row
+    if(!has(land,x,y+1)) {
+        // Only exposed coasts get a clay cross section. Interior features
+        // flow between tiles without adding another ownership frame.
+        c.save();c.translate(0,10);shore(c,x,y,land)
+        c.fillStyle="#543c38";c.fill()
+        c.translate(0,-4);shore(c,x,y,land);c.fillStyle="#ac7650";c.fill()
+        c.restore()
+    }
     c.save();shore(c,x,y,land);c.clip();ground(c,kind,seed,season)
     feature(c,kind,mask,seat,seed,season)
     c.restore()
@@ -258,7 +269,31 @@ function shoal(c) {
 }
 function sea(c,w,h,seed,season=1) {
     const r=Scenery.randomFor(seed)
-    const sx=(seed&1)?w*.84:w*.16, sy=h*.10
+    if(w<=0 || h<=0)return
+    Scenery.facets(c,w,h,seed,true)
+    // An etched compass and sounding lines sit on the chart, below every tile.
+    c.save();c.translate(w*.76,h*.22)
+    const radius=Math.min(w,h)*.15
+    for(let i=0;i<16;++i) {
+        c.rotate(Math.PI/8)
+        const tip=radius*(i%2?.54:i%4?.78:1)
+        poly(c,[-radius*.09,0,0,-tip,0,0],"#26fff4ba")
+        poly(c,[radius*.09,0,0,-tip,0,0],"#290a2434")
+        line(c,[0,-radius*.82,0,-radius*.91],"#51fbe1ae",1.3)
+    }
+    for(const f of [.71,.81,1.05]) {
+        c.beginPath();c.arc(0,0,radius*f,0,Math.PI*2);c.strokeStyle="#36ffdfac";c.lineWidth=1;c.stroke()
+    }
+    c.restore()
+    for(let i=0;i<6;i++) {
+        const x=i%2 ? w : 0,y=h*(.12+i*.155),s=Math.max(16,w*(.067+r()*.08))
+        Scenery.glow(c,x,y,s*2,s*1.7,"#52f6de",.24)
+        for(let j=0;j<3;j++){
+            c.beginPath();c.ellipse(x-s+j*6,y-s*.86+j*4,2*s-j*12,1.72*s-j*8)
+            c.strokeStyle="#3470e3ca";c.lineWidth=1.3;c.stroke()
+        }
+    }
+    const sx=w*.16, sy=h*.10
     const light=c.createRadialGradient(sx,sy,1,sx,sy,Math.max(30,w*.24))
     light.addColorStop(0,season===3?"rgba(222,239,231,.24)":"rgba(255,215,139,.23)")
     light.addColorStop(1,"rgba(255,215,139,0)")

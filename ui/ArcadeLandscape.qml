@@ -35,7 +35,7 @@ SceneMotion {
     // Bound raster cost independently of pinch zoom. Panning and light use scene graph transforms.
     Canvas {
         id: ground
-        visible: root.scene!=="echo" && root.scene!=="bunker" && root.scene!=="storm" && root.scene!=="frontier" && root.scene!=="funken" && root.scene!=="convoy"
+        visible: root.scene!=="trail" && root.scene!=="echo" && root.scene!=="bunker" && root.scene!=="storm" && root.scene!=="frontier" && root.scene!=="funken" && root.scene!=="convoy"
         readonly property real resolution: Math.min(1,1400/Math.max(1,root.width,root.height))
         width: Math.ceil(root.width*resolution); height: Math.ceil(root.height*resolution)
         // Keep a small bleed around the moving background. Roads and input stay fixed.

@@ -13,15 +13,26 @@ VoiceAvatar {
     Rectangle {
         anchors.fill: parent; anchors.margins:-3;visible:root.turnMarker
         border.color:"#ffdc76";border.width:3;radius:width/2;color:"transparent";z:10
-        Text {
-            anchors.right:parent.right;anchors.top:parent.top;anchors.topMargin:-5
-            text:"▼";font.pixelSize:Math.min(23,Math.max(14,parent.width*.42));color:"#ffdc76"
-            style:Text.Outline;styleColor:"#241629"
-            SequentialAnimation on scale {
-                running:root.turnMarker && root.visible && !Theme.reducedMotion
-                loops:2
-                NumberAnimation{to:1.26;duration:540;easing.type:Easing.InOutSine}
-                NumberAnimation{to:1;duration:540;easing.type:Easing.InOutSine}
+        // A drawn pennant has the same outline on desktop and on phones,
+        // independent of the installed symbol fonts.
+        Loader {
+            active:root.turnMarker && root.visible
+            anchors.right:parent.right;anchors.top:parent.top;anchors.topMargin:-3
+            width:Math.min(23,Math.max(14,parent.width*.42));height:width
+            sourceComponent: Canvas {
+                onPaint:{
+                    const c=getContext("2d");c.reset();c.scale(width/20,height/20)
+                    c.beginPath();c.moveTo(2,2);c.lineTo(10,4);c.lineTo(18,2);c.lineTo(10,18);c.closePath()
+                    c.lineWidth=2;c.strokeStyle="#181730";c.fillStyle="#ffc64a";c.fill();c.stroke()
+                    c.beginPath();c.moveTo(4,4);c.lineTo(10,6);c.lineTo(10,14);c.closePath()
+                    c.fillStyle="#fff6b8";c.fill()
+                }
+                SequentialAnimation on scale {
+                    running:!Theme.reducedMotion
+                    loops:2
+                    NumberAnimation{to:1.26;duration:540;easing.type:Easing.InOutSine}
+                    NumberAnimation{to:1;duration:540;easing.type:Easing.InOutSine}
+                }
             }
         }
     }

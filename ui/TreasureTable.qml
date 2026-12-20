@@ -1,4 +1,5 @@
 import QtQuick
+import "ArcadeScenery.js" as Scenery
 
 // A turned walnut rim and gold inlay on plum felt. Only the table size changes this artwork.
 Canvas {
@@ -20,11 +21,17 @@ Canvas {
         const wood=c.createLinearGradient(0,-195,0,195)
         wood.addColorStop(0,"#ffbe60"); wood.addColorStop(.18,"#873e29")
         wood.addColorStop(.72,"#4b1f26"); wood.addColorStop(1,"#e19849")
-        c.save(); c.translate(0,6); ring(193,"#311322","#1b0c1e",5); c.restore()
+        c.save()
+        c.translate(0,7);ring(193,"#301427","#1b0c1e",5)
+        for(let i=0;i<56;++i) {
+            c.rotate(tau/56)
+            Scenery.polygon(c,i%2 ? "#944224" : "#c97230",[-8,194,8,194,6,188,-6,188])
+        }
+        c.restore()
         ring(194,wood,"#371427",3); ring(190,null,"#ffcf70",2)
         ring(185,null,"#632620",4); ring(181,null,"#efab52",2)
         const felt=c.createRadialGradient(-13,-22,4,0,0,180)
-        felt.addColorStop(0,"#793675"); felt.addColorStop(.65,"#502157"); felt.addColorStop(1,"#270e36")
+        felt.addColorStop(0,"#267985"); felt.addColorStop(.64,"#163849"); felt.addColorStop(1,"#17132e")
         ring(177,felt,"#391523",4)
         ring(174,null,"#efb051",2); ring(169,null,"#b46e45",1)
         ring(159,null,"#b2756545",1)
@@ -43,16 +50,23 @@ Canvas {
                 c.fillStyle="#ff94ff"; c.fill()
             }
         }
-        // Interlocking petal loops and radial lobes around the dragon.
-        c.strokeStyle="#e1909c"; c.lineWidth=1.15; c.globalAlpha=.44
-        for(let i=0;i<16;++i) {
-            c.rotate(tau/16)
-            c.beginPath(); c.moveTo(0,-43)
-            c.bezierCurveTo(-48,-81,-11,-110,0,-141)
-            c.bezierCurveTo(11,-110,48,-81,0,-43)
-            c.stroke()
+        // A central nest of enamel scales. Keep the playing surface calm
+        // under the loot and make the dragon read as its light source.
+        Scenery.glow(c,0,0,150,150,"#30ffcf",.27)
+        for(let i=0;i<24;i++) {
+            c.rotate(tau/24)
+            Scenery.polygon(c,i%2 ? "#45479da2":"#5737868b",[-10,-62,0,-118,10,-62,0,-46])
+            Scenery.polygon(c,"#6cffde8e",[0,-56,0,-98,6,-65])
         }
-        ring(76,null,"#ffd891",2); ring(69,"#39103f","#ffbc78",1)
+        ring(65,"#252344","#ffc065",2)
+        ring(58,"#49314a","#8e5526",2)
+        for(let j=0;j<52;j++) {
+            c.rotate(2.4)
+            const y=Math.sqrt((j*7)%52)*7.2
+            Scenery.oval(c,"#76361e",0,y,8,6)
+            Scenery.oval(c,j%2?"#e68b22":"#ffbd3c",0,y-1.6,7,5)
+            Scenery.oval(c,"#ffef9a",-1,y-4,4,1.3)
+        }
         c.globalAlpha=1
     }
 }

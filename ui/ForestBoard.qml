@@ -647,14 +647,25 @@ ArcadeBoard {
                         // Draw in screen coordinates so the trees stand upright in portrait.
                         // A seeded scatter avoids bands on maps whose width divides a pattern.
                         const leaves=Scenery.foliage[season]
-                        const scatter=Scenery.randomFor(Scenery.seedFor(root.game.id || "", "forest-floor"))
+                        const floorSeed=Scenery.seedFor(root.game.id || "", "forest-floor")
+                        const scatter=Scenery.randomFor(floorSeed)
+                        // A cool forest floor with pools of light. This texture stays
+                        // fixed through combat, including the route and gate masonry.
+                        const floor=ctx.createLinearGradient(0,0,width,height)
+                        floor.addColorStop(0,"#99452454");floor.addColorStop(.38,"#78287c74")
+                        floor.addColorStop(.73,"#87144358");floor.addColorStop(1,"#8817284b")
+                        ctx.fillStyle=floor;ctx.fillRect(0,0,width,height)
+                        for(let i=0;i<7;i++) {
+                            Scenery.glow(ctx,width*scatter(),height*scatter(),t*5,t*4,
+                                         season===3 ? "#91edff" : "#b9ed74",.27)
+                        }
                         for (let cell=0;cell<root.roads.length;++cell) {
                             const col=cell%root.side, row=Math.floor(cell/root.side)
-                            if (col<1 || col>=root.side-1 || row<1 || row>=root.side-1 || scatter()>.255) continue
+                            if (col<1 || col>=root.side-1 || row<1 || row>=root.side-1 || scatter()>.41) continue
                             if (root.roads[cell] || root.roads[cell-1] || root.roads[cell+1] ||
                                 root.roads[cell-root.side] || root.roads[cell+root.side]) continue
                             const x=(root.cellX(cell)+.3+scatter()*.4)*t, y=(root.cellY(cell)+.65+scatter()*.22)*t
-                            const size=t*(.68+scatter()*.66)
+                            const size=t*(.82+scatter()*.73)
                             Scenery.oval(ctx,"#34132922",x+size*.12,y+size*.11,size*.61,size*.2)
                             Scenery.oval(ctx,"#38173c39",x,y+size*.022,size*.55,size*.18)
                             if(scatter()<.29) {
@@ -690,7 +701,7 @@ ArcadeBoard {
                         for (let layer = 0; layer < 5; ++layer) {
                             ctx.save()
                             if (layer===0) ctx.translate(shadowX*t,shadowY*t)
-                            ctx.strokeStyle = ["#80312620", "#583d2d", "#b38354", "#e5b57a", "#edc28b"][layer]
+                            ctx.strokeStyle = ["#90152637", "#47364a", "#94625b", "#d1966a", "#ecc38b"][layer]
                             ctx.lineWidth = t * [.91, .86, .76, .64, .37][layer]
                             for (const cells of routes) {
                                 if (!cells.length) continue
@@ -766,6 +777,21 @@ ArcadeBoard {
                             if (!root.roads[cell]) continue
                             const x = (cell%root.side+.5)*t, y = (Math.floor(cell/root.side)+.5)*t
                             const exits=[1,2,4,8].filter(bit=>directions[cell]&bit)
+                            if (exits.length===2 && (directions[cell]===3 || directions[cell]===12)) {
+                                ctx.save();ctx.translate(x,y)
+                                if (directions[cell]===12) ctx.rotate(Math.PI/2)
+                                ctx.scale(t,t)
+                                // Worn flagstones along straight sections. Warm light
+                                // on a broken edge separates bends from cross junctions.
+                                for (let j=-1;j<=1;++j) {
+                                    const u=j*.315,v=(cell+j)%2 ? .015 : -.025
+                                    Scenery.polygon(ctx,"#92643733",[u-.145,v-.27,u+.13,-.25,u+.157,.25,u-.087,.29,u-.15,.19])
+                                    Scenery.polygon(ctx,(cell+j)%3 ? "#e5b888" : "#efca95",
+                                                    [u-.145,v-.28,u+.124,-.27,u+.148,.214,u-.08,.246,u-.146,.174])
+                                    Scenery.polygon(ctx,"#a4ffe2a8",[u-.14,v-.28,u+.124,-.27,u+.04,-.212,u-.11,v-.211])
+                                }
+                                ctx.restore()
+                            }
                             if (exits.length>=3 && cell!==Math.floor(root.roads.length/2)) {
                                 const offsets=[[.23,0],[-.23,0],[0,.23],[0,-.23]]
                                 ctx.fillStyle="#ab916e"

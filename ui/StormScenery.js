@@ -211,7 +211,14 @@ function paint(g,width,height,seed,side,crossing,links,terrain,season=seed%4,sun
       islet(x,0,.419,.47,.207,.64,10+l)
       plate(oval(x,0,.376,.42,10),.263,.188,stone)
       const paving=oval(x,0,.295,.355,8)
-      plate(paving,.282,.252,['#35495a','#262638','#454260'])
+      plate(paving,.282,.252,['#263852','#211f3c','#364568'])
+      const p=project(x,0,.284)
+      for(let j=0;j<8;j++){
+       const a=paving[j], b=paving[(j+1)%8]
+       const u=project(a[0],a[1],.284),v=project(b[0],b[1],.284)
+       poly([p.x,p.y,u.x,u.y,v.x,v.y],j%2?'#3b5fcae6':'#254a6a95')
+       line(p.x,p.y,u.x,u.y,'#6feddea4',1.2*scale)
+      }
       for(let j=0;j<8;j++){
        const a=paving[j], b=paving[(j+1)%8]
        const u=project(a[0],a[1],.283), v=project(b[0],b[1],.283), p=project(x,0,.283)
@@ -246,6 +253,22 @@ function paint(g,width,height,seed,side,crossing,links,terrain,season=seed%4,sun
       const px=width*((j*.747)%1.3-.1),py=height*(.26+(j*.713)%1*.6),d=scale*(18+(j*57)%44)
       poly([px-d,py,px-d*.5,py-d*.1,px-d*.14,py-d*.32,px+d*.77,py-d*.12,px+d,py,px+d*.22,py+d,px-d*.25,py+d*.6],'#652d4263');
       poly([px-d,py,px+d*.77,py-d*.12,px+d,py,px+d*.15,py+d*.2],'#7db0c1db')
+     }
+     // Floating spurs recede through the haze beneath the playable causeways.
+     // Each ridge ends in a vertical cliff, with thin falls of light below it.
+     for(let i=0;i<9;i++){
+      const side=i%2, x=side?width:0, y=height*(.13+i*.096)
+      const reach=width*(.095+((i*73+seed)%100)*.0015), depth=reach*.91
+      g.save();g.translate(x,y);if(side)g.scale(-1,1)
+      g.globalAlpha=.54
+      poly([0,-depth*.34,reach*.54,-depth*.17,reach,0,reach*.61,depth*.53,0,depth],'#192d50')
+      poly([0,-depth*.34,reach*.54,-depth*.17,reach,0,reach*.37,depth*.05,0,depth*.01],'#617995')
+      poly([reach*.37,depth*.05,reach,0,reach*.61,depth*.53],'#314768')
+      const mist=g.createLinearGradient(0,0,0,depth*1.23)
+      mist.addColorStop(0,'#ad80faff');mist.addColorStop(1,'#009fe7ff')
+      g.fillStyle=mist;g.fillRect(reach*.74,depth*.02,reach*.08,depth*1.23)
+      for(let j=0;j<4;j++)Landscape.pine(g,reach*(.31+j*.113),-depth*.04,reach*(.36-j*.062),Landscape.foliage[season])
+      g.restore()
      }
      for(let j=0;j<11;j++){
       const x=width*((j*.343+t*.006)%1.55-.35),y=height*((j*.273)%1*.84+.11),s=width*(.044+.045*(j%3)/2)

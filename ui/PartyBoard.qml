@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import "ArcadeInfo.js" as Info
+import "ArcadeScenery.js" as Scenery
 
 ArcadeBoard {
     id: root
@@ -295,6 +296,16 @@ ArcadeBoard {
             Layout.fillWidth: true; Layout.fillHeight: true
             color: root.drawing ? "#302944" : "transparent"
             clip: true
+            Canvas {
+                anchors.fill:parent
+                onWidthChanged:requestPaint()
+                onHeightChanged:requestPaint()
+                onPaint: {
+                    const c=getContext("2d")
+                    if(root.drawing)Scenery.desk(c,width,height,paper.width,paper.height)
+                    else Scenery.library(c,width,height)
+                }
+            }
             SketchPaper {
                 id: paper; objectName: "drawingPaper"
                 width: Math.min(parent.width,parent.height*400/260); height: width*260/400
@@ -330,25 +341,6 @@ ArcadeBoard {
                     onPositionChanged: mouse=>{ if(pressed)root.addPoint(mouse.x,mouse.y,false) }
                 }
             }
-            // The word lives on one sheet. Only revealed letters receive ink.
-            Canvas {
-                anchors.fill:parent
-                visible:!root.drawing
-                onWidthChanged:requestPaint()
-                onHeightChanged:requestPaint()
-                onPaint: {
-                    const c=getContext("2d");c.reset()
-                    if(width<=0 || height<=0)return
-                    const wash=c.createLinearGradient(0,0,width,height)
-                    wash.addColorStop(0,"#f5fff3d8");wash.addColorStop(1,"#f5e9d4ad")
-                    c.fillStyle=wash;c.fillRect(0,0,width,height)
-                    c.strokeStyle="#d7c39f";c.lineWidth=1
-                    for(let y=24;y<height;y+=27) {
-                        c.beginPath();c.moveTo(0,y+.5);c.lineTo(width,y+.5);c.stroke()
-                    }
-                    c.fillStyle="#bc9d75";c.fillRect(0,0,Math.min(5,width),height)
-                }
-            }
             // The owl from the profile atlas reacts to confirmed guesses. It uses
             // the same clock as the players and leaves compact boards to the letters.
             VoiceAvatar {
@@ -357,12 +349,12 @@ ArcadeBoard {
                 avatar: "moon-owl"; framed: false; Accessible.ignored: true
                 animated: visible && root.pane.animatedAvatars
                 animationTime: animated ? root.pane.animationTime : 0
-                width: Math.min(124, parent.width*.36, Math.max(0,wordGlyphs.y-26)); height: width
+                width: Math.min(166, parent.width*.43, Math.max(0,wordGlyphs.y-26)); height: width
                 visible: wordGlyphs.visible && width>=56
                 anchors.horizontalCenter: parent.horizontalCenter
                 sleeping: resultMark.visible && resultMark.kind==="miss"
                 readonly property real lift: animated && resultMark.visible ? Math.sin(Math.PI*resultMark.opacity) : 0
-                y: (wordGlyphs.y-height)*.52-(sleeping ? -3 : 12)*lift
+                y: (wordGlyphs.y-height)*.67-(sleeping ? -3 : 12)*lift
                 rotation: (sleeping ? -13 : 7)*lift+(feather.running ? 14*Math.sin(Math.PI*feather.progress) : 0)
                 transformOrigin: Item.Bottom
                 // The open book stays under the portrait as the owl tilts.
@@ -406,7 +398,7 @@ ArcadeBoard {
                 visible:!root.drawing && root.d.phase!==0
                 width:Math.min(parent.width*.94,Math.max(glyphWidth,letterCount*glyphWidth))
                 anchors.centerIn:parent
-                anchors.verticalCenterOffset:parent.height>=260 ? parent.height*.065 : -Math.min(14,parent.height*.06)
+                anchors.verticalCenterOffset:parent.height>=260 ? parent.height*.115 : 0
                 Repeater {
                     model:wordGlyphs.letterCount
                     Item {
@@ -415,6 +407,13 @@ ArcadeBoard {
                         readonly property string character: wordGlyphs.letters[index]||""
                         width:wordGlyphs.glyphWidth
                         height:Math.min(66,Math.max(29,wordGlyphs.glyphWidth*1.35))
+                        Rectangle {
+                            anchors.fill:parent;anchors.margins:1;radius:Math.min(6,width*.2)
+                            visible:letter.character!==" "
+                            color:letter.character==="_" ? "#f8db9c" : "#fef6d7"
+                            border.color:letter.character==="_" ? "#b37744" : "#448875"
+                            border.width:1
+                        }
                         readonly property bool revealed:resultMark.visible && resultMark.kind==="letter"
                             && character.toUpperCase()===root.feedbackMark.toUpperCase()
                         Rectangle {

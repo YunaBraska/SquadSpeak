@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import "ArcadeInfo.js" as Info
+import "ArcadeScenery.js" as Scenery
 
 ArcadeBoard {
     id: root
@@ -275,6 +276,14 @@ ArcadeBoard {
             grad.addColorStop(0,root.tint[0]);grad.addColorStop(.48,root.tint[2]);grad.addColorStop(.51,"#14102c");grad.addColorStop(1,root.tint[1])
             c.fillStyle=grad;c.fillRect(0,0,width,height)
             const sunX=width*(.5+.29*Math.sin(a)), sunY=height*.31, r=Math.min(width,height)*.13
+            Scenery.glow(c,sunX,sunY,r*2.7,r*2.7,"#ffca97",.56)
+            // Faceted ridges scroll more slowly than the buildings in front.
+            for(let k=0;k<11;k++) {
+                const x=width*((k/9-a/(Math.PI*5)+6)%1.21-.11)
+                const peak=height*(.237+(k*37%13)*.009)
+                Scenery.polygon(c,"#62524981",[x-width*.23,horizon,x,peak,x+width*.21,horizon])
+                Scenery.polygon(c,"#624a3159",[x,peak,x+.026*width,horizon,x+.21*width,horizon])
+            }
             c.fillStyle="#fff4cf"
             for(let y=-r;y<=r;y+=4) {
                 const b=Math.sqrt(Math.max(0,r*r-y*y))
@@ -286,7 +295,12 @@ ArcadeBoard {
                 const left=((k*width/36-a*width/Math.PI/2+width*2)%width)-2
                 const h=height*(.075+.13*((k*41)%17)/17)
                 c.fillStyle=k%2?"#252542":"#191b36";c.fillRect(left,horizon-h,width*.033,h)
+                c.fillStyle="#363558";c.fillRect(left,horizon-h,width*.009,h)
                 c.fillStyle=root.tint[2]
+                if(k%3===0) {
+                    c.fillRect(left+width*.012,horizon-h-12,1.3,12)
+                    c.fillRect(left+width*.012-1,horizon-h-16,3,3)
+                }
                 for(let row=0;row<5;row++) if((k+row)%3)c.fillRect(left+3,horizon-h+4+row*6,width*.013,2)
             }
             c.strokeStyle=root.tint[2]; c.fillStyle=root.tint[2]; c.globalAlpha=.27; c.lineWidth=1
@@ -295,6 +309,72 @@ ArcadeBoard {
             // Reduce only wall samples under sustained load. Aim, hit testing,
             // players and the HUD stay in the original coordinate system.
             const step=Math.max(2,Math.ceil(width/(motion.busy?210:370))),depth=[]
+            // Coalesce consecutive rays that see one face. A continuous panel
+            // costs the same number of paths at 20 or 500 pixels on screen.
+            // Retain every depth sample for the original visibility test below.
+            c.globalAlpha=1
+            let sx0=0,prevX=0,h0=0,h1=0,u0=0,u1=0,face=-1,accent="",shaded=false
+            function facade(end) {
+                const span=end-sx0
+                const far=Math.max(h0,h1)<42 || span<8
+                const x0=sx0-.45,x1=end+.45
+                const slope=(h1-h0)/Math.max(1,prevX-sx0)
+                const right=Math.max(1,h1+slope*(end-prevX))
+                function band(v,z,ink) {
+                    c.beginPath();c.moveTo(x0,horizon+h0*v);c.lineTo(x1,horizon+right*v)
+                    c.lineTo(x1,horizon+right*z);c.lineTo(x0,horizon+h0*z)
+                    c.closePath();c.fillStyle=ink;c.fill()
+                }
+                band(-.5,.5,shaded?"#111d36":"#293461")
+                band(-.496,-.473,accent)
+                band(.441,.462,accent)
+                if(far)return
+                band(.466,.499,"#10152c")
+                band(-.467,-.375,"#3a72adfa")
+                band(-.37,-.35,"#c0081023")
+                band(.23,.395,"#85060823")
+                band(.37,.383,"#596399f5")
+                c.globalAlpha=.13;band(.51,.81,accent);c.globalAlpha=1
+                const du=u1-u0
+                if(Math.abs(du)<.00001)return
+                // Clip markings to the visible part of the panel. Perspective
+                // correct interpolation keeps stripes fixed while strafing.
+                function stripe(lo,hi,v,z,colour) {
+                    const t0=Math.max(0,Math.min(1,(lo-u0)/du)),t1=Math.max(0,Math.min(1,(hi-u0)/du))
+                    if(t0===t1)return
+                    const x=(prevX-sx0)*t0*h0/((1-t0)*h1+t0*h0)
+                    const y=(prevX-sx0)*t1*h0/((1-t1)*h1+t1*h0)
+                    const left=h0+slope*x,right=h0+slope*y
+                    c.beginPath();c.moveTo(sx0+x,horizon+left*v);c.lineTo(sx0+y,horizon+right*v)
+                    c.lineTo(sx0+y,horizon+right*z);c.lineTo(sx0+x,horizon+left*z)
+                    c.closePath();c.fillStyle=colour;c.fill()
+                }
+                stripe(0,.075,-.48,.46,"#10132a")
+                stripe(.012,.036,-.465,.425,accent)
+                stripe(.081,.099,-.298,.122,"#7469aefd")
+                stripe(.832,.962,-.345,.215,"#6b081126")
+                for(let i=0;i<4;i++) {
+                    const u=.125+i*.117
+                    stripe(u,u+.064,.27,.303,i===0?accent:"#596ca8")
+                }
+                stripe(.694,.93,.236,.34,"#6b172535")
+                stripe(.72,.91,.26,.282,accent)
+                // Light chevrons stop short of the sight line. Wall markings
+                // never stand in for players, pick-ups or hit markers.
+                if(Math.abs(du)>.1) {
+                    const dir=face%2===0 ? 1 : -1
+                    for(let i=0;i<2;i++) {
+                        const t=(.46+dir*i*.14-u0)/du, b=(.36+dir*i*.14-u0)/du
+                        if(t<0||t>1||b<0||b>1)continue
+                        const xx=(prevX-sx0)*t*h0/((1-t)*h1+t*h0)
+                        const xb=(prevX-sx0)*b*h0/((1-b)*h1+b*h0)
+                        const ext=(h0+slope*xb)*.112
+                        c.strokeStyle=accent;c.lineWidth=Math.min(12,Math.max(1,ext*.24))
+                        c.beginPath();c.moveTo(sx0+xb,horizon-ext);c.lineTo(sx0+xx,horizon)
+                        c.lineTo(sx0+xb,horizon+ext);c.stroke()
+                    }
+                }
+            }
             for(let x=0;x<width;x+=step) {
                 const f=(x-width*.5)/focal,dx=cos-f*sin,dy=sin+f*cos
                 let ix=Math.floor(p[0]),iy=Math.floor(p[1])
@@ -309,36 +389,17 @@ ArcadeBoard {
                     if(wall!==".")break
                 }
                 depth.push(dist)
-                const h=Math.min(height*4,focal/Math.max(.1,dist)),top=horizon-h/2,edge=Math.max(1,h*.018)
-                c.globalAlpha=1;c.fillStyle=side?"#142038":"#263057";c.fillRect(x,top,step+1,h)
-                c.fillStyle=wall==="3"?"#fe81be":wall==="2"?"#81aeff":root.tint[2]
-                c.globalAlpha=Math.max(.12,.95-dist*.057)
-                c.fillRect(x,top,step,edge);c.fillRect(x,top+h-edge,step,edge)
-                // A wall emblem should recede when the player is pressed against it.
-                c.globalAlpha*=Math.min(1,.12+dist*1.6)
-                const tex=side?p[0]+dist*dx:p[1]+dist*dy
-                const offset=tex%1
-                if(offset<.024)c.fillRect(x,top,step,h)
-                if(h>40 && offset>.055 && offset<.95) {
-                    c.globalAlpha=.16
-                    c.fillRect(x,top+edge,step,edge*2)
-                    c.fillRect(x,top+h-edge*3,step,edge*2)
-                    c.globalAlpha=Math.max(.12,.95-dist*.057)
+                const h=Math.min(height*4,focal/Math.max(.1,dist))
+                const u=side?p[0]+dist*dx-ix:p[1]+dist*dy-iy
+                const next=((iy+1)*(n+2)+ix+1)*2+Number(side)
+                if(next!==face) {
+                    if(face>=0)facade(x)
+                    sx0=x;h0=h;u0=u;face=next;shaded=side
+                    accent=wall==="3"?"#fe81be":wall==="2"?"#81aeff":root.tint[2]
                 }
-                c.fillRect(x,top+h*.065,step,edge*.65)
-                c.fillRect(x,top+h*.865,step,edge*.65)
-                if(h>26 && offset>.24 && offset<.78) {
-                    const section=(ix>=n/2?1:0)+(iy>=n/2?2:0)
-                    const d=[Math.abs(offset-.51)*1.8,Math.abs(((offset-.24)*2/.54)%1-.5),
-                             Math.floor((offset-.24)*6)*.16,.5*Math.sin((offset-.24)*5.82)][section]
-                    c.fillRect(x,top+h*(.37+d*.23),step,h*.05)
-                    c.fillRect(x,top+h*(.61-d*.23),step,h*.05)
-                }
-                c.globalAlpha=.22;c.fillRect(x,top+h*.18,step,h*.09)
-                if(offset>.07 && offset<.7 && (offset*10)%1<.67)c.fillRect(x,top+h*.72,step,h*.055)
-                c.globalAlpha=.09;c.fillRect(x,top+h,step,h*.3)
+                prevX=x;h1=h;u1=u
             }
-            c.globalAlpha=1
+            if(face>=0)facade(width)
             const sprites=[], badges=[]
             function project(v,i) {
                 const dx=v[0]-p[0],dy=v[1]-p[1],z=dx*cos+dy*sin
@@ -515,11 +576,15 @@ ArcadeBoard {
                 c.lineTo(64,5);c.lineTo(96,5);c.lineTo(109,32);c.lineTo(128,44);c.lineTo(154,90);c.closePath();c.fill()
                 for(let i=0;i<2;i++) {
                     c.save();if(i){c.translate(160,0);c.scale(-1,1)}
+                    Scenery.polygon(c,"#727ebb",[9,89,32,46,49,38,19,89])
+                    Scenery.polygon(c,"#161a3c",[1,90,18,72,26,73,21,90])
                     c.fillStyle="#454b75";c.beginPath();c.moveTo(17,89);c.lineTo(37,49);c.lineTo(51,40)
                     c.lineTo(39,87);c.closePath();c.fill()
                     c.fillStyle=ink;c.beginPath();c.moveTo(21,83);c.lineTo(39,48);c.lineTo(48,43)
                     c.lineTo(30,83);c.fill()
-                    c.fillStyle="#212b49";c.fillRect(56,32,24,58)
+                    c.fillStyle="#212b49";c.fillRect(53,32,27,58)
+                    Scenery.polygon(c,"#8793bb",[45,89,52,36,55,33,51,89])
+                    Scenery.polygon(c,"#0a1427",[58,89,60,44,74,45,75,89])
                     c.fillStyle="#7085a8";c.fillRect(61,23,19,12)
                     c.fillStyle=ink;c.fillRect(65,13,15,6)
                     for(let n=0;n<3;n++)c.fillRect(61,53+n*11,9,4)

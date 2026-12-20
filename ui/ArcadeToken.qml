@@ -102,20 +102,28 @@ Canvas {
         }
         c.save();c.scale(1,.24);orb(54,351,43,"#76111823");c.restore()
         if(kind==="chest") {
-            face([10,39,89,39,87,83,12,83],"#a74425",edge,6)
-            face([14,71,87,71,87,82,14,82],"#612335")
-            for(const x of [16,74])face([x,43,x+10,43,x+10,82,x,82],gold,edge)
-            const y=opened ? -15 : 0
-            if (opened) face([10,42,90,42,82,60,18,60],"#331832",gold,4)
-            face([7,47+y,11,26+y,25,16+y,74,16+y,89,26+y,93,47+y],"#dc6030",edge,6)
-            face([11,30+y,25,18+y,72,18+y,88,30+y],"#ff9651")
-            for(const x of [15,72])face([x,45+y,x+4,18+y,x+13,18+y,x+10,45+y],gold,edge)
-            face([7,40+y,93,40+y,93,51+y,7,51+y],gold,edge)
+            // A rounded cedar lid and recessed right face keep the latch
+            // legible even when the table fits 26 chests on a phone.
+            face([9,42,70,44,90,35,88,77,69,87,12,82],"#9c3d26",edge,5)
+            face([70,44,90,35,88,77,69,87],"#502033",edge,2)
+            face([12,58,68,60,67,65,13,63],"#d96832")
+            face([11,74,70,79,88,71,88,77,69,86,12,82],"#d58132",edge,1.7)
+            for(const x of [16,57]) {
+                face([x,45,x+7,45,x+7,82,x,81],gold,edge)
+                orb(x+3.5,73,2.1,sun)
+            }
+            const y=opened ? -14 : 0
+            if (opened) face([9,39,88,35,79,56,17,60],"#251c38",gold,4)
+            face([6,48+y,10,26+y,20,19+y,41,14+y,80,18+y,91,29+y,93,43+y,68,53+y],"#da5f2c",edge,5)
+            face([66,50+y,65,32+y,73,22+y,83,23+y,91,31+y,93,43+y],"#602034",edge,2)
+            face([10,30+y,22,18+y,71,21+y,64,32+y],"#ffa44c")
+            for(const x of [14,56])face([x,45+y,x+2,27+y,x+10,18+y,x+19,19+y,x+10,29+y,x+8,45+y],gold,edge)
+            face([6,41+y,68,45+y,92,37+y,92,45+y,68,54+y,7,50+y],gold,edge)
             if(opened) {
                 c.beginPath();c.moveTo(30,61);c.lineTo(45,76);c.lineTo(71,49)
                 c.lineWidth=10;c.strokeStyle="#fff6c1";c.stroke()
             } else {
-                orb(50,49+y,12,sun,edge,3);orb(50,48+y,5,edge)
+                orb(39,51+y,12,sun,edge,3);orb(39,49+y,4,edge);face([39,50,35,58,43,58],edge)
             }
             return
         }
@@ -152,11 +160,17 @@ Canvas {
                 for(let j=0;j<3;j++)face([43,26+j*6,2+j*5,6+j*11,12+j*4,24+j*9,45,39],j===0?sun:a,edge)
                 c.restore()}
         } else if(kind==="fire") {
-            face([30,34,27,11,41,20,52,1,69,20,64,35],a,edge,3)
+            face([14,34,9,16,30,27,34,9,43,16,53,1,72,17,86,7,83,31,66,43,34,41],a,edge,3)
+            face([17,28,30,33,45,26,43,39,26,37],"#ffd967")
+            face([50,27,69,25,81,16,71,36,51,43],"#e74b34")
         } else if(kind==="bolt") {
             face([56,1,30,25,46,25,36,49,72,16,53,19,66,1],sun,edge,3)
         } else for(const i of [-1,1])gem(50+i*21,25,enhanced?23:14,a)
         if(kind!=="bolt") gem(50,23,20,kind==="fire"?gold:a)
+        for(const x of [29,66]) {
+            face([x,51,x+4,53,x+4,63,x,62],"#131e3b")
+            face([x+1,53,x+3,54,x+3,60,x+1,60],sun)
+        }
         gem(50,57,10,damaged?"#ff6442":a)
         if(poisoned)for(const x of [20,80])orb(x,51,8,"#a5fa4e",edge,3)
         if(enhanced){orb(30,8,3,sun);orb(78,17,4,sun)}

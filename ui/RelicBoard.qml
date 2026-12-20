@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import "ArcadeInfo.js" as Info
+import "ArcadeScenery.js" as Scenery
 
 ArcadeBoard {
     id: root
@@ -95,8 +96,8 @@ ArcadeBoard {
         return target<0 || (game.sides[Math.floor(target/perSeat)]!==side &&
                              ((element<0?u[1]:element)+1)%3===units[target][1])
     }
-    ArcadeLandscape { scene: "forest"; match: root.game.id||"" }
-    Rectangle { anchors.fill: parent; color: "#63111026" }
+    ArcadeLandscape { scene: "relic"; match: root.game.id||"" }
+    Rectangle { anchors.fill: parent; color: "#24111026" }
     Rectangle {
         id: status
         width: parent.width; height: root.height<340 ? 26 : 40
@@ -146,6 +147,18 @@ ArcadeBoard {
             x: (map.contentWidth-width)/2; y: (map.contentHeight-height)/2
             function cx(pos) {return root.center(pos).x*root.edge}
             function cy(pos) {return root.center(pos).y*root.edge}
+            Canvas {
+                // Transform the texture when zooming. Keep it independent of turn data.
+                width:root.columns*80;height:root.rows*80
+                scale:field.width/width;transformOrigin:Item.TopLeft
+                readonly property bool hex:root.hex
+                onHexChanged:requestPaint()
+                onWidthChanged:requestPaint()
+                onPaint:{
+                    const c=getContext("2d");c.reset();c.scale(80,80)
+                    Scenery.paving(c,root.columns,root.rows,hex,true)
+                }
+            }
             SceneMotion.Handoff {
                 id: pass
                 property int sourceCell: 0
@@ -176,10 +189,9 @@ ArcadeBoard {
                     padding: 0
                     background: Rectangle {
                         radius: root.hex ? width/2 : width*.16
-                        color: tile.moveHere ? "#866d5328" : tile.base>=0 ? Qt.tint("#dd142238",Qt.alpha(tile.ink,.38)) :
-                               tile.index%2 ? "#c1234052" : "#c4315962"
+                        color: tile.moveHere ? "#99f2ae3b" : tile.base>=0 ? Qt.alpha(tile.ink,.65) : "transparent"
                         border.color: tile.activeFocus || (tile.mine && tile.unit===root.picked) ? "white" :
-                                      tile.moveHere ? (tile.unit<0 ? "#ffdb76" : tile.passing ? "#61ffd5" : "#ff746e") : tile.base>=0 ? Qt.alpha(tile.ink,.8) : "#aa102436"
+                                      tile.moveHere ? (tile.unit<0 ? "#ffdb76" : tile.passing ? "#61ffd5" : "#ff746e") : tile.base>=0 ? Qt.alpha(tile.ink,.8) : "transparent"
                         border.width: tile.moveHere || (tile.mine && tile.unit===root.picked) ? 2 : 1
                         Rectangle {
                             anchors.centerIn:parent; width:parent.width*.87;height:width;radius:width/2

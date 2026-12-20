@@ -352,19 +352,27 @@ ArcadeBoard {
                 onAvailableChanged: refreshGround()
                 onVisibleChanged: if(visible) refreshGround()
                 onPaint: {
-                    if(!visible || !known || painted===known)return
+                    // Snapshot the QML strings once, as in the fog layer. Looking up
+                    // the whole map across the QML boundary per tile stalls movement.
+                    const cells=known
+                    let old=painted
+                    if(!visible || !cells || old===cells)return
                     const c=getContext("2d")
-                    if(painted && /[MF]/.test(painted)) {
-                        for(let i=0;i<known.length;i++)
-                            if(known[i]==="G" && (painted[i]==="M" || painted[i]==="F")) {painted="";break}
+                    if(old) {
+                        for(let i=0;i<cells.length;i++) {
+                            if(cells[i]==="G" && (old[i]==="M" || old[i]==="F")) {
+                                old=""
+                                break
+                            }
+                        }
                     }
-                    if(!painted) {
+                    if(!old) {
                         c.reset()
                         c.scale(width/(root.cols*72),height/(root.rows*57))
                         World.meadow(c,root.cols*72,root.rows*57,seed,season,layout)
                     }
-                    World.reveal(c,known,painted,root.cols,seed,root.homes,root.statue,season,layout)
-                    painted=known
+                    World.reveal(c,cells,old,root.cols,seed,root.homes,root.statue,season,layout)
+                    painted=cells
                 }
             }
             Repeater {

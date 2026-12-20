@@ -22,9 +22,10 @@ function sea(c,w,h,seed,season) {
     c.save();c.beginPath();c.rect(0,0,w,h);c.clip()
     const base=c.createLinearGradient(0,0,w*.45,h)
     base.addColorStop(0,winter?"#183b59":"#153c58")
-    base.addColorStop(.47,winter?"#1b506a":"#15546a")
+    base.addColorStop(.47,winter?"#1b506a":"#12758b")
     base.addColorStop(1,"#112e48")
     c.fillStyle=base;c.fillRect(0,0,w,h)
+    Landscape.facets(c,w,h,seed,true)
     // Broad, gently broken currents, beneath the fine surface markings.
     for(let i=0;i<Math.max(3,Math.floor(w*h/15000));++i) {
         const x=r()*w,y=r()*h,rx=34+r()*76,ry=7+r()*19
@@ -122,7 +123,9 @@ function chart(c,x,y,u,w,h,sectors,sideways,seed,season) {
         }
     }
     shoreline(c,cells,land,n,r)
-    // Quiet seasonal banks, one wash of colour and a narrow strip of surf.
+    // Shade the cliff face seaward. Reuse the shoreline path so the surf,
+    // ridge and actual impassable cells agree even on the narrowest channel.
+    c.lineWidth=20;c.strokeStyle="#45122b44";c.stroke()
     const grass=["#486f65","#386963","#736854","#719198"][season%4]
     const wash=c.createLinearGradient(0,0,w*n*.4,h*n)
     wash.addColorStop(0,tintMix(grass,"#193849",.26))
@@ -131,7 +134,10 @@ function chart(c,x,y,u,w,h,sectors,sideways,seed,season) {
     c.lineWidth=10;c.strokeStyle="rgba(88,201,193,.13)";c.stroke()
     c.lineWidth=5;c.strokeStyle="rgba(123,181,160,.23)";c.stroke()
     c.fillStyle=wash;c.fill()
-    c.lineWidth=6;c.strokeStyle="rgba(170,186,139,.14)";c.stroke()
+    c.save();c.clip()
+    c.lineWidth=15;c.strokeStyle="#60332034";c.stroke()
+    c.lineWidth=7;c.strokeStyle="#87b49872";c.stroke()
+    c.restore()
     c.lineWidth=1.6;c.strokeStyle="rgba(232,208,156,.66)";c.stroke()
     // Small groups of trees leave isolated reefs and the beacon clear.
     c.save();c.globalAlpha=.6
@@ -176,6 +182,10 @@ function ship(c,x,y,u,kind,vertical,tint) {
         const xx=-half+9+i*(len-20)/(kind===0?6:4)
         stroke(c,"rgba(43,62,70,.55)",.75,[xx,-9,xx+2,9])
     }
+    // Lit port and starboard rails remain two distinct edges at overview size.
+    stroke(c,"#ffe6af",1.85,[-half+3,-w*.61,half*.60,-w*.92,half-1,-1])
+    stroke(c,"#162441",2.3,[-half+1,w*.98,half*.56,w,half+1,2])
+    for(let h=0;h<4;h++)oval(c,"#ffcf65",-half+6+h*5,w*.81,1.4,1.2)
     // Raised command bridge with lit windows and a contrasting roof.
     const bx=kind===0?-8:-7, bw=kind===0?25:20
     poly(c,"#374958",[bx-bw/2,-8,bx+bw/2,-8,bx+bw/2+3,4,bx-bw/2+3,8])

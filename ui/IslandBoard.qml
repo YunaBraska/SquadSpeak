@@ -17,13 +17,21 @@ ArcadeBoard {
         const w=width,h=height,vertical=tall
         return coastline.map(p=>Qt.point((vertical?p.y:p.x)*w,(vertical?p.x:p.y)*h))
     }
-    readonly property real size: {
-        let span=Math.min(width*.197,height*.197,124)
-        for(let i=1;i<chart.length;++i)
-            for(let j=0;j<i;++j)
-                span=Math.min(span,Math.hypot(chart[i].x-chart[j].x,chart[i].y-chart[j].y)*.95)
-        return Math.max(1,span)
+    // The tightest pair should only constrain its two harbours. Compute the
+    // disjoint areas once per layout, independent of the passing fleet.
+    readonly property var spans: {
+        const points=chart
+        const sizes=points.map(()=>Math.min(width*.21,height*.21,124))
+        for(let i=1;i<points.length;++i) {
+            for(let j=0;j<i;++j) {
+                const gap=Math.hypot(points[i].x-points[j].x,points[i].y-points[j].y)*.95
+                sizes[i]=Math.min(sizes[i],gap)
+                sizes[j]=Math.min(sizes[j],gap)
+            }
+        }
+        return sizes
     }
+    readonly property real size: Math.max(1,Math.min(124,...spans))
     readonly property var inks: Array.from({length:pane.players.length},(_,i)=>Info.playerColor(i))
     readonly property bool tall: height>width
     readonly property bool effectRunning: effects.running || wake.running
@@ -59,10 +67,10 @@ ArcadeBoard {
     function px(i) { return chart[i]?.x ?? 0 }
     function py(i) { return chart[i]?.y ?? 0 }
     function closest(x,y) {
-        let result=-1, radius=size*.71
+        let result=-1, radius=Infinity
         for(let i=0;i<chart.length;++i) {
             const distance=Math.hypot(x-px(i),y-py(i))
-            if(distance<radius){result=i; radius=distance}
+            if(distance<radius && distance<spans[i]*.71){result=i; radius=distance}
         }
         return result
     }
@@ -244,12 +252,12 @@ ArcadeBoard {
                 required property int index
                 readonly property var row: root.ports[index] || []
                 readonly property int owner: row[2] ?? -1
-                opacity:root.emphasis(owner)*(root.origin && !chosen && !target && !connected ? .58 : 1)
+                opacity:root.emphasis(owner)*(root.origin && !chosen && !target && !connected ? .76 : 1)
                 Behavior on opacity {NumberAnimation{duration:Theme.reducedMotion?0:160}}
                 readonly property bool target: root.targets.includes(index)
                 readonly property bool linked: !!root.origin?.[5].includes(index)
                 readonly property bool connected: !!root.origin?.[4].includes(index)
-                width: root.size; height: width; x: root.px(index)-width/2; y: root.py(index)-height/2
+                width: root.spans[index] || 1; height: width; x: root.px(index)-width/2; y: root.py(index)-height/2
                 readonly property bool chosen: root.selected===index
                 readonly property color ink: owner>=0 ? Info.playerColor(owner) : "#ffda85"
                 readonly property int kind: row[6] || 0
@@ -263,7 +271,7 @@ ArcadeBoard {
                     transform:Scale { origin.y:port.height*.57; yScale:.67 }
                     color:"transparent"; border.width:3; border.color:retiring ? removed.ink : "#88ffea"
                 }
-                readonly property real levelScale: .72+(row[8]||0)*.10
+                readonly property real levelScale: .96+(row[8]||0)*.08
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: parent.width; height: width; radius: width/2; y: width*.11
@@ -309,7 +317,7 @@ ArcadeBoard {
                 Canvas {
                     anchors.centerIn: parent
                     width: 200; height: 200; scale: port.width/200*port.levelScale
-                    anchors.verticalCenterOffset:port.target ? -port.width*.12 : 0
+                    anchors.verticalCenterOffset:-port.width*(port.target ? .18 : .095)
                     Behavior on anchors.verticalCenterOffset {NumberAnimation{duration:Theme.reducedMotion?0:180}}
                     Behavior on scale { NumberAnimation { duration:Theme.reducedMotion ? 0 : 350 } }
                     readonly property int key: (port.row[0]||0)*317+(port.row[1]||0)
@@ -326,12 +334,13 @@ ArcadeBoard {
                 }
                 Loader {
                     active: port.owner>=0 && root.ports.findIndex(p=>p[2]===port.owner)===port.index
-                    x: -width*.13; y: 0; width: Math.max(17,root.size*.34); height: width
+                    x: -width*.13; y: 0; width: Math.max(16,port.width*.32); height: width
                     sourceComponent: ArcadeAvatar { focusBoard:root; pane: root.pane; seat: port.owner }
                 }
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
-                    width: Math.max(20,port.width*.45); height: Math.max(15,port.height*.27); radius:height/2
+                    anchors.bottomMargin: -height*.22
+                    width: Math.max(19,port.width*.44); height: Math.max(14,port.height*.25); radius:height/2
                     color:"#f0101c38"; border.color: port.chosen?"#ffed82":port.owner>=0 ? port.ink : "#7397a3"
                     Text {
                         anchors.centerIn:parent; visible:!flag.running; text:port.row[3] || 0; color:"#fff7d9"

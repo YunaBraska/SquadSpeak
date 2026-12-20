@@ -263,6 +263,23 @@ function oval(c,x,y,w,h,ink) {
 function line(c,a,b,x,y,width,ink) {
     c.beginPath();c.moveTo(a,b);c.lineTo(x,y);c.strokeStyle=ink;c.lineWidth=width;c.stroke()
 }
+// Paint one material with a lit face, a midtone and a shaded edge. The
+// colour input remains the user's selected swatch.
+function tint(hex,amount) {
+    const n=parseInt(hex.slice(1),16),target=amount>0?255:24,ratio=Math.abs(amount)
+    const rgb=[(n>>16)&255,(n>>8)&255,n&255].map(v=>Math.round(v+(target-v)*ratio))
+    return "rgb("+rgb.join(",")+")"
+}
+function material(c,x,y,w,h,r,ink) {
+    const g=c.createLinearGradient(x,y,x,y+h)
+    g.addColorStop(0,tint(ink,.27));g.addColorStop(.24,ink);g.addColorStop(.7,ink);g.addColorStop(1,tint(ink,-.30))
+    box(c,x,y,w,h,r,g)
+}
+function bevel(c,x,y,w,h,r,ink) {
+    material(c,x,y,w,h,r,ink)
+    line(c,x+r,y+1,x+w-r,y+1,1.3,"#8efff7e5")
+    line(c,x+r,y+h-1,x+w-r,y+h-1,1.5,"#54422b32")
+}
 function vault(c,lamp) {
     box(c,0,0,86,78,7,"#182338");box(c,3,2,80,74,6,"#53647b")
     box(c,7,5,72,70,4,"#283951");box(c,10,9,66,61,4,"#8499aa")
@@ -414,11 +431,16 @@ function rim(c,room,doors,trim) {
                 if(vertical)c.fillRect(at+sign*inset,start,sign*depth,end-start)
                 else c.fillRect(start,at+sign*inset,end-start,sign*depth)
             }
-            band(0,side===0?8:19,"#30312946")
-            band(0,side===0?6:13,"#373248")
-            band(2,side===0?4:9,trim)
-            band(2,3,"#bdfff1df")
-            if(side!==0)band(8,3,"#50241b34")
+            // A narrow cut face, a sunlit cap and a soft inner contact shadow.
+            const back=side===0,depth=back?8:side===2?18:12
+            const shade=c.createLinearGradient(vertical?at:0,vertical?0:at,vertical?at+sign*(depth+14):0,vertical?0:at+sign*(depth+14))
+            shade.addColorStop(0,"#a5262a39");shade.addColorStop(.58,"#503e3343");shade.addColorStop(1,"#003e3343")
+            band(0,depth+14,shade)
+            band(0,depth,tint(trim,-.64))
+            band(1,depth-3,tint(trim,-.30))
+            band(2,back?3:side===2?8:6,trim)
+            band(2,1.8,tint(trim,.62))
+            if(!back)band(depth-3,2,"#74312636")
         }
         let start=lo
         for(const [a,b] of doors.filter(d=>d.side===side).map(opening).sort((a,b)=>a[0]-b[0])) {
@@ -433,89 +455,128 @@ function rim(c,room,doors,trim) {
     if(wing){edge(2,elbow,right-13,w);edge(1,right,elbow,bottom)}
     edge(2,bottom,left,right)
 }
-function steppingStones(c,mid,y,r) {
+function steppingStones(c,mid,y,r,season=0) {
     for(const side of [-1,1]) {
         const x=mid+side*22,cy=y+side*4,rx=17+r()*5,ry=10+r()*3
-        oval(c,x,cy+3,rx,ry,"#83576650")
-        oval(c,x,cy,rx,ry,r()<.5?"#c5c6a3":"#d6d5b3")
-        oval(c,x-4,cy-4,rx*.56,2,"#77fff6d2")
+        const stone=season===3?(r()<.5?"#adb9b3":"#bdbdb0"):r()<.5?"#b5b39a":"#d3c7a6"
+        oval(c,x+3,cy+5,rx+2,ry+1,"#713e4841")
+        oval(c,x,cy+2.6,rx,ry,tint(stone,-.35))
+        const face=c.createLinearGradient(x,cy-ry,x,cy+ry)
+        face.addColorStop(0,tint(stone,.43));face.addColorStop(.52,stone);face.addColorStop(1,tint(stone,-.10))
+        oval(c,x,cy,rx,ry,face)
+        oval(c,x-rx*.26,cy-ry*.55,rx*.47,1.6,"#a5fff6e3")
+        for(let i=0;i<3;i++)oval(c,x+(r()-.5)*rx,cy+(r()-.4)*ry,1.4,.8,"#526b665c")
     }
 }
 function floorMaterial(c,room,w,h,season,doors,festival,r) {
     const col=colors[room.theme]||colors[0],ground=room.style?.[0]||0,leaves=Landscape.foliage[season]
     if(ground===8) {
         c.save();c.scale(w/96,h/66)
-        steppingStones(c,45,16,r);steppingStones(c,50,48,r);c.restore()
+        steppingStones(c,45,16,r,season);steppingStones(c,50,48,r,season);c.restore()
         return
     }
-    box(c,0,0,w,h,7,col[0])
+    box(c,0,0,w,h,4,col[0])
     if(ground===6) {
-        box(c,0,0,w,h,4,"#ccc48c")
-        for(let y=1;y<h;y+=4)line(c,0,y,w,y,1,"#4ffff1af")
-        for(let x=0;x<w;x+=120) {
-            line(c,x+2,0,x+2,h,5,"#655944")
-            for(let y=x%240?48:96;y<h;y+=96)line(c,x,y,Math.min(w,x+120),y,3,"#927b4b")
+        // Tatami: interlocked woven mats, cloth hems and fine parallel reeds.
+        for(let y=0;y<h;y+=96)for(let x=0;x<w;x+=120) {
+            const sw=Math.min(120,w-x),sh=Math.min(96,h-y),base=(x/120+y/96)%2?"#c5bc83":"#d6ce98"
+            material(c,x+2,y+2,sw-3,sh-3,1,base)
+            for(let k=4;k<sh-2;k+=4)line(c,x+4,y+k,x+sw-2,y+k,1,"#55fff0bd")
+            box(c,x+1,y+1,4,sh-1,0,"#665d45");line(c,x+3,y+1,x+3,y+sh,1,"#afa279")
+            line(c,x+6,y+sh-2,x+sw,y+sh-2,2,"#8b8055")
         }
-        line(c,w-2,0,w-2,h,5,"#655944")
+        line(c,w-2,0,w-2,h,4,"#665d45")
     } else if(ground===1 || ground===5) {
+        // Cut stone and glazed tile: the thin bevel casts a tiny grout shadow.
+        c.fillStyle=ground===5?"#756f65":tint(col[2],-.38);c.fillRect(0,0,w,h)
         for(let i=0;i<room.h;i++)for(let j=0;j<room.w;j++) {
-            const x=j*60,y=i*48
-            box(c,x,y,59,47,ground===5?8:1,ground===5?(r()<.5?"#abb4ac":"#c6c7b9"):((i+j)%2?"#72ffffff":"#3053717c"))
-            line(c,x+4,y+2,x+54,y+2,1.5,"#68ffffff")
+            const x=j*60,y=i*48,base=ground===5?(r()<.5?"#a6afa7":"#c4c2b1"):((i+j)%2?tint(col[0],.30):tint(col[0],-.15))
+            if(ground===5) {
+                bevel(c,x+1,y+1,58,46,5,base)
+                for(let k=0;k<4;++k) {
+                    const u=x+8+r()*43,v=y+6+r()*33
+                    line(c,u,v,u+3+r()*8,v+1,1.2,"#316d7169")
+                }
+            } else {
+                box(c,x+1,y+1,58,46,2,base)
+                line(c,x+3,y+2,x+56,y+2,1.4,"#9dfff9e6")
+                line(c,x+2,y+46,x+57,y+46,1.5,"#59405050")
+                if((i+j)%2===0){c.fillStyle="#18ffffff";c.fillRect(x+6,y+6,47,5)}
+            }
         }
     } else if(ground===2) {
-        const grass=c.createLinearGradient(0,0,0,h)
-        const turf=[["#639963","#a3c773"],["#478161","#89b965"],["#89734a","#ccab61"],["#97bbcc","#e2f2f4"]][season]
-        grass.addColorStop(0,turf[0]);grass.addColorStop(.52,turf[1]);grass.addColorStop(1,turf[0])
+        const winter=season===3,grass=c.createLinearGradient(0,0,w*.35,h)
+        const turf=[["#527d59","#93ba67","#769c61"],["#3d7958","#83b868","#60935b"],["#806447","#bda25f","#a48b54"],["#859fae","#dcebf0","#c0d8dd"]][season]
+        grass.addColorStop(0,turf[0]);grass.addColorStop(.45,turf[1]);grass.addColorStop(1,turf[2])
         c.fillStyle=grass;c.fillRect(0,0,w,h)
         for(let i=0;i<room.h*3;++i) {
-            const x=r()*w,y=r()*h
-            oval(c,x,y,40+r()*90,15+r()*30,i%3?"#14609557":"#18f9ffc2")
+            const x=r()*w,y=r()*h,rx=38+r()*82,ry=12+r()*24
+            Landscape.glow(c,x,y,rx,ry,winter?(i%3?"#efffff":"#597d8c"):(i%3?"#60944c":"#ffeab1"),.14)
+            if(i%3===0)Landscape.glow(c,x+rx*.2,y-ry*.23,rx*.62,ry*.58,winter?"#ffffff":"#0c4a49",.12)
         }
-        for(let k=0;k<room.w*room.h*8;k++){
+        // The small texture reads as clustered grass or snow, not a dot grid.
+        for(let k=0;k<room.w*room.h*5;k++) {
             const x=r()*w,y=r()*h
-            if(season===3) oval(c,x,y,3,1.5,"#88ffffff")
+            if(winter)oval(c,x,y,1+r()*2.2,.7+r(),k%3?"#95f6ffff":"#36698799")
             else {
-                line(c,x,y,x-3,y-6,1.5,"#62629045");line(c,x,y,x+2,y-5,1.6,"#7085cc61")
+                line(c,x,y,x-3,y-5,1.4,"#61508047");line(c,x,y,x+2,y-4,1.5,"#80aed068")
+                if(k%7===0)oval(c,x,y-4,season===2?4:2,1.6,season===2?"#c77539":"#fff0c8")
             }
-            if(r()<.1) oval(c,x,y-4,season===2?5:2,2,r()<.5?leaves[4]:season===2?"#ce6035":"#fff2e4")
         }
         if(room.theme===8 && w>=120) {
-            for(let y=19;y<h;y+=32) {
-                steppingStones(c,w*.5+Math.sin(y/54)*17,y,r)
-                for(const side of [-1,1]) {
-                    const x=side<0?35:w-35
+            // Low beds root the planted edges in the soil. Keep door openings
+            // and the stepping-stone lane free through every season.
+            for(const side of [-1,1]) {
+                const x=side<0?15:w-15
+                for(let y=20;y<h;y+=33) {
                     if(doors?.some(d=>d.side===(side<0?3:1) && Math.abs(y-24-d.y*48)<42))continue
-                    if(festival==="halloween" && y%128===19)
-                        Landscape.pumpkin(c,x-side*37,y+12,1.5)
-                    for(let k=0;k<7;++k) {
-                        const px=x+r()*32-16,py=y+r()*20-10
-                        oval(c,px,py,9,6,leaves[1])
-                        oval(c,px-1,py-3,7,4,r()<.5?leaves[3]:leaves[2])
-                        if(k%2)oval(c,px,py-4,2.8,2.5,k%3?"#fff0c1":"#ffad9a")
+                    Landscape.glow(c,x,y,32,28,winter?"#677b86":"#435b33",.36)
+                    for(let k=0;k<5;++k) {
+                        const px=x+(r()-.5)*34,py=y+(r()-.5)*22
+                        oval(c,px,py+3,10,6,leaves[0]);oval(c,px,py,10,7,leaves[2])
+                        oval(c,px-2,py-4,7,4,leaves[3])
+                        if(winter)oval(c,px-2,py-6,5.7,3,"#e5f5ff")
+                        else if(k%2)oval(c,px,py-5,2.4,2,k%3?"#ffe8b1":"#f3878c")
                     }
                 }
             }
+            for(let y=19;y<h;y+=32) {
+                steppingStones(c,w*.5+Math.sin(y/54)*17,y,r,season)
+                if(festival==="halloween" && y%128===19)Landscape.pumpkin(c,w*.18,y+12,1.5)
+            }
         }
-    } else if(ground===3){
-        box(c,0,0,w,h,4,col[2])
-        for(let i=0;i<room.h*2;i++)for(let j=0;j<room.w*2;j++){
+    } else if(ground===3) {
+        material(c,0,0,w,h,4,col[2])
+        for(let i=0;i<room.h*2;i++)for(let j=0;j<room.w*2;j++) {
             const x=j*30+15,y=i*24+12
-            Landscape.polygon(c,"#1affffdb",[x-12,y,x,y-9,x+12,y,x,y+9])
+            Landscape.polygon(c,"#1bfff5d5",[x-12,y,x,y-9,x+12,y,x,y+9])
+            if((i+j)%2===0)Landscape.polygon(c,"#23402a44",[x-9,y,x,y+7,x+9,y,x,y+9])
         }
-    } else if(ground===4){
-        for(let x=0;x<w;x+=32) {
-            box(c,x,0,31,h,1,r()<.5?"#80553233":"#556c4831")
-            for(let y=0;y<h;y+=104)line(c,x,y+(x%3)*16,x+31,y+(x%3)*16,1.5,"#6647372d")
+    } else {
+        // Stagger the real plank joints. Light catches the upper bevel while
+        // the wood grain runs along the boards, independently of the tile grid.
+        const vertical=ground===4,span=vertical?h:w,across=vertical?w:h
+        c.save()
+        if(vertical)c.transform(0,1,1,0,0,0)
+        for(let y=0,row=0;y<across;y+=24,++row) {
+            const sh=Math.min(24,across-y),base=tint(col[0],(r()-.5)*.11)
+            const grain=c.createLinearGradient(0,y,0,y+sh)
+            grain.addColorStop(0,tint(col[0],.16));grain.addColorStop(.13,base)
+            grain.addColorStop(.76,base);grain.addColorStop(1,tint(col[0],-.10))
+            c.fillStyle=grain;c.fillRect(0,y,span,sh)
+            line(c,0,y+sh-.5,span,y+sh-.5,1,"#52634438")
+            line(c,0,y+1,span,y+1,1,"#3ffff1d2")
+            for(let x=row%2?54:134;x<span;x+=150) {
+                line(c,x,y,x,y+sh,1.2,"#56634832")
+                line(c,x+1.5,y+2,x+1.5,y+sh-1,1,"#55fff0d7")
+            }
+            for(let x=12;x<span;x+=70) {
+                const a=x+r()*20,b=y+4+r()*Math.max(1,sh-9),len=14+r()*38
+                c.beginPath();c.moveTo(a,b);c.quadraticCurveTo(a+len*.5,b+1.8,Math.min(span,a+len),b-.6)
+                c.lineWidth=.9;c.strokeStyle=row%2?"#295d3e2e":"#2afff3d9";c.stroke()
+            }
         }
-    } else for(let i=0;i<room.h*2;++i) {
-        const y=i*24
-        line(c,0,y,w,y,1,"#28844537")
-        for(let x=i%2?54:134;x<w;x+=155) {
-            line(c,x,y,x,y+24,1,"#28844537")
-            line(c,x-40,y+6,x-14,y+6,2,"#23ffffff")
-        }
-        c.fillStyle=r()<.5?"#0fffffff":"#077a452d";c.fillRect(0,y,w,23)
+        c.restore()
     }
     finish(c,room.style?.[4],0,0,w,h)
 }
@@ -561,11 +622,21 @@ function floor(c,room,night,cuts=[],doors=null,season=0,festival="") {
     c.save()
     clipRoom(c,room)
     c.save();clipNorth(c,w,h,doors,0)
-    box(c,0,0,w,h+90,14,"#423249")
-    box(c,0,0,w,h+81,12,col[1])
+    // Cross-section of the platform: the front riser and rim form a single
+    // raised slab, without changing the walking or doorway coordinates.
+    box(c,0,0,w,h+90,10,"#2a2a3a")
+    box(c,1,1,w-2,h+84,8,tint(col[1],-.20))
+    const plaster=c.createLinearGradient(0,0,0,72)
+    plaster.addColorStop(0,tint(col[1],.35));plaster.addColorStop(.24,col[1]);plaster.addColorStop(.83,tint(col[1],-.19));plaster.addColorStop(1,tint(col[1],-.35))
+    c.fillStyle=plaster;c.fillRect(0,0,w,72)
     if(wall===1) {
-        for(let i=0;i<4;i++)for(let x=i%2?-25:0;x<w;x+=51)
-            box(c,x,1+i*15,49,14,2,r()<.5?"#8b964b45":"#739e5848")
+        c.fillStyle="#797169";c.fillRect(0,0,w,63)
+        for(let i=0;i<4;i++)for(let x=i%2?-25:0;x<w;x+=51) {
+            const brick=r()<.5?"#bc927b":"#ad806b"
+            material(c,x,1+i*15,49,14,1.8,brick)
+            line(c,x+2,2+i*15,x+46,2+i*15,1,"#80ffe7c4")
+            if(r()>.65)line(c,x+11,8+i*15,x+20,8+i*15,.8,"#52684b46")
+        }
     } else if(wall===2) {
         for(let x=2;x<w;x+=60)Landscape.glassPane(c,x,3,56,56,"#733d7196","#90d8f6ff")
     } else if(wall===3){
@@ -583,18 +654,26 @@ function floor(c,room,night,cuts=[],doors=null,season=0,festival="") {
         for(let x=0;x<w;x+=15)line(c,x,0,x,62,x%60?1.5:5,x%60?"#b47a53":"#704539")
         for(let y=0;y<62;y+=15)line(c,0,y,w,y,y===0||y===60?7:2,"#975f43")
     } else if(hedge) {
-        box(c,0,0,w,72,9,"#316050")
-        for(let x=8;x<w;x+=15) {
-            const y=16+r()*14
-            oval(c,x,y,18,17,r()<.5?leaves[2]:leaves[3])
-            oval(c,x-4,y-8,11,7,leaves[4])
-            if(r()<.6)oval(c,x,y-6,3,3,"#ffe7c0")
+        box(c,0,0,w,72,9,leaves[1])
+        for(let x=5;x<w;x+=15) {
+            const y=20+r()*12
+            oval(c,x,y+5,20,20,leaves[0])
+            oval(c,x,y,19,17,r()<.5?leaves[2]:leaves[3])
+            oval(c,x-5,y-7,13,9,leaves[3])
+            if(season===3) {
+                oval(c,x-5,y-10,12,6,"#c7e0e9")
+                oval(c,x-9,y-12,7,3,"#f2fbff")
+            } else if(r()<.6)oval(c,x,y-6,2.4,2.1,"#ffe7c0")
         }
         if(festival)Landscape.festivalTrim(c,w,24,festival,room.w)
         // Low timber fence with a string of lights between the posts.
-        for(const y of [42,56])box(c,0,y,w,7,2,"#b58554")
+        for(const y of [42,56]) {
+            bevel(c,0,y,w,7,2,"#b88d61")
+            line(c,0,y+4,w,y+4,1,"#5854382c")
+        }
         for(let x=0;x<w;x+=120) {
-            box(c,x-5,28,10,38,2,"#80513b");box(c,x-7,26,14,6,2,"#d4a266")
+            material(c,x-5,28,10,38,2,"#8b6148");bevel(c,x-7,26,14,6,2,"#c8a47a")
+            if(season===3)box(c,x-7,25,14,3,1,"#e7f6fb")
             for(let k=0;k<8 && x+k*15<w;++k) {
                 const px=x+k*15,y=25+12*Math.sin(k*Math.PI/8)
                 line(c,px,y,px+15,25+12*Math.sin((k+1)*Math.PI/8),1.6,"#273c3c")
@@ -606,6 +685,15 @@ function floor(c,room,night,cuts=[],doors=null,season=0,festival="") {
         }
     } else if(wall===5){
         for(let x=0;x<w;x+=7) oval(c,x,4,9,6+r()*30,r()<.5?"#477953":"#6c9e6d")
+    }
+    if(!hedge) {
+        // A cap catches the key light. Recessed plinth and wall sconces separate
+        // the upright surface from the walking plane.
+        box(c,0,0,w,5,0,tint(col[1],-.50))
+        box(c,0,1,w,2,0,tint(col[1],.55))
+        box(c,0,55,w,5,0,tint(col[1],-.38))
+        box(c,0,60,w,8,1,tint(wallTrim(room),-.22))
+        line(c,0,60,w,60,1.5,"#94fff4d9")
     }
     finish(c,room.style?.[5],0,0,w,59)
     c.restore()
@@ -638,12 +726,14 @@ function floor(c,room,night,cuts=[],doors=null,season=0,festival="") {
     }
     c.save();clipNorth(c,w,h,doors,-72)
     box(c,0,-13,w,15,2,col[2]);box(c,0,-13,w,4,1,"#90ffffff")
-    const shadow=c.createLinearGradient(0,0,0,52)
-    shadow.addColorStop(0,"#5332263e");shadow.addColorStop(1,"#0032263e")
-    c.fillStyle=shadow;c.fillRect(0,0,w,52)
+    const shadow=c.createLinearGradient(0,0,0,58)
+    shadow.addColorStop(0,"#77302339");shadow.addColorStop(.25,"#3331263a");shadow.addColorStop(1,"#0032263e")
+    c.fillStyle=shadow;c.fillRect(0,0,w,58)
     if(!hedge)for(let i=0;i<room.w;i+=3) {
         const x=i*60+30
-        box(c,x-5,-49,10,19,4,"#825757");box(c,x-7,-50,14,16,4,"#fff5b4")
+        box(c,x-6,-49,12,19,3,"#624b46")
+        bevel(c,x-7,-51,14,15,3,"#edcd97")
+        oval(c,x,-38,5.6,2.3,"#fff4cf")
     }
     c.restore()
     c.save();c.translate(0,-72)
@@ -804,11 +894,20 @@ function household(c,id,col,edge) {
         oval(c,0,-31,23,29,col);oval(c,0,-31,19,24,"#a5e5f1")
         line(c,-11,-24,7,-46,4,ceramic);line(c,-4,-23,12,-42,2,ceramic)
     } else if(id===fixtures.bed) {
-        box(c,-47,-66,94,77,7,edge);box(c,-43,-58,86,62,7,ceramic)
-        for(const x of [-40,2])box(c,x,-54,38,20,6,"#ecd5bd")
-        box(c,-46,-34,92,42,6,col);box(c,-46,-36,92,10,4,"#88ffffff")
-        for(let i=-35;i<=35;i+=14)line(c,i,-20,i,1,1.5,"#40ffffff")
-        box(c,-46,1,92,8,3,"#48443759")
+        material(c,-47,-67,94,78,7,"#765346")
+        bevel(c,-45,-66,90,24,6,col)
+        material(c,-43,-57,86,61,7,ceramic)
+        for(const x of [-40,2]) {
+            bevel(c,x,-54,38,20,6,"#ecd5bd")
+            line(c,x+5,-38,x+33,-38,1,"#8eb6a38c")
+        }
+        material(c,-46,-34,92,42,6,col)
+        bevel(c,-46,-36,92,11,4,col)
+        for(let i=-35;i<=35;i+=14) {
+            c.beginPath();c.moveTo(i,-20);c.quadraticCurveTo(i+2,-3,i-1,3)
+            c.lineWidth=1.3;c.strokeStyle="#45ffffff";c.stroke()
+        }
+        material(c,-46,1,92,8,3,col)
     } else if(id===90) {
         oval(c,0,-8,55,33,col);oval(c,0,-9,50,29,"#357e91")
         c.save();c.translate(0,-10);Landscape.ripples(c,Landscape.randomFor(194));c.restore()
@@ -820,7 +919,8 @@ function household(c,id,col,edge) {
                 line(c,i*12,-1,i*12,-77,4,col);line(c,-28,-40+i*15,28,-40+i*15,3,col)
             }
         }
-        box(c,-27,-20,54,22,4,col);box(c,-30,-24,60,8,3,"#874c3b")
+        material(c,-27,-20,54,22,4,col);bevel(c,-30,-24,60,8,3,"#9b6b4c")
+        box(c,-25,-22,50,3,1,"#49372d")
         for(let i=-3;i<=3;i++) {
             const y=-32-(id===92?31:0)-8*(i%2)
             line(c,i*8,-20,i*8,y,3,"#326a50")
@@ -1012,7 +1112,68 @@ function decor(c,id,col,night) {
         glow(0,-18,43);break
     }
 }
-function item(c,id,paint,turn,night,minutes,edges=0) {
+// The floor-plane footprint and height of common objects are useful for
+// both contact and projected shadows. The hit areas still belong to Studio.
+function shadowProfile(kind) {
+    if([3,4,6,36,79,84,87,104,105,107,110].includes(kind))return [34,15,46]
+    if([0,1,7,8,9,10,72,77,83,89,90,102,118,124].includes(kind))return [76,19,30]
+    if([103,108,109,119,122,127,129].includes(kind))return [23,11,39]
+    return [33,12,17]
+}
+function gardenBench(c,col) {
+    for(const x of [-35,35]) {
+        material(c,x-3,-42,7,46,2,"#344450")
+        line(c,x,-16,x+(x<0?-4:4),4,5,"#283943")
+    }
+    for(const y of [-42,-30,-18]) {
+        bevel(c,-43,y,86,10,2,col)
+        line(c,-36,y+6,30,y+7,1,"#5448322c")
+        for(const x of [-35,35])oval(c,x,y+5,1.3,1.3,"#e9c983")
+    }
+    Landscape.polygon(c,tint(col,-.30),[-44,-19,44,-19,47,-8,-47,-8])
+    Landscape.polygon(c,tint(col,.18),[-42,-21,42,-21,46,-12,-46,-12])
+    material(c,-46,-12,92,6,2,col)
+    for(const x of [-39,39]) {
+        material(c,x-3,-24,6,16,2,"#445660")
+        bevel(c,x-6,-26,12,6,3,"#63737a")
+    }
+}
+function gardenTree(c,col,season) {
+    const palette=season===3?["#173e42","#25625b","#438c78","#83bcad","#effbff"]:
+        ["#173c3d",tint(col,-.50),col,tint(col,.25),tint(col,.53)]
+    material(c,-5,-25,10,27,2,"#805b43")
+    for(let i=0;i<4;i++) {
+        const y=-13-i*17,w=33-i*5,tip=y-36
+        const shape=[-w,y-1,-w*.70,y-8,-w*.88,y-15,0,tip,w*.86,y-12,w*.66,y-7,w,y-1,12,y+4,0,y+2,-12,y+5]
+        Landscape.polygon(c,palette[0],shape)
+        Landscape.polygon(c,palette[1],[-w+2,y-3,0,tip,w*.48,y-15,w-2,y-3,8,y+1,0,y,-13,y+1])
+        Landscape.polygon(c,palette[2],[-w+3,y-6,-w*.6,y-16,0,tip,8,y-17,2,y-9,-9,y-12,-15,y-4])
+        Landscape.polygon(c,palette[3],[-w*.70,y-13,0,tip,-2,y-22,-7,y-14])
+        if(season===3) {
+            Landscape.polygon(c,palette[4],[-w*.65,y-15,0,tip,6,y-22,1,y-20,-4,y-15,-8,y-19,-15,y-14])
+            oval(c,-w*.45,y-12,w*.15,2.4,"#c9e7ef")
+        }
+        line(c,7,y-4,w*.63,y-7,1.3,"#53374e44")
+    }
+}
+function gardenLantern(c,col,night) {
+    if(night) {
+        Landscape.glow(c,0,5,73,28,"#ffbb58",.62*night)
+        Landscape.glow(c,0,-61,56,52,"#ffd479",.82*night)
+    }
+    oval(c,0,1,14,5,"#283a47");bevel(c,-8,-12,16,13,3,col)
+    material(c,-4,-53,8,47,2,col);line(c,-2,-46,-2,-14,1.4,"#a6bcb9")
+    for(const y of [-46,-14])bevel(c,-7,y,14,3,1,"#b58a54")
+    Landscape.polygon(c,"#213441",[-16,-72,16,-72,11,-46,-11,-46])
+    const glass=c.createLinearGradient(-10,-69,10,-49)
+    glass.addColorStop(0,night?"#fff6b8":"#daece4");glass.addColorStop(.4,"#ffe397");glass.addColorStop(1,"#b78d49")
+    Landscape.polygon(c,glass,[-12,-69,12,-69,8,-49,-8,-49])
+    line(c,0,-70,0,-49,2.2,"#4e4b40");oval(c,-5,-61,3,7,"#fffce2")
+    Landscape.polygon(c,tint(col,-.35),[-19,-71,0,-85,19,-71])
+    Landscape.polygon(c,tint(col,.26),[-19,-71,0,-85,1,-71])
+    bevel(c,-18,-73,36,3,1,col);oval(c,0,-85,3,4,"#d9aa65")
+}
+function item(c,id,paint,turn,night,minutes,edges=0,season=1,mount=0) {
     const col=paints[paint], shadow="#50372a37",edge="#573947"
     if(id>=icons.length) {
         box(c,-21,-38,42,38,7,"#314556")
@@ -1024,9 +1185,15 @@ function item(c,id,paint,turn,night,minutes,edges=0) {
     if(edges || id===98){surface(c,id,col,edges);return}
     if(id>=69 && id<=71) {rug(c,id,paint,turn);return}
     if((id===3||id===74) && night) {
-        Landscape.glow(c,0,-28,79,79,"#ffcf69",Number(night))
+        Landscape.glow(c,0,3,64,23,"#ffc260",.60*Number(night))
+        Landscape.glow(c,0,-28,73,68,"#ffcf69",.76*Number(night))
     }
-    if(id!==48 && !glass(id) && id!==11) oval(c,2,4,id===1||id===0||id===7?48:24,10,shadow)
+    if(mount!==1 && id!==48 && !glass(id) && id!==11) {
+        const footprint=shadowProfile(id)
+        const rx=footprint[0]*(turn%2?.37:.56),ry=footprint[1]*.70
+        Landscape.glow(c,3,5,rx+8,ry+5,"#25313d",.46)
+        oval(c,1,3,rx,ry*.68,"#55232c32")
+    }
     if(turn===1||turn===3)c.scale(.68,1)
     if(turn>=2)c.scale(-1,1)
     if(id>=106 && !glass(id)) return decor(c,id,col,night)
@@ -1040,11 +1207,10 @@ function item(c,id,paint,turn,night,minutes,edges=0) {
         box(c,-19,-65,38,12,2,"#fdf1c9")
         c.font="bold 14px sans-serif";c.textAlign="center";c.fillStyle="#223948";c.fillText("☎",0,-54)
         box(c,10,-29,5,9,2,"#fce29b")
-    } else if(id===102) Landscape.bench(c,col)
-    else if(id===103) Landscape.lantern(c,col,night)
-    else if(id===104) {
-        Landscape.pine(c,0,0,94,["#1b413e","#21594a",col,"#85c47d","#dbefa9"])
-    } else if(id===99) {
+    } else if(id===102) gardenBench(c,col)
+    else if(id===103) gardenLantern(c,col,night)
+    else if(id===104) gardenTree(c,col,season)
+    else if(id===99) {
         box(c,-20,-12,40,16,6,edge);box(c,-18,-11,36,13,5,col)
         oval(c,0,-12,20,7,"#ffefcc");oval(c,0,-12,16,5,"#784638")
         for(let i=0;i<8;i++)oval(c,-12+i*3.4,-12-2*Math.sin(i*2),3,2,i%2?"#f7b76b":"#ca7e42")
@@ -1124,9 +1290,17 @@ function item(c,id,paint,turn,night,minutes,edges=0) {
         Landscape.polygon(c,edge,[-13,-14,-5,-10,0,-13,4,-10,14,-14,8,-5,-7,-5])
     } else if(id===46) {
         line(c,15,-26,24,-51,2,edge)
-        box(c,-26,-33,52,36,6,col);box(c,-21,-28,42,7,2,"#fdf1d5")
-        box(c,-3,-29,2,9,1,"#e45145")
-        for(const x of [-12,12]){oval(c,x,-10,9,9,edge);oval(c,x,-10,6,6,"#484758")}
+        material(c,-26,-33,52,36,6,col);bevel(c,-21,-29,42,8,2,"#f7e3bd")
+        for(let x=-18;x<=18;x+=6)line(c,x,-27,x,-25,1.1,"#826849")
+        box(c,-3,-29,2,8,1,"#e45145")
+        for(const x of [-12,12]) {
+            oval(c,x,-10,10,10,"#4a3b3d");oval(c,x,-10,8,8,"#a19680")
+            const speaker=c.createRadialGradient(x-2,-12,1,x,-10,7)
+            speaker.addColorStop(0,"#56626a");speaker.addColorStop(1,"#252c3b")
+            oval(c,x,-10,7,7,speaker)
+            for(const y of [-13,-10,-7])line(c,x-4,y,x+4,y,1,"#6f7376")
+        }
+        oval(c,20,-28,2.3,2.3,"#fff9d1")
     } else if(id===63) {
         box(c,-35,-16,70,19,6,edge);box(c,-36,-35,72,34,6,col)
         for(let i=0;i<6;i++) {
@@ -1179,53 +1353,103 @@ function item(c,id,paint,turn,night,minutes,edges=0) {
     } else if(id===50) {
         oval(c,0,-13,28,22,edge);oval(c,0,-18,28,21,col);oval(c,0,-22,19,11,"#55fff0e5")
     } else if(id===0||id===8||id===9||id===72) {
-        for(const x of [-35,29])box(c,x,-21,6,30,3,edge)
-        box(c,-44,-32,88,31,9,"#784e47");box(c,-44,-37,88,28,8,col)
-        box(c,-44,-37,88,5,2,"#58fff6db")
+        // The near edge is a vertical fascia. The top projects toward the
+        // viewer, with a bright chamfer and visible space below the desk.
+        material(c,-36,-20,7,29,2,"#665047");material(c,29,-20,7,29,2,"#665047")
+        material(c,-44,-18,88,9,2,"#78594c")
+        const top=c.createLinearGradient(0,-38,0,-16)
+        top.addColorStop(0,tint(col,.32));top.addColorStop(.61,col);top.addColorStop(1,tint(col,-.16))
+        Landscape.polygon(c,top,[-39,-38,39,-38,45,-17,-45,-17])
+        line(c,-39,-38,39,-38,1.5,"#9dfff1d2")
+        line(c,-42,-26,42,-26,.8,"#42806a4e")
+        line(c,-45,-17,45,-17,1.5,"#bcffe5bd")
         if(id===8) {
-            box(c,-14,-32,28,10,3,"#414562");box(c,-25,-63,50,35,5,"#29324e")
-            box(c,-22,-60,44,28,3,"#98e2ef");box(c,-12,-24,24,7,2,"#e8ebfe")
-            for(let j=0;j<3;j++)box(c,-17,-55+j*6,13+7*j,3,1,"#537eb5")
+            box(c,-13,-30,26,8,2,"#353d4c");material(c,-4,-34,8,11,2,"#65798b")
+            material(c,-26,-66,52,37,4,"#26384c")
+            const screen=c.createLinearGradient(0,-63,0,-32)
+            screen.addColorStop(0,"#355c7d");screen.addColorStop(1,"#14293b")
+            box(c,-23,-63,46,29,2,screen)
+            for(let j=0;j<3;j++)box(c,-18,-58+j*6,13+7*j,3,1,j===1?"#f0ca85":"#86cce0")
+            Landscape.polygon(c,"#53ffffff",[-22,-62,-6,-62,-15,-35,-22,-35])
+            bevel(c,-17,-23,34,8,2,"#cad1d6")
+            for(let x=-13;x<15;x+=4)line(c,x,-21,x,-18,1,"#8796a2")
         } else if(id!==72) {
             oval(c,9,-21,10,4,"#85584b");box(c,1,-34,15,12,4,"#fffcf0")
             oval(c,8,-33,7,3,"#fff8e2");oval(c,8,-33,5,2,"#82503f")
-            if(id===9) {box(c,-33,-63,28,41,4,"#33374f");box(c,-29,-56,20,13,3,"#acc4ca")}
+            if(id===9) {
+                // The espresso machine has a projecting tray, metal face and
+                // open brew bay. Its function reads distinctly from a monitor.
+                material(c,-34,-63,31,43,4,"#475d66")
+                bevel(c,-32,-65,28,11,3,"#b7b9ac")
+                box(c,-31,-51,25,24,3,"#203139")
+                box(c,-30,-57,10,5,1,"#b5e8d0")
+                oval(c,-13,-55,2.1,2.1,"#efb36c");oval(c,-8,-55,1.3,1.3,"#9ae0bf")
+                line(c,-21,-48,-21,-41,3,"#cfd9d8");line(c,-15,-48,-15,-41,3,"#cfd9d8")
+                bevel(c,-31,-29,26,6,2,"#b7c2b9")
+                box(c,-25,-38,12,10,3,"#fff1c8");oval(c,-19,-37,5.5,2.2,"#895438")
+                oval(c,-13,-33,2.3,3,"#f7d8a4")
+            }
         }
     } else if(id===10) {
         c.save();c.scale(.72,1);household(c,fixtures.bed,col,edge);c.restore()
     } else if(id===1 || id===5) {
         const w=id===1?52:24
         for(const x of [3-w,w-9])box(c,x,-14,6,21,3,edge)
-        box(c,-w,-45,2*w,44,10,edge);box(c,-w,-50,2*w,43,9,col)
-        box(c,-w,-29,2*w,30,9,col);box(c,-w,-20,2*w,21,7,"#440f1f42")
-        for(let j=0;j<(id===1?3:1);++j) {
-            const part=(2*w-12)/(id===1?3:1)
-            box(c,6-w+part*j,-28,part-2,15,5,"#75fff9ee")
+        box(c,-w,-47,2*w,45,9,edge)
+        material(c,-w+1,-53,2*w-2,33,8,col)
+        const backs=id===1?3:1,part=(2*w-13)/backs
+        for(let j=0;j<backs;j++) {
+            const x=6-w+part*j
+            material(c,x,-48,part-2,22,6,col)
+            line(c,x+3,-46,x+part-5,-46,1,"#83fff4e8")
         }
-        if(id!==5)box(c,10-w,-41,19,16,4,"#fff0bf")
+        Landscape.polygon(c,tint(col,-.40),[-w+5,-30,w-5,-30,w-2,-7,2-w,-7])
+        for(let j=0;j<backs;j++) {
+            const x=6-w+part*j,seat=c.createLinearGradient(0,-31,0,-8)
+            seat.addColorStop(0,tint(col,-.12));seat.addColorStop(.5,tint(col,.28));seat.addColorStop(1,tint(col,-.22))
+            box(c,x,-32,part-2,23,5,seat)
+            line(c,x+3,-10,x+part-5,-10,1.3,"#a9ffe6dd")
+        }
+        material(c,-w,-9,2*w,12,5,col)
+        for(const x of [-w,w-12]) {
+            material(c,x,-32,12,29,5,col);oval(c,x+6,-30,6,6,tint(col,.31))
+        }
+        if(id!==5) {
+            c.save();c.translate(16-w,-39);c.rotate(-.16)
+            bevel(c,-2,-7,16,18,4,"#f6dfb4");c.restore()
+        }
     } else if(id===2||id===4||id===52) {
-        box(c,-13,-22,26,24,4,col);box(c,-16,-25,32,8,2,"#f7d8ac")
+        material(c,-13,-23,26,25,5,col)
+        oval(c,0,-23,16,7,tint(col,.30));oval(c,0,-23,13,4.7,"#4c4438")
         const h=id===4?72:43
-        line(c,0,-22,0,-h,5,"#705343")
+        line(c,0,-22,0,-h,5,"#634d36")
         for(let i=-2;i<=2;++i) {
-            const y=-h+i*i*4
-            line(c,0,-h+16,i*9,y,3,"#2b6250")
-            oval(c,i*9,y,11,15,i%2?"#3f9970":"#207966")
-            oval(c,i*9-1,y-6,9,7,i%2?"#8aca70":"#57b679")
+            const y=-h+i*i*4,x=i*9
+            line(c,0,-h+16,x,y,3,"#315a40")
+            c.save();c.translate(x,y);c.rotate(i*.40)
+            const leaf=c.createLinearGradient(-10,-9,10,12)
+            leaf.addColorStop(0,"#aad28b");leaf.addColorStop(.34,"#5ba567");leaf.addColorStop(1,"#206450")
+            oval(c,0,0,10,16,leaf);line(c,0,-11,0,12,1.1,"#6cdbbc7f");c.restore()
         }
     } else if(id===45) {
         // Two stone basins. Keep the water and highlights legible in the garden at dusk.
         oval(c,1,1,37,14,"#5548304e")
         for(const [y,size] of [[-8,35],[-38,18]]) {
             if(y===-38) {
-                box(c,-6,-37,12,30,4,"#827a80")
-                box(c,-6,-36,8,28,4,"#ece1cb")
+                material(c,-6,-37,12,30,4,"#ded0b8")
+                line(c,-3,-32,-3,-9,1.2,"#f6ead1")
             }
             oval(c,0,y+4,size,size*.38,"#7f7778")
             oval(c,0,y+2,size,size*.38,"#c7b9aa")
             oval(c,0,y,size,size*.38,"#fff2d6")
-            oval(c,0,y,size-4,size*.30,"#307b91")
-            oval(c,0,y+2,size-5,size*.26,"#68d4d0")
+            oval(c,0,y,size-4,size*.30,"#276d84")
+            const water=c.createLinearGradient(0,y-size*.25,0,y+size*.25)
+            water.addColorStop(0,"#338399");water.addColorStop(.6,"#69c2cb");water.addColorStop(1,"#a5e8dc")
+            oval(c,0,y+2,size-5,size*.26,water)
+            for(const scale of [.48,.73]) {
+                c.beginPath();c.ellipse(-size*scale,y-size*.20*scale,size*scale*2,size*.40*scale)
+                c.strokeStyle="#89d8fff1";c.lineWidth=.9;c.stroke()
+            }
         }
         for(const side of [-1,1]) {
             for(const x of [10,16]) {
@@ -1244,9 +1468,11 @@ function item(c,id,paint,turn,night,minutes,edges=0) {
         Landscape.polygon(c,night>.45?"#ffdd82":col,[-11,-68,11,-68,20,-42,-20,-42])
         oval(c,0,-42,20,4,"#fff1c1")
     } else if(id===6) {
-        box(c,-36,-78,72,80,5,"#764d49");box(c,-35,-82,70,78,4,col)
+        material(c,-36,-78,72,80,5,"#704b40");bevel(c,-35,-82,70,78,4,col)
+        box(c,-32,-79,64,72,2,tint(col,-.22))
         for(let k=0;k<3;++k) {
-            box(c,-31,-76+24*k,62,20,2,"#442e40")
+            box(c,-31,-76+24*k,62,20,2,"#40323a")
+            material(c,-32,-57+24*k,64,4,1,col)
             for(let j=0;j<8;++j) {
                 const h=10+(j*7+k*4)%10
                 box(c,-29+j*7.5,-56+24*k-h,6.6,h,1,paints[(j+k+paint)%8])
@@ -1306,7 +1532,9 @@ function valley(c,w,h,phase,season,weather,seed,nightPhase) {
             ridge.push(x,y)
         }
         ridge.push(w,h*.69)
-        Landscape.polygon(c,["#88a4b5","#5c8497","#416e79"][k],ridge)
+        const haze=c.createLinearGradient(0,rise-h*.12,0,h*.69)
+        haze.addColorStop(0,["#a5bac4","#7699aa","#567e88"][k]);haze.addColorStop(1,["#718f9e","#476d80","#2a5061"][k])
+        Landscape.polygon(c,haze,ridge)
         if(k===0)for(let i=4;i<ridge.length-3;i+=2){
             const x=ridge[i],y=ridge[i+1]
             if(y<ridge[i-1] && y<ridge[i+3])Landscape.polygon(c,"#deebf5",
@@ -1405,8 +1633,8 @@ function officeBody(c,look,sitting,phase) {
     const style=coatCut(look)
     function fabric(x,y,xx,yy,base) {
         const g=c.createLinearGradient(x,y,xx,yy)
-        g.addColorStop(0,dark);g.addColorStop(.24,base)
-        g.addColorStop(.55,base);g.addColorStop(1,dark)
+        g.addColorStop(0,tint(base,-.43));g.addColorStop(.24,tint(base,.23))
+        g.addColorStop(.57,base);g.addColorStop(1,tint(base,-.46))
         return g
     }
     function shape(draw,fill,edge) {
@@ -1459,6 +1687,9 @@ function officeBody(c,look,sitting,phase) {
         c.quadraticCurveTo(0,-16,waist+1,-18);c.lineTo(waist,-22)
         c.quadraticCurveTo(w-1,-28,w,-35);c.quadraticCurveTo(w,-41,7,-41)
     },fabric(-w,-31,w,-29,cloth),dark)
+    // A small shoulder seam and edge-lit hem make the coat readable even
+    // when the figure is scaled to the office overview.
+    for(const d of [-1,1])line(c,d*(w-3),-35,d*(w-4),-30,1.1,tint(cloth,.34))
     if(style===3) {
         Landscape.polygon(c,trim,[-11,-32,0,-28,11,-32,11,-26,0,-23,-11,-26])
         line(c,-10,-20,10,-20,2,trim)
@@ -1529,7 +1760,12 @@ function pet(c,kind,asleep,season) {
                 "#384660","#f0eee3","#49bcb4","#8bc959","#a27555"][kind]
     const ears=kind===1 || kind===5, bird=[6,7,9].includes(kind)
     const dark=kind===8 || kind===7 ? "#342d40" : "#853e31"
-    function disc(x,y,w,h,fill) {oval(c,x,y,w+1.6,h+1.6,ink);oval(c,x,y,w,h,fill)}
+    function disc(x,y,w,h,fill) {
+        oval(c,x,y,w+1.1,h+1.1,ink)
+        const fur=c.createLinearGradient(x-w,y-h,x+w,y+h)
+        fur.addColorStop(0,tint(fill,.28));fur.addColorStop(.43,fill);fur.addColorStop(1,tint(fill,-.20))
+        oval(c,x,y,w,h,fur)
+    }
     c.lineCap="round"
     if(asleep){c.translate(0,3);c.scale(1,.75)}
     if(ears || kind===2) {

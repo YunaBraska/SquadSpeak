@@ -169,6 +169,7 @@ function meadow(c,w,h,seed,season,layout) {
     g.addColorStop(0,hues[0]);g.addColorStop(.24,hues[1]);g.addColorStop(.5,hues[2])
     g.addColorStop(.78,hues[1]);g.addColorStop(1,hues[0])
     c.fillStyle=g; c.fillRect(0,0,w,h)
+    Scenery.facets(c,w,h,seed,false)
     for(let i=0;i<w*h/24000;i++) {
         const x=r()*w,y=r()*h,d=75+r()*98
         const tint=r()<.5?(season===3?"#faffff":"#fff985"):"#103c38"

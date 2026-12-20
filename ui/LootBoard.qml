@@ -341,13 +341,14 @@ ArcadeBoard {
                 objectName: "lootDragonAim"
                 anchors.centerIn: parent; source: Info.art(root.breathing ? 13 : 12)
                 width: !root.breathing && !root.drafting && chests.grid ? chests.height/chests.rows :
-                    Math.min(felt.width,felt.height)*(root.breathing ? .41 : root.drafting ? .42 : .236)
-                height: width; fillMode: Image.PreserveAspectFit
+                    Math.min(felt.width,felt.height)*(root.breathing ? .41 : root.drafting ? .42 : .281)
+                height:width;fillMode:Image.PreserveAspectFit
+                anchors.verticalCenterOffset: !root.breathing && !Theme.reducedMotion ? width*.027*root.candleWave : 0
                 z: root.breathing ? 4 : 0
                 // The head wakes before the projectile. A small lean points toward the target.
                 rotation: !root.breathing || Theme.reducedMotion ? 0 :
                           Math.max(-12,Math.min(12,(effectLayer.ty-effectLayer.height/2)*.08))
-                scale: !root.breathing || Theme.reducedMotion ? 1 :
+                scale: !root.breathing || Theme.reducedMotion ? (1+.036*root.candleWave) :
                        .88+.12*Math.min(1,(root.progress-root.wakeAt)/.12)
             }
             Item {
@@ -425,14 +426,18 @@ ArcadeBoard {
                         Accessible.description: [stateCode<0 ? "✓" : stateCode===2 ? qsTr("Trap") : stateCode===1 ? qsTr("Safe") : "",
                             sealedBox ? root.labels[9] : "", markedBox ? root.labels[6] : "", advised ? root.labels[11] : ""].join(" ").trim()
                         background: Rectangle {
-                            radius:6; color: chest.hovered?"#91623f":"transparent"
-                            border.color: chest.advised?"#e0c3ff":chest.neighbour?"#ffdc62":chest.stateCode===2?"#ff516f":chest.stateCode===1?"#67f7c4":chest.enabled && root.moving && !root.d.used && root.card<0 ? "#70ffd67b" : "transparent"
+                            radius:width*.34; color: chest.hovered?"#91623f":"transparent"
+                            border.color: chest.advised?"#e0c3ff":chest.neighbour?"#ffdc62":chest.stateCode===2?"#ff516f":chest.stateCode===1?"#67f7c4":"transparent"
                             border.width: chest.enabled && root.moving ? 2 : 1
                             Rectangle {
                                 anchors.fill: parent; radius: parent.radius
                                 visible: chest.enabled && root.moving
-                                color: "#ffd17a"
-                                opacity: .09+.045*Math.cos(lootAtmosphere.phase(1800)*2*Math.PI+chest.index*.35)
+                                gradient: Gradient {
+                                    GradientStop{position:0;color:"#00ffe882"}
+                                    GradientStop{position:.81;color:"#ffb843"}
+                                    GradientStop{position:1;color:"#ffffb5"}
+                                }
+                                opacity: .35+.13*Math.cos(lootAtmosphere.phase(1800)*2*Math.PI+chest.index*.35)
                             }
                         }
                         z: down || visualFocus ? 3 : 1

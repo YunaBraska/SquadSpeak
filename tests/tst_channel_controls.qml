@@ -4056,6 +4056,53 @@ TestCase {
         tryVerify(()=>studio()?.visible && studio().office.host===host)
         return studio()
     }
+    function test_studioArtWalksAcrossGardenAndFurnishedInteriorWithoutRepaintingFloor() {
+        verify(session.setLanguage("en"))
+        resizeGameWindow(1180,850)
+        verify(session.setAvatarAnimation("on"))
+        let studio=openFreshOffice()
+        const child=name=>visualChild(view.contentItem,name)
+        function screenshot(name) {
+            if(!imageDirectory.length)return
+            verify(waitForFrame(view.contentItem));verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/studio-art-"+name+".png"))
+        }
+        function overview() {
+            if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
+            tryVerify(()=>studio.overview && Math.abs(child("studioScene").scale-studio.fit)<.01)
+        }
+        overview();screenshot("garden")
+        const room=studio.rooms.length
+        attachTestRoom(studio,"Garden café",1,0,7,[0,1,0,0])
+        openStudioRooms()
+        verify(fixtures.pressAccessible(child("studioGo_"+room)))
+        studio=activeOffice(room)
+        overview();screenshot("interior")
+        const scene=child("studioScene"), actor=child("studioActor_"+channel.ownId)
+        const floor=scene.children.find(item=>item.painted && item.width===scene.width && item.height===scene.height)
+        verify(!!floor)
+        const move=x=>verify(channel.officeAction(studio.office.host,{op:"move",room:studio.at,x,y:5}))
+        move(3);tryCompare(actor,"x",210);wait(180)
+        let paints=0,steps=0
+        const painted=()=>paints++, moved=()=>steps++
+        floor.painted.connect(painted);actor.xChanged.connect(moved)
+        try {
+            wait(600)
+            const idle=[paints,steps]
+            paints=0;steps=0
+            const began=Date.now()
+            move(9);tryCompare(actor,"x",570)
+            console.info("Studio floor/position updates: idle 600ms",idle,"walk",[paints,steps],Date.now()-began,"ms")
+            compare(idle[0],0);compare(idle[1],0)
+            compare(paints,0,"Walking must not repaint the cached room")
+            verify(steps>=5)
+        } finally {floor.painted.disconnect(painted);actor.xChanged.disconnect(moved)}
+        resizeGameWindow(390,760)
+        if(studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
+        tryVerify(()=>!studio.overview && Math.abs(scene.scale-studio.zoom)<.01)
+        screenshot("interior-phone")
+    }
+
     function test_studioWalkingSpeedScalesWithDistance() {
         view.width=1280; view.height=840
         const studio=openFreshOffice(), actor=visualChild(studio,"studioActor_"+channel.ownId)
@@ -7334,6 +7381,14 @@ TestCase {
         if (data.game === "draw" || data.game === "word")
             compare(pane.game.language, deck)
         if(data.fullArena) {
+            // The score and timer sit outside the arena on a tall display.
+            // Light app themes must not wash out the white game lettering.
+            const playArea=visualChild(pane.contentItem,"arcadeLandscape").parent
+            verify(waitForFrame(playArea))
+            const backdrop=grabImage(playArea)
+            const underScore=backdrop.pixel(Math.floor(backdrop.width/2),backdrop.height-3)
+            verify(underScore.a>.9 && (underScore.r+underScore.g*2+underScore.b)/4<.42,
+                   "Keep the light score on a dark background, including the letterbox")
             compare(pane.game.data.w,1350)
             compare(pane.game.data.h,780)
             compare(pane.game.data.fruit.length,24)
@@ -7823,6 +7878,11 @@ TestCase {
                 const unit=i=>visualChild(pane.contentItem,"strategyUnit_"+i)
                 const avatar=i=>visualChild(pane.contentItem,"arcadeAvatar_"+i)
                 tryVerify(()=>[0,1,2].every(i=>unit(i)?.visible))
+                if (data.tag==="cloud-sixteen") {
+                    const arena=visualChild(pane.contentItem,"arcadeViewport_cloud")
+                    verify(unit(0).width>=Math.min(arena.width,arena.height)/20,
+                           "An eight-player line should still show the fighters at overview scale")
+                }
                 verify(!unit(0).mirrored && unit(1).mirrored)
                 compare(unit(0).ink,unit(2).ink)
                 verify(unit(0).ink!==unit(1).ink)
@@ -7831,7 +7891,7 @@ TestCase {
                 const dot=visualChild(unit(2),"playerDot")
                 if(data.seats===16) {
                     // The full-width desktop field may already resolve personal colours.
-                    resizeGameWindow(924,640)
+                    resizeGameWindow(924,506)
                     tryVerify(()=>!!dot && !dot.visible)
                     const camera=visualChild(pane.contentItem,"arcadeViewport_cloud")
                     // Exercise detail changes in motion, after the formation leaves the castle.
@@ -8056,10 +8116,13 @@ TestCase {
         }
         if(data.game==="islands") {
             const harbours=pane.game.data.ports.map((p,i)=>visualChild(pane.contentItem,"port_"+i))
+            const harbourGap=(a,b)=>Math.hypot(a.x+a.width/2-b.x-b.width/2,a.y+a.height/2-b.y-b.height/2)
             for (let i=0;i<harbours.length;++i) {
                 const a=harbours[i]
+                const nearest=Math.min(...harbours.filter(b=>a!==b).map(b=>harbourGap(a,b)))
+                verify(a.width>=Math.min(44,nearest*.85),"An isolated harbour must not shrink because of another pair")
                 for (const b of harbours.slice(i+1))
-                    verify(Math.hypot(a.x-b.x,a.y-b.y)>=a.width,
+                    verify(harbourGap(a,b)>=(a.width+b.width)/2,
                            a.objectName+" and "+b.objectName+" need separate hit areas")
             }
             if (data.narrow) {

@@ -140,7 +140,7 @@ ArcadeBoard {
     NumberAnimation {id:arrival;target:root;property:"progress";from:0;to:1;duration:Theme.reducedMotion?0:720}
     Rectangle {
         anchors.fill:parent;radius:12
-        gradient:Gradient {GradientStop{position:0;color:"#183948"}GradientStop{position:.45;color:"#206165"}GradientStop{position:1;color:"#102d39"}}
+        gradient:Gradient {GradientStop{position:0;color:"#112547"}GradientStop{position:.45;color:"#086673"}GradientStop{position:1;color:"#142642"}}
     }
     Canvas {
         x:-8;y:-8;width:parent.width+16;height:parent.height+16

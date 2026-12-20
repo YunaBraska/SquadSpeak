@@ -117,7 +117,14 @@ Repeater {
             repeat:true;interval:Math.max(1,Math.ceil(pet.pace*(wakeStep-pet.progress)))
             onTriggered:pet.sample()
         }
-        Rectangle {visible:!pet.onLap;x:4;y:height+25;width:40;height:10;radius:6;color:"#402e233b"}
+        Rectangle {
+            visible:!pet.onLap;x:4;y:height+25;width:40;height:10;radius:6
+            gradient:Gradient {
+                GradientStop {position:0;color:"#49304742"}
+                GradientStop {position:.55;color:"#6a233039"}
+                GradientStop {position:1;color:"#10384242"}
+            }
+        }
         Canvas {
             id:body
             width:72;height:64;x:-12;y:-14-(pet.interpolating?4*Math.sin(Math.PI*pet.fraction):0)

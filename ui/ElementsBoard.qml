@@ -10,8 +10,8 @@ ArcadeBoard {
     readonly property real portraitSize: Math.min(56,height/8,width/10)
     readonly property bool sideRanks: width>=height*.95
     readonly property real gutter: board.columnsCount===23 ? portraitSize+8 : 0
-    ArcadeLandscape { scene:"forest"; match:root.game.id || ""; visible:viewport.visible }
-    Rectangle { anchors.fill:parent; color:"#4207132a" }
+    ArcadeLandscape { scene:"elements"; match:root.game.id || ""; visible:viewport.visible }
+    Rectangle { anchors.fill:parent; color:"#2407132a" }
     ArcadeViewport {
         id: viewport
         gameId: "elements"

@@ -3,6 +3,7 @@ import QtQuick
 import Squad.Scene 1.0
 import QtQuick.Layouts
 import "ArcadeInfo.js" as Info
+import "ArcadeScenery.js" as Scenery
 
 ArcadeBoard {
     id: root
@@ -100,8 +101,8 @@ ArcadeBoard {
         bodies.snapshot(current,old,trailInks,seat,
                         mode==="baton" ? (d.token?.[2] ?? -1) : -1)
     }
-    ArcadeLandscape { id:scenery; scene: "forest"; match: root.game.id||"" }
-    Rectangle { anchors.fill: parent; color: "#93082026" }
+    Rectangle { anchors.fill:parent;color:"#0c1529" }
+    ArcadeLandscape { id:scenery; scene: "trail"; match: root.game.id||"" }
     Item {
         id: field
         readonly property real pickupScale: Math.max(.41,Math.min(.9,width/root.arenaW))
@@ -153,13 +154,31 @@ ArcadeBoard {
         // Keep the grid static. Only the modes with area effects need a second canvas.
         Layer {
             id: ground
-            readonly property string grid: [root.arenaW,root.arenaH].join(",")
+            readonly property string grid: [root.arenaW,root.arenaH,scenery.seed].join(",")
             onGridChanged: requestPaint()
             onPaint: {
                 const c=ground.beginFrame()
-                c.fillStyle="#37162536";c.fillRect(0,0,root.arenaW,root.arenaH)
-                c.fillStyle="#267df1de"
-                for(let x=0;x<root.arenaW;x+=30)for(let y=0;y<root.arenaH;y+=30)c.fillRect(x,y,3,3)
+                const w=root.arenaW,h=root.arenaH
+                const pool=c.createRadialGradient(w*.56,h*.45,30,w*.56,h*.45,w*.65)
+                pool.addColorStop(0,"#253958");pool.addColorStop(.62,"#142441");pool.addColorStop(1,"#0b1329")
+                c.fillStyle=pool;c.fillRect(0,0,w,h)
+                Scenery.facets(c,w,h,scenery.seed,true)
+                for(const side of [0,1]) {
+                    c.save();c.translate(side?w:0,side?h:0);if(side)c.rotate(Math.PI)
+                    Scenery.glow(c,w*.35,0,w*.5,h*.58,side?"#ae4cee":"#06f5c2",.22)
+                    for(let i=0;i<2;i++) {
+                        const edge=i?h:w
+                        for(let x=0;x<edge;x+=90){
+                            const ink=side?"#cf90ff":"#56eedb"
+                            Scenery.polygon(c,ink,[x+3,1,x+89,1,x+80,6,x+9,6])
+                            Scenery.polygon(c,"#83556bab",[x+13,11,x+78,11,x+72,14,x+19,14])
+                        }
+                        if(!i)c.transform(0,1,1,0,0,0)
+                    }
+                    c.restore()
+                }
+                c.fillStyle="#397df1de"
+                for(let x=30;x<w;x+=30)for(let y=30;y<h;y+=30)c.fillRect(x-1,y-1,2.4,2.4)
             }
         }
         Layer {

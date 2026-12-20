@@ -27,6 +27,9 @@ ArcadeBoard {
     readonly property bool tall: height>width
     readonly property int team: seat%2
     readonly property real token: Math.min(60, Math.max(26,Math.max(width,height)*.084))
+    // Offset alternating files along the lane so small fighters can stand
+    // shoulder to shoulder. Both armies keep the same contact line.
+    readonly property real figureSize: Math.min(token*.82, Math.min(height,width)*.84/Math.max(2,game.capacity))
     function spot(lane,progress,offset=0) {
         const fraction=Scenery.cloudLane(tall,lane)
         const across=fraction*Math.min(width,height)+offset
@@ -43,7 +46,7 @@ ArcadeBoard {
     ArcadeViewport {
         id: field
         gameId: "cloud"
-        detailZoom: Math.max(2,Math.min(3.2,32*root.game.capacity/(.61*Math.max(1,Math.min(width,height)))))
+        detailZoom: Math.max(2,Math.min(3.2,36/Math.max(1,root.figureSize)))
         anchors.fill: parent
         home: root.tall ? Qt.point(.5,root.team ? .31 : .69) : Qt.point(root.team ? .69 : .31,.5)
         onMovementStarted: root.slot=-1
@@ -228,11 +231,15 @@ ArcadeBoard {
                 onCoveredChanged: if(covered && visible && u.length)protectedAt=scenery.animateFor(480)
                 readonly property real duck: protectedAt ? Math.sin(Math.PI*scenery.fraction(protectedAt,480)) : 0
                 visible: u.length>0 && field.inView(x,y,width)
-                // Give each player a file within their lane, leaving a gap between health bars.
-                width: Math.min(root.token*.66,Math.min(roads.height,roads.width)*.61/root.game.capacity)
+                width: root.figureSize
                 height: width
-                readonly property real offset: (Math.floor((u[0]||0)/2)-(root.game.capacity/2-1)/2)*width
-                readonly property point pos: root.spot(u[1]||0,.07+.86*(u[3]||0)/1000,offset)
+                readonly property int fileIndex: Math.floor((u[0]||0)/2)
+                readonly property real offset: (fileIndex-(root.game.capacity/2-1)/2)*width*.79
+                readonly property point pos: {
+                    const stagger=(fileIndex%2 && root.game.capacity>=10) ?
+                                ((u[0]%2 ? 1 : -1)*width*.39/Math.max(root.width,root.height)) : 0
+                    return root.spot(u[1]||0,.07+.86*(u[3]||0)/1000+stagger,offset)
+                }
                 SceneMotion.Travel {
                     id:march; stride:Math.max(1,soldier.width*1.35)
                     clock:scenery; duration:120; animate:soldier.visible
