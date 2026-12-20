@@ -1,0 +1,341 @@
+import QtQuick
+import Squad.Scene 1.0
+import "ArcadeScenery.js" as Scenery
+
+Item {
+    id: root
+    anchors.fill: parent
+    readonly property bool exposed: visible && width>0 && height>0
+        && Window.visibility!==Window.Hidden && Window.visibility!==Window.Minimized
+        && (Qt.platform.os!=="android" && Qt.platform.os!=="ios" || Application.state===Qt.ApplicationActive)
+    readonly property bool activeScene: exposed && !Theme.reducedMotion
+    // Footfalls and attacks convey position. Only decorative motion follows the preference.
+    readonly property int releaseTime: 185
+    readonly property bool travelActive: exposed
+    // Scene-local clocks. Sample elapsed time, never slow simulation or input.
+    // Signed side of the light, with separate day, low sun, moon and overcast bands.
+    property int figureLight: 0
+    property bool ambience: false
+    property bool petsWalking: false
+    property double ambientTime: 0
+    property double petTime: 0
+    property double frameTime: 0
+    property double movingUntil: 0
+    // Reuse the scene clock to detect sustained late frames. One slow frame
+    // (for example opening the board) must not change the visual quality.
+    readonly property bool busy: ticker.busy
+    readonly property int effectInterval: busy ? 67 : 50
+    // One eight-pose cadence per scene. No per-unit timers.
+    readonly property SceneFrames frames: SceneFrames {}
+    onFrameTimeChanged: frames.advanced(frameTime)
+    readonly property int stepFrame: travelActive ? Math.floor((Math.max(frameTime,ambientTime)%920)/115) : 0
+    function phase(period) { return activeScene ? (ambientTime%period)/period : 0 }
+    function pulse(period) { return .5-.5*Math.cos(phase(period)*2*Math.PI) }
+    function animateFor(ms) {
+        if(!travelActive)return 0
+        const now=Date.now()
+        movingUntil=Math.max(movingUntil,now+ms)
+        return now
+    }
+    function fraction(start,ms) {
+        return start && travelActive ? Math.min(1,Math.max(0,(frameTime-start)/ms)) : 1
+    }
+    // Flames, sparks and downwind smoke use the existing ambient clock.
+    component Blaze: Item {
+        id:fire
+        required property SceneMotion clock
+        property bool severe:false
+        required property int sourceIndex
+        readonly property real offset: (sourceIndex*.618034)%1
+        readonly property real flicker:visible ? .5-.5*Math.cos((clock.phase(570)+offset)*Math.PI*2) : 0
+        height:width
+        Rectangle {
+            anchors.horizontalCenter:parent.horizontalCenter; y:parent.height*.71
+            width:parent.width*1.6;height:parent.height*.48;radius:height/2
+            color:"#ff9135";opacity:.13+.18*fire.flicker
+        }
+        Rectangle {
+            anchors.centerIn:parent;width:parent.width;height:width;radius:width/2
+            color:"#ff6016";opacity:.18+.14*fire.flicker
+        }
+        Repeater {
+            model:fire.visible?(fire.severe?9:5):0
+            delegate:Rectangle {
+                required property int index
+                readonly property real t:(fire.clock.phase(index%2?980:1580)+index*.381+fire.offset)%1
+                readonly property bool smoke:t>.49 && index%2===0
+                x:fire.width*(.3+(index%3)*.17+.37*t*t+.07*Math.sin(index+t*7))-width/2
+                y:fire.width*(.83-t*(index%2?.79:1.86))-height/2
+                width:fire.width*(smoke?.22+t*.25:index%2?.18-.15*t:.32-.3*t)
+                height:smoke?width:width*1.62
+                radius:width*(smoke?.5:.23);rotation:smoke?0:30-45*t
+                color:smoke?(index%4?"#605669":"#353144"):t<.22?"#fff4a8":t<.4?"#ffb733":"#ff4c1c"
+                opacity:Math.min(1,(1-t)*(smoke?1.13:2.4))
+            }
+        }
+    }
+    // The animation rotates the cached drawing around the contact vector.
+    component Sweep: Canvas {
+        property bool claws:false
+        onPaint:{
+            const c=getContext("2d");c.reset();c.scale(width,height)
+            c.fillStyle="#fff6c2"
+            for(let i=0;i<(claws?3:1);i++) {
+                const u=i*.23
+                c.beginPath()
+                if(claws) {
+                    c.moveTo(u+.32,.04)
+                    c.quadraticCurveTo(u,.55,u+.20,.97)
+                    c.quadraticCurveTo(u+.20,.55,u+.32,.04)
+                } else {
+                    c.moveTo(.18,.03)
+                    c.quadraticCurveTo(1.45,.5,.18,.97)
+                    c.quadraticCurveTo(1.06,.52,.18,.03)
+                    c.strokeStyle="#ffc366";c.lineWidth=.03;c.stroke()
+                }
+                c.fill()
+            }
+        }
+    }
+    component Entities: ListModel {
+        id:entries
+        // Keep each surviving delegate attached to its unit, even when a neighbour leaves sight.
+        function reconcile(rows,fields) {
+            for (let i=entries.count-1; i>=0; --i) {
+                const item=entries.get(i), id=item.unitId
+                if (!rows.has(id)) { entries.remove(i); continue }
+                const values=fields ? fields(rows.get(id)) : null
+                if (values) for (const key of Object.keys(values))
+                    if (values[key]!==item[key]) entries.setProperty(i,key,values[key])
+                rows.delete(id)
+            }
+            for (const [id,row] of rows) entries.append(fields ? Object.assign({unitId:id},fields(row)) : {unitId:id})
+        }
+    }
+    // A numeric Repeater rebuilds every delegate when the count changes.
+    // Append or trim just the affected slots. The scene keeps the actual data.
+    component Slots: ListModel {
+        required property int size
+        onSizeChanged: {
+            if(count>size) remove(size,count-size)
+            for(let i=count;i<size;++i) append({})
+        }
+    }
+    // A confirmed connection or a preview. Endpoints share the parent's coordinates.
+    component Trace: Item {
+        id: line
+        required property point from
+        required property point to
+        required property color ink
+        property int duration: 540
+        property real progress: 0
+        property bool preview: false
+        readonly property bool running: flight.running
+        function launch() { if (parent.visible) flight.restart() }
+        x:from.x; y:from.y
+        width:Math.hypot(to.x-from.x,to.y-from.y); height:0
+        transformOrigin:Item.Left
+        rotation:Math.atan2(to.y-from.y,to.x-from.x)*180/Math.PI
+        visible:width>1 && (flight.running || preview)
+        onVisibleChanged:if(!visible)flight.stop()
+        NumberAnimation {id:flight;target:line;property:"progress";from:0;to:1;duration:line.duration}
+        Rectangle {
+            // The stroke shows direction. Its tail clears the source as the head arrives.
+            width:parent.width*(line.running && !Theme.reducedMotion ? 1-line.progress*.84 : 1)
+            anchors.right:parent.right;y:-1;height:2;color:line.ink
+            opacity:line.running?.38*(1-line.progress):.54
+        }
+        Rectangle {
+            visible:line.running
+            width:Math.min(line.width*.42,68); height:4;radius:2;y:-2
+            x:(parent.width-width)*(Theme.reducedMotion ? 1 : line.progress)
+            opacity:Math.min(1,(1-line.progress)*5)
+            gradient:Gradient {
+                orientation:Gradient.Horizontal
+                GradientStop {position:0;color:"transparent"}
+                GradientStop {position:.6;color:line.ink}
+                GradientStop {position:1;color:"#fff7d5"}
+            }
+            Rectangle {
+                anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter
+                width:9;height:9;rotation:45;radius:2;color:"#fffad5"
+                border.color:line.ink
+                Rectangle {
+                    anchors.centerIn:parent;z:-1;width:19;height:width;radius:width/2
+                    color:line.ink;opacity:.24
+                }
+            }
+        }
+    }
+
+    // One short-lived change per objective. A burst of hits shares a single label.
+    component Change: Text {
+        id: change
+        required property int value
+        property int previous: -1
+        property int amount: 0
+        signal indicated()
+        readonly property bool active: linger.running || fade.running
+        Component.onCompleted: previous=value
+        onValueChanged: {
+            const delta=value-previous
+            if (previous>=0 && value>=0 && delta && parent?.visible) {
+                amount=linger.running && amount*delta>0 ? amount+delta : delta
+                fade.stop()
+                opacity=1
+                linger.restart()
+                indicated()
+            }
+            previous=value
+        }
+        onVisibleChanged: if (!visible) { linger.stop(); fade.stop() }
+        visible: active
+        z: 8
+        scale: Theme.reducedMotion || !arrive.running ? 1 : 1+.17*Math.sin(arrive.value*Math.PI)
+        onIndicated: if(!Theme.reducedMotion)arrive.restart()
+        NumberAnimation {id:arrive;property real value:0;target:arrive;property:"value";from:0;to:1;duration:245}
+        text: (amount<0 ? "−" : "+")+Math.abs(amount)
+        font.pixelSize: 17; font.bold: true
+        color: amount<0 ? "#ffac91" : "#ffdf80"
+        style: Text.Outline; styleColor: "#20182e"
+        Timer {
+            id: linger; interval: 1100
+            onTriggered: if (!Theme.reducedMotion && change.parent.visible) fade.start()
+        }
+        NumberAnimation { id: fade; target: change; property:"opacity"; to:0; duration:320 }
+    }
+
+    // Keep decorative paint independent of the movement and lighting clock.
+    component Trim: Canvas {
+        required property int seed
+        required property string festival
+        visible: !!festival
+        onWidthChanged: if (visible) requestPaint()
+        onHeightChanged: if (visible) requestPaint()
+        onFestivalChanged: if (visible) requestPaint()
+        onSeedChanged: if (visible) requestPaint()
+        onVisibleChanged: if (visible) requestPaint()
+        onPaint: {
+            const c=getContext("2d")
+            c.reset()
+            Scenery.festivalTrim(c,width,height,festival,seed)
+        }
+    }
+    // Interpolate only the displayed position. Retarget from the last displayed point.
+    // Keep the endpoints in the caller's coordinate space so a zoom or resize
+    // during a transfer cannot separate the artwork from its target.
+    component Handoff: Item {
+        id: flight
+        required property point from
+        required property point to
+        property real lift: 28
+        property real progress: 0
+        property alias duration: move.duration
+        readonly property bool running: move.running
+        signal landed()
+        visible: running
+        x: from.x+(to.x-from.x)*progress-width/2
+        readonly property real arc: Theme.reducedMotion ? 0 : 4*progress*(1-progress)
+        y: from.y+(to.y-from.y)*progress-height/2-arc*lift
+        scale: 1+.19*arc
+        function launch() {
+            if (!parent.visible) { landed(); return }
+            move.restart()
+        }
+        NumberAnimation {
+            id: move
+            target: flight; property: "progress"; from: 0; to: 1
+            duration: 780; easing.type: Easing.InOutSine
+            onFinished: flight.landed()
+        }
+    }
+
+    component Travel: ScenePath {
+        required property SceneMotion clock
+        required property point destination
+        property int duration: 0
+        property real speed: 0
+        property bool smooth:false
+        property bool animate:true
+        property bool ready:false
+        function stopOutsideView() { if (!animate && moving) finish() }
+        onAnimateChanged: if (!animate && moving) Qt.callLater(stopOutsideView)
+        onDestinationChanged: if (ready) {
+            const distance=Math.hypot(destination.x-cx,destination.y-cy)
+            const ms=speed>0 ? Math.ceil(1000*distance/speed)+120 : duration
+            const start=animate && distance>0 ? clock.animateFor(ms) : 0
+            travel(clock.frames,destination,start,ms,smooth)
+        }
+        Component.onCompleted: {
+            travel(clock.frames,destination,0,0,false)
+            ready=true
+        }
+    }
+    onTravelActiveChanged: if(!travelActive) {
+        frameTime=Math.max(frameTime,movingUntil)
+        movingUntil=0
+    }
+    Timer {
+        id: ticker
+        repeat:true
+        property double due: 0
+        property int pressure: 0
+        property bool busy: false
+        onRunningChanged: {
+            due=0
+            if(!root.activeScene){pressure=0;busy=false}
+        }
+        readonly property bool moving:root.frameTime<root.movingUntil
+        // Foreground motion keeps priority. Slow decorative drift on an idle board.
+        interval:moving ? (busy?50:33) : root.petsWalking ? (busy?67:50) : (busy?125:83)
+        running:(root.travelActive && moving) || (root.activeScene && (root.ambience || root.petsWalking))
+        onTriggered:{
+            const now=Date.now()
+            if(due) {
+                pressure=Math.min(24,Math.max(0,pressure+(now-due>14?4:-1)))
+                if(pressure>=20)busy=true
+                else if(!pressure)busy=false
+            }
+            due=now+interval
+            if(moving)root.frameTime=now
+            if(!root.activeScene)return
+            // The animation driver can fire slightly early. Only skip ticks
+            // when a faster source is already driving the scene.
+            if(root.petsWalking && (interval>=50 || now-root.petTime>=48))root.petTime=now
+            if(root.ambience && (interval>=67 || now-root.ambientTime>=64))root.ambientTime=now
+        }
+    }
+    HoverHandler {
+        id: pointer
+        parent: root.parent
+        enabled: root.enabled && root.activeScene
+        blocking: false
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+    }
+    PointHandler {
+        id: touch
+        parent: root.parent
+        target: null
+        enabled: root.enabled && root.activeScene
+        acceptedDevices: PointerDevice.TouchScreen
+    }
+    readonly property var tilt: Theme.arcadeTilt
+    // Loader can destroy a board directly, without first hiding the scene.
+    Component.onDestruction: motionBinding.when=false
+    Binding {
+        id: motionBinding
+        target: root.tilt
+        property: "active"
+        when: !!root.tilt && root.enabled && root.activeScene
+        value: true
+    }
+    readonly property point drift: {
+        if(!activeScene) return Qt.point(0,0)
+        if(!touch.active && !pointer.hovered) return tilt ? tilt.offset : Qt.point(0,0)
+        // Flickable delivers content coordinates to handlers on its viewport.
+        // Anchor the light to the visible scene even when a large board is panned.
+        const scenePoint=touch.active ? touch.point.scenePosition : pointer.point.scenePosition
+        const p=root.mapFromItem(null,scenePoint.x,scenePoint.y)
+        return Qt.point(Math.max(-1,Math.min(1,p.x*2/width-1)),Math.max(-1,Math.min(1,p.y*2/height-1)))
+    }
+}

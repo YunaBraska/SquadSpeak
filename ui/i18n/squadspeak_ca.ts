@@ -160,12 +160,8 @@
             <translation>El volum de sortida ha d'estar entre 0 i 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>El guany del participant ha d'estar entre 0 i 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>El volum de participants ha d'estar entre 0 i 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>El volum de participants ha d'estar entre 0 i 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Confirma</translation>
+        </message>
+        <message>
             <source>Hosts</source>
             <translation>Amfitrions</translation>
         </message>
@@ -446,8 +446,8 @@
             <translation>Àudio rebut</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Cerca canals</translation>
+            <source>Search rooms</source>
+            <translation>Cerca sales</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -506,8 +506,8 @@
             <translation>Comparteix un nom DNS com ara my-channel.duckdns.org:%1. El vostre encaminador o proveïdor de DDNS manté la seva adreça IP actualitzada; SquadSpeak torna a resoldre el nom quan es torna a connectar.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>A l'encaminador de l'amfitrió, reenvieu el port %2 %1 a l'amfitrió i permeteu-lo passar pel tallafoc. Estableix una contrasenya de canal.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>A l'encaminador de l'amfitrió, reenvieu el port %2 %1 a l'amfitrió i permeteu-lo passar pel tallafoc. Estableix una contrasenya de sala.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -520,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Baix</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -606,6 +598,14 @@
             <translation>Oceà</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Afegeix als preferits</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Elimina dels preferits</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Ràdio</translation>
         </message>
@@ -614,12 +614,12 @@
             <translation>Tema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>canal desat</translation>
+            <source>Saved room</source>
+            <translation>sala desat</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Canal no disponible</translation>
+            <source>Room unavailable</source>
+            <translation>Sala no disponible</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -650,20 +650,24 @@
             <translation>Permet el control remot</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Redueix el moviment</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Animar retrats</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>encara no hi ha canals propers.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>encara no hi ha sales propers.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Contrasenya de canal nova</translation>
+            <source>New room password</source>
+            <translation>Contrasenya de sala nova</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>la contrasenya del teu canal</translation>
+            <source>Your room password</source>
+            <translation>la contrasenya del teu sala</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -738,8 +742,8 @@
             <translation>Eliminar</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Elimina el canal</translation>
+            <source>Remove room</source>
+            <translation>Elimina el sala</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -814,12 +818,12 @@
             <translation>Torneu-ho a provar en %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Afegeix un canal</translation>
+            <source>Add room</source>
+            <translation>Afegeix una sala</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Canal</translation>
+            <source>Room</source>
+            <translation>Sala</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -894,8 +898,8 @@
             <translation>Controlar un dispositiu</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Contrasenya del canal</translation>
+            <source>Room password</source>
+            <translation>Contrasenya de la sala</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -906,28 +910,28 @@
             <translation>Edita l'estació</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Opcions de canal</translation>
+            <source>Room options</source>
+            <translation>Opcions de sala</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>s'aplica una nova contrasenya a la propera unió. Els membres connectats es queden.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Afegeix un canal</translation>
+            <source>Add a room</source>
+            <translation>Afegeix una sala</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>encara no hi ha canals</translation>
+            <source>No rooms yet</source>
+            <translation>encara no hi ha sales</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Accés aprovat</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>esperant el teu canal</translation>
+            <source>Waiting for your room</source>
+            <translation>esperant el teu sala</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -942,12 +946,12 @@
             <translation>connectat a la veu</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>informació del canal</translation>
+            <source>Room info</source>
+            <translation>informació de la sala</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>nom del canal</translation>
+            <source>Room name</source>
+            <translation>nom de la sala</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -962,8 +966,8 @@
             <translation>nom del bot del sistema</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>S'estan cercant canals propers...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>S'estan cercant sales propers...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1102,24 +1106,24 @@
             <translation>%1 vol unir-se a %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>identificador del canal</translation>
+            <source>Room ID</source>
+            <translation>identificador de la sala</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Crear</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>allotja un canal</translation>
+            <source>Host a room</source>
+            <translation>allotja una sala</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Eliminar el propi canal?</translation>
+            <source>Remove own room?</source>
+            <translation>Eliminar el propi sala?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>S'elimina l'historial, les imatges, els permisos i la configuració de la ràdio d'aquest canal.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>S'elimina l'historial, les imatges, els permisos i la configuració de la ràdio d'aquesta sala.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1198,12 +1202,12 @@
             <translation>Baixa</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Controls de PTT, xat i canals. S'utilitza el micròfon del dispositiu controlat.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Controls de PTT, xat i sales. S'utilitza el micròfon del dispositiu controlat.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Connecta l'altre dispositiu a un dels teus canals i permet-lo aquí.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Connecta l'altre dispositiu a un dels teus sales i permet-lo aquí.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1250,8 +1254,8 @@
             <translation>Xat</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Joc</translation>
+            <source>Pin to side</source>
+            <translation>Fixa al costat</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1261,7 +1265,55 @@
             <source>Next station</source>
             <translation>Emissora següent</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Només l’equip</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Tot el sala</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Oficina</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Copia l’enllaç d’invitació</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Només xarxa local</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Accés per Internet sense verificar</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Invitació</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Públic</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Mostra l’adreça</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me veu la teva IP. Les invitacions es poden descodificar.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Sala nova</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Mou</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1385,8 +1437,8 @@
             <translation>%1 ha estat expulsat.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 ha estat expulsat del canal.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 ha estat expulsat de la sala.</translation>
         </message>
     </context>
     <context>
@@ -1396,8 +1448,8 @@
             <translation>Enviar</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Canal canviat. Comproveu l'esborrany abans d'enviar-lo.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Sala canviat. Comproveu l'esborrany abans d'enviar-lo.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1770,6 +1822,10 @@
             <translation>No s'ha pogut crear el directori de configuració.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Existeixen tots dos perfils de servidor predeterminats. Trieu el perfil original amb --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Aquest perfil de SquadSpeak ja s'està executant o no es pot bloquejar.</translation>
         </message>
@@ -1884,8 +1940,8 @@
             <translation>Control remot interromput. Es manté l'últim estat clau.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>el xat s'ha cancel·lat perquè el canal ha canviat.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>el xat s'ha cancel·lat perquè el sala ha canviat.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1896,16 +1952,16 @@
             <translation>Reconnexió a l'objectiu de control. Es manté l'últim estat clau.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>llest per als canals locals.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>llest per als sales locals.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>abandona el mode remot abans d'obrir un canal.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>abandona el mode remot abans d'obrir una sala.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>l'adreça del canal o la identitat del dispositiu no és vàlida.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>l'adreça de la sala o la identitat del dispositiu no és vàlida.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1916,16 +1972,16 @@
             <translation>El magatzem de permisos local està ple.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>No s'han pogut desar els permisos del canal: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>No s'han pogut desar els permisos de la sala: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>La contrasenya pot contenir com a màxim 1024 UTF-8 bytes i cap caràcter de control.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>S'ha eliminat la contrasenya del canal. Es mantenen els permisos del dispositiu.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>S'ha eliminat la contrasenya de la sala. Es mantenen els permisos del dispositiu.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1936,8 +1992,8 @@
             <translation>La verificació de la contrasenya està ocupada. Si us plau, espereu breument.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>S'està desant la contrasenya del canal.</translation>
+            <source>Saving room password.</source>
+            <translation>S'està desant la contrasenya de la sala.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1952,8 +2008,8 @@
             <translation>Comprovació de la contrasenya.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>connectat, però no s'ha pogut desar la contrasenya del canal.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>connectat, però no s'ha pogut desar la contrasenya de la sala.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1964,8 +2020,8 @@
             <translation>la identitat del dispositiu encara no està preparada.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>El descobriment del canal local no està disponible: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>El descobriment de la sala local no està disponible: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1992,32 +2048,32 @@
             <translation>L'accés al dispositiu al port %1 no està disponible: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Canal propi obert.</translation>
+            <source>Own room opened.</source>
+            <translation>Sala propi obert.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Canal propi tancat.</translation>
+            <source>Own room closed.</source>
+            <translation>Sala propi tancat.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Canal</translation>
+            <source>Room</source>
+            <translation>Sala</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>afegiu aquest canal abans d'activar la unió automàtica.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>afegiu aquesta sala abans d'activar la unió automàtica.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>aquest canal no està desat.</translation>
+            <source>This room is not saved.</source>
+            <translation>aquesta sala no està desat.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>identitat del dispositiu no vàlida.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>el mode sense cap no té participació en el canal personal.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>el mode sense cap no té participació en el sala personal.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2140,8 +2196,8 @@
             <translation>El dispositiu controlat no està connectat. L'últim estat del botó de prémer i parlar es manté.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>el canal vist ha canviat. Torna-ho a provar.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>el sala vist ha canviat. Torna-ho a provar.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2268,12 +2324,12 @@
             <translation>el peer no ha informat d'un accés vàlid al dispositiu.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Es pot accedir al dispositiu però no ha obert cap canal.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Es pot accedir al dispositiu però no ha obert cap sala.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 està permès per al vostre canal.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 està permès per al vostre sala.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2292,12 +2348,12 @@
             <translation>Comprovant la identitat del dispositiu a %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>no s'ha pogut confirmar la identitat del canal.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>no s'ha pogut confirmar la identitat de la sala.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>la identitat del canal no coincideix.</translation>
+            <source>The room identity does not match.</source>
+            <translation>la identitat de la sala no coincideix.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2312,8 +2368,8 @@
             <translation>s'està establint una connexió xifrada.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>No està unit a un canal de veu.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>No està unit a una sala de veu.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2324,8 +2380,8 @@
             <translation>La contrasenya no s'accepta. Comprova-la i torna-la a introduir.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>aquest canal requereix una contrasenya.</translation>
+            <source>This room requires a password.</source>
+            <translation>Aquesta sala requereix una contrasenya.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2336,16 +2392,16 @@
             <translation>Esperant l'aprovació de l'amfitrió.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>t'han eliminat d'aquest canal. Podeu tornar a unir-vos.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>t'han eliminat d'aquesta sala. Podeu tornar a unir-vos.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Tens l'accés bloquejat en aquest canal.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Tens l'accés bloquejat en aquesta sala.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>aquest dispositiu està al canal mitjançant una connexió més recent.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>aquest dispositiu està al sala mitjançant una connexió més recent.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2376,12 +2432,12 @@
             <translation>No s'ha pogut enviar el missatge.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>El canal o missatge local no està preparat.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>El sala o missatge local no està preparat.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>No s'ha pogut desar l'esdeveniment del canal: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>No s'ha pogut desar l'esdeveniment de la sala: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2396,48 +2452,48 @@
             <translation>L'amfitrió està ocupat. Torna-ho a provar d'aquí a poc.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Tots els canals propis utilitzen el port compartit del dispositiu.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Tots els sales propis utilitzen el port compartit del dispositiu.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Un passi Supporter actiu permet fins a deu canals propis.</translation>
+            <source>Room limit reached.</source>
+            <translation>S’ha arribat al límit de sales.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>falta la configuració d'un canal propi.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>falta la configuració d'una sala propi.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>les dades del canal no s'han pogut preparar per eliminar-les.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>les dades de la sala no s'han pogut preparar per eliminar-les.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>No s'ha pogut crear l'emmagatzematge del canal.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>No s'ha pogut crear l'emmagatzematge de la sala.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Canal no disponible</translation>
+            <source>Room unavailable</source>
+            <translation>Sala no disponible</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>tria un canal d'aquest amfitrió.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>tria una sala d'aquest amfitrió.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>identitat del canal de propietat no vàlida.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>identitat de la sala de propietat no vàlida.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>les dades del canal eliminats no s'han pogut suprimir.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>les dades de la sala eliminats no s'han pogut suprimir.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>el parell ha informat d'una llista de canals no vàlida.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>el parell ha informat d'una llista de sales no vàlida.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>No s'han pogut llegir els permisos del canal.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>No s'han pogut llegir els permisos de la sala.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2576,24 +2632,24 @@
             <translation>Durada del missatge no vàlida.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Llista de canals propis no vàlida.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Llista de sales propis no vàlida.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Temps d'espera de sol·licituds no vàlid.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Llista de canals desada no vàlida.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Llista de sales desada no vàlida.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Canal desat no vàlid.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Sala desat no vàlid.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Bloquejos de canals desats no vàlids.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Bloquejos de sales desats no vàlids.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2612,12 +2668,12 @@
             <translation>Les associacions d'adreces desades no són vàlides.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>La contrasenya del canal desada no és vàlida.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>La contrasenya de la sala desada no és vàlida.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Els permisos del canal desats no són vàlids.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Els permisos de la sala desats no són vàlids.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2660,8 +2716,8 @@
             <translation>Còdec d'àudio no compatible</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>No es permet parlar en aquest canal.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>No es permet parlar en aquesta sala.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3139,8 +3195,8 @@
             <translation>Configuració</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Canals</translation>
+            <source>Rooms</source>
+            <translation>Sales</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3865,6 +3921,66 @@
             <source>Safe</source>
             <translation>Segur</translation>
         </message>
+        <message>
+            <source>Compass</source>
+            <translation>Brúixola</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Catxa</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Intercanvi</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Fanal</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Segell</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Suborn</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Xiuxiueig</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Mostra la meitat amb menys trampes. ↔ indica empat.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Marca un cofre amb un ? visible per a tothom.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Proposa al següent un intercanvi de cartes a cegues.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Compta les trampes just a esquerra i dreta.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Bloqueja un cofre fins al teu proper torn.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Paga un tresor. El següent obre primer.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Un jugador eliminat pot suggerir un cofre.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Quan només queden trampes, apareixen cofres nous.</translation>
+        </message>
     </context>
     <context>
         <name>PartyBoard</name>
@@ -3893,7 +4009,78 @@
         </message>
     </context>
     <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Col·loca els vaixells</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Escut</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Esquer</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Una ordre per ronda</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Enfonsa la flota enemiga</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Vaixell en una casella adjacent</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>El sonar guia un tret d’un company</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Parts intactes dels vaixells i esquers</translation>
+        </message>
+    </context>
+    <context>
         <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Comboi de boira</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Mantén el nucli</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Escorta</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Punt de control</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Pistes de l’equip</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Dibuix per relleus</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Llibret animat</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Codi de ràdio</translation>
+        </message>
         <message>
             <source>Stormbridge</source>
             <translation>Pont de la tempesta</translation>
@@ -3941,6 +4128,34 @@
         <message>
             <source>Quick Sketch</source>
             <translation>Esbós ràpid</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Caça amb llaç</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Territori</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Muda</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Relleus</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Recompensa</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Simbiosi</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Bosc d’espurnes</translation>
         </message>
     </context>
     <context>
@@ -4232,6 +4447,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Rotate</source>
+            <translation>Gira</translation>
+        </message>
+        <message>
             <source>Place four units across two lanes</source>
             <translation>Col·loca quatre unitats en dues línies</translation>
         </message>
@@ -4343,6 +4562,10 @@
             <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
             <translation>Trieu millores de torre per torns. S’acumulen. Si passeu, el joc tria.</translation>
         </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Fes coincidir les sortides. Completa les rutes o envolta els terrenys per recuperar els guardians.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4364,6 +4587,282 @@
         <message>
             <source>Crystal</source>
             <translation>Cristall</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Punt de reunió</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Terres frontereres</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Castell</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Caserna</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Estable</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Molí</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Torre</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Treballador</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Soldat</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Cavaller</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Exèrcit</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Fusta</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Toca una casella lliure per construir</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Formació o recerca</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Tria les tropes i toca la destinació</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Serradora</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Forja</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Torre de mags</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Taller</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Arquer</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Mag</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Guaridor</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Catapulta</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Estàtua</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Més</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s sense enemics</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Mantén una unitat dins del cercle</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Rectangle</source>
+            <translation>Rectangle</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>El·lipse</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Text</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Goma d’esborrar</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Blau marí</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Blau</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Vermell</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Verd</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Porpra</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Taronja</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Desfés</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Mascotes</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Enrere</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Vols compartir aquesta adreça amb tothom d’aquesta sala?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reaccions</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Objectes</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Sales</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Constructors</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Comprova la mida de la sala, la posició i els permisos</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Mat</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Llis</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Rugós</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Brillant</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Imatge anterior</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Imatge següent</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Imatge aleatòria</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Refés</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Tria un lloc</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Terra</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Paret</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>A sobre</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Catifa</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Selecciona una zona</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Propietat</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Casella</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Regió</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Reserva el guardià</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Col·loca un guardià</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Lliure</translation>
         </message>
     </context>
 </TS>

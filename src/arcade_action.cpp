@@ -1,16 +1,19 @@
 #include "arcade.hpp"
+#include <QVarLengthArray>
 #include <numbers>
 #include <algorithm>
 #include <cmath>
 
 namespace {
-constexpr int W = 900, H = 510;
-QPointF nearby(QPointF p) {
-    return {std::remainder(p.x(), W), std::remainder(p.y(), H)};
-}
-QPointF wrap(QPointF p) {
-    return {std::fmod(p.x() + W, W), std::fmod(p.y() + H, H)};
-}
+// A tie leaves the pickup unclaimed, regardless of iteration order.
+struct Claim {
+    double distance = 1e9;
+    int seat = -1;
+    void consider(int player, double d) {
+        if (d < distance - 1e-6) { distance = d; seat = player; }
+        else if (std::abs(d - distance) <= 1e-6) seat = -1;
+    }
+};
 QPointF unit(double angle) {
     return {std::cos(angle), std::sin(angle)};
 }
@@ -26,128 +29,463 @@ double delta(double angle) {
 double precise(double value) {
     return std::round(value * 100) / 100;
 }
-QPointF spawn(Arcade& a) {
-    return {double(32 + a.roll(W - 64)), double(37 + a.roll(H - 74))};
-}
 } // namespace
 
+QPointF Arcade::Trail::nearby(QPointF p) const {
+    // Both positions are on the board, apart from a short steering probe.
+    // The closest copy is always at most one wrap away.
+    if (p.x() > width * .5) p.rx() -= width;
+    else if (p.x() < -width * .5) p.rx() += width;
+    if (p.y() > height * .5) p.ry() -= height;
+    else if (p.y() < -height * .5) p.ry() += height;
+    return p;
+}
+QPointF Arcade::Trail::wrap(QPointF p) const {
+    p = Arcade::position(p);
+    // A movement or pickup can cross each boundary at most once.
+    if (p.x() < 0) p.rx() += width;
+    else if (p.x() >= width) p.rx() -= width;
+    if (p.y() < 0) p.ry() += height;
+    else if (p.y() >= height) p.ry() -= height;
+    return p;
+}
+QPointF Arcade::Trail::spawn(Arcade& a) const {
+    // Avoid overlapping glows and pickups hidden under a head, without
+    // changing the seed sequence in small matches or retrying indefinitely.
+    for (int attempt=0;; ++attempt) {
+        const QPointF point{32. + a.roll(width - 64), 37. + a.roll(height - 74)};
+        if (a.capacity<=4 || attempt==7) return point;
+        if (std::any_of(fruit.cbegin(),fruit.cend(),[&](const Fruit& f){return length(f.p-point)<55;})) continue;
+        if (std::none_of(snakes.cbegin(),snakes.cend(),[&](const Snake& s){return length(s.body.first()-point)<54;}))
+            return point;
+    }
+}
+
 void Arcade::Trail::setup(Arcade& a) {
+    width=widthFor(a.capacity);
+    height=heightFor(a.capacity);
     snakes.resize(a.capacity);
     for (int i = 0; i < snakes.size(); ++i) {
         auto& snake = snakes[i];
-        QPointF p(100 + i % 4 * 218 + a.roll(30), 65 + i / 4 * 120 + a.roll(20));
+        const int lines = (a.capacity+3)/4;
+        const int rank = i/4;
+        const int y = a.capacity<=2 ? 65 : (2*rank+1)*height/(2*lines) - 10;
+        QPointF p{100. + i%4*(width-28)/4 + a.roll(30), double(y + a.roll(20))};
+        if(a.capacity>2 && i%2) p.ry() += height/(5*lines);
         for (int k = 0; k <= 5; ++k) snake.body.append(p - QPointF(k * 14, 0));
     }
-    for (int i = 0; i < 8 + 2 * a.capacity; ++i) fruit.append({spawn(a), i % 5});
+    for (int i = 0; i < pickups(a.capacity); ++i) fruit.append({spawn(a), i % 5});
     gold = spawn(a);
+    if (a.mode == "baton") token = spawn(a);
+    if (a.mode == "territory") marks = QString(width/30 * (height/30), '0');
 }
 
-bool Arcade::Trail::act(Arcade&, int s, const QJsonObject& in) {
+bool Arcade::Trail::shed(int seat) {
+    auto& q = snakes[seat];
+    if (q.cooldown || q.body.size() < 7) return false;
+    const int count = std::min(6, int(q.body.size()) - 4);
+    for (int i = 0; i < count; ++i)
+        debris.append({q.body[q.body.size() - 1 - i], seat, 90});
+    while (debris.size() > 24) debris.removeFirst();
+    q.body.resize(q.body.size() - count);
+    q.cooldown = 60;
+    return true;
+}
+
+bool Arcade::Trail::act(Arcade& a, int s, const QJsonObject& in) {
+    if (a.mode == "shed" && in.size() == 1 && in.value("op") == "shed") return shed(s);
     auto& p = snakes[s];
     double angle = in.value("angle").toDouble(10);
-    if (in.value("op") != "steer" || std::abs(angle) > 7) return false;
+    if (in.size() != 2 || in.value("op") != "steer" || !std::isfinite(angle) || std::abs(angle) > 7) return false;
     p.aim = angle;
     return true;
 }
 
 bool Arcade::Trail::tick(Arcade& a) {
+    const bool loops = a.mode == "loops", territory = a.mode == "territory",
+               shedding = a.mode == "shed", baton = a.mode == "baton",
+               bounty = a.mode == "bounty", sym = a.mode == "symbiosis";
     if (a.clock % 300 == 0) gold = spawn(a);
-    for (int i = 0; i < snakes.size(); ++i) {
-        auto& q = snakes[i];
-        for (auto counter : {&q.safe, &q.shield, &q.magnet})
-            if (*counter) --*counter;
-        auto& head = q.body[0];
-        if (i >= a.humans) {
-            double best = 1e6;
-            for (const auto& f : fruit) {
-                QPointF d = nearby(f.p - head);
-                double score = length(d) + (f.kind == 2 ? -18 : 0) + std::abs(delta(direction(d) - q.angle)) * 29;
-                if (score < best) {
-                    best = score;
-                    q.aim = direction(d);
-                }
-            }
-            if (!q.safe && !q.shield) {
-                QPointF probe = head + unit(q.aim) * 30;
-                for (const auto& other : snakes)
-                    for (int j = 0; j < other.body.size(); j += 2) {
-                        if (&other == &q && j <= 6) continue;
-                        if (length(nearby(probe - other.body[j])) < 17) {
-                            q.aim += 1.35;
-                            break;
-                        }
-                    }
-            }
-        }
-        q.angle += std::clamp(delta(q.aim - q.angle), -.85, .85);
-        const double pace =
-            (.43 + .58 * std::min(1., a.clock / 250.) + .16 * a.clock / (a.duration * 10));
-        head = wrap(head + unit(q.angle) * (i >= a.humans ? 8.2 : 11.9) * pace);
-        for (int j = 1; j < q.body.size(); ++j) {
-            auto d = nearby(q.body[j - 1] - q.body[j]);
-            if (length(d) > 14) q.body[j] = wrap(q.body[j - 1] - d * (14 / length(d)));
-        }
-        for (auto& f : fruit) {
-            auto d = nearby(q.body.first() - f.p);
-            if (q.magnet && length(d) < 120) f.p = wrap(f.p + d * .42);
-            if (length(d) > 22) continue;
-            if (f.kind == 3) q.shield = 80;
-            if (f.kind == 4) q.magnet = 60;
-            q.chain = a.clock - q.last <= 21 ? q.chain + 1 : 1;
-            q.last = a.clock;
-            int gain = (f.kind == 2 ? 5 : f.kind == 1 ? 2 : 1) + (q.chain % 3 == 0 ? 2 : 0);
-            if (a.clock % 300 >= 200 && length(f.p - gold) < 95) gain *= 2;
-            a.scores[i] += gain;
-            q.body.append(q.body.last());
-            q.longest = std::max(q.longest, int(q.body.size()) - 1);
-            f.p = spawn(a);
-            f.kind = std::min(4, a.roll(10) / 2);
-        }
-        if (q.safe) continue;
-        bool hit = false;
-        for (const auto& other : snakes)
-            for (int k = &other == &q ? 7 : 1; k < other.body.size(); ++k)
-                if (length(nearby(q.body.first() - other.body[k])) < 14) {
-                    hit = true;
-                    break;
-                }
-        if (hit) {
-            ++q.collisions;
-            q.safe = 16;
-            if (q.shield) q.shield = 0;
-            else {
-                q.body.resize(std::max(4, int(q.body.size() * 3 / 4)));
-                q.chain = 0;
+    for (auto* traceset : {&debris, &traces}) {
+        for (auto& t : *traceset) --t.ttl;
+        traceset->removeIf([](const Trace& t) { return t.ttl <= 0; });
+    }
+    if (tokenLock) --tokenLock;
+    for (auto& q : snakes) {
+        if (q.cooldown) --q.cooldown;
+        if (q.bond && !--q.bond) { q.partner = -1; q.cooldown = 80; }
+    }
+    if (sym) {
+        for (int i = 0; i < snakes.size(); ++i) {
+            auto& q = snakes[i];
+            if (q.partner >= 0 || q.cooldown) continue;
+            for (int j = i + 1; j < snakes.size(); ++j) {
+                auto& other = snakes[j];
+                if (other.partner >= 0 || other.cooldown || length(nearby(q.body.first() - other.body.first())) > 52) continue;
+                q.partner = j; other.partner = i; q.bond = other.bond = 50;
+                break;
             }
         }
     }
+    if (bounty && a.clock % 8 == 0) {
+        const int leader = a.high();
+        if (leader >= 0 && a.scores[leader] > 0) {
+            traces.append({snakes[leader].body.first(), leader, 75});
+            while (traces.size() > 12) traces.removeFirst();
+        }
+    }
+    // Index the same body points used by collision resolution. The 15-pixel
+    // cells wrap with the board, so a probe only needs its nine neighbours.
+    struct Obstacle { QPointF p; int seat, part, next; };
+    const int cols=width/15, rows=height/15;
+    QVector<int> cells;
+    QVector<Obstacle> obstacles;
+    if ((a.humans<snakes.size() || !a.substitutes.isEmpty()) && !loops && !sym) {
+        cells.fill(-1,cols*rows);
+        for (int seat=0;seat<snakes.size();++seat) {
+            const auto& body=snakes[seat].body;
+            for (int part=0;part<body.size();++part) {
+                const auto p=body[part];
+                const int cell=(int(p.y())/15)*cols+int(p.x())/15;
+                obstacles.append({p,seat,part,cells[cell]});
+                cells[cell]=obstacles.size()-1;
+            }
+        }
+    }
+    auto blockedAt = [&](QPointF p,int seat) {
+        if (cells.isEmpty()) return false;
+        const int x=int(std::floor(p.x()/15)), y=int(std::floor(p.y()/15));
+        for (int dy=-1;dy<=1;++dy) for (int dx=-1;dx<=1;++dx) {
+            const int cell=((y+dy+rows)%rows)*cols+(x+dx+cols)%cols;
+            for (int j=cells[cell];j>=0;j=obstacles[j].next) {
+                const auto& o=obstacles[j];
+                if (o.seat==seat && o.part<7) continue;
+                const auto d=nearby(p-o.p);
+                if (QPointF::dotProduct(d,d)<14*14) return true;
+            }
+        }
+        if (shedding) for (const auto& t:debris)
+            if (t.owner!=seat && length(nearby(p-t.p))<16) return true;
+        return false;
+    };
+    auto exitsFrom = [&](QPointF p,double heading,int seat) {
+        int exits=0;
+        for (const double turn : {0.,-.85,.85}) {
+            const auto step=unit(heading+turn)*17;
+            if (!blockedAt(p+step,seat) && !blockedAt(p+step*2,seat)) ++exits;
+        }
+        return exits;
+    };
+    // Freeze predictions before any bot changes its aim. Seat order must not
+    // change which moving heads another bot expects to see.
+    QVector<QPointF> projectedHeads;
+    const double pace=11.9*(.43+.58*std::min(1.,a.clock/250.)+.16*a.clock/(a.duration*10));
+    if (!cells.isEmpty()) for (const auto& snake:snakes) {
+        const double angle=snake.angle+std::clamp(delta(snake.aim-snake.angle),-.85,.85);
+        for (int step=1;step<=4;++step)
+            projectedHeads.append(snake.body.first()+unit(angle)*(pace*step));
+    }
+    const bool doublePoints=a.clock%300>=200 && !territory && !baton;
+    // Decide all bot headings before applying joint steering.
+    for (int i = 0; i < snakes.size(); ++i) {
+        auto& q = snakes[i];
+        if (!a.bot(i)) continue;
+        const auto bot = a.profile(i);
+        const auto head = q.body.first();
+        double best = 1e6;
+        for (const auto& f : fruit) {
+            QPointF d = nearby(f.p - head);
+            const bool preferred = bot.style == BotProfile::Cautious ? f.kind == 3 && !q.shield
+                                 : bot.style == BotProfile::Bold ? f.kind == 2 : f.kind == 4 && !q.magnet;
+            const auto travel=length(d);
+            double score = travel - (preferred ? 42 : f.kind == 2 ? 18 : 0)
+                         + std::abs(delta(direction(d) - q.angle)) * (25 - 8*bot.skill);
+            // Steer for the next chain bonus or a visible double-value
+            // pickup only if it can be reached before the window closes.
+            if(!territory && !baton && q.chain%3==2 && travel<pace*(22+q.last-a.clock))
+                score-=bot.style==BotProfile::Bold?36:20;
+            if(doublePoints && travel<pace*(300-a.clock%300) && length(nearby(f.p-gold))<95)
+                score-=f.kind==2?115:70;
+            // Prefer a pickup with a way out. Bold bots accept a tighter exit,
+            // while cautious bots give more weight to an open approach.
+            if (!q.safe && !q.shield && !cells.isEmpty() && score<best+65) {
+                const int exits=exitsFrom(f.p,direction(d),i);
+                score+=(3-exits)*(bot.style==BotProfile::Cautious ? 24 : bot.style==BotProfile::Bold ? 11 : 17);
+            }
+            if (score < best) { best = score; q.aim = direction(d); }
+        }
+        auto seek = [&](QPointF p, double priority) {
+            const auto d = nearby(p - head);
+            const double score = length(d) - priority;
+            if (score < best) { best = score; q.aim = direction(d); }
+        };
+        if (baton && holder != i) seek(holder < 0 ? token : snakes[holder].body.first(), 220);
+        if (bounty) for (const auto& t : traces) if (t.owner != i) seek(t.p, 95);
+        if (sym && q.partner < 0 && !q.cooldown)
+            for (int j = 0; j < snakes.size(); ++j)
+                if (j != i && snakes[j].partner < 0 && !snakes[j].cooldown) seek(snakes[j].body.first(), 80);
+        if (loops && q.body.size() >= 18 && best < 110) q.aim += 1.15;
+        if (shedding && !q.cooldown && q.body.size() >= 11) {
+            for (int j = 0; j < snakes.size(); ++j)
+                if (j != i && length(nearby(snakes[j].body.first() - head)) < 45) { shed(i); break; }
+        }
+        if (!q.shield && !cells.isEmpty()) {
+            // A pair can close by at most eight strides within the four probes.
+            // Filter once per snake, including opponents across a wrap seam.
+            const double reach=8*pace+19;
+            QVarLengthArray<int,16> nearbyHeads;
+            for(int j=0;j<snakes.size();++j) {
+                if(j==i) continue;
+                const auto offset=nearby(snakes[j].body.first()-head);
+                if(QPointF::dotProduct(offset,offset)<=reach*reach) nearbyHeads.append(j);
+            }
+            const double desired=q.aim;
+            const double direct=std::clamp(delta(desired-q.angle),-.85,.85);
+            double bestSteer=-1e9, heading=q.angle+direct;
+            for (const double turn : {direct,0.,-.43,.43,-.85,.85}) {
+                const double candidate=q.angle+turn;
+                QPointF probe=head;
+                int clear=0;
+                for (int step=0;step<4;++step) {
+                    probe+=unit(candidate)*pace;
+                    bool collision=blockedAt(probe,i);
+                    // Other heads become the first body links on the next step.
+                    if(!collision) for(int other:nearbyHeads) {
+                        const auto offset=nearby(probe-projectedHeads[other*4+step]);
+                        if(QPointF::dotProduct(offset,offset)<19*19) {collision=true;break;}
+                    }
+                    if (collision) break;
+                    ++clear;
+                }
+                const int exits=clear==4 ? exitsFrom(probe,candidate,i) : 0;
+                const double value=clear*100+exits*9-
+                    std::abs(delta(candidate-desired))*(bot.style==BotProfile::Bold ? 13 : 8)-
+                    std::abs(turn)*2;
+                if (value>bestSteer) { bestSteer=value; heading=candidate; }
+            }
+            q.aim=heading;
+        }
+    }
+    // Advance every head before resolving shared cells, pickups or collisions.
+    for (int i = 0; i < snakes.size(); ++i) {
+        auto& q = snakes[i];
+        for (auto counter : {&q.safe, &q.shield, &q.magnet}) if (*counter) --*counter;
+        double aim = q.aim;
+        if (sym && q.partner >= 0) {
+            const double other = snakes[q.partner].aim;
+            aim = std::atan2(std::sin(aim) + std::sin(other), std::cos(aim) + std::cos(other));
+        }
+        q.angle += std::clamp(delta(aim - q.angle), -.85, .85);
+        const double pace = .43 + .58 * std::min(1., a.clock / 250.) + .16 * a.clock / (a.duration * 10);
+        q.body[0] = wrap(q.body[0] + unit(q.angle) * (11.9 * pace));
+        for (int j = 1; j < q.body.size(); ++j) {
+            const auto d = nearby(q.body[j - 1] - q.body[j]);
+            if (QPointF::dotProduct(d,d) > 14*14) q.body[j] = wrap(q.body[j - 1] - d * (14 / length(d)));
+        }
+    }
+    if (territory) {
+        const int cols=width/30, rows=height/30;
+        std::array<Claim,(widthFor(16)/30)*(heightFor(16)/30)> cells;
+        for (int i = 0; i < snakes.size(); ++i) {
+            const auto head = snakes[i].body.first();
+            const int x = std::clamp(int(head.x()) / 30, 0, cols-1);
+            const int y = std::clamp(int(head.y()) / 30, 0, rows-1);
+            const int cell = y * cols + x;
+            const double d = length(head - QPointF(x * 30 + 15, y * 30 + 15));
+            cells[cell].consider(i,d);
+        }
+        for (int cell = 0; cell < marks.size(); ++cell)
+            if (cells[cell].distance < 1e9) marks[cell] = cells[cell].seat < 0 ? QChar('0') : QChar('A' + cells[cell].seat);
+    }
+    if (baton) {
+        const auto target = holder < 0 ? token : snakes[holder].body.first();
+        const int previous = holder;
+        Claim claim{holder < 0 ? 22. : 24.};
+        if (!tokenLock) for (int i = 0; i < snakes.size(); ++i) {
+            if (i == holder) continue;
+            const double d = length(nearby(snakes[i].body.first() - target));
+            claim.consider(i,d);
+        }
+        if (claim.seat >= 0) {
+            if (previous >= 0 && a.sides[previous] == a.sides[claim.seat]) a.scores[previous] += 3;
+            holder = claim.seat;
+            tokenLock = 25;
+        }
+    }
+    // A fruit goes to the nearest head, independent of seat order.
+    for (auto& f : fruit) {
+        Claim claim{22}, magnet{120};
+        for (int i = 0; i < snakes.size(); ++i) {
+            if (snakes[i].magnet) magnet.consider(i, length(nearby(snakes[i].body.first() - f.p)));
+        }
+        if (magnet.seat >= 0) f.p = wrap(f.p + nearby(snakes[magnet.seat].body.first() - f.p) * .42);
+        for (int i = 0; i < snakes.size(); ++i) {
+            const double d = length(nearby(snakes[i].body.first() - f.p));
+            claim.consider(i,d);
+        }
+        if (claim.seat < 0) continue;
+        auto& q = snakes[claim.seat];
+        if (f.kind == 3) q.shield = 80;
+        if (f.kind == 4) q.magnet = 60;
+        q.chain = a.clock - q.last <= 21 ? q.chain + 1 : 1;
+        q.last = a.clock;
+        int gain = (f.kind == 2 ? 5 : f.kind == 1 ? 2 : 1) + (q.chain % 3 == 0 ? 2 : 0);
+        if (a.clock % 300 >= 200 && length(nearby(f.p - gold)) < 95) gain *= 2;
+        if (!territory && !baton) {
+            a.scores[claim.seat] += gain;
+            if (sym && q.partner >= 0) a.scores[q.partner] += gain;
+        }
+        q.body.append(q.body.last());
+        q.longest = std::max(q.longest, int(q.body.size()) - 1);
+        f.p = spawn(a);
+        f.kind = std::min(4, a.roll(10) / 2);
+    }
+    if (bounty) for (auto& t : traces) {
+        if (!t.ttl) continue;
+        Claim claim{19};
+        for (int i = 0; i < snakes.size(); ++i) {
+            if (t.owner == i) continue;
+            const double d = length(nearby(snakes[i].body.first() - t.p));
+            claim.consider(i,d);
+        }
+        if (claim.seat >= 0) { a.scores[claim.seat] += 3; t.ttl = 0; }
+    }
+    if (loops) {
+        QVector<int> ends(snakes.size(), -1), caught(snakes.size(), 0);
+        for (int i = 0; i < snakes.size(); ++i) {
+            const auto& body = snakes[i].body;
+            for (int j = 12; j < body.size(); ++j)
+                if (length(nearby(body.first() - body[j])) <= 18) { ends[i] = j; break; }
+        }
+        for (auto& f : fruit) {
+            Claim claim;
+            for (int i = 0; i < snakes.size(); ++i) {
+                if (ends[i] < 0) continue;
+                const auto& body = snakes[i].body;
+                const auto head = body.first(), p = nearby(f.p - head);
+                bool inside = false;
+                for (int k = 0, prev = ends[i]; k <= ends[i]; prev = k++) {
+                    const auto u = nearby(body[k] - head), v = nearby(body[prev] - head);
+                    if ((u.y() > p.y()) != (v.y() > p.y()) &&
+                        p.x() < (v.x() - u.x()) * (p.y() - u.y()) / (v.y() - u.y()) + u.x()) inside = !inside;
+                }
+                if (inside) claim.consider(i,length(p));
+            }
+            if (claim.seat >= 0) {
+                ++caught[claim.seat];
+                a.scores[claim.seat] += f.kind == 2 ? 5 : f.kind == 1 ? 2 : 1;
+                f.p = spawn(a);
+            }
+        }
+        for (int i = 0; i < snakes.size(); ++i) if (ends[i] >= 0) {
+            snakes[i].body.resize(ends[i]);
+            if (caught[i]) { snakes[i].safe = 8; snakes[i].chain = 0; }
+        }
+    }
+    bool hitSeat[16]{};
+    for (int i = 0; i < snakes.size(); ++i) {
+        auto& q = snakes[i];
+        if (q.safe) continue;
+        auto& hit = hitSeat[i];
+        for (int other = 0; !hit && other < snakes.size(); ++other) {
+            if (sym && q.partner == other) continue;
+            const auto& body = snakes[other].body;
+            for (int k = other == i ? (loops ? 12 : 7) : 1; k < body.size(); ++k)
+                if (const auto d = nearby(q.body.first() - body[k]); QPointF::dotProduct(d,d) < 14*14) {
+                    hit = true;
+                    q.collisionSource = other + 1;
+                    break;
+                }
+        }
+        if (!hit && shedding) for (const auto& t : debris)
+            if (t.owner != i && length(nearby(q.body.first() - t.p)) < 16) {
+                hit = true;
+                q.collisionSource = 17 + t.owner;
+                break;
+            }
+    }
+    // Shorten bodies only after testing every collision against the same positions.
+    for (int i = 0; i < snakes.size(); ++i) if (hitSeat[i]) {
+        auto& q = snakes[i];
+        ++q.collisions; q.safe = 16;
+        if (q.shield) q.shield = 0;
+        else {
+            // Short tails keep the existing penalty. Beyond the starting length
+            // an unshielded hit sheds half the excess, opening the lane again.
+            const auto links = int(q.body.size());
+            const int retained = std::min(links * 3 / 4, 6 + (links - 6) / 2);
+            q.body.resize(std::max(4, retained));
+            q.chain = 0;
+        }
+    }
+    if (bounty) traces.removeIf([](const Trace& t) { return t.ttl <= 0; });
+    if (territory) {
+        a.scores.fill(0, a.capacity);
+        for (QChar ch : marks) if (ch >= 'A' && ch <= 'P') ++a.scores[ch.unicode() - 'A'];
+    }
+    if (baton && holder >= 0 && a.clock % 10 == 0) ++a.scores[holder];
     if (a.clock >= a.duration * 10) {
         a.finished = true;
-        a.winner = a.high();
+        if (baton && a.teams < a.capacity) {
+            QVector<int> totals(a.teams);
+            for (int i = 0; i < a.capacity; ++i) totals[a.sides[i]] += a.scores[i];
+            const int best = *std::max_element(totals.cbegin(),totals.cend());
+            a.winner = totals.count(best) == 1 ? a.sides.indexOf(totals.indexOf(best)) : -1;
+        } else a.winner = a.high();
     }
     return true;
 }
 QJsonObject Arcade::Trail::view(const Arcade& a, int) const {
-    QJsonArray rows, items;
+    QJsonArray rows, items, stats;
     for (const auto& s : snakes) {
-        QJsonArray body;
-        // A sparse polyline bounds transport size without limiting growth or collision checks.
-        int stride = std::max(1, (int(s.body.size()) + 149) / 150);
-        for (int j = 0; j < s.body.size(); j += stride)
-            body.append(std::min(899, int(s.body[j].x())) + 1000 * int(s.body[j].y()));
-        rows.append(
-            QJsonArray{body, s.body.size() - 1, s.longest, s.collisions, s.shield, s.magnet, s.safe});
+        // Each displayed link spans at most 14 pixels per sampled segment.
+        // Store toroidal offsets as two printable characters. Each row stands alone.
+        const int stride = (int(s.body.size()) + 149) / 150;
+        const int bias = 48 + 14 * stride;
+        auto previous = s.body.first();
+        const int head = int(previous.x()) + width * int(previous.y());
+        QString path;
+        for (int j = stride; j < s.body.size(); j += stride) {
+            const auto next = s.body[j];
+            path += QChar(bias + int(std::remainder(int(next.x()) - int(previous.x()), width)));
+            path += QChar(bias + int(std::remainder(int(next.y()) - int(previous.y()), height)));
+            previous = next;
+        }
+        rows.append(QJsonArray{head, path});
+        // Timers stay on the host. A ring or opacity change only needs its active flag.
+        stats.append(QJsonArray{s.body.size() - 1, s.longest, s.collisions,
+                                int(s.shield > 0), int(s.magnet > 0), int(s.safe > 0), s.collisionSource});
     }
     for (auto f : fruit) items.append(QJsonArray{int(f.p.x()), int(f.p.y()), f.kind});
-    return {{"snakes", rows},
-            {"fruit", items},
+    QJsonObject result{{"w",width},{"h",height},{"snakes", rows}, {"stats", stats}, {"fruit", items},
             {"gold", a.clock % 300 >= 200 ? QJsonArray{int(gold.x()), int(gold.y())} : QJsonArray{}},
             {"seconds", a.duration - a.clock / 10}};
+    if (a.mode == "territory") {
+        // The shared delta format can then replace only rows touched by a snake.
+        QJsonArray grid;
+        for (int row = 0; row < height/30; ++row) grid.append(marks.mid(row * (width/30),width/30));
+        result.insert("marks",grid);
+    }
+    if (a.mode == "shed" || a.mode == "bounty") {
+        QJsonArray points;
+        for (const auto& t : a.mode == "shed" ? debris : traces)
+            points.append(QJsonArray{int(t.p.x()),int(t.p.y()),t.owner,std::min(t.ttl,22)});
+        result.insert(a.mode == "shed" ? "debris" : "traces", points);
+    }
+    if (a.mode == "baton") result.insert("token", QJsonArray{int(token.x()),int(token.y()),holder});
+    if (a.mode == "shed" || a.mode == "symbiosis") {
+        QJsonArray abilities;
+        for (const auto& q : snakes)
+            abilities.append(QJsonArray{(q.cooldown + 9) / 10,q.partner,(q.bond + 9) / 10});
+        result.insert("abilities", abilities);
+    }
+    return result;
 }
 
 void Arcade::Neon::setup(Arcade& a) {
     const int n = 25 + 2 * (a.capacity / 2), mid = n / 2;
     theme = a.roll(4);
+    objective = {mid + .5, mid + .5};
     for (int y = 0; y < n; ++y) {
         QString row(n, '.');
         for (int x = 0; x < n; ++x)
@@ -162,28 +500,98 @@ void Arcade::Neon::setup(Arcade& a) {
             map[y][x] = map[n - 1 - y][n - 1 - x] = tile;
             if (a.roll(3) == 0 && x + 1 != mid) map[y][x + 1] = map[n - 1 - y][n - 2 - x] = tile;
         }
+    // Keep the central pickup accessible, but break the direct firing
+    // line between the two duel pads. The two flanks stay connected.
+    if (a.capacity == 2 && a.mode == "classic")
+        map[mid][mid-3] = map[mid][mid+3] = '2';
+    // Spawn pads and their approaches are part of the symmetric arena.
+    spawns.resize(a.capacity);
     for (int i = 0; i < a.capacity; ++i) {
-        const auto angle = 2 * std::numbers::pi * i / a.capacity;
-        QPointF p = QPointF(mid, mid) + unit(angle) * (mid - 3);
-        const int x = int(p.x()) | 1, y = int(p.y()) | 1;
-        map[y][x] = '.';
+        QPointF p;
+        if (a.capacity % 2 == 0 && i >= a.capacity / 2) {
+            const auto opposite = spawns[i - a.capacity / 2];
+            p = QPointF(n - opposite.x(), n - opposite.y());
+        } else {
+            const auto angle = 2 * std::numbers::pi * i / a.capacity;
+            p = QPointF(n * .5, n * .5) + unit(angle) * (mid - 3);
+            p = QPointF(std::clamp(int(p.x()) | 1, 1, n - 2) + .5,
+                        std::clamp(int(p.y()) | 1, 1, n - 2) + .5);
+        }
+        spawns[i] = p;
+        map[int(p.y())][int(p.x())] = '.';
+        map[n - 1 - int(p.y())][n - 1 - int(p.x())] = '.';
+    }
+    // Spawn each squad on one contiguous arc, including custom lobby teams.
+    // Equal teams have opposite approaches instead of starting between enemies.
+    const int rotation = a.roll(a.capacity);
+    for (int i = 0; i < a.capacity; ++i) {
+        int pad = 0;
+        for (int j = 0; j < a.capacity; ++j)
+            if (a.sides[j] < a.sides[i] || (a.sides[j] == a.sides[i] && j < i)) ++pad;
+        const auto p = spawns[(pad + rotation) % a.capacity];
         Pilot pilot;
-        pilot.p = {x + .5, y + .5};
-        pilot.angle = direction(QPointF(n * .5, n * .5) - pilot.p);
-        pilot.reload = i >= a.humans ? 30 + a.roll(12) : 0;
+        pilot.p = p;
+        pilot.angle = spawnAngle(p);
         pilots.append(pilot);
     }
-    radar.fill(QVector<QJsonArray>(a.capacity), a.capacity);
-    QSet<int> occupied;
-    for (int i = 0; i < 10 + a.capacity; ++i) {
-        int x = mid, y = mid;
-        while (occupied.contains(x + n * y)) {
+    radar.fill(QVector<Sighting>(a.capacity), a.teams);
+    QSet<int> occupied{mid+n*mid};
+    gems.append({{mid+.5,mid+.5},0});
+    for (const auto& p : spawns) occupied.insert(int(p.x())+n*int(p.y()));
+    // Put an energy cell along each accessible approach before scattering the
+    // remaining pickups. Near each pad, prefer a visible cell three steps away.
+    for (const auto& p : spawns) {
+        const int start=int(p.x())+n*int(p.y());
+        QVector<int> queue{start}, distance(n*n,-1);
+        distance[start]=0;
+        int best=-1, score=-1000;
+        const auto heading=unit(spawnAngle(p));
+        for (int j=0;j<queue.size();++j) {
+            const int cell=queue[j], steps=distance[cell];
+            if (steps>0 && !occupied.contains(cell)) {
+                const QPointF target(cell%n+.5,cell/n+.5);
+                const int value=(clear(p,target)?100:0)-12*std::abs(steps-3)+
+                                qRound(2*QPointF::dotProduct(target-p,heading));
+                if (value>score) {best=cell;score=value;}
+            }
+            if (steps==5) continue;
+            for (int offset:{-n,1,n,-1}) {
+                const int next=cell+offset;
+                if (distance[next]>=0 || map[next/n][next%n]!='.') continue;
+                distance[next]=steps+1;
+                queue.append(next);
+            }
+        }
+        if (best>=0) {
+            occupied.insert(best);
+            gems.append({{best%n+.5,best/n+.5},0});
+        }
+    }
+    int reserved=gems.size()-1;
+    for (int i = 1; i < 10 + a.capacity; ++i) {
+        if (i%2==0 && reserved>0) {--reserved;continue;}
+        int x, y;
+        do {
             x = 1 + a.roll(mid) * 2;
             y = 1 + a.roll(mid) * 2;
-        }
+        } while (occupied.contains(x + n * y));
         occupied.insert(x + n * y);
         gems.append({{x + .5, y + .5}, i % 2 == 0 ? 0 : i % 4 == 1 ? 1 : 2});
     }
+}
+
+double Arcade::Neon::spawnAngle(QPointF p) const {
+    const auto middle = QPointF(map.size()*.5,map.size()*.5) - p;
+    const auto aim = direction(middle);
+    // Leave space around the reticle, including the angle rounded for clients.
+    if (clear(p,p+unit(aim)*4) && clear(p,p+unit(aim-.10)*4) &&
+        clear(p,p+unit(aim+.10)*4)) return aim;
+    // Two-tile cover can cross an odd column. The horizontal aisles
+    // stay open on every pad except the already screened duel.
+    const auto vertical=direction({0,middle.y()});
+    if(std::abs(middle.y())>std::abs(middle.x()) && clear(p,p+unit(vertical)*4))
+        return vertical;
+    return direction({middle.x(),0});
 }
 
 bool Arcade::Neon::clear(QPointF from, QPointF to) const {
@@ -219,7 +627,7 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
         if (pilots[who].hp >= 3) return false;
         ++pilots[who].hp;
         me.heal = 80;
-        ++me.saves;
+        if (who != s) ++me.saves;
         return true;
     }
     if (op != "pulse" || me.reload || !me.energy) return false;
@@ -228,7 +636,7 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     me.angle = angle;
     --me.energy;
     ++me.shots;
-    me.reload = s >= a.humans ? 26 + a.roll(15) : 5;
+    me.reload = 5;
     int victim = -1;
     double distance = 25;
     for (int j = 0; j < a.capacity; ++j) {
@@ -245,20 +653,46 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     auto& v = pilots[victim];
     v.hp = std::max(0, v.hp - (me.boost ? 2 : 1));
     v.flash = 4;
+    // Keep only a coarse bearing, before the victim can respawn elsewhere.
+    v.incoming = (qRound(direction(me.p - v.p) * 4 / std::numbers::pi) + 8) % 8;
     ++me.hits;
-    ++a.scores[s];
+    if (a.mode == "classic") ++a.scores[s];
+    if (a.mode == "core" && holder == victim) {
+        holder = -1;
+        objective = v.p;
+        progress = -12;
+    }
     if (!v.hp) {
         --v.lives;
-        ++a.scores[s];
+        if (a.mode == "classic") ++a.scores[s];
         if (v.lives) {
             v.hp = 3;
             v.energy = 8;
             v.invul = 20;
             v.boost = 0;
-            v.p = QPointF(1.5 + 2 * a.roll((map.size() - 1) / 2), 1.5 + 2 * a.roll((map.size() - 1) / 2));
+            // Prefer a spawn pad away from opponents. The same pads and safety
+            // rule apply to people and bots, and no hidden positions are sent.
+            int pad = victim;
+            double best = -1;
+            for (int k = 0; k < spawns.size(); ++k) {
+                const int candidate = (victim + k) % spawns.size();
+                double safety = 100;
+                for (int j = 0; j < pilots.size(); ++j) {
+                    if (j == victim || !pilots[j].lives) continue;
+                    const double d = length(spawns[candidate] - pilots[j].p);
+                    safety = std::min(safety, d * (a.sides[j] == a.sides[victim] ? 1.5 : 1.));
+                }
+                if (safety > best) { best = safety; pad = candidate; }
+            }
+            v.p = spawns[pad];
+            v.angle = spawnAngle(v.p);
+            v.move = {};
+            v.moveUntil = 0;
+            v.reload = 0;
+            v.aimTarget = -1;
+            v.reaction = 0;
         } else
-            for (int i = 0; i < a.capacity; ++i)
-                if (a.sides[i] == a.sides[s]) radar[i][victim] = {precise(v.p.x()), precise(v.p.y()), a.clock, true};
+            radar[a.sides[s]][victim] = {v.p, a.clock, true};
     }
     return true;
 }
@@ -273,26 +707,97 @@ bool Arcade::Neon::tick(Arcade& a) {
         if (!p.lives) continue;
         for (auto counter : {&p.reload, &p.invul, &p.heal, &p.boost, &p.flash})
             if (*counter) --*counter;
-        if (i >= a.humans) {
+        if (a.bot(i)) {
+            const auto bot = a.profile(i);
+            // A ready squadmate can help even at full health. Let the usual
+            // repair order resolve range, walls, cooldown and the weakest ally.
+            if (!p.heal) {
+                bool repair=p.hp==1 || (p.hp==2 && bot.style!=BotProfile::Bold);
+                const int threshold=bot.support>=2 || bot.style==BotProfile::Cautious ? 2 : 1;
+                for(int j=0;j<a.capacity && !repair;++j) {
+                    const auto& ally=pilots[j];
+                    if(j!=i && a.sides[j]==a.sides[i] && ally.lives && ally.hp<=threshold &&
+                       ally.hp<p.hp && length(ally.p-p.p)<4) repair=true;
+                }
+                if(repair) act(a,i,{{"op","repair"}});
+            }
             double nearest = 1e6;
             QPointF goal;
-            for (int j = 0; j < a.capacity && p.energy; ++j)
-                if (a.sides[i] != a.sides[j] && pilots[j].lives) {
-                    double d = length(pilots[j].p - p.p) + (clear(p.p, pilots[j].p) ? 0 : 20);
-                    if (d < nearest) {
-                        nearest = d;
-                        goal = pilots[j].p;
+            bool visible = false;
+            int target = -1;
+            // Navigate by the same five seconds of team sightings as a player.
+            for (int j = 0; j < a.capacity && p.energy; ++j) {
+                const auto& mark = radar[a.sides[i]][j];
+                if (a.sides[i] == a.sides[j] || mark.tick<0 || mark.down ||
+                    a.clock - mark.tick > 50) continue;
+                const auto known = mark.position;
+                const double distance = length(known - p.p) + (clear(p.p, known) ? 0 : 20);
+                if (distance < nearest) {
+                    nearest = distance;
+                    goal = known;
+                    visible = mark.tick == a.clock - 1;
+                    target = j;
+                }
+            }
+            if (p.energy && a.mode != "classic" && !(a.mode == "core" && holder >= 0) &&
+                (nearest > (bot.style==BotProfile::Bold ? 9 : 5) || !visible)) {
+                goal = objective;
+                // Hold different approaches inside the capture radius. The
+                // nearest free support slot moves in if a teammate falls.
+                if (a.mode=="control" || a.mode=="escort") {
+                    int slot=0;
+                    for(int j=0;j<i;++j)
+                        if(a.bot(j) && a.sides[j]==a.sides[i] && pilots[j].lives) ++slot;
+                    if(slot) {
+                        const QPointF wing=objective+(slot==3?QPointF(2,0):QPointF(0,slot==1?-2:2));
+                        if(clear(objective,wing)) goal=wing;
                     }
                 }
-            for (auto& g : gems)
-                if (!g.wait && !g.kind && !p.energy && length(p.p - g.p) < nearest) {
-                    nearest = length(p.p - g.p);
-                    goal = g.p;
+                nearest = length(goal - p.p);
+                visible = false;
+            }
+            // Escort only a friendly carrier. A rival's position stays hidden.
+            if (p.energy && a.mode=="core" && holder>=0 && holder!=i && a.sides[holder]==a.sides[i] &&
+                bot.support>=2 && (!visible || nearest>10)) {
+                const auto rally=pilots[holder].p;
+                goal=length(rally-p.p)>3 ? rally : p.p;
+                nearest=length(goal-p.p);
+                visible=false;
+            }
+            if (p.energy < 8 && (!p.energy || nearest == 1e6)) {
+                for (const auto& g : std::as_const(gems)) {
+                    if (g.wait || g.kind) continue;
+                    const double distance = length(p.p - g.p);
+                    if (distance < nearest) {
+                        nearest = distance;
+                        goal = g.p;
+                    }
                 }
+            }
+            if (p.energy && nearest == 1e6) {
+                // Patrol public landmarks between sightings, never a hidden opponent.
+                goal = a.clock % 160 < 80 ? spawns[(a.clock / 160 + i + 1) % spawns.size()]
+                                         : QPointF(map.size() * .5, map.size() * .5);
+                nearest = length(goal - p.p);
+            }
+            // Reaction time and aim distinguish bots. Weapons and movement do not.
+            if (!visible || target != p.aimTarget) {
+                p.aimTarget = visible ? target : -1;
+                p.reaction = visible ? 13 + bot.patience - 2 * bot.skill : 0;
+            } else if (p.reaction) --p.reaction;
             if (nearest < 1e6) {
-                if (nearest < 12 && !p.reload && p.energy)
-                    act(a, i, {{"op", "pulse"}, {"angle", direction(goal - p.p) + (a.roll(9) - 4) * .024}});
-                if (clear(p.p, goal)) p.angle = direction(goal - p.p);
+                if (visible && nearest < 12 && !p.reaction && !p.reload && p.energy) {
+                    // Aim within a patch of ground around the sighting. A fixed
+                    // angular error made close-range tracking nearly infallible.
+                    const double offset = (a.roll(21) - 10) * (.09 - .02 * bot.skill);
+                    const double aim = direction(goal - p.p) + std::atan2(offset, std::max(1.,nearest));
+                    act(a, i, {{"op", "pulse"}, {"angle", aim}});
+                    p.reaction = 11 + bot.patience - bot.skill + a.roll(5);
+                }
+                if (nearest<.4 && !visible) {
+                    // Scan the approach when holding an objective.
+                    if (a.clock%10==i%10) p.angle=delta(p.angle+.85);
+                } else if (clear(p.p, goal)) p.angle = direction(goal - p.p);
                 else if (a.clock % 5 == 1 || !clear(p.p, p.p + unit(p.angle) * .26)) {
                     const int n = map.size(), start = int(p.p.y()) * n + int(p.p.x()),
                               end = int(goal.y()) * n + int(goal.x());
@@ -309,11 +814,14 @@ bool Arcade::Neon::tick(Arcade& a) {
                     if (first[end] >= 0) p.angle = direction(QPointF(first[end] % n + .5, first[end] / n + .5) - p.p);
                 }
             }
-            p.move = nearest < 2 ? QPointF(.45, 0) : QPointF(0, 1);
+            if (nearest == 1e6 && !clear(p.p, p.p + unit(p.angle) * .28)) p.angle += 1.57;
+            // Walk inside the .8 pickup radius. Stopping a tile away left
+            // empty weapons permanently parked beside their energy cell.
+            p.move = nearest < .4 && !visible ? QPointF{} : nearest < (bot.style == BotProfile::Cautious ? 4 : 2) && visible ? QPointF(.45, 0) : QPointF(0, 1);
         } else if (a.clock > p.moveUntil)
             p.move = {};
         auto d = (unit(p.angle) * p.move.y() + unit(p.angle + std::numbers::pi / 2) * p.move.x()) *
-                 ((i < a.humans ? .245 : .12) / std::max(1., length(p.move)));
+                 (.205 / std::max(1., length(p.move)));
         for (auto step : {QPointF(d.x(), 0), QPointF(0, d.y())})
             if (clear(p.p, p.p + step * 1.35)) p.p += step;
         for (auto& g : gems)
@@ -325,26 +833,75 @@ bool Arcade::Neon::tick(Arcade& a) {
                 } else if (g.kind == 1) {
                     if (p.hp >= 3) continue;
                     ++p.hp;
-                    ++p.saves;
                 } else
                     p.boost = 50;
                 g.wait = 70;
             }
+    }
+    if (a.mode != "classic") {
+        const auto relocate = [&] { objective = gems[a.roll(gems.size())].p; holder = -1; progress = 0; };
+        if (a.mode == "control" && a.clock % 180 == 0) relocate();
+        int near = -1;
+        double best = a.mode == "core" || a.mode == "rescue" ? 1.1 : 2.8;
+        bool contested = false;
+        for (int i = 0; i < a.capacity; ++i) {
+            const double d = length(objective - pilots[i].p);
+            if (!pilots[i].lives || d >= 2.8 || !clear(pilots[i].p, objective)) continue;
+            if (near >= 0 && a.sides[i] != a.sides[near]) contested = true;
+            if (d < best) { near = i; best = d; }
+        }
+        if (a.mode == "core") {
+            if (progress < 0) ++progress;
+            else if (holder < 0) holder = near;
+            else if (++progress == 35) { ++a.scores[holder]; progress = 0; }
+        } else if (a.mode == "rescue") {
+            if (near >= 0) {
+                ++a.scores[near];
+                auto& rescuer = pilots[near];
+                for (int j = 0; j < a.capacity; ++j)
+                    if (a.sides[j] == a.sides[near] && !pilots[j].lives) {
+                        auto& ally = pilots[j];
+                        ally.lives = 1;
+                        ally.hp = 3;
+                        ally.energy = 8;
+                        ally.invul = 20;
+                        ally.p = rescuer.p;
+                        ++rescuer.saves;
+                        ++a.scores[near];
+                        for (auto& row : radar) row[j] = {};
+                        break;
+                    }
+                relocate();
+            }
+        } else {
+            if (contested || near < 0 || (holder >= 0 && a.sides[holder] != a.sides[near])) progress = 0;
+            holder = contested ? -1 : near;
+            if (holder >= 0) {
+                if (a.mode == "escort") objective.rx() += .075;
+                if (++progress == 30) { ++a.scores[holder]; progress = 0; }
+                if (objective.x() >= map.size() - 2.) {
+                    a.scores[holder] += 3;
+                    objective.setX(2.5);
+                    holder = -1;
+                    progress = 0;
+                }
+            }
+        }
     }
     for (int i = 0; i < a.capacity; ++i) {
         points[a.sides[i]] += a.scores[i];
         if (!pilots[i].lives) continue;
         alive.insert(a.sides[i]);
         for (int j = 0; j < a.capacity; ++j) {
-            auto& target = pilots[j];
-            auto diff = target.p - pilots[i].p;
+            auto& mark = radar[a.sides[i]][j];
+            if (mark.tick == a.clock) continue;
+            const auto& target = pilots[j];
+            const auto diff = target.p - pilots[i].p;
             if (a.sides[j] != a.sides[i] &&
                 (length(diff) > 19 || std::abs(delta(direction(diff) - pilots[i].angle)) > .68 ||
                  !clear(pilots[i].p, target.p)))
                 continue;
-            for (int k = 0; k < a.capacity; ++k)
-                if (a.sides[i] == a.sides[k])
-                    radar[k][j] = {precise(target.p.x()), precise(target.p.y()), a.clock, !target.lives};
+            mark = {{precise(target.p.x()), precise(target.p.y())}, a.clock, !target.lives};
         }
     }
     int lead = -1, high = -1;
@@ -355,7 +912,10 @@ bool Arcade::Neon::tick(Arcade& a) {
         } else if (points[i] == high)
             lead = -1;
     }
-    if (alive.size() <= 1 || a.clock >= a.duration * 10 || high >= 8 + 4 * ((a.capacity - 1) / a.teams)) {
+    // A squad can focus fire on a single target. In classic play the point
+    // target must grow with the number of opposing squads as well as crew size.
+    const int goal = a.mode == "classic" ? std::max(12, 4 * a.capacity) : 8 + 4 * ((a.capacity - 1) / a.teams);
+    if (alive.size() <= 1 || a.clock >= a.duration * 10 || high >= goal) {
         a.finished = true;
         a.winner = lead < 0 ? -1 : a.sides.indexOf(lead);
     }
@@ -365,9 +925,11 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
     QJsonArray list, items, known;
     for (int i = 0; i < pilots.size(); ++i) {
         const auto& p = pilots[i];
-        const auto& mark = radar[s][i];
-        const bool seen =
-            a.sides[i] == a.sides[s] || (!mark.isEmpty() && mark[2].toInt() == a.clock && !mark[3].toBool());
+        const auto& mark = radar[a.sides[s]][i];
+        const bool seen = a.sides[i] == a.sides[s] || (mark.tick == a.clock && !mark.down);
+        if (mark.tick>=0 && (mark.down || a.clock-mark.tick<50))
+            known.append(QJsonArray{precise(mark.position.x()),precise(mark.position.y()),a.clock-mark.tick,mark.down});
+        else known.append(QJsonArray{});
         list.append(QJsonArray{seen ? precise(p.p.x()) : -1., seen ? precise(p.p.y()) : -1.,
                                seen ? precise(p.angle) : 0., seen ? p.hp : 0, p.lives, seen ? p.energy : 0,
                                seen ? p.reload : 0, seen ? p.heal : 0, seen ? p.boost : 0, seen ? p.flash : 0, p.hits,
@@ -375,16 +937,17 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
     }
     for (const auto& g : gems)
         if (!g.wait) items.append(QJsonArray{g.p.x(), g.p.y(), g.kind});
-    for (auto row : radar[s])
-        if (!row.isEmpty() && (row[3].toBool() || a.clock - row[2].toInt() < 50)) {
-            row[2] = a.clock - row[2].toInt();
-            known.append(row);
-        } else
-            known.append(QJsonArray{});
-    return {{"pilots", list},
+    QJsonObject data{{"pilots", list},
             {"gems", items},
             {"map", QJsonArray::fromStringList(map)},
             {"theme", theme},
             {"seconds", a.duration - a.clock / 10},
             {"radar", known}};
+    if (pilots[s].flash) data.insert("incoming",pilots[s].incoming);
+    if (a.mode != "classic") {
+        const bool held = a.mode == "core" && holder >= 0;
+        data.insert("objective", QJsonArray{held ? -1. : precise(objective.x()), held ? -1. : precise(objective.y()),
+                                           holder, progress});
+    }
+    return data;
 }

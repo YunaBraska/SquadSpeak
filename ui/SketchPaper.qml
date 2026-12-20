@@ -1,0 +1,50 @@
+import QtQuick
+
+// The live board, the flipbook and the final relay strip use one stroke format.
+Canvas {
+    required property var points
+    property int penStride: 0
+    readonly property var pens: ["#243658","#2867d5","#df4743","#008261","#8346bc","#c77307"]
+    // A negative sample starts a disconnected stroke, independent of screen size.
+    function samplePoint(x,y,previous) {
+        const px=Math.round(400*Math.max(0,Math.min(1,x/width)))
+        const py=Math.round(260*Math.max(0,Math.min(1,y/height)))
+        const value=1+px+500*py, last=Math.abs(previous||0)%(penStride||Infinity)-1
+        if(last<0)return -value
+        return Math.hypot(last%500-px,Math.floor(last/500)-py)>4 ? value : 0
+    }
+    onPointsChanged: requestPaint()
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
+    onPaint: {
+        const c=getContext("2d"); c.reset(); c.scale(width/400,height/260)
+        c.fillStyle="#fff7e2"; c.fillRect(0,0,400,260)
+        c.fillStyle="#dbcdb4"
+        for(let x=10;x<400;x+=16) for(let y=10;y<260;y+=16) c.fillRect(x,y,1.3,1.3)
+        let pen=0
+        c.strokeStyle=pens[0];c.lineWidth=4;c.lineCap="round";c.lineJoin="round";c.beginPath()
+        for(let i=0;i<points.length;++i) {
+            const v=points[i]
+            let code=Math.abs(v)
+            if(v<0 && penStride) {
+                const next=Math.floor(code/penStride)
+                if(next!==pen) {
+                    c.stroke(); c.beginPath(); pen=next; c.strokeStyle=pens[pen]
+                }
+                code%=penStride
+            }
+            const n=code-1, x=n%500,y=Math.floor(n/500)
+            if(v<0 && penStride && typeof points[i+2]==="string") {
+                const right=(points[i+1]-1)%500, label=points[i+2]
+                c.stroke(); c.beginPath(); c.save()
+                c.fillStyle=pens[pen]; c.font="15px sans-serif"; c.textBaseline="middle"
+                c.translate(x+2,y+10)
+                c.scale(Math.min(1,(right-x-4)/Math.max(1,c.measureText(label).width)),1)
+                c.fillText(label,0,0)
+                c.restore()
+                i+=2
+            } else if(v<0) c.moveTo(x,y); else c.lineTo(x,y)
+        }
+        c.stroke()
+    }
+}

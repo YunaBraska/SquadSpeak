@@ -7,8 +7,8 @@ Button {
     required property int code
     required property bool marked
     required property string hint
-    readonly property color ink: ["#193568","#791f41","#214e46","#804219","#46216d"][code]
-    readonly property color glow: ["#5de4ff","#ff715f","#71f2a4","#ffb441","#d99bff"][code]
+    readonly property color ink: ["#193568","#791f41","#214e46","#804219","#46216d","#124264","#74234c","#193e45","#74341d","#3b3373","#764c12","#302650"][code]
+    readonly property color glow: ["#5de4ff","#ff715f","#71f2a4","#ffb441","#d99bff","#75def8","#fa74bc","#50ecc5","#ffb14d","#b8b2ff","#ffe274","#b29afd"][code]
     readonly property bool lit: marked || hovered || visualFocus
     Accessible.description: hint
     Accessible.checkable: true
@@ -19,27 +19,16 @@ Button {
         y: card.down ? 1 : card.marked ? -5 : 0
         Behavior on y { NumberAnimation { duration: Theme.reducedMotion ? 0 : 140 } }
     }
-    background: Rectangle {
-        radius: width*.078
-        color: card.marked ? "#fff082" : card.lit ? "#fff8d3" : "#c69b61"
-        Rectangle {
-            anchors.fill: parent; anchors.margins: card.lit ? 3 : 1.5
-            radius: parent.radius-1
-            color: card.ink
-            border.color: "#391925"
-            Rectangle {
-                anchors.fill: parent; anchors.margins: 3
-                radius: parent.radius*.7; color: "transparent"; border.color: "#bdffd285"
-            }
-        }
+    background: CardFrame {
+        marked: card.marked; lit: card.lit; down: card.down; ink: card.ink
     }
     contentItem: Item {
         Canvas {
             id: art
             readonly property int symbol: card.code
             anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width-10; height: parent.height*.72
-            y: 5
+            width: parent.width-10; height: Math.max(1,Math.min(parent.height*.72,parent.height-y-17))
+            y: card.height<78 ? 2 : 5
             onSymbolChanged: requestPaint()
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
@@ -107,7 +96,7 @@ Button {
                         shape([0,-11,8,0,0,11,-8,0],sign<0 ? "#cb4044" : "#5c338b")
                         c.restore()
                     }
-                } else {
+                } else if(symbol===4) {
                     for(const color of [gold,ivory]) {
                         c.rotate(Math.PI)
                         c.beginPath(); c.arc(0,0,21,3.16,5.63)
@@ -115,12 +104,54 @@ Button {
                         c.strokeStyle=color; c.lineWidth=7; c.stroke()
                         shape([5,-9,23,-2,25,-24],color,outline,2)
                     }
+                } else if(symbol===5) {
+                    disc(0,0,29,"#183557",gold,4)
+                    shape([0,-26,5,-5,25,0,5,5,0,26,-5,5,-25,0,-5,-5],ivory)
+                    shape([-19,19,-6,-6,19,-19,6,6],"#fa5c46",outline,2)
+                    shape([-19,19,-6,-6,6,6],gold)
+                    disc(0,0,4,ivory,outline,1.5)
+                } else if(symbol===6) {
+                    shape([-31,-7,-13,-2,0,-7,13,-2,31,-7,26,12,10,19,0,10,-10,19,-26,12],gold,outline,3)
+                    for(const side of [-1,1]) {
+                        c.save(); c.scale(side,1)
+                        shape([5,4,22,0,17,9,10,9],outline); c.restore()
+                    }
+                    disc(0,-17,13,"#aa336e",ivory,2)
+                    c.fillStyle=ivory; c.font="bold 20px sans-serif"; c.textAlign="center"; c.fillText("?",0,-10)
+                } else if(symbol===7) {
+                    for(const color of [gold,ivory]) {
+                        c.rotate(Math.PI)
+                        shape([-26,-26,-4,-26,-4,4,-26,4],color,outline,2)
+                        shape([3,-18,16,-18,16,-26,31,-13,16,0,16,-8,3,-8],color,outline,2)
+                    }
+                } else if(symbol===8) {
+                    disc(0,-22,8,"transparent",gold,4)
+                    shape([-16,-11,16,-11,20,19,-20,19],"#ff7b32",outline,3)
+                    shape([-22,-10,-11,-20,11,-20,22,-10],gold,outline,2)
+                    shape([-22,18,22,18,17,26,-17,26],gold,outline,2)
+                    shape([0,-7,9,6,5,15,-5,15,-9,6],ivory)
+                } else if(symbol===9) {
+                    c.beginPath(); c.arc(0,-7,15,Math.PI,2*Math.PI)
+                    c.lineWidth=7; c.strokeStyle=ivory; c.stroke()
+                    shape([-22,-7,22,-7,22,23,-22,23],gold,outline,3)
+                    disc(0,4,6,outline); shape([0,5,-5,17,5,17],outline)
+                } else if(symbol===10) {
+                    for(let i=0;i<3;i++) {
+                        disc(-10+i*8,10-i*9,17,"#d6861d",outline,3)
+                        disc(-10+i*8,10-i*9,14,gold,ivory,2)
+                    }
+                    shape([6,-19,13,-9,6,3,-1,-9],"#bc5320")
+                } else if(symbol===11) {
+                    disc(0,-5,20,ivory,outline,3)
+                    shape([-19,-5,19,-5,24,24,12,18,1,26,-10,19,-23,25],ivory)
+                    for(const x of [-8,8]) disc(x,-3,4,outline)
+                    disc(0,8,3,"#874b98")
                 }
             }
         }
         Rectangle {
             x: 5; y: art.y+art.height
-            width: parent.width-10; height: parent.height-y-5; radius: 3
+            width: parent.width-10; height: Math.max(1,parent.height-y-(card.height<78 ? 3 : 5)); radius: 3
             gradient: Gradient {
                 GradientStop { position: 0; color: "#ffe0a2" }
                 GradientStop { position: .36; color: "#fff2cc" }
@@ -132,6 +163,7 @@ Button {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: card.text; color: card.ink; font.bold: true
                 font.pixelSize: Math.min(20,card.width*.15); minimumPixelSize: 9; fontSizeMode: Text.Fit
+                elide: Text.ElideRight; clip:true
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
             }
         }

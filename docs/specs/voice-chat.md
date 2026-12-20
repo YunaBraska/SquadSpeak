@@ -98,7 +98,7 @@ Die Entscheidungen stammen vom Nutzer aus der laufenden Anforderungsabstimmung:
 | U84 | Repository, Release und About vom 2026-10-03 | Öffentliches Repository YunaBraska/SquadSpeak erstellen. Release-Ablauf von YunaBraska/podlord als Vorbild verwenden. About-Bereich mit Logo, Version, zufällig wechselndem kurzen Satz und denselben Donation-Zielen wie PodLord. Repository-Erstellung erlaubt noch keinen Commit, Push oder Release. |
 | U85 | Channel-Info und Systemtexte vom 2026-10-03 | Eigene Channel-Konfiguration vollständig mit Channel-Info zusammenführen; kein separater Channel-Tab in Settings. Alle bisherigen Host-Optionen dort direkt bearbeiten. Fremde Host-Konfiguration bleibt unveränderbar. Systemmeldungen verwenden kurze Formulierungen wie "X joined." ohne "voice"; die tatsächlichen Auslöser nach U75 bleiben gleich. |
 | U86 | Hinzufügen, Zugänge und Avatare vom 2026-10-03 | Channel-Suche verwendet Add. Zulässige Pending-Anfragen erscheinen beim Desktop-Host im Footer mit Approve und Inspect; Inspect zeigt Geräte-/Hostangaben. Headless akzeptiert neue Geräte nach optionaler Passwortprüfung automatisch, bestehende Sperren gelten weiter. Browse stations liegt im Channel-Menü. Der System-Bot bewegt sich bei Radio ruhiger. Porträts werden etwas größer; mindestens 20 kreative Figuren, horizontal scrollbar und per Wischen auswählbar. |
-| U87 | Headless-Ausnahmeentscheidung vom 2026-10-03 | Headless akzeptiert alle Geräte außer der Sperrliste, bei gesetztem Passwort erst nach dessen Prüfung. Keine globale Abschaltung durch requests off. Ein alter gespeicherter Desktop-Wert false wird nur für Headless ignoriert; automatische Laufzeitzulassung erzeugt keine neue dauerhafte Desktop-Freigabe. Explizites off über CLI, Umgebung, Datei oder Terminalverwaltung wird mit Diagnose zurückgewiesen. |
+| U87 | Freigabe neuer Gäste | Für jeden neuen Gast muss der Host oder ein Administrator die Geräteidentität im Zielraum freigeben. Das gilt auch für Headless, bei richtigem Passwort und mit gültigem Einladungslink. Sperren haben Vorrang. |
 | U88 | Avatar-Navigation, kopierbare Angaben und Betrieb vom 2026-10-03 | Avatare einzeilig, zyklisch und endlos horizontal scrollbar. Namen, Adressen und Geräte-IDs einfach kopierbar. Bisherige Entscheidungen in Specs konsistent halten. Kurze Tastatur-/Impulsgeräusche nach Möglichkeit unterdrücken, ohne Sprache zu beschädigen. Code, Speicher und Laufzeitaufwand kritisch reduzieren und automatisiert prüfen. Dynamisches DNS erklären und Internet-Hosting mit verständlichen Hinweisen/Links unterstützen. Storeunabhängige Bezahlmöglichkeiten, Kosten und mögliche Extras untersuchen; noch kein Kaufmodell freigegeben. |
 | U89 | Entscheidung zur Finanzierung vom 2026-10-03 | Funktionen und kosmetische Extras werden kostenpflichtig freischaltbar, zu günstigen Preisen vor allem als Unterstützung des Projekts. Konkrete Extras, Einmalkauf/Abo, Preise, Gerätebindung und Offline-Gültigkeit sind noch festzulegen. |
 | U90 | Preis, Bildschirmfreigabe und vorgeschlagene Extras vom 2026-10-03 | Gewünschter Preis: 12 EUR im Jahr, entsprechend 1 EUR pro Monat. Automatische Verlängerung ist noch nicht entschieden. Bildschirm oder Fenster auswählen und im eigenen Channel übertragen; andere erhalten eine Vorschau und öffnen per Klick ein zweites größenveränderbares Fenster. Benötigte OS-Berechtigungen anfragen. Als Bezahlgrenzen zur Diskussion gestellt: zehn Channels, erste zehn Avatare frei und weitere grau mit Schloss, Bildschirmübertragung gegen Zahlung, mehrere eigene Channels. Bedeutung des Channel-Limits, endgültige Grenzen, Anbieter, Gerätebindung und Offline-Abgleich sind noch offen. |
@@ -144,7 +144,7 @@ Die Entscheidungen stammen vom Nutzer aus der laufenden Anforderungsabstimmung:
 | U130 | Completion and storage decisions, 2026-10-05 | Finish features sequentially: event cues and a dense avatar, incremental encrypted history with Supporter 90/180/360 days, automatic bass/level correction, then the measured UDP media path. TTL replaces the arbitrary 2,000-message cap. Use UTC epoch milliseconds internally and the system timezone only for display. A state may have one still frame or a variable number of animation frames; each state occupies exactly one physical atlas row, with its variants side by side. Speaking borders and status badges are app overlays, never painted into the artwork. Clean up expendable work artifacts. |
 | U131 | Window-audio scope, 2026-10-06 | Audio accompanying a selected window must contain only the selected application's output. This original restriction was superseded by U134 when application-only audio is unavailable. |
 | U132 | Wayland release scope, 2026-10-06 | Video-only Wayland sharing was rejected. U134 subsequently permits explicitly labelled computer audio when application-only capture is unavailable; the standard ScreenCast portal does not identify the selected window's owning application. |
-| U133 | Output-reference extension, 2026-10-06 | Use the digital playback mix of the selected output device, including other apps and other SquadSpeak copies on this computer, as the local echo reference. Do not save or transmit this reference. Run it only with active microphone capture and enabled echo cancellation. Reset reference state on output changes, gaps or source changes; never feed app playback twice. Show whether the output mix or only app playback is available. Keep macOS 13 support; before macOS 14.2 use the existing app-playback reference with the limitation visible. This does not cover another computer's speakers or promise removal of physical distortion. |
+| U133 | Output-reference extension, 2026-10-06 | Use the digital playback mix of the selected output device, including other apps and other SquadSpeak copies on this computer, as the local echo reference. Do not save or transmit this reference. Run it only with active microphone capture and enabled echo cancellation. Reset reference state on output changes, gaps or source changes; never feed app playback twice. Show whether the output mix or only app playback is available. Use the app-playback reference when output monitoring is unavailable and show the limitation. This does not cover another computer's speakers or promise removal of physical distortion. |
 | U134 | Screen-audio fallback decision, 2026-10-06 | Prefer selected-application audio. If unavailable, offer explicitly labelled computer audio, including on Wayland. The label must describe the scope before the user enables audio; an already enabled app-only share must not silently widen. Echo monitoring under U133 is a separate local-only path. |
 | U135 | Wayland source-selection scope, 2026-10-06 | The first desktop release may offer whole-screen sharing only under Wayland, with explicitly enabled computer audio under U134. Individual Wayland windows follow after release. macOS, Windows and Linux/X11 retain their selected-window paths. |
 | U136 | Avatar motion and scaling, 2026-10-06 | Non-speaking online members use irregular small or larger movements and varied held frame positions. Keep the same member synchronized across views, quiet bot motion, static offline portraits and the animation-off preference. Grayscale offline and locked portraits must retain the correct crop and aspect at ordinary, fractional and Retina display scales. |
@@ -215,13 +215,13 @@ steht ausschließlich in der [Roadmap](../roadmap.md).
 | --- | --- | --- |
 | SS-001 | Die Desktop-App MUST ihre Bedienung über die Menüleiste beziehungsweise den System-Tray des unterstützten Betriebssystems anbieten. | U0/U10/U11; macOS-Menüleiste bleibt das ursprüngliche Bedienziel. Verhalten ohne verfügbaren Tray: O-06/O-07; mobile Bedienung: O-11. Menüleisten-/Tray-Schnellaktionen: Mikrofon, Sprachausgabe, Verlassen und Radio. Mikrofon, Sprachausgabe und Verlassen sind nur bei bestehender Sprachverbindung sichtbar und verwenden im Fernsteuermodus den Zielzustand und dessen Rechte. „Radio“ ist ein Untermenü und nur während des Sprachbeitritts in einen eigenen lokalen Channel sichtbar. Senderauswahl, Markierung des laufenden Senders und Stopp beziehen sich ausschließlich auf diesen Channel, auch bei mehreren eigenen Channels. Das Untermenü zeigt gespeicherte Sender und gegebenenfalls den zuletzt aus dem Katalog gewählten Sender. „Browse stations“ öffnet die bestehende Stationsansicht für denselben Channel, auch wenn gerade ein anderer Textchat sichtbar ist. Ohne Sender bleibt die Stationssuche erreichbar. Das Verbergen der Schnellaktion beendet keine laufende Übertragung des eigenen Hosts. Die Sendermarkierung erscheint erst bei laufender Wiedergabe. Ein fehlgeschlagener Start aus dem Tray öffnet die Stationsansicht mit dem bestehenden Fehlerhinweis. Automatische Wiederverbindungen öffnen die Ansicht nicht erneut. Bestehende App-Töne bleiben unabhängig. „Recent“ ersetzt den separaten „Channels“-Menüeintrag und bleibt ein Untermenü. Die vollständige Channel-Liste öffnet sich weiterhin über den normalen Klick auf das App-Symbol. „Recent“ zeigt höchstens acht zuletzt verwendete Hosts, neueste zuerst, je Host den zuletzt verwendeten Channel. Grundlage sind die bestehenden gespeicherten Channels und deren `lastJoined`, ohne zweite Historie. Aktiver Eintrag markiert und gegen erneuten Beitritt gesperrt. Auswahl nutzt denselben Beitritts- und Bestätigungsablauf wie die Channel-Liste, auch bei Fernsteuerung. Destruktive Aktionen wie Verlassen, Entfernen und Beenden sind rot markiert, mit lesbarer Auswahl in hellem und dunklem Menü. |
 | SS-002 | Die App MUST lokal erreichbare Channels ohne Internetverbindung automatisch finden können. | U0/U1; tatsächlich unterstützte Verbindungswege: O-06. |
-| SS-003 | Jedes unterstützte Gerät MUST während des App-Betriebs einen eigenen Standardchannel automatisch bereitstellen. | U1/U12/U64/U95; unabhängig von eigener Teilnahme und Fernmodus. Weitere eigene Channels für Supporter nach SS-004. Betriebssystemgrenzen und Plattformnachweis: O-06/O-11. |
-| SS-004 | Kostenlos MUST ein Gerät höchstens einen eigenen Channel gleichzeitig hosten; mit Supporter-Freischaltung MUST es mehrere eigene Channels anbieten können. | U95 ersetzt die allgemeine Grenze aus U1/U12. Jeder logische Host bleibt genau einem Channel zugeordnet. U102 bestätigt getrennte Zugänge, Historien, Radios und einzelne Anlage/Entfernung bei gleicher Benutzeridentität und höchstens einer eigenen Sprach-Teilnahme. U104/U106 begrenzen den gesamten Prozess auf zehn Channels, einen Bildschirmstream und zwei Radiostreams. U173 ersetzt die feste Teilnehmergrenze durch Überlastungsschutz. Neue Sprachbeitritte und Zuschauer dürfen bestehende Gespräche nicht verdrängen. Speicher- und Protokollbudgets bleiben begrenzt. U109/U110 legen Erreichbarkeit und bestätigte Datenlöschung fest. |
+| SS-003 | Jedes unterstützte Gerät MUST während des App-Betriebs einen eigenen Standardchannel automatisch bereitstellen. | U1/U12/U64/U95; unabhängig von eigener Teilnahme und Fernmodus. Weitere eigene Channels nach SS-004. Betriebssystemgrenzen und Plattformnachweis: O-06/O-11. |
+| SS-004 | Ein Gerät MUST einschließlich Hauptchannel bis zu drei eigene Channels im Standard- und Store-Betrieb und bis zu 32 mit Supporter zulassen. | Jeder Büroraum ist genau ein logischer Channel. U102 bestätigt getrennte Zugänge, Historien und Radios bei gleicher Benutzeridentität und höchstens einer eigenen Sprach-Teilnahme. Bei Ablauf bleiben alle Channels erreichbar. Oberhalb von drei ist im Büro nur Abbau möglich. Die Mediengrenzen aus U104/U106 bleiben bei einem Bildschirmstream und zwei Radiostreams pro Prozess. U173 ersetzt die feste Teilnehmergrenze durch Überlastungsschutz. Neue Sprachbeitritte und Zuschauer dürfen bestehende Gespräche nicht verdrängen. Speicher- und Protokollbudgets bleiben begrenzt. U109/U110 legen Erreichbarkeit und bestätigte Datenlöschung fest. |
 | SS-005 | Ein bereits vom Host bestätigter Client MUST den gefundenen Channel ohne Beitrittsanfrage oder erneute manuelle Freigabe betreten können, sofern weitere geltende Zugangsbedingungen erfüllt sind. | U16/U20/U22; Bestätigung nach Anfrage oder im Vorfeld, gespeicherte Entscheidung und optionales Passwort: O-01. |
 | SS-006 | Die App MUST das verwendete Mikrofon in den Einstellungen auswählbar machen. | U2; Geräteverlust: O-05. |
 | SS-007 | Ohne abweichende Auswahl MUST die App das aktuelle System-Mikrofon verwenden. | U2/U23; Geräteprofil beim Wechsel: SS-068; Fehlerverhalten: O-05. |
 | SS-008 | Die App MUST ihr Ausgabegerät einschließlich der Voreinstellung Systemstandard auswählbar machen, um die Echobehandlung zu unterstützen. | U2; tatsächlich verfügbare Wiedergabereferenz: O-03/O-05. |
-| SS-009 | Ein Teilnehmer MUST die Wiedergabelautstärke einzelner anderer Teilnehmer lokal verändern können. | U0/U23; Ausgabeeinstellungen gehören zum jeweiligen Ausgabegerät: SS-067. |
+| SS-009 | Ein Teilnehmer MUST die Wiedergabelautstärke einzelner anderer Teilnehmer lokal von 0 bis 500 % einstellen können. Der Standardwert ist 100 %. Der Spitzenbegrenzer bleibt aktiv. | U0/U23; Ausgabeeinstellungen gehören zum jeweiligen Ausgabegerät: SS-067. |
 | SS-010 | Die App MUST einstellbare Frequenzfilter für Sprache anbieten. | U0/U1; genauer Umfang und Signalposition: O-07. |
 | SS-011 | Die Audioautomatik MUST die Verständlichkeit der übertragenen Sprache gegenüber unerwünschten Geräuschen verbessern. | U0/U1; Szenarien und messbare Akzeptanz: O-03/O-06. |
 | SS-012 | Bei konkurrierenden Audiozielen MUST vollständige, natürliche Sprache Vorrang vor stärkerer Geräuschunterdrückung haben. | U2; Hörtest und Messung: O-03/O-06. |
@@ -360,13 +360,13 @@ steht ausschließlich in der [Roadmap](../roadmap.md).
 | SS-151 | Automatisierte Builds, Paketprüfungen und Protokoll-/Oberflächentests MUST ohne anwesenden Nutzer ausführbar sein. | U81; kontrollierte Testidentitäten, lokale Testserver und simulierte Audioeingaben. Reale OS-Freigaben, Hardware-Audio und Store-Freigaben getrennt nachweisen. GitHub Actions ist der gewünschte Ausführungsort. |
 | SS-152 | Direkt verteilte Desktop-Versionen SHOULD verifizierbare Updates anbieten. | U81/U115: automatische Prüfung, Installation und Neustart ausschließlich nach Nutzerklick. Feed, Signatur und Plattformwege nach O-20. Store-Versionen verwenden den jeweiligen Store-Weg. Laufende Gespräche und Hosts werden durch einen Updatefund nicht unterbrochen. |
 | SS-153 | Die Einstellungen MUST einen kompakten About-Bereich mit App-Logo, Build-Version, Projekt-/Problemlinks und freiwilligen Support-Links enthalten. | U84; zufälliger kurzer Satz beim erneuten Öffnen ohne unmittelbare Wiederholung, während des Lesens unverändert. GitHub Sponsors, Buy Me a Coffee, Ko-fi und Liberapay verweisen auf YunaBraska. Kein automatischer Browseraufruf oder Zahlungsvorgang. Der Tab verändert keine Audio- oder Teilnahmezustände. |
-| SS-154 | Headless MUST neue Geräte nach erfolgreicher optionaler Passwortprüfung automatisch zulassen, sofern ihre Geräteidentität nicht gesperrt ist. | U86/U87; automatische Zulassung ist nur Laufzeitverhalten und erzeugt keine persistente Desktop-Freigabe. `requestsAllowed=false`, `--requests off` und die interaktive Konfiguration false werden im Headless-Modus abgewiesen; ein gespeicherter Desktop-Wert false wird für Headless ignoriert und für den Desktop erhalten. |
+| SS-154 | Headless MUST für neue Geräte eine Freigabe verlangen. | U86/U87. Eine Freigabe ist an den Raum und die Geräteidentität gebunden. Die lokale Konsole bleibt auch ohne Fernverwaltung verfügbar. Headless lehnt explizites Deaktivieren der Anfragen ab. Die Desktop-Einstellung bleibt erhalten. |
 | SS-155 | Sichtbare Geräte-/Hostangaben MUST in Informationsansichten markierbar und kopierbar sein. | U88; Namen, DNS-/IP-Adressen mit Port und Geräte-ID als Klartext; Standard-Tastenkürzel und Text-Kontextmenü. Channel-Zeilen behalten ihre Aufklapp-/Beitrittsgesten. Member verwenden dieselbe Inspect-Ansicht ohne Zugangsaktionen. Ein Klick auf Namen oder Porträt öffnet sie direkt. Persönliche Lautstärke und verfügbare Übersetzungsoptionen stehen in dieser Ansicht, ohne separate Dialoge. Für sich selbst, System-Bots, offene Beitrittsanfragen und während Fernsteuerung werden diese persönlichen Audiooptionen nicht angeboten. |
 | SS-156 | Die App SHOULD eine kompakte, optional aufgeklappte Hilfe zum Internetzugang anbieten. | U88; DNS/DDNS, gemeinsamen TCP-/UDP-Port, Firewall, Passwort sowie Grenzen durch CGNAT erklären. Externe Anleitungen nur nach Nutzerklick. Keine automatische Routerkonfiguration, Anbieteranmeldung oder Veröffentlichung. |
 | SS-157 | Der Besitzer MUST ohne Supporter-Freischaltung im eigenen gehosteten Channel Bildschirm oder Fenster ausdrücklich freigeben können, mit Quellenauswahl, erforderlicher OS-Freigabe, Channel-Vorschau und separatem größenveränderbarem Betrachter. Die laufende Freigabe MUST unabhängig von seiner eigenen Channel-Teilnahme erhalten bleiben. Berechtigte Gäste MUST kostenlos zuschauen können, auch in Store-Versionen, und MUST NOT in diesem fremden Channel senden. | U90/U95/U97/U144; Der Stream gehört zum Host-Channel, nicht zum Sprachbeitritt des Besitzers. Channel-Wechsel oder Verbindungsverlust eines Teilnehmers beendet die Freigabe des Hosts nicht. Sichtbarkeit unterliegt dem bestehenden Channel-Zugang. Nach App-Neustart kein automatischer Capture-Start gemäß SS-163. U123: Pro App höchstens eine empfangene Bildquelle; Vorschau und separates Fenster dürfen diese Quelle gemeinsam nutzen. Senden und Empfangen schließen sich über alle eigenen Channels aus. U101: Bei Verlust der gewählten Quelle endet die Freigabe und erfordert einen ausdrücklichen Neustart; kein Quellenersatz. Plattform- und Lastnachweise nach O-22. |
 | SS-158 | An eligible GitHub account MUST be usable on its devices without a device-count limit or license-key activation. | U141 supersedes the three-slot rules in U92/U97/U120. Desktop and headless retain the same account entitlement; neither mode consumes a provider activation. This does not change hosting or media resource limits. |
 | SS-159 | Store-Versionen MUST ausschließlich den kostenlosen Funktionsumfang anbieten, ohne Kaufmenü und ohne Aktivierung extern erworbener Supporter-Lizenzen. GitHub- und Homebrew-Versionen MUST die Supporter-Freischaltung anbieten können. | U94/U95; Der Vertriebsweg steht beim Paketbau fest; importierte Einstellungen erzeugen keine Store-Freischaltung. |
-| SS-160 | Sprache, Chat, Radio, Fernsteuerung, Bildschirm-Senden, ein eigener Channel, zehn Avatare und unbegrenzt viele gespeicherte beziehungsweise besuchte Channels MUST ohne Kauf nutzbar bleiben. | U95; keine Absenkung der Audioqualität für kostenlose Nutzer. Die Speicher-/Zugangsgrenzen des Protokolls bleiben unabhängig davon bestehen. U144: Zusätzliche Katalog-Avatare, Mehrchannel-Hosting und verlängerte Host-TTL gehören zu Supporter nach SS-004/SS-024/SS-098. Eigene Avatar-Uploads sind nach U121 bis nach dem ersten Release zurückgestellt. |
+| SS-160 | Sprache, Chat, Radio, Fernsteuerung, Bildschirm-Senden, drei eigene Channels, zehn Avatare und unbegrenzt viele gespeicherte beziehungsweise besuchte Channels MUST ohne Kauf nutzbar bleiben. | U95; keine Absenkung der Audioqualität für kostenlose Nutzer. Die Speicher-/Zugangsgrenzen des Protokolls bleiben unabhängig davon bestehen. U144: Zusätzliche Katalog-Avatare, Hosting ab dem vierten Channel und verlängerte Host-TTL gehören zu Supporter nach SS-004/SS-024/SS-098. Eigene Avatar-Uploads sind nach U121 bis nach dem ersten Release zurückgestellt. |
 | SS-161 | Bildschirmfreigabe MUST optional Bildschirmton übertragen können. Empfangsseitig MUST der vorhandene lokale Musikregler einschließlich Stummschaltung diesen Ton steuern. Nach U123 MUST dieser Ton im zugehörigen Sprachchannel oder bei geöffnetem separatem Videofenster hörbar sein; eine Vorschau außerhalb dieses Sprachchannels MUST stumm bleiben. Bildschirmfreigabe und Radio MUST sich im selben Channel gegenseitig ausschließen, auch ohne Bildschirmton. Eine laufende Bildschirmfreigabe MUST die Radiowiedergabe dieses Channels unterbrechen; nach ihrem Ende MUST zuvor laufendes Radio fortgesetzt werden. Bildschirmstream und Radio in verschiedenen Channels MUST gleichzeitig möglich sein. | U96/U97/U103; Abschalten des Bildschirmtons beendet die Radio-Pause nicht. Bereits pausiertes Radio startet nach Ende der Freigabe nicht von selbst. Andere Channels bleiben von diesem Ausschluss unabhängig; gemeinsame Grenzen nach U104 gelten über alle Channels des Prozesses. Sprache bleibt unabhängig. Nur der Channel-Besitzer sendet Bild/Ton nach SS-157. |
 | SS-162 | Offline Supporter access MUST end at the earlier of the confirmed paid expiry and seven days after the last successful eligibility check. | U141 supersedes offline access through the entire paid year under U98/U100. First-time eligibility requires an online check. Restart, transport failure, authentication failure or malformed data MUST NOT move the last successful check or paid expiry forward. Contributor exemptions use the same seven-day verification window. Confirmed ineligibility or expiry ends extras with data preserved under U105. |
 | SS-163 | Nach vollständigem App-Neustart MUST eine Bildschirmfreigabe ausgeschaltet bleiben, bis sie ausdrücklich erneut gestartet wird. | U98; Aufnahmepfad startet ohne Quelle und inaktiv, automatisch geprüft. Laufender Host-Betrieb bei Teilnahmewechsel oder Reconnect bleibt gemäß SS-157 davon getrennt. |
@@ -471,12 +471,12 @@ Closed entries retain their identifiers because requirements refer to them. A mi
 
 | ID | Contract or remaining decision |
 | --- | --- |
-| O-01 | Closed: desktop request/approval/backoff and headless auto-accept are specified by SS-044 through SS-050 and SS-154. Bans always win. |
+| O-01 | Closed: desktop and headless admission checks are specified by SS-044 through SS-050 and SS-154. Bans always win. |
 | O-02 | Closed: auto-join/reconnect and manual-leave rules are SS-019/020/026/027/061/062. |
 | O-03 | U124 defers enrolled target-speaker isolation until after the first release: local profile, deleted enrollment recording and optional model download remain its contract. Select and prove a suitable real-time model before offering it. All voices remain the default. Cross-device room coordination has no agreed data-sharing contract. U119 closes the echo default: enabled for new microphone profiles, individually switchable under SS-058. U133 extends the reference to the selected output device's digital mix when available. The app reference path has digital, device-state and fragmentation tests; hardware drift and real-room hearing evidence remain open. |
 | O-04 | Closed: host acceptance time, persisted individual TTL, pagination and atomic replay rules apply; see SS-024/032/064 and technical limits below. |
 | O-05 | Device profiles use OS device ID and direction. Explicit device loss pauses that direction; no silent switch from a chosen headset to speakers. Real-device reconnect evidence remains required. |
-| O-06 | C++20/Qt; desktop first. Package baselines are macOS 13, Ubuntu 26.04 and Windows 10 version 1903 (U137). Windows 10 runtime certification, mobile deployment minimums and Bluetooth-only data transport remain open. Bluetooth audio is separate. |
+| O-06 | C++20/Qt; desktop first. Package baselines are macOS 14.4, Ubuntu 26.04 and Windows 10 version 1903 (U137). Windows 10 runtime certification, mobile deployment minimums and Bluetooth-only data transport remain open. Bluetooth audio is separate. |
 | O-07 | Closed by U130: new microphone profiles enable separate Auto controls for gain and low cut; existing manual values remain manual. Moving either slider disables only its Auto flag, saved per actual input device. Input protection uses a sample-rate-independent peak envelope with immediate attenuation, 0.5 s recovery, a 0.89 peak ceiling and no upward amplification. Auto low cut starts at 20 Hz, detects sustained low-band dominance for 0.8 s and moves smoothly up to 100 Hz; a manual high cut bounds it further. It targets rumble, not speaker identity or every form of boomy timbre. Applied values and the frequency response remain visible. Processing adds no buffering or OS-gain changes. Raw clipping warnings remain: lost input samples are not claimed as restored. FFmpeg reconstruction is a separate reproducible offline evaluation, not an enabled live filter. |
 | O-08 | Closed: hosting is independent of participation; multiple authorized chats but one personal voice channel. U109 gives all owned channels one service port. |
 | O-09 | Closed for channel chat: Markdown, host-owned attachments and bounded lazy loading. Private attachments follow SS-177. Technical limits below apply to raster input. Originals never become a fallback after sanitation failure. |
@@ -497,7 +497,7 @@ Closed entries retain their identifiers because requirements refer to them. A mi
 | O-24 | Deliberately after the first release: voice changer and speech-clarity processing. Evaluate pitch plus formant/resonance control, compression, de-essing and conservative filtering before selecting a dependency/model. Agree the controls and measurable latency/resource/quality targets at that milestone. Do not infer permission to alter OS microphone gain or reuse a real person's voice profile. Automatic bass/input-gain work remains O-07 and is distinct from receiver loudness normalization. |
 | O-25 | Closed by U128: all listeners in the affected active voice channel receive the appropriate join/leave/kick/ban cue; the removed client retains its kick/ban cue. Free-form System-bot announcements have a separate short cue. The same membership event must not also produce an ordinary chat or generic leave cue. History/replay produces no new-event cue; disabled event sounds, zero app-sound volume, missing output and headless remain silent. Voice input/output mute does not suppress app cues or bot speech. Roster updates carry an optional `departures` object keyed by removed member ID, with `kicked` or `banned` values. Missing or unknown values retain the normal leave cue; repeated snapshots do not replay it. The buffer is drained with each coalesced roster and cleared on host stop. `announcement.wav` supplies the separate 380 ms local cue. Apple banners are silent to avoid bypassing the local app-sound gain or playing twice. U148 optionally follows each cue with local system speech, including membership events on external providers and app lifecycle/access/control events. Speech uses the same display text and joins the selected output and app-only echo reference. It is never encoded into outbound voice packets. One bounded queue retains up to 64 notifications, keeping each cue and its speech together. Slider previews replace only queued previews. Normal quit disconnects first and waits for its final cue and speech, with a six-second shutdown deadline. Forced process termination cannot play an exit notification. Read at most 400 characters per message and retain at most 30 seconds of generated PCM. Native synthesis has a bounded deadline and reports failure instead of silently remaining active. U153 selects an explicit installed voice matching the app language. Only installed system voices may be used. Do not bundle voice models or download voices silently. Apple uses AVSpeechSynthesizer and Windows uses Windows.Media.SpeechSynthesis, producing PCM through the existing selected output and app-sound gain. Linux and Android synthesis remain unavailable until their installed engines can meet that PCM-routing contract. Platform availability and installed voices are separate requirements. |
 | O-26 | The owner activated and clarified the first games increment on 2026-11-14 as the ICQ RPS board game with fire, water and ice. [Channel games](channel-games.md) owns the confirmed board rules and view/setup/lifecycle requirements. The simple-duel prototype is not acceptance evidence for that game. Other games remain proposals. |
-| O-27 | U155 supersedes the U149 controls. The sender profile supplies a spoken-language hint. Channel preferences select the local translation target. Text identifies its source independently. Show the latest original transcript locally through a disclosure beside that participant, without creating host chat history. On failure or overload, resume original live audio and show a local status. These rules are accepted. Bound recognition, translation and synthesis queues. Unavailable local models and resource exhaustion retain original audio with a local status. Display visibility must not select which participant audio is processed. Apple's [TranslationSession](https://developer.apple.com/documentation/translation/translationsession) processes text locally and can identify a text source language. [SpeechTranscriber](https://developer.apple.com/documentation/speech/speechtranscriber) requires a locale. [AssetInventory](https://developer.apple.com/documentation/speech/assetinventory) manages shared local models and exposes a locale-reservation limit, not a guaranteed simultaneous-speaker capacity. Under U154 the shared experimental local pipeline uses SpeechAnalyzer and directly created TranslationSession instances on macOS, iOS and iPadOS 26. iOS uses a native preparation sheet instead of an AppKit panel. Apple translation execution requires physical mobile hardware, so simulator checks do not establish translated-output quality. Text translation availability is independent of on-device recognition. Voice replacement additionally requires Apple speech support. On SDKs and systems offering a strategy choice, use the low-latency local language models consistently for availability, preparation and translation. Normalize regional speech locales to supported translation locales. Preparation must report completion or an actionable native error, never silently leave a disabled control. Keep macOS 13 basic operation through availability checks and weak framework linkage. At most four recognition streams and four translation requests are active. Processing delays above ten seconds restore original audio. At most 160 translated chat results are cached locally. Code, image references and link addresses are excluded from text translation. Preparing models is explicit and cancellable. Resolve an installed synthesis voice in the selected target language with the existing quality ranking. Follow app-language changes for the default target and recheck installed voices on foreground entry and voice-inventory changes. Keep voice-inventory callbacks asynchronous to avoid re-entering Apple synthesis locks. Native model preparation, recognition, translation and synthesized PCM have been exercised on macOS. Mobile native execution must be verified separately. Apple model availability and transcription/translation quality remain experimental, not guaranteed for every language or device. |
+| O-27 | U155 supersedes the U149 controls. The sender profile supplies a spoken-language hint. Channel preferences select the local translation target. Text identifies its source independently. Show the latest original transcript locally through a disclosure beside that participant, without creating host chat history. On failure or overload, resume original live audio and show a local status. These rules are accepted. Bound recognition, translation and synthesis queues. Unavailable local models and resource exhaustion retain original audio with a local status. Display visibility must not select which participant audio is processed. Apple's [TranslationSession](https://developer.apple.com/documentation/translation/translationsession) processes text locally and can identify a text source language. [SpeechTranscriber](https://developer.apple.com/documentation/speech/speechtranscriber) requires a locale. [AssetInventory](https://developer.apple.com/documentation/speech/assetinventory) manages shared local models and exposes a locale-reservation limit, not a guaranteed simultaneous-speaker capacity. Under U154 the shared experimental local pipeline uses SpeechAnalyzer and directly created TranslationSession instances on macOS, iOS and iPadOS 26. iOS uses a native preparation sheet instead of an AppKit panel. Apple translation execution requires physical mobile hardware, so simulator checks do not establish translated-output quality. Text translation availability is independent of on-device recognition. Voice replacement additionally requires Apple speech support. On SDKs and systems offering a strategy choice, use the low-latency local language models consistently for availability, preparation and translation. Normalize regional speech locales to supported translation locales. Preparation must report completion or an actionable native error, never silently leave a disabled control. Keep macOS 14.4 basic operation through availability checks and weak framework linkage. At most four recognition streams and four translation requests are active. Processing delays above ten seconds restore original audio. At most 160 translated chat results are cached locally. Code, image references and link addresses are excluded from text translation. Preparing models is explicit and cancellable. Resolve an installed synthesis voice in the selected target language with the existing quality ranking. Follow app-language changes for the default target and recheck installed voices on foreground entry and voice-inventory changes. Keep voice-inventory callbacks asynchronous to avoid re-entering Apple synthesis locks. Native model preparation, recognition, translation and synthesized PCM have been exercised on macOS. Mobile native execution must be verified separately. Apple model availability and transcription/translation quality remain experimental, not guaranteed for every language or device. |
 | O-28 | Closed product decisions by U165/U166/U167: direct messaging for known peers, private block/unblock without kick, unchanged channel-local moderation, no new host-wide ban layer, sender image sanitation and private-chat access through existing remote-control authorization. Reuse one message presentation, Markdown/image processing, paging, receipts, TTL and persistence implementation. Own/foreign is an ownership distinction, not a separate chat type. Keep fixed two-peer routing and confidentiality as explicit private-conversation differences. Implementation reuses LocalChannel, ChatHistory, ChatContent and ChatPanel. Peer-only content uses signed CMS envelopes from the existing OpenSSL dependency and the authenticated peer certificate. Text, attachments, expiry, block state and remote control are covered through public TLS and native QML tests. No duplicate chat stack or new runtime dependency. |
 | O-29 | Poll TODO, U170/SS-182. Before implementation resolve expiry and closing rules, who may vote, results timing, poll scope in private chats and remote control, and what happens to existing selections when the host tightens a multiple-choice limit. Reuse the structured chat compatibility contract SS-165, paging and host persistence. Older peers must keep ordinary chat working. No separate poll transport or persistence system is approved. |
 | O-30 | Resolved interaction choices are in U173. Presence and roster updates now omit unchanged payloads per connection and resend current state after reconnect. Heartbeats and event messages retain their delivery rules. On-demand search filters the existing host/channel/private-chat list without changing voice participation or drafts. Media admission now pauses when multiple audio destinations miss their send deadlines or screen encoding repeatedly exceeds its frame budget. A five-second recovery hold applies across owned channels. One slow receiver alone does not block new participants. Large rosters use acknowledged 16 KiB chunks, atomic application and a bounded snapshot budget, shared with the existing remote-view sender. Audio playout has an independent byte budget. Remaining work: capture-quality/keyboard-transient diagnosis and sustained resource qualification. |
@@ -516,6 +516,448 @@ sr sv sw te tr uk ur vi zh
 ```
 
 English uses British conventions, Norwegian uses Bokmal, Portuguese uses Portugal, and Chinese uses simplified standard written Chinese. Regional/minority languages beyond this set remain later work. The global-language selection uses total first- and second-language speakers in the [2026 ranking](https://en.wikipedia.org/wiki/List_of_languages_by_total_number_of_speakers), treating Arabic as one UI language instead of separately counting Egyptian Arabic. All 55 choices are now offered. Source extraction and compiled-catalog tests enforce the complete set; remaining untranslated error paths are tracked in the release review.
+
+## Sharing a native channel
+
+IP display is off by default. A local profile can enable address controls
+in general settings. This permits copying the host's listening endpoints and
+explicitly revealing another participant's address. Invitation codes stay
+available in either mode. Opening hosted room info on the desktop looks up
+a missing public IPv4 via HTTPS at ipv4.ifconfig.me. The lookup is cancelled
+when the pane closes, times out after three seconds and caches a successful
+result in memory for five minutes. Local and public IPv6 addresses come from
+the listening interfaces. A host can save one DNS name with an optional port
+for all rooms. Address discovery does not verify inbound reachability.
+
+The URL fragment uses one continuous `sq:` code and optionally a dot and a
+room-specific token. The unpadded base64url payload begins with a tagged
+address-family byte, 16 bytes of TLS device ID and an optional 8-byte child
+room ID. Each endpoint has a type tag, optional non-default big-endian port,
+and a fixed-size numeric address or length-prefixed ASCII name. There is one
+record per address family and reachability class. A two-byte qChecksum covers
+the payload for typing errors. Anyone receiving the link can decode it.
+
+Prefer fresh discovery for the pinned host, then directly connected subnets,
+public routes and finally other private routes. Only transport failures permit
+trying another route. Abort on identity mismatch or denial. A valid meeting
+token replaces the password until revoked. New devices still need approval.
+A code cannot approve devices, pair them or trigger other protocol probes.
+
+## Native channel transport
+
+The established TLS connection carries frames with a four-byte network-order
+length and at most 65,536 body bytes. Peers that negotiate `binary-chat`
+send channel chat as 0x81, the 16-byte key epoch UUID and the authenticated
+ciphertext. Key distribution, sender context, authorization and private chat
+are unchanged. Released peers without that capability retain the JSON and
+Base64 chat envelope. The [game protocol](channel-games.md#compatibility-and-traffic)
+describes the compact game bodies within that envelope.
+
+Keep the first 32 feature names in `capabilities` in stable order. Append
+additional names in the optional `moreCapabilities` array of the same
+handshake. Treat both as one offer. Only supported names participate in
+negotiation. Older readers see the original array. A game requires its
+specific rules revision even when both peers support the underlying chat.
+
+Choose a transfer boundary that matches the operation. Chat history can be
+read one page at a time. A furniture group is one validated edit. Movement
+can supersede older positions. A room plan must be complete before display.
+After checking access and stripping private fields, send ordinary plans in
+one frame. With `office-plan-parts`, larger plans use up to three consecutive
+frames. Each starts with 0x85, then the total byte length and byte offset
+as unsigned 32-bit network-order integers. All parts except the last fill
+the frame. The receiver checks the size, order and complete plan before
+applying it. Disconnecting discards unfinished data. A peer unable to
+receive the large plan can still use voice and chat.
+
+After an interruption the client schedules its first retry in 1.5 to 2.25
+seconds. Consecutive failures increase that range to 3 to 4.5 seconds and
+then 6 to 9 seconds. Admission resets the delay. Manual joins bypass it.
+
+### Room audiences
+
+A whisper uses the current room transport and the recipient's established
+private identity. The host routes sealed copies to the sender and intended
+recipient. Team messages use individual copies for eligible teammates.
+Text is limited to 4,096 UTF-8 bytes. Each sealed copy can occupy up to
+12 KiB after Base64 encoding. The sender groups copies by the chat page
+byte budget and reuses the request ID across groups for one local echo.
+The host checks membership, blocks, live match and side. Scoped messages
+stay out of public history and office bubbles. Each client holds up to
+100 in memory for the connection. A missing target disables sending.
+Changing targets restores that audience's own draft.
+
+### Portable settings
+
+Desktop profile files contain flat JSON with format SquadSpeak, version 1,
+display preferences, appearance and room bookmarks. The file is unencrypted
+and can reveal room addresses. Only export it to a trusted location.
+An import validates the file before applying settings. Unknown fields
+are ignored. Unknown versions are rejected. Existing bookmarks keep their
+settings. New bookmarks have auto-join off. Credentials, device identity,
+membership grants, host data and messages stay on the original device.
+
+### Local network on Android
+
+The local-only hotspot is started explicitly. Android asks for nearby
+device access. The activity owns the reservation until it is stopped or
+the activity ends. Other devices join the Wi-Fi network and use the normal
+room invitation and admission checks. One participant hosts the game.
+
+## Office rooms
+
+Peers advertising `office` open the room with the channel chat while joined
+in voice. The client remembers the full-text preference, sidebar width and
+pin preference locally per host. The outfit belongs to the client.
+Text-only connections, external channels and clients without the capability
+keep their existing chat interface. Each room is one native channel. The
+channel directory owns the identity and name. The host stores furniture,
+finishes and wall connections under the channel ID. Unconnected channels
+start with a seeded garden. Joining through a door, the map or the channel
+list uses the same admission, history, voice, games and radio. Voice guests
+without office support appear in their channel and receive no office frames.
+Private chats stay private.
+
+The office and text view share the same room history and membership list.
+The composer keeps a separate draft per room and audience. The room and
+game open with the full width available. Tap the chat icon to open the
+resizable left panel at 840 logical pixels or wider. Unpin it or use a
+narrow window for a bottom drawer. Drag its handle to resize, pull down to dismiss or
+use Escape. The adjacent Hosts icon swaps the contents in place and gives
+access to room search and adding rooms. Settings and audio controls stay
+in the footer. Select the room name there to switch rooms, inspect the
+current room or leave. Office tools stay above the drawer. The camera
+centres the player in the remaining space.
+On larger windows the hammer switches the same side area to the object
+palette. Full text unloads the scene. The unread dot opens the first
+unread message. A bubble opens the matching message, requesting one page
+if needed. The open chat hides duplicate bubbles. Reading through the
+latest text clears unread status. A check on a placed item appears when
+the room state confirms the edit.
+Zoom uses the wheel, pinch or keyboard. The floor plan icon edits rooms.
+The shield opens host access controls with online members first. Guests
+open the regular member list instead. Selecting a person in the office
+uses the chat member dialog and its existing host permissions.
+An identity determines two independent defaults. The initial voice portrait
+comes from the free set. Each client derives the office outfit locally
+until the person chooses a custom look. The portrait beside the name uses
+the existing voice level, animation preference and sleep status. A sleeping
+portrait indicates one hour without speech. It says nothing about typing.
+Reduce motion and animated portraits each have System, On and Off settings.
+Reduced motion keeps walking continuous. Speech uses the portrait's own frames.
+A wardrobe opens the outfit editor. The quiet action at a bed mutes both
+directions only when explicitly selected. Leaving a bed never unmutes audio.
+The speaker strip covers speakers whose labels are out of view or too small.
+
+The optional hello field `catalog` contains the highest supported object,
+floor, wall and theme IDs. Append new IDs without reassigning earlier ones.
+The host checks edits against the common range, including removal and
+replacement of a support with an unknown decoration. Without these bounds
+a guest cannot be granted editing rights. Keep unknown IDs in valid snapshots
+and render an unknown object with a question mark. This covers new catalogue
+entries in the same tuple format. Changing the tuple structure needs a
+separate compatibility decision.
+
+The local renderer projects accessible neighbours through shared glass.
+Exposed sections use the outdoor scene, host clock and available daylight
+times. Each channel has its own radio and screen permissions.
+
+Only the host can create, rename, delete, connect, move or detach rooms.
+Furniture editors can change the room design. Grants end on disconnect.
+Choose a free wall cell and a door, then create a room or dock a detached
+room. A detached room keeps its own history, settings and connected rooms.
+The return door uses the nearest free position to the opposite wall's centre.
+The first spatial link positions the rooms. Further passages can connect
+rooms that already have a position, including another entrance to the
+same room. A shared door ID identifies both thresholds of each additional
+passage. Moving or removing one leaves the others intact. The lock at
+every local entrance opens the same destination room settings.
+External destinations use the invitation or address flow with explicit
+confirmation before publishing the endpoint.
+
+In build mode select an existing door to preview changes. The door control
+slides both thresholds. The room control moves the far wall along the opening.
+Choose another wall to move the connection around a corner. Only confirmation
+sends a single `shift` request. The host checks both wall offsets, room shapes,
+windows and other doors before saving. One edge stores the parent ID, side
+and offsets. If omitted, the return offset follows the centre on resize.
+Unlinking preserves the room. Deleting a room requires separate confirmation.
+
+Walking to a door or selecting a destination on the floor plan requests
+admission to that channel. The source stays active until acceptance.
+A visitor reaches the opposite threshold or a validated map destination.
+Leaving a transit channel closes its temporary connection unless an
+explicit chat, unconfirmed message or game still needs it.
+The map uses the shared game viewport and the existing
+room tree and roster. It supports local search by room or participant,
+zoom and pan. The map replaces the live scene while open. Its speaking
+indicator uses only audio already available in the current room.
+A standard or Store host can build three rooms including the lobby. A
+Supporter host can build 32, add eight shared pets and link external hosts.
+The host's limit applies to everyone. Each room is 8 to 36 cells wide
+and 6 to 28 deep, with at most 96 objects across all layers.
+
+When Supporter expires, everyone keeps access to existing rooms, animals
+and links. Above three rooms only removal is allowed. At three rooms
+normal furnishing and internal links resume. Below three the host can
+create another room. Adding or replacing animals and publishing external
+links require Supporter.
+
+The native directory keeps up to ten entries in `channels` and places
+the remaining entries in `moreChannels`. The client validates both lists
+as one directory. Each connection receives a filtered office plan on entry,
+structural changes and changes to its access. Indices stay stable for movement
+and pet updates. Hidden slots are empty. A locked adjacent door contains
+only its public destination ID and name and the threshold on the current wall.
+The host strips references to hidden parents and omits animal routes through
+hidden rooms. A saved approval alone cannot unlock a password-protected plan.
+The client can preview furniture from up to five accessible neighbours.
+Drawings and external destination addresses stay in their own room.
+An individual edit sends the room index and one object tuple (x, y, catalog
+ID, paint, rotation, optional surface, finish and picture index). A floor object uses surface 0, a
+back-wall object 1, a tabletop decoration 2 and a rug 3. A rug can sit
+under furniture. Only an eligible supporting object can carry a tabletop
+decoration. Removing the support clears the decoration and keeps the rug.
+
+A move starts with 0x84 followed by room, x and y, one byte each. The high
+bit of y requests a seat. The authenticated connection identifies the mover.
+The host checks the room, destination and occupancy. It assigns nonzero
+16-bit handles when publishing the roster. A 0x83 batch carries up to 128
+rows of handle in network order, x and y with the seat bit. A handle only
+resolves positions in that live roster. Leaving removes the mapping and
+reconnecting rebuilds it. During backpressure the host refreshes the
+channel from current positions when its connection can drain.
+The office has a single movement format.
+Selecting an office device sends a single ordinary move to a free neighboring
+tile when needed. The client waits for the confirmed position and the visible
+walk to finish before invoking the same controls as the chat. Choosing another
+destination, leaving the view or replacing the device cancels the pending use.
+No device action is sent for each step. Room permissions still apply.
+Several people may use the same standing tile. If every neighbouring
+tile contains furniture, the device tile itself is usable. Walking away
+does not stop a playing radio.
+
+A seat accepts one occupant at a time. Walking releases it. Editors cannot
+remove an occupied seat. Layout edits use the
+existing atomic host settings save. Presence, gestures and grants are
+transient. Automatic reconnect and direct join use the requested channel.
+
+Select a corner, use the area tool and select the opposite corner.
+Tables and rugs with matching finishes join automatically. The save
+control keeps the latest three groups of up to 16 objects locally,
+including decorations and rugs. Select an origin and a saved group to
+preview it. Confirmation sends one group edit. The host checks all layers
+and permissions before committing the full change. A conflict rejects
+the whole edit.
+
+A coffee machine toggles coffee status. A meeting table picks a nearby
+free seat. Focus rugs show headphones and suppress local speech bubbles
+while the avatar is on the rug. They never mute a microphone or change
+room access. Select an avatar to inspect the person. Select a display
+during sharing to use the same resizable stream viewer as in the chat.
+
+Voice stays in the channel unless a game temporarily routes team voice.
+The host can hear audio it relays. Bubbles show public messages from the
+current channel. They group rapid messages at the author or at a shared
+anchor for text-only participants, show up to three lines for 4 to 12
+seconds and use only cached previews. Seeing a bubble leaves the chat
+unread. Each room figure uses the member's profile avatar for the head.
+The portrait supplies the hair. Pick a jacket cut, colours and headwear
+independently. The second of the five appearance values selects the cut.
+Speaking and resting use
+the same activity data as the portrait. The speaker strip covers speakers
+who are off screen, too small or have hidden name tags. The host
+can select a radio to open the station list. Selecting an idle TV opens
+the host's screen picker. Stopping a local share is available in the
+office toolbar. A visible TV uses the
+existing screen preview and viewer permissions. Room membership does not
+grant screen access. Analog and digital clocks extrapolate host wall time using a monotonic
+clock. The host refreshes that sample every 15 minutes and on clock jumps.
+After each sample the next regular ping measures round-trip delay. Its
+matching reply anchors the clock to the midpoint of the exchange. This
+estimate assumes similar outbound and return delays. Frame timing and
+asymmetric links can still produce small differences during a walk.
+
+Invitations appear just above the composer while the lobby accepts players.
+Selecting the card opens the same game as in text chat.
+
+A room created from a doorway starts with one walkable tile against the
+door. The host checks floor connectivity, valid entrances, occupied cells
+and editing rights on every edit. A painted rectangle stays rectangular
+when resized. A cut-out floor retains its empty space. The seven room finishes
+also support a per-cell path of garden stones. Click a wall edge, including
+an edge around a cut-out, to change the wall finish for the whole room.
+There are five entrance styles. The host can choose a passage, wood, shoji,
+glass or a sliding door. One style applies to both ends of each passage.
+Additional doors carry a trailing style ID only for a non-default design.
+External doors retain the access indicator. Tap a cell and choose a surface.
+Single objects, paint, rotation and erasure take effect immediately.
+Undo and redo keep the last 32 reversible cell edits locally in this room.
+They send a normal edit with the expected previous tile or object value.
+The host rejects a mismatch. A group, door configuration or whiteboard
+cannot be restored from a furniture tuple.
+An area or group is a single explicit placement. Appearance, lighting
+and placement previews are local.
+
+Keep published furniture IDs stable. New catalogue limits extend the shared
+prefix of object, floor, wall and theme IDs. Editors may only change objects
+both sides know. A host editing its saved layout preserves unrecognized
+room fields locally. Only explicitly supported fields enter the room view.
+Use optional fields for decoration. Negotiate a capability before changing
+an existing object's meaning, its permissions or its required wire shape.
+
+Adjacent windows of the same style and frame colour form a single view.
+Removing a pane splits the view. Windows, the outdoor scenery and previews
+of connected rooms are drawn locally at the active room’s scale.
+The overview includes these neighbours without attaching audio or video.
+All three TV sizes follow the same screen sharing permissions.
+Only the host can set a door to another SquadSpeak channel. The destination
+may be a hosted channel or a saved SquadSpeak channel added through the usual
+invitation flow. Before publishing an external door the owner confirms the
+address and port shared with channel participants. An external door pins
+the channel and device identity. A visitor confirms the external endpoint before
+connecting. A changed endpoint requires fresh confirmation.
+
+The destination checks each visitor’s password, approval and request limits
+as for any join. The owner’s admission never grants access to other visitors.
+A locked door shows the regular password form inside the office. The source
+office, voice and text chat stay active until admission.
+The visitor can withdraw a pending request. The sign pairs a symbol with
+colour. Grey means unknown, yellow means waiting or password required,
+red means refused, purple means unavailable and green means approved.
+No background probes check access. A crossing identifies the source room
+and doorway. The client remembers the last confirmed passage in memory.
+A return uses the current position of that door. If it disappeared, the
+room chooses a safe arrival point. Independently built external doors
+use a unique reciprocal entrance on first arrival. If several match, the
+room uses its normal spawn point. Walking back or using the return
+shortcut resolves the exact entrance on the verified source. If that room is unreachable, visitors
+can request the original host's lobby separately. Every return checks
+admission again. Refusal does not grant lobby access.
+
+The room shield and each local doorway open the same host-only access list.
+A request identifies both the room and the guest, including in the shared
+request queue. The list combines existing approvals, blocks, live editing
+rights and pending requests on the host. A kick leaves approval intact.
+Its marker clears on readmission, lost approval or host shutdown. No kick
+history is written to disk. Offline approvals without a known name show a
+short device ID. Editing rights are granted locally for the active visit to
+the selected room, even while the owner is in a different voice room.
+
+An ordinary doorway keeps the source view during the handoff and walks
+inward from the confirmed threshold. The wall, trim and interior glazing
+leave an opening at each door. Teleport effects are reserved for jumps.
+Room kits create individual editable items using ordinary furniture IDs.
+New arrivals without a doorway spread across usable floor cells. In crowded
+rooms, names appear for the local person, speakers and focused avatars.
+
+The host and current builders can manage eight shared animals per office
+using the paw button. All eight can be in one room. Each edit names one slot
+and its previous species so concurrent changes in other slots survive.
+The host saves only species IDs, with zero for an empty slot.
+
+For each walk, the host uses the office seed, time, furniture and occupancy
+to choose a route through free cells and internal doors. The host checks
+the remaining path when furniture or room geometry changes. Obstructions
+trigger a detour towards the same destination when reachable. Unrelated
+edits leave a walk in progress. Clients advertising `office-pets` receive
+active routes on entry, then only the changed slot. They sample the same
+host start time, step interval and route even after a reconnect. Reduced
+motion shows discrete steps. Animals never move a person or change voice
+channels. No individual steps are streamed.
+
+The channel ID, slot and species determine six stable traits. Affinity
+and curiosity affect company and exploration. Activity changes pace,
+the need for quiet changes rest and crowd tolerance, trust affects
+response time and attachment encourages staying nearby. These traits
+need no saved fields or network messages. The host checks once a second
+and waits four to seven seconds before responding to a change in company.
+A seated person may attract a cat to their lap. The cat stays on the seat
+when they stand up. Depending on temperament, three to five people may
+prompt a retreat to a quieter room or a distant resting place. A nap can
+finish undisturbed.
+The client derives lap position and jump height from the seat, its occupant
+and the current walk. The host does not need to send extra animation data.
+
+Anyone in the room can pet an animal or attract one with a bed, bowl or
+ball. The host checks membership and limits repeats. The room sees who
+petted the animal. This reaction is transient and never replayed on join.
+
+Office sounds share the notification output and its volume. The change
+preview uses the same path. Rain follows the local scene. Quiet
+cues stop for speech, notifications, focus areas and hidden offices. Pet
+movement itself is silent. When the room handles arrivals or departures,
+its sound replaces the ordinary join and leave chimes. Explicitly enabled
+spoken announcements retain priority. There is no separate sound or position stream.
+
+Desks have one seat. The name tag lasts for the occupancy.
+The channel jukebox opens the host's radio controls and a
+game table opens the arcade. A trophy can show the current game's winner.
+All whiteboards in a room show one drawing. Each board counts as one
+of 96 furniture items in the room. A furniture group holds up to 16 items.
+Drawing uses a separate budget. Every joined participant can draw, undo
+their most recent stroke or erase a stroke of their own. The host and room
+admins can erase any stroke or clear the sheet.
+
+While the pen moves, clients send batches of new points every 80 ms.
+A temporary session handle associates previews with the pen. Previews
+stay out of history. Visible wall boards redraw a local thumbnail at most
+once per second while the sheet changes. No images cross the network.
+Zoom and pan stay on the viewing device. Rectangles and ellipses use
+closed pen strokes. A text annotation contains two opposite corners
+and one line of plain text limited to 24 UTF-16 code units. It is
+erased, undone and expired as a single stroke.
+Lifting the pen submits one complete stroke. The host derives authorship
+from the connection and stores 2 to 256 samples per stroke. The first
+sample encodes one of six colours. Each coordinate and each UTF-16
+code unit costs one of the sheet's 1,800 units. The host rejects a
+stroke as a whole when it would exceed the available space. Joining, erasing, undoing,
+clearing or expiring strokes updates the visible sheet from the host.
+The host encrypts strokes, authors and expiry times in the room history
+database. Each stroke retains the message lifetime in effect when drawn.
+Removing the last board hides the drawing. Adding another board to the
+same room reveals any unexpired strokes.
+
+Each teleporter has one fixed destination. Only the host can link one to
+another owned room or change that link, including in furniture groups.
+A link stores the stable room ID. Deleting the destination removes its
+teleporters. Activating a pad uses the same approval, password and voice
+handoff as a doorway. An unapproved room reveals no floor plan.
+
+The host and current furniture editors can configure a telephone booth or
+a teleporter to reach a TeamSpeak or Mumble server. The room stores a
+display name and one invitation. The server icon follows the invitation.
+Neighbour previews omit both connection objects.
+The add-room form accepts the same codes. Manual address entry and address
+display follow the profile's IP setting. The copy button copies the invitation
+code. When enabled, the eye reveals its endpoint locally. The reversible `ts:` and `mu:` codes contain
+a port, host and provider-bound checksum. Anyone with a code can recover
+the endpoint. The checksum catches typing errors and grants no access.
+
+Visitors join directly using their own local identity. The optional nickname
+is local to the server. An entered password goes only to the connecting
+client's provider adapter. The client checks that the booth still matches
+before leaving room voice. A single dimmed local image replaces the live
+office behind the existing server tree, chat and participant list.
+The receiver button and connection failure both request an ordinary
+join to the source room. Other clients animate departures and arrivals
+from the existing presence updates.
+
+Active offices on a host share one weather request to
+[wttr.in](https://github.com/chubin/wttr.in) for the city represented by
+the host's time zone. That city may be far away. An unknown city skips the
+request. The latest valid reading survives a restart and expires for
+display after six hours. Guests receive sunrise and sunset in minutes,
+weather category and hemisphere. Clients render the sky and shadows locally.
+
+Visible idle TVs rotate through the [NASA Image and Video Library](https://images.nasa.gov/).
+Both services see the requesting device's public IP. Refresh after 30
+minutes on success. A failure delays the next attempt for an hour.
+A builder selects a shared picture index per frame using previous, next
+or shuffle. A device requests only current-room pictures in view. It fetches
+one thumbnail at a time and caches up to eight decoded and re-encoded
+pictures in memory. Rooms cannot provide remote URLs. Without an image the client
+uses a landscape generated from the index. Screen sharing takes priority.
 
 ## Technical limits
 
@@ -659,7 +1101,7 @@ that does not intrinsically need hearing or physical hardware.
 
 | Nachweis | Anforderungen | Szenario an der App-Grenze | Geplanter Nachweis / Lücke |
 | --- | --- | --- | --- |
-| A-01 | SS-001, SS-003, SS-004, SS-031, SS-060 | Nutzer öffnet die kostenlose App über Menüleiste beziehungsweise Tray, nutzt den eigenen Standardchannel und tritt dann einem fremden Sprachchannel bei. Ein zweiter eigener Host und zwei gleichzeitig aktive Sprachchannels werden versucht. | Kostenlos höchstens ein eigener Host und ein aktiver Sprachchannel; der eigene Host dient anderen weiter. Supporter-Mehrchannels gesondert nach A-63 prüfen. Verfügbaren und fehlenden Tray nach O-06/O-07 prüfen. |
+| A-01 | SS-001, SS-003, SS-004, SS-031, SS-060 | Nutzer öffnet die kostenlose App über Menüleiste beziehungsweise Tray, nutzt den eigenen Standardchannel und tritt dann einem fremden Sprachchannel bei. Ein vierter eigener Channel und zwei gleichzeitig aktive Sprachchannels werden versucht. | Kostenlos lassen sich bis zu drei eigene Channels anlegen. Nur ein Sprachchannel ist aktiv. Die eigenen Channels bleiben erreichbar. Supporter-Mehrchannels gesondert nach A-63 prüfen. Verfügbaren und fehlenden Tray nach O-06/O-07 prüfen. |
 | A-02 | SS-002, SS-044, SS-045, SS-063 | Zwei bisher unbekannte Geräte finden ohne Internet einen Host mit der standardmäßig eingeschalteten Anfragen-Option und senden eine zulässige Anfrage. Ein Netzwerkadapter kommt während des Betriebs hinzu und wird später ersetzt. Danach schaltet der Host neue Anfragen aus. | Lokale Erkennung und Anfrage funktionieren über die unterstützten Wege; Netzwerkwechsel erfordern keinen App-Neustart. `tests/discovery-network.sh` prüft Discovery und TLS-Chat nach zwei Linux-Netzwechseln. Unbekannte Clients erhalten ohne Bestätigung keinen Channel-Zugang; bei ausgeschalteter Option sind neue Anfragen/Beitritte gesperrt. O-01/O-06. |
 | A-03 | SS-006, SS-007, SS-008, SS-068 | Nutzer beginnt mit Systemgeräten, wählt andere Geräte, verändert Systemstandard und entfernt ein gewähltes Gerät. | Kontrollierte Aufnahme/Wiedergabe und sichtbarer Gerätezustand; bei Gerätewechsel das zugehörige Profil aktivieren. Kein Profil allein anhand eines gleichen Gerätenamens zuordnen. Wiedererkennung und Fehlerverhalten nach O-05, gezielte Profilprüfung nach A-25. |
 | A-04 | SS-009, SS-010, SS-013, SS-056 | Nutzer verändert Personenlautstärke, Mikrofonfilter und optionale Rauschunterdrückung bei definierten Testsignalen und Sprachbeispielen. | Lokale Wiedergabelautstärke, gesendete Mikrofonverarbeitung und Spektrumanzeige getrennt prüfen; tatsächlich veränderte Frequenzanteile müssen zur Einstellung passen. O-07. |
@@ -715,12 +1157,12 @@ that does not intrinsically need hearing or physical hardware.
 | A-55 | SS-150, SS-151, SS-152 | Live-Nachricht, eigene Nachricht, Historie/Reconnect, Berechtigungsablehnung; saubere CI-Umgebung; gültiges, beschädigtes und falsch signiertes Update. | Keine doppelten Benachrichtigungen und keine Installation ungeprüfter Updates. Auslöser nach U83, native Berechtigungen, installierte Pakete und Update-Verifikation nach O-20 prüfen. |
 | A-56 | SS-153 | About öffnen, wechseln, erneut öffnen, Fenster verkleinern und jeden Projekt-/Support-Link aktivieren. | Logo und Build-Version sichtbar; keine unmittelbar wiederholten Sätze; keine unerwarteten Browseraufrufe oder Audiozustandsänderungen. Kompakte und übersetzte Settings-Layouts sowie alle Projekt- und Support-Linkziele über echte QML-Bedienung prüfen. |
 | A-57 | SS-120, SS-123 | Eigene Channel-Info über das Channel-Menü öffnen, Name/Port/TTL/Auto-Beitritt ändern, fremden Host anzeigen und kleine Fenster prüfen. | Vier allgemeine Settings-Tabs, keine doppelte Host-Seite. Keine Sendesperre durch Channel-Info; fremde Host-Einstellungen und Fernsteuerungsrechte bleiben unverändert. Systembeitritt/-austritt und Kick verwenden kurze Texte ohne "voice"; reine Chat-Verbindungen erzeugen weiterhin kein Ereignis. |
-| A-58 | SS-141, SS-154 | Headless mit gespeicherten `requestsAllowed=false`, optionalem Passwort, unbekanntem Client und gesperrtem Client starten; danach denselben Host im Desktop-Modus neu starten und den zuvor automatisch zugelassenen Client erneut verbinden. Zusätzlich off/false über Parameter, Umgebung, Properties, JSON-Datei und interaktives `configure` prüfen. | Headless ignoriert den gespeicherten Desktop-Wert nur zur Laufzeit, prüft das Passwort vor der automatischen Zulassung und weist gesperrte Geräte ab. Die automatische Zulassung wird nicht als Desktop-Freigabe gespeichert; der Desktop verlangt nach dem Neustart eine manuelle Freigabe. Off wird im Headless-Modus mit einem klaren Fehler abgewiesen. |
+| A-58 | SS-141, SS-154 | Headless mit deaktivierten Desktop-Anfragen starten. Über Link und Direktverbindung mit und ohne Passwort anfragen, freigeben, sperren und neu starten. | Neue Geräte warten auf Freigabe. Sperren und Freigaben bleiben erhalten. Ein explizites Abschalten der Anfragen ist im Headless-Modus ungültig. Die Desktop-Einstellung bleibt unverändert. |
 | A-59 | SS-046, SS-098, SS-119, SS-140 | Zwei echte TLS-Clients erzeugen eine Anfrage; Footer, Inspect und Ablehnung bei 360 Pixel Breite bedienen. Alle 20 Avatare auswählen, durch die Auswahl wischen und Radiobewegung mit kontrollierter Zeit prüfen. | Geräteangaben sichtbar ohne Zugang freizugeben; Approve erlaubt Zugang, Deny schließt Inspect ohne Zugang. Wischen scrollt ohne unbeabsichtigte Auswahl. Porträts sind geladen und unterscheidbar, die Auswahl bleibt gespeichert. Radio behält seinen Aktivitätsrahmen und lange Animationspausen. |
 | A-60 | SS-098, SS-155, SS-156 | Avatarreihe mehrfach in beide Richtungen über den Katalogrand bewegen, Maus-/Trackpadrad und Tastatur nutzen; IDs und Endpunkte per Standard-Kopierbefehl übernehmen; Internet-Hilfe aufklappen und Links anklicken. | Auswahl bleibt beim Scrollen erhalten; Delegate-Anzahl wächst nicht mit Umläufen. Kopierter Text entspricht den angezeigten Daten. IPv6 mit Port bleibt eindeutig. Hilfe öffnet ohne Browseraufruf; erst explizite Linkaktionen verlassen die App. |
 | A-61 | SS-157, SS-159, SS-161, SS-163 | Kostenloser Besitzer und Gast einschließlich Store-Build sowie nicht freigegebenes Gerät. Quelle wählen, OS-Freigabe erlauben/ablehnen, lokale Vorschau vor ausdrücklichem Sendestart prüfen, Vorschau und Betrachter öffnen, Größe ändern. Local source previews send no video or audio. The publisher reuses captured frames without subscribing to or playing back its own stream. Its overlay reports aggregate video payload kbit/s across recipients, excluding transport headers. Stopping or cancelling clears local frames. Besitzer wechselt seinen Sprachchannel, Gäste verlieren ihre Verbindung und verbinden neu. Bildschirmfreigabe mit/ohne Ton bei laufendem beziehungsweise pausiertem Radio starten, Ton umschalten und Freigabe beenden. Radio während einer laufenden Freigabe zu starten versuchen. Parallel Radio in einem anderen eigenen Channel abspielen. | Berechtigte Gäste sehen die Freigabe kostenlos, dürfen hier selbst nicht senden. Stream und Radio gehören zum Host-Channel und laufen unabhängig von seiner Nutzerteilnahme. Nur gewählte Quelle sichtbar; unberechtigtes Gerät erhält keine Vorschau/Frames. Ablehnung erzeugt keine Übertragung. Bildschirmton folgt dem Musikregler. U123: Vorschau und separates Fenster derselben Quelle teilen den Empfang; eine zweite Quelle und gleichzeitiges Senden werden abgewiesen. Nach Schließen des letzten Betrachters ist Senden wieder möglich, nach Sendestopp wieder Zuschauen. Bildschirmton nur im zugehörigen Sprachchannel oder im separaten Videofenster, nicht allein durch die Vorschau. Im selben Channel laufen Bildschirmfreigabe und Radio niemals gleichzeitig. Zuvor laufendes Radio pausiert während der gesamten Freigabe, auch ohne Ton; Abschalten des Bildschirmtons setzt Radio nicht fort. Erst nach Ende der Freigabe läuft zuvor aktives Radio wieder, zuvor pausiertes Radio startet nicht. Radio in einem anderen Channel läuft währenddessen weiter. Nach App-Neustart keine Bilder oder Bildschirmton vor ausdrücklichem Start. Nach Schließen des gewählten Fensters oder Entfernen des gewählten Bildschirms ebenfalls stoppen; kein automatischer Quellenwechsel oder Wiederanlauf bei Rückkehr. |
 | A-62 | SS-158, SS-162, SS-170, SS-171 | Exercise the production GitHub login and headless entitlement path against a stateful local HTTPS server. Add multiple selected-tier payments, unrelated payments, expired payments and refunds. Include pagination, duplicate/conflicting events, contributor removal, renamed accounts, account switch, token rotation and four independent devices. Control UTC time and observe completion signals. | `license_contract` verifies the selected tier and original payment date, no extension from rereads, daily checks, seven-day offline and paid expiry, HTTP 429/5xx, malformed/partial GraphQL, TLS rejection, corrupt storage, concurrent desktop/headless reads and failed persistence. Confirmed rejection disables extras and retains channel data. Tokens are absent from command output. `channel_controls` checks sign-in/pending/signed-in presentation in narrow English, German and Arabic layouts. Live device-code issuance and the exact production query are verified separately. Synthetic events do not establish settlement or refund correlation beyond the public API. |
-| A-63 | SS-004, SS-098, SS-159, SS-160 | Store- und Direktpakete ohne/mit gültiger Freischaltung, importierte Einstellungen, mehr als zehn gespeicherte Channels, alle Avatar-Auswahlen und fremde Supporter-Avatare. | Store enthält weder Kauf- noch Aktivierungsweg. Kostenlose Nutzer behalten Sprache, Chat, Radio und Fernsteuerung ohne Kaufaufforderung. Zehn Katalog-Avatare und ein eigener Host frei; fremde Avatare und beliebig viele gespeicherte/besuchte Channels bleiben sichtbar. Die normale Auswahl enthält nur verfügbare Figuren, die Supporter-Vorschau bleibt farbig und nur Offline-Mitglieder werden grau. Ablauf zeigt einen stabilen kostenlosen Ersatz ohne die gespeicherte Auswahl zu überschreiben; erneute Freischaltung stellt sie wieder her, sofern sie nicht geändert wurde. Anlage und Entfernung zusätzlicher Channels mit getrennten Zugängen, Historien und Radios, unveränderter Benutzeridentität und weiterhin nur einer eigenen Sprach-Teilnahme nach U102 prüfen. Prozessgrenzen nach U104 und Beenden zusätzlicher Channels ohne Datenlöschung nach U105 prüfen. Nach U144 bleibt die Bildschirmübertragung auf dem primären Channel bei Ablauf aktiv; ein offline genommener zusätzlicher Channel beendet seinen Stream. |
+| A-63 | SS-004, SS-098, SS-159, SS-160 | Store- und Direktpakete ohne/mit gültiger Freischaltung, importierte Einstellungen, mehr als zehn gespeicherte Channels, alle Avatar-Auswahlen und fremde Supporter-Avatare. | Store enthält weder Kauf- noch Aktivierungsweg. Kostenlose Nutzer behalten Sprache, Chat, Radio und Fernsteuerung ohne Kaufaufforderung. Zehn Katalog-Avatare und drei eigene Channels frei; fremde Avatare und beliebig viele gespeicherte/besuchte Channels bleiben sichtbar. Die normale Auswahl enthält nur verfügbare Figuren, die Supporter-Vorschau bleibt farbig und nur Offline-Mitglieder werden grau. Ablauf zeigt einen stabilen kostenlosen Ersatz ohne die gespeicherte Auswahl zu überschreiben; erneute Freischaltung stellt sie wieder her, sofern sie nicht geändert wurde. Anlage und Entfernung zusätzlicher Channels mit getrennten Zugängen, Historien und Radios, unveränderter Benutzeridentität und weiterhin nur einer eigenen Sprach-Teilnahme nach U102 prüfen. Grenzen nach SS-004 prüfen. Nach Ablauf bleiben Channels, bestehende Türen, Tiere und aktive Übertragungen erhalten. Oberhalb von drei Channels ist im Büro nur Abbau möglich. Löschen erfordert die Bestätigung des Hosts. |
 | A-64 | SS-112, SS-157, SS-164 | Ein sendender Host und mindestens zwei berechtigte Zuschauer mit gleichzeitigem Sprachverkehr. Nur einen echten Empfangsweg mit kontrollierter Bandbreite, Verzögerung und Paketverlust belasten; danach stabilisieren. Kurze und anhaltende Störungen, Vorschau, großer Betrachter und Reconnect prüfen. Einen gemeinsamen Host-Uplink-Engpass gesondert erzeugen. | Gemessene übertragene Videodaten und dekodierte Bilder belegen die Anpassung am betroffenen Empfänger; die Anzeige entspricht dem Empfang. Der unabhängig ausreichend versorgte Zuschauer behält seine Stufe. Nach stabiler Erholung steigt die Qualität wieder, ohne zwischen Stufen zu pendeln. Reconnect übernimmt keinen veralteten Qualitätsstatus. Sprachzustellung, Rückstau und Ressourcenlast mitmessen; gemeinsame Grenzen und Sprachpriorität nach O-22 einhalten. |
 | A-65 | SS-165 | Real TLS peers exchange unknown hello fields/capabilities and a future message, then a supported command. Exercise encrypted future chat kinds in both directions, including without fields required only by known kinds. Repeat before admission and with malformed capabilities, message types and known payloads. | Admitted peers remain usable; pending and malformed peers are disconnected. Optional traffic follows capability intersection. Legacy handshakes still work. |
 | A-66 | U117, SS-166 | Same certificate reconnects from IPv4 and IPv6 source addresses; a new certificate repeats the connection. Change runtime audio readiness and render portraits at 32/48/64 pixels. | Existing approval survives the source-address change; a different key needs approval. Both mute badges propagate to another client without changing saved mute/deafen intent. |

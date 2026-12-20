@@ -1,7 +1,6 @@
 #pragma once
 
-#include "voice_mixer.hpp"
-#include <QAudioBufferOutput>
+#include <memory>
 #include <QElapsedTimer>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -11,7 +10,7 @@
 #include <QMediaPlayer>
 #include <QTimer>
 #include <QVariantList>
-#include <deque>
+
 
 class LocalChannel;
 
@@ -31,6 +30,7 @@ public:
     explicit RadioPlayer(QString storageFile, QObject* parent = nullptr);
     ~RadioPlayer() override;
     [[nodiscard]] QVariantList stations() const;
+    [[nodiscard]] QVariantList stationShortcuts() const { return shortcuts_; }
     [[nodiscard]] QString selectedId() const { return saved_.value("selected").toString(); }
     [[nodiscard]] QString stationName() const;
     [[nodiscard]] bool active() const { return saved_.value("playing").toBool(); }
@@ -46,6 +46,7 @@ public:
     Q_INVOKABLE bool saveStation(const QString& id, const QString& name, const QString& url);
     Q_INVOKABLE bool cancelStationCheck();
     Q_INVOKABLE bool removeStation(const QString& id);
+    Q_INVOKABLE bool setFavorite(const QString& id, bool favorite);
     Q_INVOKABLE bool play(const QString& id);
     // Moves through the unfiltered station list while active, wrapping at either end.
     Q_INVOKABLE bool playAdjacent(int direction);
@@ -66,24 +67,21 @@ private:
     void startStream();
     void reconnect(QString error);
     void halt();
-    void receive(const QAudioBuffer& buffer);
     void finishStationCheck(bool valid, QString error = {});
     QString storageFile_;
+    QVariantList shortcuts_;
     QJsonObject saved_{{"version", 1}, {"stations", QJsonArray{}}, {"selected", ""}, {"playing", false}};
     QString state_ = "stopped";
     QString error_;
-    QMediaPlayer player_;
-    QAudioBufferOutput output_;
+    class Stream;
+    std::unique_ptr<Stream> stream_;
     QMediaPlayer* probe_ = nullptr;
     QJsonObject pendingStation_;
     bool pendingUpdate_ = false;
-    squad::VoiceMixer encoder_{2};
-    std::deque<QByteArray> packets_;
-    QTimer retry_, tick_;
-    QElapsedTimer received_, delivered_, stable_;
+    QTimer retry_;
+    QElapsedTimer stable_;
     int attempts_ = 0;
     bool available_ = false;
-    bool stopping_ = false;
     QPointer<LocalChannel> channel_;
     RadioPlayer* coordinator_ = nullptr;
     QHash<QString, QPointer<RadioPlayer>> children_;

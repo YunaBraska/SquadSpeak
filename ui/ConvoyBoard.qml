@@ -1,0 +1,767 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic
+import "ConvoyArt.js" as Art
+import "ArcadeInfo.js" as Info
+
+ArcadeBoard {
+    id: root
+    objectName: "convoyBoard"
+    readonly property alias camera: ocean
+    readonly property bool setup: d.wave===0
+    readonly property bool flank: setup && lowLandscape
+    readonly property bool narrowDock: flank && width<440
+    readonly property bool locked: !!(d.ready & (1<<seat)) || !d.stats?.[seat]?.[0] || !!d.resolving
+    readonly property var fleet: d.fleets?.[seat] || []
+    readonly property var names: [qsTranslate("GamePane","Fire"),qsTr("Sonar"),qsTr("Shield"),qsTr("Decoy")]
+    readonly property var signs: ["✛","◎","⬡","◉"]
+    readonly property var hues: ["#ffd285","#70f7dc","#8fc5ff","#f9a1cd"]
+    readonly property int count: game.capacity || 2
+    readonly property int side: game.sides?.[seat] ?? 0
+    property int slot: 0
+    property bool vertical: false
+    property int kind: 0
+    property int target: -1
+    property int cell: -1
+    readonly property bool aiming: cell>=0 && !locked
+    readonly property bool portrait: ocean.width<ocean.height
+    // A single chart. Wide duels and narrow 3v3s turn the strait by 90 degrees.
+    readonly property bool sideways: !setup && (count===2 && !portrait || (count===6 || count===10) && portrait)
+    readonly property int across: setup ? 1 : sideways ? 2 : portrait && count>=8 && count%4===0 ? count/4 : count/2
+    readonly property int down: setup ? 1 : count/across
+    readonly property int offset: count===4 && !setup && !portrait ? Math.min(9,Math.floor(ocean.width/Math.max(1,ocean.height)*7-6)) : 0
+    readonly property int cols: 9*across+(sideways?3:offset)
+    readonly property int rows: 11*down+(setup || sideways ? 0 : 3)
+    readonly property real u: Math.max(1,Math.min((ocean.width-10)/cols,(ocean.height-4)/rows))
+    readonly property real box: 9*u
+    readonly property real header: Math.min(31,u*1.94)
+    readonly property real leftEdge: (ocean.width-cols*u)/2
+    readonly property real topEdge: (ocean.height-rows*u)/2
+    readonly property bool pingBusy: !!d.echoes?.length || !!d.orders?.some(o=>o[1]===1)
+    function tile(i) {
+        if (setup) return Qt.point(0,2)
+        const rank=Math.floor(i/2)
+        if (sideways) return Qt.point(friendly(i)?0:12,rank*11+2)
+        const band=Math.floor(rank/across)
+        return Qt.point(9*(rank%across)+(friendly(i)?0:offset),friendly(i) ? rows-11*(band+1) : 11*band+2)
+    }
+    readonly property bool effectRunning: volleyAnimation.running
+    property real time: 1
+    property int seen: -1
+    property var oldMarks: []
+    // Resolve locally from a single host snapshot. Only the flight is exclusive.
+    // The smoke and splash may trail into the next launch.
+    readonly property int shots:d.volley?.length || 0
+    readonly property int spacing:600
+    readonly property int travel:shots>1?540:790
+    readonly property int duration:travel+710+spacing*Math.max(0,shots-1)
+    readonly property real elapsed:time*duration
+    readonly property int arrived:effectRunning ? Math.min(shots,Math.max(0,1+Math.floor((elapsed-travel)/spacing))) : shots
+    readonly property int activeShot:effectRunning ? Math.min(shots-1,Math.floor(elapsed/spacing)) : -1
+    readonly property var contact:d.volley?.[arrived-1] || []
+    readonly property bool ownHit:effectRunning && contact[0]===seat && [1,2].includes(contact[3])
+    onArrivedChanged: if(effectRunning && d.resolving && arrived>0 && arrived<=d.volley.length) {
+        const shot=d.volley[arrived-1],hit=shot[3]
+        const local=shot[0]===seat || shot[1]===seat
+        if(local || hit===2)cue(hit===3?"game-ward":hit===4?"game-fold":
+            hit===2?"game-rigging":hit===1?(shot[1]===seat?"game-trap":"game-fire"):"game-reef",!local)
+    }
+    // This is a contact density, not a hit guarantee. A decoy returns a signal too.
+    readonly property string density: {
+        if(!aiming || kind!==0)return ""
+        const scan=d.echoes.find(v=>v[1]===target && cells(v[2],1).includes(cell))
+        if(!scan)return ""
+        if(scan[4] && scan[0]!==seat && scan[3])return "   ◎ → ✛"
+        const open=cells(scan[2],1).filter(q=>sea(target,q) && d.marks[target][q]==="0").length
+        return open ? "   ◎ "+scan[3]+"/"+open : ""
+    }
+    readonly property var marks: {
+        const volley=d.volley||[]
+        if(!d.resolving || arrived>=volley.length || oldMarks.length!==count)return d.marks||[]
+        const shown=oldMarks.slice()
+        for(let i=0;i<arrived;++i) {
+            const [,who,p,hit]=volley[i]
+            if(hit>2)continue
+            const row=shown[who]
+            shown[who]=row.slice(0,p)+d.marks[who][p]+row.slice(p+1)
+        }
+        return shown
+    }
+    // Reconstruct every hull in one pass. A new volley can have fewer shots
+    // than the previous one, so only index the current snapshot.
+    readonly property var health: {
+        const hp=(d.stats||[]).map(s=>s[0]), volley=d.volley||[]
+        if(d.resolving) for(let i=arrived;i<volley.length;++i) {
+            const shot=volley[i]
+            if(shot[3]===1 || shot[3]===2) ++hp[shot[1]]
+        }
+        return hp
+    }
+    function friendly(i) { return game.sides?.[i]===side }
+    function ink(i) { return Info.color(game.sides?.[i] ?? 0) }
+    function sea(i,p) { return p>=0 && p<81 && !!(d.water?.[i]?.[Math.floor(p/9)] & (1<<(p%9))) }
+    function hull(i,p) {
+        return d.fleets[i].findIndex(s=>p>=s[1] && (p-s[1])%s[2]===0 && (p-s[1])/s[2]<(s[0]===0?3:2))
+    }
+    function pos(i) {
+        const a=tile(i)
+        return Qt.point(leftEdge+a.x*u,topEdge+a.y*u)
+    }
+    function point(i,p) {
+        const a=pos(i)
+        return Qt.point(a.x+(p%9+.5)*u,a.y+(Math.floor(p/9)+.5)*u)
+    }
+    function interceptor(target,p,kind) {
+        const dest=point(target,p)
+        let best=null, distance=Infinity
+        // Only friendly hulls are present in this view. Enemy launches use a
+        // position in the mist and never disclose a hidden ship.
+        for(let i=0;i<count;++i) if(friendly(i)===friendly(target)) for(const ship of d.fleets?.[i]||[]) {
+            if(ship[3]!==kind)continue
+            if(Array.from({length:ship[0]===0?3:2},(_,j)=>ship[1]+j*ship[2]).every(p=>d.marks[i][p]==="2"))continue
+            const mid=point(i,ship[1]+Math.floor((ship[0]===0?2:1)/2)*ship[2])
+            const dist=Math.hypot(mid.x-dest.x,mid.y-dest.y)
+            if(dist<distance){distance=dist;best=mid}
+        }
+        return best || Qt.point(dest.x+u*1.5,dest.y+u*1.5)
+    }
+    function pick(s) { slot=s; vertical=fleet[s][2]===9; cell=-1 }
+    function frameBasin(i) {
+        const a=pos(i)
+        ocean.manualView=true
+        ocean.zoom=ocean.detailZoom
+        ocean.centerAt(Qt.point((a.x+box/2)/ocean.width,(a.y+(box-header)/2)/ocean.height))
+    }
+    function fits(p) {
+        const length=slot===0?3:2
+        if(!vertical && p%9+length>9)return false
+        for(let i=0;i<length;i++){
+            const q=p+i*(vertical?9:1)
+            if(!sea(seat,q) || (hull(seat,q)>=0 && hull(seat,q)!==slot))return false
+        }
+        return true
+    }
+    function locate(i,p) {
+        if (locked || !sea(i,p)) return
+        if (setup) {
+            const s=hull(i,p)
+            if(s>=0 && s!==slot){pick(s);return}
+            if(fits(p)) play({op:"place",slot:slot,cell:p,vertical:vertical})
+            return
+        }
+        if (!d.stats[i][0] || friendly(i)!==(kind>=2)) return
+        if (kind===3 && (hull(i,p)>=0 || d.marks[i][p]!=="0")) return
+        if (d.orders.concat(d.buoys).some(b=>b[1]===kind && b[2]===i && b[3]===p))return
+        if (kind<2 && !cells(p,kind).some(q=>sea(i,q) && d.marks[i][q]==="0"))return
+        target=i; cell=p
+        // A target tap commits the order. The volley provides the confirmation.
+        play({op:"order",kind:kind,target:i,cell:p,wave:d.wave})
+        cell=-1
+    }
+    function cells(p,k) {
+        if(k===0)return [p]
+        const r=k===3?2:1, out=[]
+        for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){
+            const col=p%9+x,row=Math.floor(p/9)+y
+            if(col>=0 && col<9 && row>=0 && row<9 && (k!==1 || !x || !y))out.push(row*9+col)
+        }
+        return out
+    }
+    function dispatch() {
+        if(locked)return
+        if(setup)play({op:"ready"})
+    }
+    onDChanged: {
+        if(!d.fleets || seat<0 || !ocean)return
+        if(seen<0 && setup && fleet.length)pick(0)
+        if(seen!==d.wave) {cell=-1;kind=0;ocean.frame(false)}
+        if(kind===1 && pingBusy && !locked){kind=0;cell=-1}
+        if(aiming && d.orders.some(o=>o[1]===kind && o[2]===target && o[3]===cell))cell=-1
+        if(d.resolving && seen===d.wave && !volleyAnimation.running) {
+            ocean.frame(false)
+            if(visible) {
+                time=0
+                volleyAnimation.restart()
+                cue(shots?"game-tower":"game-phase")
+            }
+        }
+        if(!d.resolving) { volleyAnimation.stop();time=1;oldMarks=d.marks }
+        seen=d.wave
+    }
+    onVisibleChanged: if(!visible){volleyAnimation.stop();time=1}
+    NumberAnimation {id:volleyAnimation;target:root;property:"time";from:0;to:1;duration:root.duration}
+    Rectangle { anchors.fill: parent; color:"#081e30" }
+    ArcadeViewport {
+        id: ocean
+        gameId: "convoy"
+        anchors {
+            top:status.bottom; left:parent.left; right:parent.right
+            leftMargin: root.flank ? modules.width+4 : 0
+            rightMargin: root.flank ? dock.width : 0
+            bottom: root.flank ? parent.bottom : root.setup ? modules.top : dock.top
+            topMargin: root.setup && root.count>2 ? 36 : 0
+        }
+        detailZoom: Math.max(1.15,Math.min(width/(root.box+6),height/(root.box+root.header+6)))
+        home: {
+            const a=root.pos(root.seat)
+            return Qt.point((a.x+root.box/2)/Math.max(1,width),(a.y+root.box/2)/Math.max(1,height))
+        }
+    }
+    ArcadeViewport.Surface {
+        camera: ocean
+        // Bake one continuous shoreline only on layout, deployment or season changes.
+        Canvas {
+            id: terrain
+            readonly property real resolution: Math.max(.1,Math.min(2,1550/Math.max(1,parent.width,parent.height)))
+            width:Math.ceil(parent.width*resolution); height:Math.ceil(parent.height*resolution)
+            scale:1/resolution;transformOrigin: Item.TopLeft
+            readonly property string key: JSON.stringify([root.d.water,root.setup,root.sideways,root.across,root.seat,sky.seed,sky.season])
+            onKeyChanged:requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                if(width<2 || height<2 || !root.d.water?.length)return
+                const c=getContext("2d"); c.reset();c.scale(resolution,resolution)
+                Art.sea(c,parent.width,parent.height,sky.seed,sky.season)
+                const sectors=[]
+                for (let i=0;i<root.count;i++) {
+                    if(root.setup && i!==root.seat)continue
+                    const a=root.tile(i)
+                    sectors.push({x:a.x,y:a.y,rows:root.d.water[i],ally:root.friendly(i)})
+                }
+                Art.chart(c,root.leftEdge,root.topEdge,root.u,root.cols,root.rows,
+                          sectors,root.sideways,sky.seed,sky.season)
+            }
+        }
+        Repeater {
+            model: root.setup ? 1 : root.count
+            Item {
+                id: zone
+                required property int index
+                readonly property int who: root.setup ? root.seat : index
+                readonly property point start: root.pos(who)
+                readonly property bool ally: root.friendly(who)
+                readonly property string tint: root.ink(who)
+                readonly property int hp: root.health[who] ?? 0
+                readonly property var hulls: root.d.fleets?.[who] || []
+                readonly property string trail: root.marks[who] || ""
+                readonly property bool inRange: root.setup || !root.locked && (root.kind>=2)===ally
+                objectName:"convoySea_"+who
+                x:start.x; y:start.y; width:root.box; height:width
+                opacity: root.emphasis(who)*(hp || root.effectRunning ? 1 : .45)
+                Canvas {
+                    id: chart
+                    width:360;height:360;scale:zone.width/360;transformOrigin: Item.TopLeft
+                    readonly property string key: JSON.stringify([zone.hulls,zone.trail,root.slot,
+                         root.aiming && root.target===zone.who ? [root.cell,root.kind]:null,root.d.orders,root.d.buoys,
+                         root.d.echoes,root.arrived===root.shots,root.setup])
+                    onKeyChanged:requestPaint()
+                    onPaint: {
+                        const c=getContext("2d"); c.reset()
+                        function ring(p,span,ink,fill) {
+                            c.beginPath(); c.arc(p%9*40+20,Math.floor(p/9)*40+20,span,0,2*Math.PI)
+                            if(fill){c.fillStyle=fill;c.fill()}
+                            c.lineWidth=2;c.strokeStyle=ink;c.stroke()
+                        }
+                        function block(p,ink,fill) {
+                            const x=p%9*40,y=Math.floor(p/9)*40
+                            c.fillStyle=fill;c.fillRect(x+1,y+1,38,38)
+                            c.strokeStyle=ink;c.lineWidth=1.6;c.strokeRect(x+1,y+1,38,38)
+                        }
+                        for (let j=0;j<zone.hulls.length;++j) {
+                            const [k,p,step]=zone.hulls[j],v=step===9,offset=k===0?40:20
+                            let alive=false
+                            for(let t=0;t<(k===0?3:2);t++){
+                                const q=p+t*step
+                                if(zone.trail[q]!=="2")alive=true
+                                if(root.setup && j===root.slot)block(q,"#ffe2a1","rgba(255,221,115,.20)")
+                            }
+                            c.globalAlpha=alive ? 1 : .32
+                            Art.ship(c,p%9*40+20+(v?0:offset),Math.floor(p/9)*40+20+(v?offset:0),40,k,v,zone.tint)
+                            c.globalAlpha=1
+                        }
+                        for(let p=0;p<zone.trail.length;++p) {
+                            if(zone.trail[p]==="1")ring(p,4,"#9fbacb","#184065")
+                            if(zone.trail[p]==="3") {
+                                ring(p,10,"#ffc879","#704632")
+                                ring(p,3,"#ffe8b3","#ffe8b3")
+                            }
+                            if(zone.trail[p]!=="2")continue
+                            const x=p%9*40+20,y=Math.floor(p/9)*40+20
+                            ring(p,14,"#ffab75","#ac3a34")
+                            c.strokeStyle="#fff0b0";c.lineWidth=4;c.beginPath()
+                            c.moveTo(x-6,y-6);c.lineTo(x+6,y+6);c.moveTo(x-6,y+6);c.lineTo(x+6,y-6);c.stroke()
+                        }
+                        if(root.arrived===root.shots) {
+                            for (const [s,t,p,hits] of root.d.echoes || []) if(t===zone.who) {
+                                const x=p%9*40+20, y=Math.floor(p/9)*40+20
+                                const ink=hits?"#6ffde1":"#b3c8d6"
+                                for(const q of root.cells(p,1)) if(root.sea(t,q))
+                                    block(q,ink,"rgba(98,249,230,.16)")
+                                ring(p,16,ink,"#103046");c.fillStyle=ink;c.textAlign="center";c.font="bold 22px sans-serif"
+                                c.fillText(String(hits),x,y+8)
+                            }
+                            for (const [s,k,t,p] of root.d.buoys || []) if(t===zone.who) {
+                                for(const q of root.cells(p,k)) if(root.sea(t,q))
+                                    block(q,k===2?"rgba(144,193,245,.38)":"rgba(244,158,198,.32)",
+                                            k===2?"rgba(126,182,251,.12)":"rgba(241,147,198,.08)")
+                                ring(p,13,root.hues[k],"#143352")
+                                c.fillStyle=root.hues[k];c.font="bold 20px sans-serif";c.textAlign="center"
+                                c.fillText(root.signs[k],p%9*40+20,Math.floor(p/9)*40+27)
+                                // One interception remains, regardless of the wave.
+                                c.fillStyle="#fff6ca";c.font="bold 16px sans-serif"
+                                c.fillText("1",p%9*40+34,Math.floor(p/9)*40+38)
+                            }
+                        }
+                        for(const [s,k,t,p] of root.d.orders||[])if(t===zone.who) {
+                            if(k===1) for(const q of root.cells(p,1)) if(root.sea(t,q))
+                                block(q,root.hues[1],"rgba(89,241,207,.30)")
+                            ring(p,16,Info.playerColor(s),"#113549")
+                            c.fillStyle=root.hues[k];c.font="bold 23px sans-serif";c.textAlign="center"
+                            c.fillText(root.signs[k],p%9*40+20,Math.floor(p/9)*40+28)
+                        }
+                        if(root.aiming && root.target===zone.who) {
+                            for(const p of root.cells(root.cell,root.kind))
+                                if(root.sea(zone.who,p))block(p,root.hues[root.kind],"rgba(243,215,154,.25)")
+                            ring(root.cell,17,"#fff8cd","")
+                            if(!root.d.echoes.some(v=>v[1]===zone.who && v[2]===root.cell))
+                                ring(root.cell,4,"#fffbd7","#fffbd7")
+                        }
+                    }
+                }
+                Repeater {
+                    model: zone.hulls.length
+                    Item {
+                        id: damage
+                        required property int index
+                        readonly property var hull:zone.hulls[index]
+                        readonly property int length:hull?.[0]===0 ? 3 : 2
+                        readonly property int hits:Array.from({length:length},(_,i)=>(hull?.[1]??0)+i*(hull?.[2]??1))
+                            .filter(p=>zone.trail[p]==="2").length
+                        readonly property bool down:hits===length
+                        visible:hits>0
+                        width:root.u*1.1; height:width
+                        x:((hull?.[1]??0)%9+.5+(hull?.[2]===1 ? (length-1)/2 : 0))*root.u-width/2
+                        y:(Math.floor((hull?.[1]??0)/9)+.5+(hull?.[2]===9 ? (length-1)/2 : 0))*root.u-height/2
+                        z:1
+                        SceneMotion.Blaze {
+                            objectName:"convoyBlaze_"+zone.who+"_"+damage.index
+                            sourceIndex:zone.who*3+damage.index;anchors.centerIn:parent;clock:sky
+                            width:Math.max(15,damage.width);visible:damage.visible && !damage.down
+                            severe:damage.hits>1
+                        }
+                        Rectangle {
+                            anchors.centerIn:parent;visible:damage.down
+                            width:damage.width*(.7+sky.phase(2300)*.7);height:width*.56
+                            radius:height/2;opacity:.5*(1-sky.phase(2300))
+                            color:"transparent";border.color:"#d7eeff"
+                        }
+                    }
+                }
+                TapHandler {
+                    // Inspect a small basin without committing the order under the finger.
+                    onLongPressed: if (!root.setup && !root.locked) root.frameBasin(zone.who)
+                    onTapped: event=>{
+                        const p=Math.floor(event.position.y/root.u)*9+Math.floor(event.position.x/root.u)
+                        root.locate(zone.who,p)
+                    }
+                }
+                Rectangle {
+                    id: nameplate
+                    anchors.horizontalCenter:parent.horizontalCenter
+                    readonly property bool below: zone.ally && !root.setup && !root.sideways
+                    width:Math.min(zone.width*ocean.zoom-4,192); height:Math.min(27,root.u*ocean.zoom*1.86)
+                    scale:1/ocean.zoom;transformOrigin: below ? Item.Top : Item.Bottom
+                    y:below ? zone.height+1/ocean.zoom : -height-1/ocean.zoom; radius:height/2; color:"#dc091e2e"
+                    border.width:root.aiming && root.target===zone.who ? 2 : 1
+                    border.color:root.aiming && root.target===zone.who ? root.hues[root.kind] : zone.inRange ? zone.tint : "#426678"
+                    TapHandler { onTapped: ocean.enlarged ? ocean.frame(false) : root.frameBasin(zone.who) }
+                    ArcadeAvatar {
+                        pane:root.pane; seat:zone.who; focusBoard:root;showGain:true
+                        width:parent.height; height:width; confirmed: !!(root.d.ready & (1<<zone.who))
+                    }
+                    Text {
+                        x:parent.height+6; width:parent.width-x-9; height:parent.height*.74
+                        horizontalAlignment:Text.AlignLeft;verticalAlignment:Text.AlignVCenter
+                        text:root.pane.players[zone.who]?.name || "";textFormat:Text.PlainText
+                        font.bold:true;font.pixelSize:Math.min(12,parent.height*.48)
+                        color:zone.who===root.seat?"#ffe6a4":"#e6f4f6"; elide:Text.ElideRight
+                    }
+                    Row {
+                        x:parent.height+6;y:parent.height*.73;spacing:2
+                        Repeater {
+                            model:7
+                            Rectangle {
+                                required property int index
+                                width:Math.max(2,(nameplate.width-nameplate.height-28)/7)
+                                height:3;radius:1.5; color:index<zone.hp ? zone.tint : "#3e505c"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Repeater {
+            model: root.effectRunning ? root.d.volley : []
+            Item {
+                id: shell
+                required property var modelData
+                required property int index
+                readonly property bool incoming:modelData[0]===-1
+                readonly property bool mine:modelData[0]===root.seat
+                // Incoming shells emerge from the mist over the strait. Only the
+                // destination and round influence this local cosmetic offset.
+                readonly property real drift:((modelData[2]*37+root.d.wave*13)%65-32)*root.u*.1
+                readonly property point from:!incoming ? root.point(modelData[0],modelData[4]) :
+                    root.sideways ? Qt.point(ocean.width/2,Math.max(3,Math.min(ocean.height-3,to.y+drift))) :
+                    Qt.point(Math.max(3,Math.min(ocean.width-3,to.x+drift)),ocean.height/2)
+                readonly property point to:root.point(modelData[1],modelData[2])
+                readonly property real age:root.elapsed-index*root.spacing
+                readonly property real f:Math.max(0,Math.min(1,age/root.travel))
+                readonly property real phase:age<root.travel ? f*.53 : .53+.47*Math.min(1,(age-root.travel)/710)
+                visible:age>=0 && phase<1
+                readonly property real arc:Math.min(84,Math.min(from.y,to.y)*.65)
+                readonly property real dx:to.x-from.x
+                readonly property real dy:to.y-from.y
+                readonly property string tint:incoming ? Info.color(1-root.side) : root.ink(modelData[0])
+                readonly property bool defended:modelData[3]===3
+                // Interception happens outside the hull, before the shell reaches the cell.
+                readonly property real meet:.78
+                readonly property point collision:Qt.point(from.x+dx*meet,from.y+dy*meet-4*meet*(1-meet)*arc)
+                readonly property real flight:Math.min(f,defended ? meet : 1)
+                objectName:"convoyShot_"+index
+                x:from.x+shell.flight*dx; y:from.y+shell.flight*dy-4*shell.flight*(1-shell.flight)*arc
+                Repeater {
+                    model:8
+                    Rectangle {
+                        required property int index
+                        readonly property real t:shell.flight-.019*(index+1)
+                        visible:t>0 && shell.f<(shell.defended ? shell.meet : 1)
+                        x:(t-shell.flight)*shell.dx-width/2
+                        y:(t-shell.flight)*shell.dy-4*shell.arc*(t*(1-t)-shell.flight*(1-shell.flight))-height/2
+                        width:6-index*.45;height:width;radius:width/2;color:shell.tint
+                        opacity:.78-index*.09
+                    }
+                }
+                Item {
+                    objectName:"convoyFlight_"+shell.index
+                    visible:shell.f<(shell.defended ? shell.meet : 1)
+                    rotation:Math.atan2(shell.dy-4*shell.arc*(1-2*shell.flight),shell.dx)*180/Math.PI
+                    Rectangle {
+                        x:-38;y:-2.5;width:39;height:5;radius:2.5
+                        gradient:Gradient {orientation:Gradient.Horizontal;GradientStop {position:0;color:"transparent"} GradientStop {position:1;color:shell.tint}}
+                    }
+                    Rectangle {width:shell.mine?28:20;height:width;x:-width/2;y:x;radius:width/2;color:Qt.alpha(shell.tint,.22)
+                        border.color:shell.mine?"#ffe09a":"transparent"}
+                    Rectangle {x:-5;y:-5;width:10;height:10;radius:5;color:"#ffefb5";border.color:shell.tint;border.width:2}
+                }
+                // An escort intercepts in flight. A decoy instead blooms at the
+                // diversion point. Enemy launches begin in mist, never at a hidden hull.
+                Item {
+                    id: interceptorShot
+                    objectName:"convoyIntercept_"+shell.index
+                    visible:shell.defended && shell.phase>=.18 && shell.phase<.53
+                    readonly property real collisionTime:.18+(.53-.18)*shell.meet
+                    readonly property real t:Math.max(0,Math.min(1,(shell.phase-.18)/(collisionTime-.18)))
+                    readonly property point launch:root.interceptor(shell.modelData[1],shell.modelData[2],2)
+                    readonly property real startX:launch.x
+                    readonly property real startY:launch.y
+                    Rectangle {
+                        objectName:"convoyEscortWindow_"+shell.index
+                        x:shell.collision.x-shell.x-interceptorShot.x-width/2
+                        y:shell.collision.y-shell.y-interceptorShot.y+root.u*.58
+                        width: Math.min(44,Math.max(20,root.u*1.25)); height:5; radius:2.5
+                        color:"#dc0c2136"
+                        Rectangle {
+                            width:parent.width*Math.min(1,Math.max(0,(.53-shell.phase)/.35))
+                            height:parent.height; radius:parent.radius
+                            color:shell.modelData[3]===3 ? "#91eaff" : "#ff9dda"
+                        }
+                    }
+                    x:startX+(shell.collision.x-startX)*t-shell.x
+                    y:startY+(shell.collision.y-startY)*t-Math.sin(t*Math.PI)*22-shell.y
+                    Repeater {
+                        model:5
+                        Rectangle {
+                            required property int index
+                            x:-5+(interceptorShot.startX-shell.collision.x)*.025*(index+1)
+                            y:-5+(interceptorShot.startY-shell.collision.y)*.025*(index+1)
+                            width:9-index; height:width; radius:width/2
+                            color:shell.modelData[3]===3 ? "#91eaff" : "#ff9dda"
+                            opacity:.7-index*.12
+                        }
+                    }
+                    Rectangle {
+                        x:-5;y:-5;width:10;height:10;radius:5
+                        color:shell.modelData[3]===3 ? "#91eaff" : "#ff9dda"
+                        border.color:"white";border.width:2
+                    }
+                    ArcadeBurst {
+                        width:root.u*3;height:width
+                        x:shell.collision.x-shell.x-width/2;y:shell.collision.y-shell.y-height/2
+                        progress:Math.max(0,(shell.phase-interceptorShot.collisionTime)/(.53-interceptorShot.collisionTime))
+                        ink:shell.modelData[3]===3 ? "#91eaff" : "#ff9dda"
+                    }
+                }
+                Text {
+                    objectName:"convoyAward_"+shell.index
+                    visible:shell.mine && (shell.modelData[3]===1 || shell.modelData[3]===2) && shell.phase>=.53
+                    text:"★ +" + (shell.modelData[3]===2 ? 3 : 2)
+                    font.bold:true;font.pixelSize:Math.min(23,Math.max(16,root.u*.85))
+                    color:"#ffdf72";style:Text.Outline;styleColor:"#071e30"
+                    x:-width/2; y:-height-5-(Theme.reducedMotion ? 0 : (shell.phase-.53)*53)
+                    z:4;opacity:Math.min(1,(1-shell.phase)*7)
+                }
+                Text {
+                    objectName:"convoySpent_"+shell.index
+                    visible:shell.phase>=.53 && (shell.defended || shell.modelData[3]===4)
+                    x:-width/2; y:-height-5
+                    opacity:Math.min(1,(1-shell.phase)*5)
+                    color:root.hues[shell.defended?2:3]
+                    style:Text.Outline;styleColor:"#12283a";font.bold:true
+                    font.pixelSize:Math.max(14,Math.min(22,root.u))
+                    text:root.signs[shell.defended?2:3]+" −1"
+                }
+                Item {
+                    // A spent decoy draws the incoming contact away from the hull.
+                    id:decoyPulse
+                    objectName:"convoyDecoy_"+shell.index
+                    visible:shell.modelData[3]===4 && shell.phase>=.42
+                    x:shell.to.x-shell.x; y:shell.to.y-shell.y
+                    readonly property real p:Math.max(0,Math.min(1,(shell.phase-.42)/.58))
+                    Repeater {
+                        model:3
+                        Rectangle {
+                            required property int index
+                            readonly property real q:Math.max(0,Math.min(1,decoyPulse.p-index*.13))
+                            width:root.u*(.4+q*2.7); height:width; radius:width/2
+                            x:-width/2; y:-height/2; color:"transparent"
+                            border.width:Math.max(1,3-q*2); border.color:"#ff9dda"
+                            opacity:1-q
+                        }
+                    }
+                    ArcadeBurst {
+                        width:root.u*2;height:width;x:-width/2;y:-height/2
+                        ink:"#ff9dda";progress:decoyPulse.p
+                    }
+                }
+                ArcadeBurst {
+                    visible:!shell.defended && shell.modelData[3]!==4 && shell.phase>=.53
+                    anchors.centerIn:parent;width:Math.max(58,root.u*3.1);height:width
+                    ink:["#9edfff","#ffb65f","#ff7458","#93caff","#ffa5ce"][shell.modelData[3]]
+                    progress:Math.max(0,(shell.phase-.53)/.47)
+                }
+            }
+        }
+    }
+    ArcadeLandscape {id:sky;scene:"convoy";match:root.game.id || "";opacity:.78}
+    // Only the crew receives the spotter seat. Keep the two portraits clear of the impact.
+    Loader {
+        id: assist
+        readonly property var shot: root.d.volley?.[root.activeShot] || []
+        active: shot.length===6 && root.activeShot>=root.arrived
+        anchors.horizontalCenter: parent.horizontalCenter; y: status.height+4
+        z: 7
+        sourceComponent: Rectangle {
+            objectName: "convoyAssist"
+            color: "#ec0c2136"; radius: 21; border.color: "#76ebdf"
+            width: pair.implicitWidth+16; height: 42
+            Row {
+                id: pair; anchors.centerIn:parent; spacing: 7
+                Text { text:"◎"; color:"#71ffed";font.pixelSize:20;anchors.verticalCenter:parent.verticalCenter }
+                ArcadeAvatar { pane:root.pane; seat:assist.shot?.[5]??0; width:32; height:width }
+                Text { text:"➜"; color:"white";anchors.verticalCenter:parent.verticalCenter }
+                ArcadeAvatar { pane:root.pane; seat:assist.shot?.[0]??0; width:32; height:width }
+                Text { text:"✛"; color:"#ffcc81";font.pixelSize:20;anchors.verticalCenter:parent.verticalCenter }
+            }
+        }
+    }
+    // The deployment view also shows which two specialists each team-mate has selected.
+    Row {
+        id:allies
+        visible:root.setup && root.count>2 && !ocean.enlarged
+        x:root.narrowDock ? (root.width-width)/2 : ocean.x+(ocean.width-width)/2
+        y:status.height+6;spacing:5
+        Repeater {
+            model:allies.visible ? root.pane.players.map((_,i)=>i).filter(i=>root.friendly(i) && i!==root.seat):[]
+            Rectangle {
+                id:partner
+                required property int modelData
+                radius:14;color:"#d60b2438";width:Math.min(79,((root.narrowDock ? root.width : ocean.width)+5)/Math.max(1,root.count/2-1)-5);height:28
+                ArcadeAvatar {
+                    pane:root.pane;seat:partner.modelData;confirmed:!!(root.d.ready & (1<<seat))
+                    width:28;height:width
+                }
+                Row {
+                    x:29;anchors.verticalCenter:parent.verticalCenter
+                    Repeater {
+                        model:root.d.fleets?.[partner.modelData] || []
+                        Text {
+                            required property int index
+                            required property var modelData
+                            objectName:"convoyAlly_"+partner.modelData+"_"+index
+                            width:(partner.width-31)/3
+                            horizontalAlignment:Text.AlignHCenter
+                            font.pixelSize:Math.min(15,Math.floor(width))
+                            text:root.signs[modelData[3]]
+                            color:root.hues[modelData[3]]
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Rectangle {
+        id:status
+        width:parent.width;height:32;color:"#102d40"
+        Text {
+            x:10;anchors.verticalCenter:parent.verticalCenter;color:"#ffda92";font.pixelSize:15;font.bold:true
+            text:root.setup ? "⚓  3" : "↻  "+root.d.wave
+        }
+        Text {
+            x:58;width:parent.width-116;height:parent.height
+            horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
+            font.pixelSize:13; font.bold:true;fontSizeMode:Text.Fit;minimumPixelSize:9;elide:Text.ElideRight
+            color:"#def6f1"
+            textFormat:Text.PlainText
+            readonly property var shot:root.d.volley?.[root.activeShot] || []
+            readonly property string origin:shot[0]===-1 ? "?" : root.pane.players[shot[0]]?.name || ""
+            readonly property string target:root.pane.players[shot[1]]?.name || ""
+            text:root.locked ? (root.d.resolving ? root.ownHit ? "✛    ★ +"+(root.contact[3]===2?3:2) :
+                shot.length ? origin+"  ➤  "+target+"    "+(root.activeShot+1)+"/"+root.shots : root.signs[root.kind] : root.d.stats?.[root.seat]?.[0]?"✓   · · ·":"⚓ ↓") :
+                 root.setup ? qsTr("Position your ships") :
+                 root.names[root.kind]+"   ·   "+(root.aiming ? String.fromCharCode(65+root.cell%9)+(Math.floor(root.cell/9)+1)+root.density+"   ·   "+(root.pane.players[root.target]?.name || "") :
+                     root.kind>=2 ? "⚑" : root.kind===0 && (root.d.orders.some(o=>o[1]===1) || root.d.echoes.some(e=>e[3] && e[4] && e[0]!==root.seat)) ? "◎ → ✛" : qsTranslate("GameExample","Enemy"))
+        }
+        Text {
+            visible:root.d.left>0
+            anchors.right:parent.right;anchors.rightMargin:8;anchors.verticalCenter:parent.verticalCenter
+            text:root.d.left+" s";color:root.d.left<=10?"#ff9b88":"#a2cde2";font.bold:true
+        }
+    }
+    Rectangle {
+        id:dock
+        width:root.flank ? Math.min(215,root.width*.34) : parent.width
+        height:root.flank ? root.height-status.height-(root.narrowDock ? ocean.anchors.topMargin : 0) : root.height<420 ? 55 : 65
+        anchors.right:parent.right;anchors.bottom:parent.bottom;color:"#0c2536"
+        component OrderKey: Button {
+            id:key
+            property bool selected:false
+            property string ink:"#8ae1df"
+            property string glyph:""
+            property string label:""
+            width:keys.unit;height:root.flank ? (keys.height-keys.spacing*(keys.lineCount-1))/keys.lineCount : keys.height;padding:0
+            Accessible.name:text
+            checked:selected
+            opacity:enabled || selected ? 1:.4
+            background: Rectangle {
+                radius:root.setup?9:5
+                color:key.selected ? key.ink:key.down?"#30526a":"#16374a"
+                border.color:key.visualFocus?"white":key.selected?key.ink:"#28495c"
+                border.width:key.visualFocus?2:1
+                Rectangle {
+                    visible:!root.setup
+                    anchors.horizontalCenter:parent.horizontalCenter
+                    width:parent.width*.44;height:3;y:key.selected?2:parent.height-5;radius:1.5
+                    color:key.selected?"#173449":"#0a1a28"
+                }
+            }
+            contentItem:Column {
+                spacing:1; topPadding:(key.height-(key.label?37:25))/2
+                Text {
+                    width:parent.width;text:key.glyph;color:key.selected?"#092433":key.ink
+                    horizontalAlignment:Text.AlignHCenter;font.bold:true;font.pixelSize:19
+                }
+                Text {
+                    visible:!!key.label;width:parent.width-4;x:2;text:key.label;color:key.selected?"#092433":"#dcebf0"
+                    font.pixelSize:11;fontSizeMode:Text.Fit;minimumPixelSize:8;elide:Text.ElideRight
+                    horizontalAlignment:Text.AlignHCenter
+                }
+            }
+        }
+        Grid {
+            id:keys
+            columns:root.narrowDock ? 2 : root.flank ? 3 : 5
+            readonly property int lineCount:Math.ceil(5/columns)
+            readonly property real unit:root.flank ? Math.floor((dock.width-8-(columns-1)*spacing)/columns) : Math.floor((Math.min(root.width,626)-12)/(root.setup?5:4))-spacing
+            anchors.centerIn:parent;height:root.flank ? Math.min(150,dock.height-8) : parent.height-10;spacing:4
+            Repeater {
+                model:root.setup?3:4
+                OrderKey {
+                    id:option
+                    required property int index
+                    readonly property int type: root.setup ? root.fleet[index]?.[0] ?? 0 : index
+                    objectName:"convoyKind_"+index
+                    readonly property int ability: root.setup ? root.fleet[index]?.[3] ?? 0 : type
+                    text:root.names[ability];ink:root.hues[ability]
+                    width:keys.unit
+                    selected:root.setup?root.slot===index:root.kind===index
+                    enabled:!root.locked && (root.setup || !type || root.d.charges?.[type]>0 && !(type===1 && root.pingBusy))
+                    label:root.setup ? root.signs[ability]+"  ×"+(root.fleet[index]?.[4] ?? 0) : text
+                    glyph:root.setup?"":root.signs[type]+(type?"  "+(root.d.charges?.[type]||0):"")
+                    onClicked: {
+                        if(root.setup)root.pick(index)
+                        else { root.kind=type;root.cell=-1;ocean.frame(false); if(type)root.cue("game-choose") }
+                    }
+                    Canvas {
+                        visible:root.setup;width:parent.width;height:parent.height*.62
+                        readonly property int type:option.type
+                        onTypeChanged:requestPaint()
+                        onWidthChanged:requestPaint()
+                        onPaint:{
+                            if(!visible)return
+                            const c=getContext("2d");c.reset()
+                            Art.ship(c,width/2,height*.54,Math.min(height*.62,width*.31),type,false,root.ink(root.seat))
+                        }
+                    }
+                }
+            }
+            OrderKey {
+                visible:root.setup;enabled:!root.locked
+                objectName:"convoyRotate";glyph:root.vertical?"↻ ↕":"↻ ↔";text:qsTranslate("GameHelp","Rotate");label:text
+                onClicked: {
+                    root.vertical=!root.vertical
+                    const p=root.fleet[root.slot][1]
+                    if(root.fits(p))root.locate(root.seat,p)
+                    else {
+                        const step=root.vertical?9:1
+                        for(let offset=1;offset<=(root.slot===0?2:1);offset++) {
+                            const base=p-offset*step
+                            if(base>=0 && root.fits(base) && (step===9 || Math.floor(base/9)===Math.floor(p/9))) {
+                                root.locate(root.seat,base);break
+                            }
+                        }
+                    }
+                }
+            }
+            OrderKey {
+                visible:root.setup
+                objectName:"convoyCommit";enabled:!root.locked
+                selected:enabled;glyph:"✓";ink:"#8af5c2"
+                text:root.setup?qsTranslate("ForestBoard","Ready"):qsTranslate("Channels","Confirm")
+                label:root.setup?text:"";onClicked:root.dispatch()
+            }
+        }
+    }
+    Grid {
+        id:modules
+        visible:root.setup; columns:root.flank ? 1 : 3
+        x:root.flank ? 4 : (parent.width-width)/2
+        y:root.flank ? root.height-(dock.height+height)/2 : dock.y-height
+        spacing:4; height:root.flank ? Math.min(146,dock.height-2) : 46
+        Repeater {
+            model:3
+            OrderKey {
+                required property int index
+                readonly property int module:index+1
+                objectName:"convoyModule_"+module
+                width:root.flank ? Math.min(97,root.width*.17) : Math.min(110,(root.width-12)/3)
+                height:root.flank ? (modules.height-2*modules.spacing)/3 : modules.height
+                selected:root.fleet[root.slot]?.[3]===module
+                enabled:!root.locked
+                ink:root.hues[module];glyph:root.signs[module];label:root.names[module];text:label
+                onClicked:root.play({op:"module",slot:root.slot,kind:module})
+            }
+        }
+    }
+}

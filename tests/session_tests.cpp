@@ -305,6 +305,18 @@ private slots:
         QCOMPARE(failure.palette(), QString("plum"));
     }
 
+    void addressDisplayIsOptInAndLocalToTheProfile() {
+        QTemporaryDir dir;
+        const auto path=dir.filePath("session.json");
+        VoiceSession session(path);
+        QVERIFY(!session.showAddresses());
+        QVERIFY(session.setShowAddresses(true));
+        QVERIFY(VoiceSession(path).showAddresses());
+        QVERIFY(!VoiceSession(dir.filePath("other.json")).showAddresses());
+        QVERIFY(session.setShowAddresses(false));
+        QVERIFY(!VoiceSession(path).showAddresses());
+    }
+
     void profileAndOutputPreferencesRestoreWithoutAffectingMicrophoneIntent() {
         QTemporaryDir folder;
         const auto path = folder.filePath("session.json");
@@ -376,6 +388,20 @@ private slots:
             QCOMPARE(restored.avatar(), QString("future-dragon-v2"));
             QVERIFY(!restored.setAvatar("../arbitrary-file"));
         } catch (const std::exception& error) { QFAIL(error.what()); }
+    }
+    void reducedMotionPersistsIndependentlyOfPortraits() {
+        QTemporaryDir directory;
+        const auto path = directory.filePath("session");
+        VoiceSession session(path);
+        QCOMPARE(session.motionMode(), QString("system"));
+        for (const auto* mode : {"on", "off", "system"}) {
+            QVERIFY(session.setMotionMode(mode));
+            VoiceSession restored(path);
+            QCOMPARE(restored.motionMode(), QString(mode));
+            QCOMPARE(restored.avatarAnimation(), QString("system"));
+        }
+        QVERIFY(!session.setMotionMode("invalid"));
+        QCOMPARE(session.motionMode(), QString("system"));
     }
     void avatarPreferencePersistsWithoutChangingTransmission() {
         QTemporaryDir directory;

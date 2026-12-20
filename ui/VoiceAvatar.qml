@@ -13,7 +13,10 @@ Item {
     property bool sleeping: false
     property bool animated: !Theme.reducedMotion
     property bool circular: false
+    property bool framed: true
     property bool music: false
+    // The office places this portrait between the figure's coat and collar.
+    property bool officeHead: false
     property string provider: ""
     property bool systemMessage: false
     property string identity: name
@@ -63,10 +66,13 @@ Item {
     implicitWidth: 48
     implicitHeight: 48
     Accessible.role: Accessible.Graphic
+    Accessible.ignored: officeHead
     Accessible.name: name + ", " + (!online ? qsTr("Offline") : available ? stateLabel : qsTr("Unavailable"))
     onOnlineChanged: circle.requestPaint()
     onCircularChanged: circle.requestPaint()
+    onOfficeHeadChanged: circle.requestPaint()
     Rectangle {
+        visible: root.framed && !root.officeHead
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         width: root.circular ? Math.min(root.width, root.height) * 0.82 : root.width
@@ -76,12 +82,12 @@ Item {
         border.color: root.speaking ? Theme.accent : "transparent"
         border.width: 2
     }
-    Glyph { anchors.centerIn: parent; width: parent.width * 0.55; height: width; symbol: "music"; color: root.speaking ? Theme.accent : Theme.muted; visible: root.music }
+    Glyph { anchors.centerIn: parent; width: parent.width * 0.55; height: width; symbol: "music"; color: root.speaking ? Theme.accent : Theme.muted; visible: root.music && !root.officeHead }
     Canvas {
         id: circle
         objectName: "avatarCanvas"
         anchors.fill: parent
-        anchors.margins: 3
+        anchors.margins: root.officeHead ? 0 : 3
         smooth: true
         visible: !root.music
         opacity: root.available ? 1 : 0.5
@@ -110,6 +116,21 @@ Item {
             const c = getContext("2d")
             c.reset()
             if (!isImageLoaded(atlas)) return
+            if (root.officeHead) {
+                c.scale(width / 46, height / 43)
+                c.translate(23, 73)
+                c.beginPath()
+                c.moveTo(-29, -83); c.lineTo(29, -83)
+                c.quadraticCurveTo(30, -70, 24, -59)
+                c.quadraticCurveTo(26, -53, 18, -49)
+                c.quadraticCurveTo(11, -42, 0, -41)
+                c.quadraticCurveTo(-11, -42, -18, -49)
+                c.quadraticCurveTo(-26, -53, -24, -59)
+                c.quadraticCurveTo(-30, -70, -29, -83)
+                c.closePath(); c.clip()
+                c.drawImage(atlas, crop.x, crop.y, crop.width, crop.height, -23, -73, 46, 43)
+                return
+            }
             if (root.circular) {
                 c.shadowColor = "rgba(0, 0, 0, 0.24)"
                 c.shadowBlur = 2
@@ -138,10 +159,10 @@ Item {
     }
     Rectangle {
         objectName: "providerBadge"
-        visible: root.provider.length > 0 && root.identity.length > 0 && !root.music && !root.systemMessage
+        visible: !root.officeHead && root.provider.length > 0 && root.identity.length > 0 && !root.music && !root.systemMessage
         anchors.top: parent.top; anchors.right: parent.right
         width: Math.max(14, Math.min(20, root.width * 0.4)); height: width
-        radius: Theme.smallRadius; color: Theme.surface
+        radius: Theme.smallRadius; color: root.provider === "teamspeak" ? "transparent" : Theme.surface
         ProviderIcon {
             objectName: "providerIcon"
             anchors.fill: parent; anchors.margins: 1
@@ -149,6 +170,7 @@ Item {
         }
     }
     Row {
+        visible: !root.officeHead
         anchors.bottom: parent.bottom
         width: parent.width
         spacing: Math.max(0, width - microphoneBadge.width - speakerBadge.width)

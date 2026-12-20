@@ -7,12 +7,16 @@ QtObject {
     property real textScale: 1
     readonly property real systemTextScale: typeof systemAppearance !== "undefined" ? systemAppearance.textScale : 1
     readonly property var arcadeTilt: typeof systemAppearance !== "undefined" ? systemAppearance.arcadeTilt || null : null
-    readonly property bool reducedMotion: typeof systemAppearance !== "undefined" && systemAppearance.reducedMotion
+    property string motionMode: "system"
+    readonly property bool reducedMotion: motionMode === "on" || (motionMode === "system"
+        && typeof systemAppearance !== "undefined" && systemAppearance.reducedMotion)
     function fontSize(size) { return Math.round(size * textScale * systemTextScale) }
     readonly property bool dark: mode === "dark" || (mode === "system" && Qt.styleHints.colorScheme === Qt.Dark)
-    readonly property int controlRadius: 6
-    readonly property int smallRadius: 3
-    readonly property int panelRadius: 8
+    id: theme
+    readonly property color gameBar: "#182b30"
+    readonly property int controlRadius: 9
+    readonly property int smallRadius: 5
+    readonly property int panelRadius: 14
     // Each palette has the same contrast roles in both appearances.
     readonly property var colors: ({
         plum: {

@@ -4,6 +4,7 @@ import QtQuick.Controls.Basic
 Button {
     id: root
     property bool iconOnly: false
+    property bool hints: true
     property bool primary: false
     property bool destructive: false
     property string glyph: ""
@@ -17,7 +18,7 @@ Button {
     TextToolTip {
         objectName: "actionTooltip"
         parent: root; text: root.Accessible.name
-        visible: root.iconOnly && root.hovered
+        visible: root.hints && root.iconOnly && (root.hovered || root.visualFocus) && !!text
     }
     opacity: enabled ? 1 : 0.45
     contentItem: Item {
@@ -48,8 +49,8 @@ Button {
     background: Rectangle {
         radius: Theme.controlRadius
         color: root.primary ? (root.down ? Qt.darker(Theme.accent, 1.12) : Theme.accent)
-            : root.down ? Theme.input : root.hovered || root.checked ? Theme.raised : root.flat ? "transparent" : Theme.surface
-        border.width: root.flat && !root.activeFocus ? 0 : 1
-        border.color: root.activeFocus ? Theme.accent : root.destructive ? Theme.danger : Theme.border
+            : root.down || root.checked ? Theme.raised : root.hovered ? Theme.input : root.flat ? "transparent" : Theme.surface
+        border.width: root.visualFocus || root.checked ? 2 : root.flat || root.primary ? 0 : 1
+        border.color: root.visualFocus || root.checked ? Theme.accent : root.destructive ? Theme.danger : Theme.border
     }
 }

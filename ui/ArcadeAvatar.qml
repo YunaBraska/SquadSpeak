@@ -7,6 +7,57 @@ VoiceAvatar {
     required property var pane
     required property int seat
     property bool confirmed: false
+    property var focusBoard: null
+    property bool showGain: false
+    property bool turnMarker: false
+    Rectangle {
+        anchors.fill: parent; anchors.margins:-3;visible:root.turnMarker
+        border.color:"#ffdc76";border.width:3;radius:width/2;color:"transparent";z:10
+        Text {
+            anchors.right:parent.right;anchors.top:parent.top;anchors.topMargin:-5
+            text:"▼";font.pixelSize:Math.min(23,Math.max(14,parent.width*.42));color:"#ffdc76"
+            style:Text.Outline;styleColor:"#241629"
+            SequentialAnimation on scale {
+                running:root.turnMarker && root.visible && !Theme.reducedMotion
+                loops:2
+                NumberAnimation{to:1.26;duration:540;easing.type:Easing.InOutSine}
+                NumberAnimation{to:1;duration:540;easing.type:Easing.InOutSine}
+            }
+        }
+    }
+    readonly property bool mine: !!identity && identity===pane.identity && pane.playing && pane.game.phase!=="waiting"
+    readonly property bool highlighted: !!focusBoard && focusBoard.highlightedSeat===seat
+    HoverHandler {
+        enabled: !!root.focusBoard
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+        blocking: false
+        onHoveredChanged: {
+            if (!root.focusBoard) return
+            if (hovered) root.focusBoard.hoveredPortrait=root
+            else if (root.focusBoard.hoveredPortrait===root) root.focusBoard.hoveredPortrait=null
+        }
+    }
+    TapHandler {
+        enabled: !!root.focusBoard
+        onTapped: root.focusBoard.highlight(root.seat)
+    }
+    Rectangle {
+        objectName:"selfRing"
+        visible:root.mine || root.highlighted
+        anchors.fill:parent; anchors.margins:root.highlighted ? -3 : -1
+        z:2; radius:width/2; color:"transparent"
+        border.color:root.highlighted ? "#ffdf74" : "white"; border.width:2
+    }
+    // Only the local portrait needs a score observer. A reconnect establishes
+    // the starting value, so a snapshot never replays past contributions.
+    Loader {
+        active:root.visible && root.mine && root.showGain
+        anchors.horizontalCenter:parent.horizontalCenter; y:root.height*.63; z:6
+        sourceComponent: SceneMotion.Change {
+            value:root.player.score ?? 0
+            font.pixelSize:Math.min(16,Math.max(11,root.width*.48))
+        }
+    }
     readonly property var player: pane.players[seat] || ({})
     readonly property var profile: player.computer ? ({}) : pane.member(identity)
     objectName: "arcadeAvatar_" + seat

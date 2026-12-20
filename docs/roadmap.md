@@ -1,6 +1,6 @@
 # Release readiness
 
-Updated: 2026-12-03. Behavior: [specification](specs/voice-chat.md).
+See the [voice and room specification](specs/voice-chat.md) for product decisions.
 
 Under U139, the first regular desktop release follows successful automated
 platform and package checks; physical device observations follow the public
@@ -35,7 +35,10 @@ This review does not certify every physical device or mark mobile release-ready.
 | Local discovery and bounded Add scan | Done | `LocalChannel`; real multi-process discovery checks and channel contracts |
 | Requests, preapproval, passwords, kick/ban/unban | Done | `LocalChannel`; channel, headless and UI contracts |
 | Saved channels, auto-join, one personal voice channel | Done | `LocalChannel`, `VoiceSession`, `Channels.qml`; channel/session/UI contracts |
-| Ten owned channels, shared port, global media limits | Done | Root/child `LocalChannel` and shared radio budget; protocol/CLI/UI contracts |
+| [Office rooms and host limits](specs/voice-chat.md#office-rooms) | Done | Each room is one native channel. `LocalChannel` applies the host limit including the lobby. Rooms share the service port and radio budget. |
+| [Room, team and whisper chat](specs/voice-chat.md#room-audiences) | Done | Channel and UI tests cover audience-specific delivery, disabled sending to a missing target and separate drafts. |
+| [Portable desktop settings](specs/voice-chat.md#portable-settings) | Done | Profile transfer tests cover room bookmarks without automatic joining, identity transfer or new access grants. |
+| [Arcade games and seat counts](specs/channel-games.md#arcade-in-a-voice-channel) | Implemented | [Shared lobby, teams and reconnect](specs/channel-games.md#shared-experience). Game and UI tests exercise the common flow. Device qualification is tracked below. |
 | 24h/7d/30d expiry, replay, pagination, host image storage | Done | `ChatHistory`, image worker and `ChatPanel`; content/channel/UI contracts. |
 | Long Supporter retention | Done | 90/180/360 days in Channel Info and headless; encrypted transactional SQLite history without an aggregate message cap, bounded paging and cleanup, legacy reader projection, 30-day fallback for new receipts after entitlement expiry. Storage, TLS, CLI, UI and packaged SQL-driver checks pass in the native matrix |
 | Input/output selection and per-device profiles | Done | `AudioModel`, `AudioProfiles`; audio and controls contracts |
@@ -58,6 +61,7 @@ This review does not certify every physical device or mark mobile release-ready.
 | Markdown image rendering | Done | Escaped, formatted and entity-bearing image descriptions render one image per Markdown occurrence. Intentional repeats and code examples remain intact. The existing Qt parser validates each correction. Content tests and compact QML send/display tests cover the path without another Markdown dependency |
 | Network and sustained-load acceptance | In progress | Local ten-minute mono/stereo soaks passed with 64 clients and eight speakers. After the sender scheduling correction, all four real-time mono/stereo and delayed-callback variants pass with both 64 and 128 clients and four speakers. A prior three-minute 128-client/eight-speaker stereo run passed, but a subsequent run lost more than 5% at a listener, so that load is not consistently qualified. Longer 16-speaker runs and 64 simultaneous speakers still miss real-time targets. Intel CI checks controlled delivery with 32 clients/two speakers and admission beyond 64. Other release runners retain realtime 64-client/four-speaker gates. Shared-uplink and cross-device qualification remains. There is no hard 64-person admission cap |
 | Real audio/video quality | In progress | Physical Shure USB reconnection and bidirectional Mac window sharing pass. Linux X11/Wayland and Windows Server 2022 native capture/isolation fixtures pass. Windows 10 execution, Bluetooth, playback-reference clock drift/double-talk, measured A/V synchronization and sustained 4K/30 remain unverified. The 9,000-frame 4K codec run decodes every frame and adapts quality, but averages about 22 fps, with sampled RSS 233 to 248 MiB. U134 allows explicitly labelled computer audio where app-only capture is unavailable. Strong breath overlapping a word onset remains deferred |
+| Office and game sessions | In progress | The iPhone simulator covers the drawer, drafts and switching between chat and hosts in two games. Local tests cover delayed door admission, reconnect and team audio routing. Verify physical keyboards, touch and hearing through a complete reconnect and results. Test the [Android local hotspot](specs/voice-chat.md#local-network-on-android) with a second device. |
 | Compact UI and event feedback | In progress | Public UI contracts cover keyboard/wheel input, compact/RTL layouts, text scaling, contrast, reduced motion, private blocks and host management. Mac microphone access, notification delivery and Focus suppression have device evidence. Visible notification banners remain unverified because active screen capture suppresses them. Simulator layouts do not establish physical mobile usability |
 | Resource and security review | In progress | Complete sustained device/video CPU, RSS and handle measurements. Input limits, authenticated transport, encrypted atomic history, decoder process isolation and bounded media queues have tests. Isolation is not an OS sandbox in direct desktop builds. Private history visibility and cleanup use the committed database, including restart and storage-failure cases. The source package must contain matching dependency sources and licenses. No universal leak-free claim |
 | Supporter sponsorship | In progress | GitHub sign-in, exact-tier eligibility, contributor exemption, encrypted shared cache, seven-day offline limit and desktop/headless integration have local HTTPS tests. Installed Mac sign-in, refresh and restart persistence pass. The tier and checkout link remain unpublished until a real buyer completes payment and activation. No buyer is available. See [O-21](specs/voice-chat.md). Free desktop distribution is independent |
@@ -65,6 +69,26 @@ This review does not certify every physical device or mark mobile release-ready.
 | Mobile and Store delivery | In progress | iPhone/iPad Simulator and Android emulator builds exercise shared UI/core paths. Apple simulators cover portrait/landscape, cross-device chat, identity persistence and microphone lifecycle. They do not establish physical audio quality. Native background hosting, screen capture, consistent 44-point touch targets and physical permissions/input/output need implementation or device proof. Android decoder isolation/minimum version remain undecided. The iOS 26 Chinese-glyph failure also reproduces outside Qt. Mac App Store packaging and the [listing](app-store/metadata.md) are prepared, but signed sandbox behavior and App Review safety approval remain gates. Store builds are free-only |
 
 Bluetooth audio devices are distinct from Bluetooth-only app networking, which is not implemented. See O-06/O-11 for platform scope. A feature cannot move to the completed table until its stated exit evidence exists; marking more rows `Done` is not a substitute for finishing them.
+
+### Office and game ideas
+
+The [room and game panel](specs/voice-chat.md#office-rooms) shares one composer.
+The 320, 390, 844 and 1280 pixel layouts cover resizes, dismissal, settings
+and leaving. A furniture checkmark follows confirmation from the room.
+
+- Reliktjagd uses free side space for moves and handoffs. Wolkenwacht previews
+  cover and swarms. Inselreiche shows route slots and removal points.
+  Neon Tag lets players enlarge the radar.
+- Nebelkonvoi shows both contributors to an assisted hit to the crew.
+  Schatzschlaf distinguishes chest selection from confirmation and marks the
+  affected player. Still open for first-time playtesting with sound off:
+  can a new player predict the target and explain the effect?
+- Tangletrail bots consider escape routes. In four seeded eight-seat runs,
+  collisions fell from 81 to 61 and points from 1,977 to 1,886.
+- With 12 seats including 11 bots, the macOS software renderer at 1120 × 760
+  averaged 55 frames/s for Dämmerwald (76 s, peak frame gap 100 ms) and 53
+  for Grenzlande (80 s, peak gap 84 ms). These short runs cover active play.
+  Sustained load on physical phones remains open.
 
 ## TeamSpeak interoperability
 
@@ -131,7 +155,6 @@ do not become TS3 protocol features.
 | Individual-window sharing on Wayland | Planned | U135; first release shares the whole screen with optional computer audio. Window selection needs a portal-backed implementation and GNOME/KDE window-capture evidence |
 | User-supplied avatars | Planned | U121; format, transfer, storage and import contract remain deferred |
 | Voice changer and optional speech clarity processing | Planned | U126, SS-167/168, O-24; local, simple controls, audible bypass; no guaranteed studio-quality or voice-identity conversion |
-| Channel games (Elements) | Implemented | U129, SS-169, O-26; the first game is an [ICQ-inspired elemental board game](specs/channel-games.md). The board rules, private setup, shared Chat/Game view, optional computer opponent and TLS/UI journeys are implemented. A full match, including a secret tie choice and Core capture, was exercised between installed A/B copies. Light trails, Snake and other games remain proposals |
 | Host-created chat polls | Planned | U170, SS-182, O-29; chat "+", single/multiple choice, editable options, aggregate results and closing. Reuse chat infrastructure. Resolve the remaining lifecycle rules before implementation |
 
 ## Next implementation order

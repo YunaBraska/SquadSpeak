@@ -160,12 +160,8 @@
             <translation>Väljundi helitugevus peab olema vahemikus 0 kuni 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Osaleja võimendus peab olema vahemikus 0 kuni 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Osaleja helitugevus peab olema vahemikus 0 kuni 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Osaleja helitugevus peab olema vahemikus 0 kuni 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Kinnita</translation>
+        </message>
+        <message>
             <source>Hosts</source>
             <translation>Hostid</translation>
         </message>
@@ -446,8 +446,8 @@
             <translation>Vastuvõetud heli</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Otsi kanaleid</translation>
+            <source>Search rooms</source>
+            <translation>Otsi ruume</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -506,8 +506,8 @@
             <translation>Jaga DNS-nime, näiteks my-channel.duckdns.org:%1. Su router või DDNS-teenusepakkuja hoiab IP-aadressi ajakohasena; SquadSpeak lahendab nime uuesti ühenduse taastamisel.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Hosti routeris suuna %2-port %1 hosti juurde ja lubage see tulemüüri kaudu. Määra kanalile salasõna.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Hosti routeris suuna %2-port %1 hosti juurde ja lubage see tulemüüri kaudu. Määra ruumile salasõna.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -520,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Madal</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 tundi</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -606,6 +598,14 @@
             <translation>Ots</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Lisa lemmikutesse</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Eemalda lemmikutest</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Raadio</translation>
         </message>
@@ -614,12 +614,12 @@
             <translation>Teema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Salvestatud kanal</translation>
+            <source>Saved room</source>
+            <translation>Salvestatud ruum</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanal pole saadaval</translation>
+            <source>Room unavailable</source>
+            <translation>Ruum pole saadaval</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -650,20 +650,24 @@
             <translation>Lubage kaugjuhtimine</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Vähenda liikumist</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Animeeri portrete</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Läheduses kanalituid veel.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Läheduses ruumituid veel.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Uue kanali parool</translation>
+            <source>New room password</source>
+            <translation>Uue ruumi parool</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Kanali parool</translation>
+            <source>Your room password</source>
+            <translation>Ruumi parool</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -738,8 +742,8 @@
             <translation>Eemalda</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Kanali eemaldamine</translation>
+            <source>Remove room</source>
+            <translation>Ruumi eemaldamine</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -814,12 +818,12 @@
             <translation>Proovi uuesti %1 sekundi pärast</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Kanali lisamine</translation>
+            <source>Add room</source>
+            <translation>Lisa ruum</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanal</translation>
+            <source>Room</source>
+            <translation>Ruum</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -894,8 +898,8 @@
             <translation>Seadme juhtimine</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Kanali salasõna</translation>
+            <source>Room password</source>
+            <translation>Ruumi salasõna</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -906,28 +910,28 @@
             <translation>Jaama redigeerimine</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Kanali valikud</translation>
+            <source>Room options</source>
+            <translation>Ruumi valikud</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Uus salasõna kehtib järgmisel sisselogimisel. Hetkel ühenduses olevad kasutajad jäävad.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Lisa kanal</translation>
+            <source>Add a room</source>
+            <translation>Lisa ruum</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Kanalid pole veel olemas</translation>
+            <source>No rooms yet</source>
+            <translation>Ruumid pole veel olemas</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Ligipääs kinnitatud</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Ootame teie kanali</translation>
+            <source>Waiting for your room</source>
+            <translation>Ootame teie ruumi</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -942,12 +946,12 @@
             <translation>Ühendatud häälega</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Kanali info</translation>
+            <source>Room info</source>
+            <translation>Ruumi info</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Kanali nimi</translation>
+            <source>Room name</source>
+            <translation>Ruumi nimi</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -962,8 +966,8 @@
             <translation>Süsteemi botinimi</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Ligikauplaste kanalite otsimine...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Ligikauplaste ruumide otsimine...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1102,24 +1106,24 @@
             <translation>%1 soovib liituda %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>Kanali ID</translation>
+            <source>Room ID</source>
+            <translation>Ruumi ID</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Loo</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Loo kanal</translation>
+            <source>Host a room</source>
+            <translation>Loo ruum</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Kustutada oma kanal?</translation>
+            <source>Remove own room?</source>
+            <translation>Kustutada oma ruum?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>See kustutab selle kanali ajaloo, piltide, lubade ja raadioseadete.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>See kustutab selle ruumi ajaloo, piltide, lubade ja raadioseadete.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1198,12 +1202,12 @@
             <translation>Laadi alla</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT, vestluse ja kanalite juhtimine. Kasutatakse juhitava seadme mikrofoni.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT, vestluse ja ruumide juhtimine. Kasutatakse juhitava seadme mikrofoni.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Ühenda teine seade ühe oma kanaliga ja luba see siin.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Ühenda teine seade ühe oma ruumiga ja luba see siin.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1250,8 +1254,8 @@
             <translation>Vestlus</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Mäng</translation>
+            <source>Pin to side</source>
+            <translation>Kinnita küljele</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1261,7 +1265,55 @@
             <source>Next station</source>
             <translation>Järgmine jaam</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Ainult tiim</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Kogu ruum</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Kontor</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Kopeeri kutselink</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Ainult kohtvõrgus</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Ligipääs internetist kontrollimata</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Kutse</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Avalik</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Näita aadressi</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me näeb sinu IP-d. Kutseid saab dekodeerida.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Uus ruum</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Liiguta</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1385,8 +1437,8 @@
             <translation>%1 visati välja.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 blokeeriti kanalist.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 blokeeriti ruumist.</translation>
         </message>
     </context>
     <context>
@@ -1396,8 +1448,8 @@
             <translation>Saada</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Kanal on muutunud. Kontrolli mustandit enne saatmist.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Ruum on muutunud. Kontrolli mustandit enne saatmist.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1770,6 +1822,10 @@
             <translation>Seadete kataloogi ei saanud luua.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Mõlemad serveri vaikeprofiilid on olemas. Vali algne profiil suvandiga --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>See SquadSpeaki profiil töötab juba või seda ei saa lukustada.</translation>
         </message>
@@ -1884,8 +1940,8 @@
             <translation>Kaugjuhtimine katkestati. Viimane olek on säilinud.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Vestlus tühistati, kuna kanal muutus.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Vestlus tühistati, kuna ruum muutus.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1896,16 +1952,16 @@
             <translation>Ühenduse taasloomine juhtimissüsteemiga. Viimane olek säilib.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Valmis kohalike kanalite jaoks.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Valmis kohalike ruumide jaoks.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Enne kanali avamist lahkuge kaugjuhtimisrežiimist.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Enne ruumi avamist lahkuge kaugjuhtimisrežiimist.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Kanali aadress või seadme identifikaator on ebaseislik.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Ruumi aadress või seadme identifikaator on ebaseislik.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1916,15 +1972,15 @@
             <translation>Kohalikud lubade salvestusruum on täis.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Kanali lubasid ei õnnestunud salvestada: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Ruumi lubasid ei õnnestunud salvestada: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Parool võib sisaldada kuni 1024 UTF-8 baiti ning ei tohi sisaldada juhtimismärke.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
+            <source>Room password removed. Device permissions remain.</source>
             <translation>Parool eemaldati. Seadme lubed jäävad alles.</translation>
         </message>
         <message>
@@ -1936,8 +1992,8 @@
             <translation>Parooli kontrollimine on käimas. Palun oodata.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Salvestatakse kanaliparaol.</translation>
+            <source>Saving room password.</source>
+            <translation>Salvestatakse ruumiparaol.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1952,8 +2008,8 @@
             <translation>Kontrollitakse parooli.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Ühendus saadud, kuid kanaliparaoli ei õnnestunud salvestada.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Ühendus saadud, kuid ruumiparaoli ei õnnestunud salvestada.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1964,8 +2020,8 @@
             <translation>Seadme identifikaator pole veel valmis.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Kohalik kanalide leidmine pole saadaval: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Kohalik ruumide leidmine pole saadaval: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1992,32 +2048,32 @@
             <translation>Seadmele %1 juurdepääs on võetamatu: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Oma kanal avati.</translation>
+            <source>Own room opened.</source>
+            <translation>Oma ruum avati.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Oma kanal suleti.</translation>
+            <source>Own room closed.</source>
+            <translation>Oma ruum suleti.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanal</translation>
+            <source>Room</source>
+            <translation>Ruum</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Lisage see kanal enne automaatse liitumise lubamist.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Lisage see ruum enne automaatse liitumise lubamist.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>See kanal pole salvestatud.</translation>
+            <source>This room is not saved.</source>
+            <translation>See ruum pole salvestatud.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Väär seadme identifikaator.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Pearežiimil pole isiklikel kanalitel osalemist.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Pearežiimil pole isiklikel ruumidel osalemist.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2140,8 +2196,8 @@
             <translation>Kontrollitav seade ei ole ühenduses. Viimane klahvi olek on säilinud.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Vaadatud kanal muutus. Palun proovige uuesti.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Vaadatud ruum muutus. Palun proovige uuesti.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2268,12 +2324,12 @@
             <translation>Seade ei teata kehtivat juurdepääsu.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Seade on leitav, kuid kanalit pole veel avatud.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Seade on leitav, kuid ruumit pole veel avatud.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 on lubatud teie kanalile.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 on lubatud teie ruumile.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2292,12 +2348,12 @@
             <translation>Seadme identiteeti kontrollitakse: %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Kanaliga ei õnnestunud identiteeti kinnitada.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Ruumiga ei õnnestunud identiteeti kinnitada.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Kanaliga ei sobitse identiteet.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Ruumiga ei sobitse identiteet.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2312,8 +2368,8 @@
             <translation>Krüpteeritud ühendust luuakse.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Te ei ole häälekanalisse liitunud.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Te ei ole hääleruumisse liitunud.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2324,8 +2380,8 @@
             <translation>Parooli ei aktsepteeritud. Kontrollige seda ja sisestage uuesti.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Selle kanalile on vaja parooli.</translation>
+            <source>This room requires a password.</source>
+            <translation>Selle ruumi jaoks on vaja parooli.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2336,16 +2392,16 @@
             <translation>Ootame hosti heakskiidet.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Teid eemaldati sellest kanalist. Võite liituda uuesti.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Teid eemaldati sellest ruumist. Võite liituda uuesti.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Teil puudub sellele kanalile juurdepääs.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Teil puudub sellele ruumile juurdepääs.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>See seade on kanaliga ühendatud uema ühenduse kaudu.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>See seade on ruumiga ühendatud uema ühenduse kaudu.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2376,12 +2432,12 @@
             <translation>Sõnumit ei õnnestunud saata.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Kohalik kanal või sõnum pole veel valmis.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Kohalik ruum või sõnum pole veel valmis.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Kanali sündmust ei õnnestunud salvestada: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Ruumi sündmust ei õnnestunud salvestada: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2396,48 +2452,48 @@
             <translation>Host on hõivatud. Proovi veidi aja pärast uuesti.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Kõik isiklikud kanalid kasutavad seadme jagatud pordi.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Kõik isiklikud ruumid kasutavad seadme jagatud pordi.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Aktiveeritud toetuspass lubab kuni kümme isiklikku kanalit.</translation>
+            <source>Room limit reached.</source>
+            <translation>Ruumide piirarv on täis.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Isikliku kanali seaded on puuduvad.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Isikliku ruumi seaded on puuduvad.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Kanali andmeid ei õnnestunud eemaldamiseks valmistada.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Ruumi andmeid ei õnnestunud eemaldamiseks valmistada.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Kanali salvestusruumi ei õnnestunud luua.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Ruumi salvestusruumi ei õnnestunud luua.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanal pole saadaval</translation>
+            <source>Room unavailable</source>
+            <translation>Ruum pole saadaval</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Valige kanal sellest seadmes.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Valige ruum sellest seadmes.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Väär kanaliprofiil.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Väär ruumiprofiil.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Kanaliprofiili kustutamine ebaõnnestus.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Ruumiprofiili kustutamine ebaõnnestus.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Kasutaja edastas kehtetut kanaliloendit.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Kasutaja edastas kehtetut ruumiloendit.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Kanali õigusi ei saanud lugeda.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Ruumi õigusi ei saanud lugeda.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2576,24 +2632,24 @@
             <translation>Vigane sõnumi kehtivusaeg.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Vigane oma kanalite loend.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Vigane oma ruumide loend.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Vigane päringu ooteaeg.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Vigane salvestatud kanalite loend.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Vigane salvestatud ruumide loend.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Vigane salvestatud kanal.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Vigane salvestatud ruum.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Vigased salvestatud kanaliblokeeringud.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Vigased salvestatud ruumiblokeeringud.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2612,12 +2668,12 @@
             <translation>Salvestatud aadressiseosed on vigased.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Salvestatud kanali parool on vigane.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Salvestatud ruumi parool on vigane.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Salvestatud kanali õigused on vigased.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Salvestatud ruumi õigused on vigased.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2660,8 +2716,8 @@
             <translation>Toetamata helikoodek</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Selles kanalis pole rääkimine lubatud.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Selles ruumis pole rääkimine lubatud.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3139,8 +3195,8 @@
             <translation>Seaded</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Kanaldid</translation>
+            <source>Rooms</source>
+            <translation>Ruumid</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3865,6 +3921,66 @@
             <source>Safe</source>
             <translation>Ohutu</translation>
         </message>
+        <message>
+            <source>Compass</source>
+            <translation>Kompass</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Bluff</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Vahetus</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Latern</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Pitser</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Altkäemaks</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Vaimu sosin</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Näitab poolt, kus on vähem lõkse. ↔ tähendab võrdselt.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Märgi kirst kõigile nähtava küsimärgiga.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Paku järgmisele mängijale pimesi kaardivahetust.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Loenda lõksud kohe vasakul ja paremal.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Lukusta kirst oma järgmise käiguni.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Maksa üks aare. Järgmine mängija avab esimesena.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Väljalangenud mängija saab soovitada kirstu.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Kui alles on vaid lõksud, ilmuvad uued kirstud.</translation>
+        </message>
     </context>
     <context>
         <name>PartyBoard</name>
@@ -3893,7 +4009,78 @@
         </message>
     </context>
     <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Paiguta laevad</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Kilp</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Peibutis</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Üks käsk vooru kohta</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Uputa vastase laevastik</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Laev naaberruudul</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonar juhib üht tiimikaaslase lasku</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Terved laevaosad ja peibutised</translation>
+        </message>
+    </context>
+    <context>
         <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Udukonvoi</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Hoia tuuma</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Eskort</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Kontrollpunkt</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Tiimi vihjed</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Joonistusteatejooks</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Lehitsetav animatsioon</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Raadiokood</translation>
+        </message>
         <message>
             <source>Stormbridge</source>
             <translation>Tormisild</translation>
@@ -3941,6 +4128,34 @@
         <message>
             <source>Quick Sketch</source>
             <translation>Kiirjoonistus</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Silmusjaht</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Territoorium</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Kestumine</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Teatejooks</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Pearaha</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Sümbioos</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Sädemesalu</translation>
         </message>
     </context>
     <context>
@@ -4232,6 +4447,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Rotate</source>
+            <translation>Pööra</translation>
+        </message>
+        <message>
             <source>Place four units across two lanes</source>
             <translation>Paiguta neli üksust kahele liinile</translation>
         </message>
@@ -4343,6 +4562,10 @@
             <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
             <translation>Valige kordamööda tornide boonuseid. Need liituvad. Vahele jättes valib mäng.</translation>
         </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Ühenda sobivad otsad. Lõpeta teed või piira ala, et valvurid tagasi saada.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4364,6 +4587,282 @@
         <message>
             <source>Crystal</source>
             <translation>Kristall</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Kogunemiskoht</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Piirimaad</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Linnus</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Kasarm</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Tall</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Veski</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Torn</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Tööline</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Sõdur</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Rüütel</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Vägi</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Puit</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Ehitamiseks puuduta vaba ruutu</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Väljaõpe või teadustöö</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Vali väed ja puuduta sihtkohta</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Saeveski</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Sepikoda</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Võluritorn</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Töökoda</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Vibukütt</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Võlur</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Ravitseja</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Katapult</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Kuju</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Veel</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s vaenlasteta</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Hoia üksust ringis</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Rectangle</source>
+            <translation>Ristkülik</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Ellips</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Tekst</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Kustukumm</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Tumesinine</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Sinine</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Punane</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Roheline</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Lilla</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Oranž</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Võta tagasi</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Lemmikloomad</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Tagasi</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Kas jagada seda aadressi kõigi selle ruumi liikmetega?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reaktsioonid</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Esemed</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Ruumid</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Ehitajad</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Kontrolli ruumi suurust, asukohta ja õigusi</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Matt</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Sile</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Kare</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Läikiv</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Eelmine pilt</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Järgmine pilt</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Juhuslik pilt</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Tee uuesti</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Vali koht</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Põrand</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Sein</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Peale</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Vaip</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Vali ala</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Omand</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Ruut</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Ala</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Hoia valvur alles</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Paiguta valvur</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Vaba</translation>
         </message>
     </context>
 </TS>

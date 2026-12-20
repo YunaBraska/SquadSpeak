@@ -160,12 +160,8 @@
             <translation>Kiasi cha pato lazima kiwe kati ya 0 na 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Ukuzaji wa mshiriki lazima uwe kati ya 0 na 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Kiasi cha mshiriki lazima kiwe kati ya 0 na 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Kiasi cha mshiriki lazima kiwe kati ya 0 na 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Thibitisha</translation>
+        </message>
+        <message>
             <source>Hosts</source>
             <translation>Wapangishaji</translation>
         </message>
@@ -446,8 +446,8 @@
             <translation>Sauti iliyopokelewa</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Tafuta chaneli</translation>
+            <source>Search rooms</source>
+            <translation>Tafuta vyumba</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -506,8 +506,8 @@
             <translation>Shiriki jina la DNS kama vile my-channel.duckdns.org:%1. Router yako au mtoa huduma wa DDNS huendelea kusasisha anwani yake ya IP; SquadSpeak hutatua jina tena wakati unarejea.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Katika router ya mwenyeji, eleekeza mlango wa %2 %1 kwenda kwenye mwenyeji na ruhusu kupitia ukutani. Weka nenosiri la chaneli.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Katika router ya mwenyeji, eleekeza mlango wa %2 %1 kwenda kwenye mwenyeji na ruhusu kupitia ukutani. Weka nenosiri la chumba.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -520,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Chini</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 siku</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>Siku 24</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -606,6 +598,14 @@
             <translation>Bahari</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Ongeza kwenye vipendwa</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Ondoa kwenye vipendwa</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Redio</translation>
         </message>
@@ -614,12 +614,12 @@
             <translation>Mandhari</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Kituo kilichohifadhiwa</translation>
+            <source>Saved room</source>
+            <translation>Chumba kilichohifadhiwa</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kituo haipatikani</translation>
+            <source>Room unavailable</source>
+            <translation>Chumba haipatikani</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -650,20 +650,24 @@
             <translation>Ruhusu udhibiti wa mbali</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Punguza mwendo</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Anisha picha za wasanii</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Hakuna chaneli karibu bado.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Hakuna chumba karibu bado.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Neno kamili la chaneli mpya</translation>
+            <source>New room password</source>
+            <translation>Nenosiri la chumba mpya</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Neno kamili la chaneli yako</translation>
+            <source>Your room password</source>
+            <translation>Nenosiri la chumba chako</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -738,8 +742,8 @@
             <translation>Ondoa</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Ondoa chaneli</translation>
+            <source>Remove room</source>
+            <translation>Ondoa chumba</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -814,12 +818,12 @@
             <translation>Jaribu tena baada ya %1 sekunde</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Ongeza chaneli</translation>
+            <source>Add room</source>
+            <translation>Ongeza chumba</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Chaneli</translation>
+            <source>Room</source>
+            <translation>Chumba</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -894,8 +898,8 @@
             <translation>Kidhibiti kifaa</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Nenosiri ya chaneli</translation>
+            <source>Room password</source>
+            <translation>Nenosiri la chumba</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -906,28 +910,28 @@
             <translation>Hariri kituo</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Chaguzi za chaneli</translation>
+            <source>Room options</source>
+            <translation>Chaguzi za chumba</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Nenosara jipya litatumika wakati utakujiunga tena. Wanachama waliounganishwa wataendelea.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Ongeza chaneli</translation>
+            <source>Add a room</source>
+            <translation>Ongeza chumba</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Hakuna chaneli bado</translation>
+            <source>No rooms yet</source>
+            <translation>Hakuna chumba bado</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Umeidhinishwa kuingia</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Inasubiri chaneli yako</translation>
+            <source>Waiting for your room</source>
+            <translation>Inasubiri chumba chako</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -942,12 +946,12 @@
             <translation>Imeunganishwa kwa sauti</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Habari za chaneli</translation>
+            <source>Room info</source>
+            <translation>Habari za chumba</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Jina la chaneli</translation>
+            <source>Room name</source>
+            <translation>Jina la chumba</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -962,8 +966,8 @@
             <translation>Jina la bot ya mfumo</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Inatafuta vicha vya karibu...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Inatafuta vyumba vya karibu...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1102,24 +1106,24 @@
             <translation>%1 anataka kujiunga na %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>Kitambulisho cha chaneli</translation>
+            <source>Room ID</source>
+            <translation>Kitambulisho cha chumba</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Jenga</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Anzisha chaneli</translation>
+            <source>Host a room</source>
+            <translation>Anzisha chumba</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Ondoa chaneli hii?</translation>
+            <source>Remove own room?</source>
+            <translation>Ondoa chumba hiki?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Hii itafuta historia, picha, ruhusa na mipangilio ya redio za chaneli hii.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Hii itafuta historia, picha, ruhusa na mipangilio ya redio za chumba hiki.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1198,12 +1202,12 @@
             <translation>Pakua</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Vidhibiti vya PTT, gumzo na vituo. Maikrofoni ya kifaa kinachodhibitiwa hutumiwa.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Vidhibiti vya PTT, gumzo na vyumba. Maikrofoni ya kifaa kinachodhibitiwa hutumiwa.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Unganisha kifaa kingine kwenye mojawapo ya vituo vyako, kisha kiruhusu hapa.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Unganisha kifaa kingine kwenye mojawapo ya vyumba vyako, kisha kiruhusu hapa.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1250,8 +1254,8 @@
             <translation>Gumzo</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Mchezo</translation>
+            <source>Pin to side</source>
+            <translation>Bandika pembeni</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1261,7 +1265,55 @@
             <source>Next station</source>
             <translation>Kituo kinachofuata</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Timu pekee</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Chumba kizima</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Ofisi</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Nakili kiungo cha mwaliko</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Mtandao wa ndani pekee</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Ufikiaji kutoka intaneti haujajaribiwa</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Mwaliko</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Hadharani</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Onyesha anwani</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me inaona IP yako. Mialiko inaweza kusimbuliwa.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Chumba kipya</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Hamisha</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1385,8 +1437,8 @@
             <translation>%1 amefukuzwa.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 amepigwa marufuku kwenye chaneli.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 amepigwa marufuku kwenye chumba.</translation>
         </message>
     </context>
     <context>
@@ -1396,8 +1448,8 @@
             <translation>Tuma</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Jukwaa limebadilika. Tafadhali angalia rasai kabla ya kutuma.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Chumba limebadilika. Tafadhali angalia rasai kabla ya kutuma.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1770,6 +1822,10 @@
             <translation>Saraka ya mipangilio haikuweza kuundwa.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Profaili zote mbili chaguomsingi za seva zipo. Chagua profaili ya awali kwa kutumia --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Wasifu huu wa SquadSpeak tayari unaendeshwa au hauwezi kufungwa.</translation>
         </message>
@@ -1884,8 +1940,8 @@
             <translation>Kidhibiti kijijini kilikatika. Hali ya kitufe iliyopita inahifadhiwa.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Sauti ya mazungumzo imekatika kwa sababu chaneli ilibadilika.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Sauti ya mazungumzo imekatika kwa sababu chumba ilibadilika.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1896,16 +1952,16 @@
             <translation>Inaunganishwa upya na kifaa kinachodhibushwa. Hali ya kitufe iliyokuwa imebadilishwa itahifadhiwa.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Tayari kwa chaneli za ndani.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Tayari kwa chumba cha ndani.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Ondoka kwenye hali ya udhibiti wa mbali kabla ya kufungua chaneli.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Ondoka kwenye hali ya udhibiti wa mbali kabla ya kufungua chumba.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Anwani ya chaneli au kitambulisho cha kifaa si halali.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Anwani ya chumba au kitambulisho cha kifaa si halali.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1916,16 +1972,16 @@
             <translation>Hifadhi ya ruhusa za ndani imejaa.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Haijalishi ruhusa za chaneli: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Haijalishi ruhusa za chumba: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Nenosiri linaweza kuwa na herufi 1024 tu, zilizoundwa kwa kutumia mfumo wa Unicode (UTF-8), na haipaswi kuwa na alama za kudhibiti.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Nenosiri la chaneli limeondolewa. Ruhusa za kifaa bado zipo.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Nenosiri la chumba limeondolewa. Ruhusa za kifaa bado zipo.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1936,8 +1992,8 @@
             <translation>Uthibitisho wa nenosiri unaendelea. Tafadhali subire kidogo.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Kinachoandikwa cha nenosiri la chaneli kinahifadhiwa.</translation>
+            <source>Saving room password.</source>
+            <translation>Kinachoandikwa cha nenosiri la chumba kinahifadhiwa.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1952,8 +2008,8 @@
             <translation>Inathibitishwa nenosiri.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Imeunganishwa, lakini haijaweza kuhifadhiwa nenosiri la chaneli.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Imeunganishwa, lakini haijaweza kuhifadhiwa nenosiri la chumba.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1964,8 +2020,8 @@
             <translation>Kitambulisho cha kifaa bado haijakamilika.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Ugunduzi wa chaneli za karibu haupatikani: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Ugunduzi wa chumba cha karibu haupatikani: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1992,32 +2048,32 @@
             <translation>Ufikiaji wa kifaa kwenye bandari %1 haipatikani: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Jukwaa lako limefunguliwa.</translation>
+            <source>Own room opened.</source>
+            <translation>Chumba lako limefunguliwa.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Jukwaa lako limefungwa.</translation>
+            <source>Own room closed.</source>
+            <translation>Chumba lako limefungwa.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Chaneli</translation>
+            <source>Room</source>
+            <translation>Chumba</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Ongeza jukwaa hili kabla ya kuwezesha uingiaji otomatiki.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Ongeza chumba hili kabla ya kuwezesha uingiaji otomatiki.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Jukwaa hili haijahifadhiwa.</translation>
+            <source>This room is not saved.</source>
+            <translation>Chumba hiki haijahifadhiwa.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Kitambulisho cha kifaa kilibainika.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Njia 'headless' haina ushirikishwaji wa jukwaa la kibinafsi.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Njia 'headless' haina ushirikishwaji wa chumba la kibinafsi.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2140,8 +2196,8 @@
             <translation>Kifaa kinachodhibushwa hakijaunganishwa. Hali ya kitufe iliyokuwa inahifadhiwa.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Jukwaa (channel) limebadilika. Tafadhali jaribu tena.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Chumba (channel) limebadilika. Tafadhali jaribu tena.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2268,12 +2324,12 @@
             <translation>Kifaa haijiripoti kuhusu ufikiaji halali wa kifaa.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Kifaa kinaweza kufikiwa, lakini bado haijaanzisha chaneli.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Kifaa kinaweza kufikiwa, lakini bado haijaanzisha chumba.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 ruhusu imeidwa kwa chaneli yako.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 ruhusu imeidwa kwa chumba chako.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2292,12 +2348,12 @@
             <translation>Inathibitisha utambulisho wa kifaa saa %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Utambulisho wa chaneli haikuweza kuthibitishwa.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Utambulisho wa chumba hakikuweza kuthibitishwa.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Utambulisho wa chaneli hachanganyi.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Utambulisho wa chumba hachanganyi.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2312,8 +2368,8 @@
             <translation>Inapanisha muunganisho uliolifishwa.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Hujaunganishwa kwenye chaneli ya sauti.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Hujaunganishwa kwenye chumba cha sauti.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2324,8 +2380,8 @@
             <translation>Nenosiri halikubaliwa. Likague na uliandike tena.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Jukwaa hili linahitaji nenosiri.</translation>
+            <source>This room requires a password.</source>
+            <translation>Chumba hiki kinahitaji nenosiri.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2336,16 +2392,16 @@
             <translation>Inasubiri idhini kutoka kwa mwenyeji.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Umeondolewa katika jukwaa hili. Unaweza kujiunga tena.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Umeondolewa katika chumba hili. Unaweza kujiunga tena.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Umezuiwa kwenye chaneli hii.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Umezuiwa kwenye chumba hiki.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Kifaa hiki kiko kwenye jukwaa kupitia muunganisho mpya.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Kifaa hiki kiko kwenye chumba kupitia muunganisho mpya.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2376,12 +2432,12 @@
             <translation>Ujumbe haukuweza kutumwa.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Vituo vya mazungumzo au ujumbe bado haujakuwa tayari.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Vyumba vya mazungumzo au ujumbe bado haujakuwa tayari.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Haifanyiwi ulinzi tukio la kituo: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Haifanyiwi ulinzi tukio la chumba: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2396,48 +2452,48 @@
             <translation>Mwenyeji ana shughuli nyingi. Jaribu tena baada ya muda mfupi.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Vituo vyote vinatumia mlango (port) wa pamoja wa kifaa.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Vyumba vyote vinatumia mlango (port) wa pamoja wa kifaa.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Utoaji wa msaada (Supporter pass) unaotumika huruhusu hadi kituo kimoja cha kibinafsi.</translation>
+            <source>Room limit reached.</source>
+            <translation>Kikomo cha chumba kimefikiwa.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Takwimu za kituo cha kibinafsi hazipatikani.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Takwimu za chumba cha kibinafsi hazipatikani.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Haiwezekani kuandaa data ya kituo kwa ajili ya kufutwa.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Haiwezekani kuandaa data ya chumba kwa ajili ya kufutwa.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Haiwezekani kuunda uhifadhi wa kituo.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Haiwezekani kuunda uhifadhi wa chumba.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kituo haipatikani</translation>
+            <source>Room unavailable</source>
+            <translation>Chumba haipatikani</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Chagua chaneli kutoka kwa mwenyeji huyu.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Chagua chumba kutoka kwa mwenyeji huyu.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Kitambulisho cha kituo kinachomilikiwa si sahihi.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Kitambulisho cha chumba kinachomilikiwa si sahihi.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Data ya chaneli iliyoondolewa haikuweza kufutwa.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Data ya chumba iliyoondolewa haikuweza kufutwa.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Mtumaji (peer) ametoa taarifa kuhusu orodha ya chaneli ambayo haina uhakikisho.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Mtumaji (peer) ametoa taarifa kuhusu orodha ya chumba ambayo haina uhakikisho.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Ruhusa za kituo hazikuweza kusomwa.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Ruhusa za chumba hazikuweza kusomwa.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2576,23 +2632,23 @@
             <translation>Muda wa ujumbe si sahihi.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Orodha ya vituo vinavyomilikiwa si sahihi.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Orodha ya vyumba vinavyomilikiwa si sahihi.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Kuchelewa kwa ombi si sahihi.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Orodha ya vituo vilivyohifadhiwa si sahihi.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Orodha ya vyumba vilivyohifadhiwa si sahihi.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Kituo kilichohifadhiwa si sahihi.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Chumba kilichohifadhiwa si sahihi.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>Vizuizi vya vifaa vilivyohifadhiwa si sahihi.</translation>
         </message>
         <message>
@@ -2612,12 +2668,12 @@
             <translation>Vifungaji vya anwani vilivyohifadhiwa si sahihi.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Nenosiri la kituo lililohifadhiwa si sahihi.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Nenosiri la chumba lililohifadhiwa si sahihi.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Ruhusa za kituo zilizohifadhiwa si sahihi.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Ruhusa za chumba zilizohifadhiwa si sahihi.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2660,8 +2716,8 @@
             <translation>Kodeki ya sauti haitumiki</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Huruhusiwi kuzungumza kwenye chaneli hii.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Huruhusiwi kuzungumza kwenye chumba hiki.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3139,8 +3195,8 @@
             <translation>Mipangilio</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Vituo</translation>
+            <source>Rooms</source>
+            <translation>Vyumba</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3865,6 +3921,66 @@
             <source>Safe</source>
             <translation>Salama</translation>
         </message>
+        <message>
+            <source>Compass</source>
+            <translation>Dira</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Hila</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Biashara</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Taa</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Muhuri</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Hongo</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Mnong’ono</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Inaonyesha upande wenye mitego michache. ↔ ni sawa.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Weka alama ya kuuliza kwenye sanduku ili wote waione.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Mpe anayefuata nafasi ya kubadilishana kadi bila kuziona.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Hesabu mitego iliyo karibu kushoto na kulia.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Funga sanduku hadi zamu yako ijayo.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Lipa hazina moja. Anayefuata afungue kwanza.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Mchezaji aliyeondolewa anaweza kupendekeza sanduku.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Ikibaki mitego pekee, masanduku mapya hutokea.</translation>
+        </message>
     </context>
     <context>
         <name>PartyBoard</name>
@@ -3893,7 +4009,78 @@
         </message>
     </context>
     <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Panga meli zako</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonari</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Ngao</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Chambo</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Amri moja kila raundi</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Zamisha meli za adui</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Meli iko kwenye kisanduku cha jirani</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonari huongoza kombora moja la mwenzako</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Sehemu salama za meli na chambo</translation>
+        </message>
+    </context>
+    <context>
         <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Msafara wa ukungu</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Shikilia kiini</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Msafara</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Kituo cha udhibiti</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Vidokezo vya timu</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Mchoro wa kupokezana</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Kitabu cha picha hai</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Msimbo wa redio</translation>
+        </message>
         <message>
             <source>Stormbridge</source>
             <translation>Daraja la Dhoruba</translation>
@@ -3941,6 +4128,34 @@
         <message>
             <source>Quick Sketch</source>
             <translation>Mchoro wa haraka</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Kuwinda kwa duara</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Eneo</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Kuvua ngozi</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Kupokezana</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Dau</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Ushirikiano</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Msitu wa Cheche</translation>
         </message>
     </context>
     <context>
@@ -4232,6 +4447,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Rotate</source>
+            <translation>Zungusha</translation>
+        </message>
+        <message>
             <source>Place four units across two lanes</source>
             <translation>Weka vikosi vinne kwenye njia mbili</translation>
         </message>
@@ -4343,6 +4562,10 @@
             <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
             <translation>Chagueni bonasi za minara kwa zamu. Bonasi hujumlishwa. Ukiruka, mchezo utachagua.</translation>
         </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Oanisha njia za kutokea. Kamilisha njia au zunguka ardhi ili kuwarudisha walinzi.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4364,6 +4587,282 @@
         <message>
             <source>Crystal</source>
             <translation>Fuwele</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Mahali pa kukusanyika</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Falme za mipakani</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Ngome</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Kambi</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Zizi</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Kinu</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Mnara</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Mfanyakazi</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Askari</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Mpanda farasi</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Jeshi</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Mbao</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Gusa eneo wazi ili kujenga</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Mafunzo au utafiti</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Chagua wanajeshi kisha uguse unakotaka waende</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Kiwanda cha mbao</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Kiwanda cha chuma</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Mnara wa wachawi</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Karakana</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Mpiga upinde</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Mchawi</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Mponyaji</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Manati</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Sanamu</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Zaidi</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>Sekunde 8 bila maadui</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Acha kikosi kimoja ndani ya duara</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Rectangle</source>
+            <translation>Mstatili</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Duara dufu</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Maandishi</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Kifutio</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Samawati iliyokolea</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Samawati</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Nyekundu</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Kijani</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Zambarau</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Machungwa</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Tendua</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Wanyama vipenzi</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Rudi</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Ungependa kushiriki anwani hii na watu wote katika chumba hiki?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Miitikio</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Vitu</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Vyumba</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Wajenzi</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Angalia ukubwa wa chumba, nafasi na ruhusa</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Bila mng’ao</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Laini</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Korofi</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Yenye mng’ao</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Picha iliyotangulia</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Picha inayofuata</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Picha nasibu</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Rudia</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Chagua mahali</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Sakafu</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Ukuta</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Juu</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Zulia</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Chagua eneo</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Umiliki</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Kigae</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Eneo</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Hifadhi mlinzi</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Weka mlinzi</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Wazi</translation>
         </message>
     </context>
 </TS>

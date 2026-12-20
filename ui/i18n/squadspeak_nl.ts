@@ -160,12 +160,8 @@
             <translation>Het uitvoervolume moet tussen 0 en 1 liggen</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>De versterking van de deelnemer moet tussen 0 en 2 liggen</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Het deelnemersvolume moet tussen 0 en 2 liggen</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Het deelnemersvolume moet tussen 0 en 5 liggen</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Bevestigen</translation>
+        </message>
+        <message>
             <source>Hosts</source>
             <translation>Hosts</translation>
         </message>
@@ -446,8 +446,8 @@
             <translation>Ontvangen audio</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Kanalen zoeken</translation>
+            <source>Search rooms</source>
+            <translation>Kamers zoeken</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -506,8 +506,8 @@
             <translation>Deel een DNS-naam zoals my-channel.duckdns.org:%1. Je router of DDNS-provider werkt het IP-adres bij; SquadSpeak zoekt het adres opnieuw op bij het verbinden.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Stuur %2-poort %1 op de router van de host door naar de host en sta deze toe in de firewall. Stel een kanaalwachtwoord in.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Stuur %2-poort %1 op de router van de host door naar de host en sta deze toe in de firewall. Stel een kamerwachtwoord in.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -520,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Laag</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 uur</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -606,6 +598,14 @@
             <translation>Oceaan</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Toevoegen aan favorieten</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Verwijderen uit favorieten</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radio</translation>
         </message>
@@ -614,12 +614,12 @@
             <translation>Thema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Opgeslagen kanaal</translation>
+            <source>Saved room</source>
+            <translation>Opgeslagen kamer</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanaal niet beschikbaar</translation>
+            <source>Room unavailable</source>
+            <translation>Kamer niet beschikbaar</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -650,20 +650,24 @@
             <translation>Externe bediening toestaan</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Verminder beweging</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Portretten animeren</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Nog geen kanalen in de buurt.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Nog geen kamers in de buurt.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Nieuw kanaalwachtwoord</translation>
+            <source>New room password</source>
+            <translation>Nieuw kamerwachtwoord</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Jouw kanaalwachtwoord</translation>
+            <source>Your room password</source>
+            <translation>Jouw kamerwachtwoord</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -738,8 +742,8 @@
             <translation>Verwijderen</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Kanaal verwijderen</translation>
+            <source>Remove room</source>
+            <translation>Kamer verwijderen</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -814,12 +818,12 @@
             <translation>Opnieuw proberen over %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Kanaal toevoegen</translation>
+            <source>Add room</source>
+            <translation>Een kamer toevoegen</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanaal</translation>
+            <source>Room</source>
+            <translation>Kamer</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -894,8 +898,8 @@
             <translation>Een apparaat bedienen</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Kanaalwachtwoord</translation>
+            <source>Room password</source>
+            <translation>Kamerwachtwoord</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -906,28 +910,28 @@
             <translation>Station bewerken</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Kanaalopties</translation>
+            <source>Room options</source>
+            <translation>Kameropties</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Een nieuw wachtwoord geldt bij de volgende deelname. Verbonden leden blijven.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Een kanaal toevoegen</translation>
+            <source>Add a room</source>
+            <translation>Een kamer toevoegen</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Nog geen kanalen</translation>
+            <source>No rooms yet</source>
+            <translation>Nog geen kamers</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Toegang goedgekeurd</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Wachten op jouw kanaal</translation>
+            <source>Waiting for your room</source>
+            <translation>Wachten op jouw kamer</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -942,12 +946,12 @@
             <translation>Verbonden met spraak</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Kanaalinformatie</translation>
+            <source>Room info</source>
+            <translation>Kamerinformatie</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Kanaalnaam</translation>
+            <source>Room name</source>
+            <translation>Kamernaam</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -962,8 +966,8 @@
             <translation>Naam van de systeembot</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Naar kanalen in de buurt zoeken...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Naar kamers in de buurt zoeken...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1102,24 +1106,24 @@
             <translation>%1 wil deelnemen aan %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>Kanaal-ID</translation>
+            <source>Room ID</source>
+            <translation>Kamer-ID</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Aanmaken</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Een kanaal hosten</translation>
+            <source>Host a room</source>
+            <translation>Een kamer hosten</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Eigen kanaal verwijderen?</translation>
+            <source>Remove own room?</source>
+            <translation>Eigen kamer verwijderen?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Hiermee verwijder je de geschiedenis, afbeeldingen, toestemmingen en radio-instellingen van dit kanaal.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Hiermee verwijder je de geschiedenis, afbeeldingen, toestemmingen en radio-instellingen van deze kamer.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1198,12 +1202,12 @@
             <translation>Downloaden</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Bediening voor PTT, chat en kanalen. De microfoon van het bestuurde apparaat wordt gebruikt.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Bediening voor PTT, chat en kamers. De microfoon van het bestuurde apparaat wordt gebruikt.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Verbind het andere apparaat met een van je kanalen en sta het hier toe.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Verbind het andere apparaat met een van je kamers en sta het hier toe.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1250,8 +1254,8 @@
             <translation>Chat</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Spel</translation>
+            <source>Pin to side</source>
+            <translation>Aan de zijkant vastmaken</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1261,7 +1265,55 @@
             <source>Next station</source>
             <translation>Volgende zender</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Alleen het team</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Hele kamer</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Kantoor</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Uitnodigingslink kopiëren</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Alleen lokaal netwerk</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Toegang via internet niet getest</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Uitnodiging</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Openbaar</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Adres tonen</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me ziet je IP. Uitnodigingen zijn te decoderen.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Nieuwe kamer</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Verplaatsen</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1385,8 +1437,8 @@
             <translation>%1 is verwijderd.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 is uit het kanaal verbannen.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 is uit het kamer verbannen.</translation>
         </message>
     </context>
     <context>
@@ -1396,8 +1448,8 @@
             <translation>Verzenden</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Kanaal gewijzigd. Controleer het concept voordat je het verzendt.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Kamer gewijzigd. Controleer het concept voordat je het verzendt.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1770,6 +1822,10 @@
             <translation>De instellingenmap kon niet worden gemaakt.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Beide standaardprofielen van de server bestaan. Kies het oorspronkelijke profiel met --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Dit SquadSpeak-profiel draait al of kan niet worden vergrendeld.</translation>
         </message>
@@ -1884,8 +1940,8 @@
             <translation>Externe bediening onderbroken. De laatste toetsstatus blijft behouden.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Chat geannuleerd omdat het kanaal is gewijzigd.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Chat geannuleerd omdat het kamer is gewijzigd.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1896,16 +1952,16 @@
             <translation>Opnieuw verbinden met het bedieningsdoel. De laatste toetsstatus blijft behouden.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Gereed voor lokale kanalen.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Gereed voor lokale kamers.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Verlaat de externe modus voordat je een kanaal opent.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Verlaat de externe modus voordat je een kamer opent.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Kanaaladres of apparaatidentiteit is ongeldig.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Kameradres of apparaatidentiteit is ongeldig.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1916,16 +1972,16 @@
             <translation>Lokale opslag voor toestemmingen is vol.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Kanaaltoestemmingen konden niet worden opgeslagen: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Kamertoestemmingen konden niet worden opgeslagen: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Het wachtwoord mag maximaal 1024 UTF-8-bytes en geen besturingstekens bevatten.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Kanaalwachtwoord verwijderd. Apparaattoestemmingen blijven behouden.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Kamerwachtwoord verwijderd. Apparaattoestemmingen blijven behouden.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1936,8 +1992,8 @@
             <translation>Wachtwoordcontrole is bezig. Wacht even.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Kanaalwachtwoord opslaan.</translation>
+            <source>Saving room password.</source>
+            <translation>Kamerwachtwoord opslaan.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1952,8 +2008,8 @@
             <translation>Wachtwoord controleren.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Verbonden, maar kanaalwachtwoord kon niet worden opgeslagen.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Verbonden, maar kamerwachtwoord kon niet worden opgeslagen.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1964,8 +2020,8 @@
             <translation>Apparaatidentiteit is nog niet gereed.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Lokale kanaalontdekking niet beschikbaar: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Lokale kamerontdekking niet beschikbaar: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1992,32 +2048,32 @@
             <translation>Apparaattoegang op poort %1 is niet beschikbaar: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Eigen kanaal geopend.</translation>
+            <source>Own room opened.</source>
+            <translation>Eigen kamer geopend.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Eigen kanaal gesloten.</translation>
+            <source>Own room closed.</source>
+            <translation>Eigen kamer gesloten.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanaal</translation>
+            <source>Room</source>
+            <translation>Kamer</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Voeg dit kanaal toe voordat je automatisch deelnemen inschakelt.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Voeg deze kamer toe voordat je automatisch deelnemen inschakelt.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Dit kanaal is niet opgeslagen.</translation>
+            <source>This room is not saved.</source>
+            <translation>Deze kamer is niet opgeslagen.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Ongeldige apparaatidentiteit.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>De modus zonder interface heeft geen persoonlijke kanaaldeelname.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>De modus zonder interface heeft geen persoonlijke kamerdeelname.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2140,8 +2196,8 @@
             <translation>Het bedieningsdoel is niet verbonden. De laatste toetsstatus blijft behouden.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Het bekeken kanaal is gewijzigd. Probeer het opnieuw.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Het bekeken kamer is gewijzigd. Probeer het opnieuw.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2268,12 +2324,12 @@
             <translation>De peer meldde geen geldige apparaattoegang.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Het apparaat is bereikbaar maar heeft geen kanaal geopend.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Het apparaat is bereikbaar maar heeft geen kamer geopend.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 is toegestaan voor je kanaal.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 is toegestaan voor je kamer.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2292,12 +2348,12 @@
             <translation>Apparaatidentiteit controleren op %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Kanaalidentiteit kon niet worden bevestigd.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Kameridentiteit kon niet worden bevestigd.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>De kanaalidentiteit komt niet overeen.</translation>
+            <source>The room identity does not match.</source>
+            <translation>De kameridentiteit komt niet overeen.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2312,8 +2368,8 @@
             <translation>Versleutelde verbinding tot stand brengen.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Je neemt niet deel aan een spraakkanaal.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Je neemt niet deel aan een spraakkamer.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2324,8 +2380,8 @@
             <translation>Wachtwoord niet geaccepteerd. Controleer het en voer het opnieuw in.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Dit kanaal vereist een wachtwoord.</translation>
+            <source>This room requires a password.</source>
+            <translation>Deze kamer vereist een wachtwoord.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2336,16 +2392,16 @@
             <translation>Wachten op goedkeuring van de host.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Je bent uit dit kanaal verwijderd. Je kunt opnieuw deelnemen.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Je bent uit deze kamer verwijderd. Je kunt opnieuw deelnemen.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Je bent voor dit kanaal geblokkeerd.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Je bent voor deze kamer geblokkeerd.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Dit apparaat bevindt zich via een nieuwere verbinding in het kanaal.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Dit apparaat bevindt zich via een nieuwere verbinding in het kamer.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2376,12 +2432,12 @@
             <translation>Bericht kon niet worden verzonden.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Het lokale kanaal of het bericht is niet gereed.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Het lokale kamer of het bericht is niet gereed.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Kanaalgebeurtenis kon niet worden opgeslagen: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Kamergebeurtenis kon niet worden opgeslagen: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2396,48 +2452,48 @@
             <translation>De host is bezig. Probeer het zo nog eens.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Al je eigen kanalen gebruiken de gedeelde poort van dit apparaat.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Al je eigen kamers gebruiken de gedeelde poort van dit apparaat.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Met een actieve Supporter-pas kun je maximaal tien eigen kanalen hosten.</translation>
+            <source>Room limit reached.</source>
+            <translation>De kamerlimiet is bereikt.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>De instellingen van een eigen kanaal ontbreken.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>De instellingen van een eigen kamer ontbreken.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>De kanaalgegevens konden niet worden voorbereid voor verwijdering.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>De kamergegevens konden niet worden voorbereid voor verwijdering.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>De kanaalopslag kon niet worden aangemaakt.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>De kameropslag kon niet worden aangemaakt.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanaal niet beschikbaar</translation>
+            <source>Room unavailable</source>
+            <translation>Kamer niet beschikbaar</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Kies een kanaal van deze host.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Kies een kamer van deze host.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Ongeldige identiteit van een eigen kanaal.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Ongeldige identiteit van een eigen kamer.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>De gegevens van het verwijderde kanaal konden niet worden gewist.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>De gegevens van het verwijderde kamer konden niet worden gewist.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Het andere apparaat heeft een ongeldige kanaallijst verzonden.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Het andere apparaat heeft een ongeldige kamerlijst verzonden.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Kanaaltoestemmingen konden niet worden gelezen.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Kamertoestemmingen konden niet worden gelezen.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2576,24 +2632,24 @@
             <translation>Ongeldige geldigheidsduur voor berichten.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Ongeldige lijst met eigen kanalen.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Ongeldige lijst met eigen kamers.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Ongeldige wachttijd voor aanvragen.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Ongeldige opgeslagen kanaallijst.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Ongeldige opgeslagen kamerlijst.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Ongeldig opgeslagen kanaal.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Ongeldig opgeslagen kamer.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Ongeldige opgeslagen kanaalblokkeringen.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Ongeldige opgeslagen kamerblokkeringen.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2612,12 +2668,12 @@
             <translation>Opgeslagen adreskoppelingen zijn ongeldig.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Opgeslagen kanaalwachtwoord is ongeldig.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Opgeslagen kamerwachtwoord is ongeldig.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Opgeslagen kanaaltoestemmingen zijn ongeldig.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Opgeslagen kamertoestemmingen zijn ongeldig.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2660,8 +2716,8 @@
             <translation>Niet-ondersteunde audiocodec</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Je mag niet spreken in dit kanaal.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Je mag niet spreken in deze kamer.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3139,8 +3195,8 @@
             <translation>Instellingen</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Kanalen</translation>
+            <source>Rooms</source>
+            <translation>Kamers</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3865,6 +3921,66 @@
             <source>Safe</source>
             <translation>Veilig</translation>
         </message>
+        <message>
+            <source>Compass</source>
+            <translation>Kompas</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Bluf</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Ruil</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Lantaarn</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Zegel</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Omkoping</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Gefluister</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Toont de helft met minder vallen. ↔ is gelijk.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Zet een zichtbaar vraagteken op een kist naar keuze.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Bied de volgende speler een blinde kaartruil aan.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Tel de vallen direct links en rechts.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Sluit een kist tot je volgende beurt.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Betaal één schat. De volgende speler opent eerst.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Een uitgeschakelde speler kan een kist aanraden.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Zijn er alleen vallen over, dan verschijnen nieuwe kisten.</translation>
+        </message>
     </context>
     <context>
         <name>PartyBoard</name>
@@ -3893,7 +4009,78 @@
         </message>
     </context>
     <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Plaats je schepen</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Schild</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Lokaas</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Eén bevel per ronde</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Breng de vijandelijke vloot tot zinken</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Schip in een aangrenzend vak</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonar stuurt één schot van een teamgenoot</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Intacte scheepsdelen en lokaas</translation>
+        </message>
+    </context>
+    <context>
         <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Mistkonvooi</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Behoud de kern</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Escorte</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Controlepunt</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Teamhints</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Tekenestafette</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Flipboekje</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Radiocode</translation>
+        </message>
         <message>
             <source>Stormbridge</source>
             <translation>Stormbrug</translation>
@@ -3941,6 +4128,34 @@
         <message>
             <source>Quick Sketch</source>
             <translation>Flitstekening</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Lussenjacht</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Territorium</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Vervellen</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Estafette</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Premie</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Symbiose</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Vonkenbos</translation>
         </message>
     </context>
     <context>
@@ -4232,6 +4447,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Rotate</source>
+            <translation>Draaien</translation>
+        </message>
+        <message>
             <source>Place four units across two lanes</source>
             <translation>Plaats vier eenheden op twee routes</translation>
         </message>
@@ -4343,6 +4562,10 @@
             <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
             <translation>Kies om de beurt torenbonussen. Ze tellen op. Sla je over, dan kiest het spel.</translation>
         </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Laat de uiteinden aansluiten. Maak routes af of omsluit land om je wachters terug te krijgen.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4364,6 +4587,282 @@
         <message>
             <source>Crystal</source>
             <translation>Kristal</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Verzamelpunt</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Grenslanden</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Kasteel</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Kazerne</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Stal</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Molen</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Toren</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Werker</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Soldaat</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Ridder</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Leger</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Hout</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Tik op een vrij vak om te bouwen</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Training of onderzoek</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Kies troepen en tik op een bestemming</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Zagerij</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Smederij</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Magiërstoren</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Werkplaats</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Boogschutter</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Magiër</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Genezer</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Katapult</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Standbeeld</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Meer</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s zonder vijanden</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Houd een eenheid in de cirkel</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Rectangle</source>
+            <translation>Rechthoek</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Ellips</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Tekst</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Gum</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Donkerblauw</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Blauw</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Rood</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Groen</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Paars</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Oranje</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Ongedaan maken</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Huisdieren</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Terug</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Dit adres delen met iedereen in deze kamer?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reacties</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Voorwerpen</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Kamers</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Bouwers</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Controleer de kamergrootte, positie en rechten</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Mat</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Glad</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Ruw</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Glanzend</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Vorige afbeelding</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Volgende afbeelding</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Willekeurige afbeelding</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Opnieuw</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Kies een plek</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Vloer</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Muur</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Erop</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Kleed</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Gebied selecteren</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Eigendom</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Vak</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Gebied</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Wachter bewaren</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Wachter plaatsen</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Vrij</translation>
         </message>
     </context>
 </TS>

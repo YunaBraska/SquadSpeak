@@ -1,4 +1,6 @@
 .pragma library
+.import "ArcadeScenery.js" as Landscape
+.import "ArcadeInfo.js" as Info
 
 // A single projection keeps the rendered walkways, interaction and moving pieces aligned.
 function point(width, height, x, z, h) {
@@ -7,22 +9,30 @@ function point(width, height, x, z, h) {
 }
 function pathX(l,z) { return (l-1)*(.99+.085*Math.cos(1.7*z)) }
 // A lane is a destination, even when its approach passes over another bridge.
-function approach(lane,z,crossing) {
+function approach(lane,z,crossing,terrain) {
     const t=Math.max(0,Math.min(1,(Math.abs(z)-.34)/1.32))
     const shift=lane===crossing ? 1 : lane===crossing+1 ? -1 : 0
     const lift=shift===1 ? .23 : shift===-1 ? -.09 : 0
     const x=pathX(lane+shift*t*t*(3-2*t),z)
-    return {x:x,z:z,h:.08+.14*Math.cos(.92*z)+lift*Math.sin(t*Math.PI)}
+    return {x:x,z:z,h:.08+.14*Math.cos(.92*z)+lift*Math.sin(t*Math.PI)+.055*((terrain||[0,0,0])[lane]||0)*Math.min(1,Math.abs(z))}
 }
-function walk(width,height,lane,distance,own,crossing) {
-    const p=approach(lane,(own?1:-1)*(1.60-distance*.0079),crossing)
-    return point(width,height,p.x,p.z,p.h+.015)
-}
-function routes(width,height,crossing) {
+// Navigation and walking share the same samples. Keep the small elevation
+// of the feet above the deck instead of projecting every actor on every frame.
+function routes(width,height,crossing,terrain) {
     return [0,1,2].map(lane=>Array.from({length:37},(_,j)=>{
-        const p=approach(lane,(j-18)/10,crossing)
-        return point(width,height,p.x,p.z,p.h)
+        const p=approach(lane,(j-18)/10,crossing,terrain)
+        const deck=point(width,height,p.x,p.z,p.h)
+        deck.walk=point(width,height,p.x,p.z,p.h+.015)
+        return deck
     }))
+}
+function walk(path,distance,own) {
+    const index=18+(own?1:-1)*(16-distance*.079)
+    const i=Math.floor(index), f=index-i
+    const a=path[i].walk,b=path[i+1].walk
+    const dx=(b.x-a.x)*(own?-1:1)
+    return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,k:a.k+(b.k-a.k)*f,
+            left:distance>140 || Math.abs(dx)<1 ? !own : dx<0}
 }
 function nearest(paths,x,y,crossing) {
     let best=-1, distance=Infinity
@@ -38,15 +48,44 @@ function nearest(paths,x,y,crossing) {
     return best
 }
 
-function paint(g,width,height,seed,side,crossing,links) {
+// The inset on the platform and on its matching deployment card use the same seal.
+function seal(c,x,y,size,kind) {
+    c.save(); c.translate(x,y); c.scale(size/24,size/24)
+    const color=["#c5ec87","#ffb976","#b4e1f3"][kind]
+    if(kind===0) {
+        Landscape.polygon(c,color,[-1,9,-9,4,-11,-7,-4,-4,0,2,5,-8,12,-10,10,1,3,7])
+        Landscape.polygon(c,"#427469",[1,7,8,-4,3,6])
+    } else if(kind===1) {
+        Landscape.polygon(c,color,[-11,-10,-3,-5,3,-5,11,-10,9,3,0,10,-9,3])
+        Landscape.polygon(c,"#80413b",[-8,-1,-2,1,-1,5])
+        Landscape.polygon(c,"#80413b",[8,-1,2,1,1,5])
+    } else {
+        Landscape.polygon(c,color,[-11,-4,0,-10,11,-4,10,5,0,11,-10,5])
+        Landscape.polygon(c,"#52768d",[-9,-2,-1,2,-1,8,-9,4])
+        Landscape.polygon(c,"#354c65",[9,-2,1,2,1,8,9,4])
+    }
+    c.restore()
+}
+
+function paint(g,width,height,seed,side,crossing,links,terrain,season=seed%4,sun={x:-.65,height:.6,light:1},festival="",skyWidth=width) {
     g.reset()
     const scale=Math.min(width/390,height/448),tau=2*Math.PI
-    const palette=side ? ["#ff827a","#65f6e1"] : ["#65f6e1","#ff827a"]
+    const palette=[Info.color(side),Info.color(1-side)]
     function project(x,z,h) { return point(width,height,x,z,h) }
     function poly(points,c){g.fillStyle=c;g.beginPath();for(let i=0;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);g.closePath();g.fill()}
     function ellipse(x,y,rx,ry,c){g.fillStyle=c;g.beginPath();g.ellipse(x-rx,y-ry,rx*2,ry*2);g.fill()}
     function line(x,y,x1,y1,c,w=1){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(x1,y1);g.stroke()}
-    function gem(x,y,r,c){g.save();g.translate(x,y);g.shadowColor=c;g.shadowBlur=16;poly([0,-r,r*.68,0,0,r,-r*.68,0],c);g.shadowBlur=0;poly([0,-r,0,r,-r*.68,0],'#72ffffff');poly([0,r,-r*.68,0,r*.68,0],'#600b2d56');g.restore()}
+    function gem(x,y,r,c){
+     g.save(); g.translate(x,y)
+     // Keep the glow local even when a bridge changes on a large software canvas.
+     const glow=g.createRadialGradient(0,0,0,0,0,r*2)
+     glow.addColorStop(0,c); glow.addColorStop(1,"transparent")
+     g.fillStyle=glow; g.fillRect(-2*r,-2*r,4*r,4*r)
+     poly([0,-r,r*.68,0,0,r,-r*.68,0],c)
+     poly([0,-r,0,r,-r*.68,0],'#72ffffff')
+     poly([0,r,-r*.68,0,r*.68,0],'#600b2d56')
+     g.restore()
+    }
     function plate(pts,top,bottom,colors){
      const a=pts.map(([x,z])=>project(x,z,top)),b=pts.map(([x,z])=>project(x,z,bottom));
      for(let j=0;j<a.length;j++){
@@ -68,31 +107,36 @@ function paint(g,width,height,seed,side,crossing,links) {
       poly([xx,yy,R.x,R.y,bottom.x,bottom.y],i%2?'#20304b':'#303854')
      }
      plate(pts,h+.015,h-.085,['#49726b','#29434a','#35605a','#416859']);
-     plate(oval(x,z,w*.94,d*.94,14),h+.032,h+.015,['#609789','#59907d','#87b995']);
+     const lawn=['#81aa7b','#609789','#b98456','#c3dfeb'][season]
+     plate(oval(x,z,w*.94,d*.94,14),h+.032,h+.015,[lawn,'#59907d','#87b995']);
     }
     function tree(x,z,h,size){
      const p=project(x,z,h),r=size*scale*p.k;
-     ellipse(p.x+3,p.y+1,r*.48,r*.15,'#aa142d42')
-     line(p.x,p.y,p.x,p.y-r,'#412f36',r*.12);
-     for(let j=0;j<3;j++){
-      const w=r*(.43-j*.07),y=p.y-r*(.16+j*.25);
-      poly([p.x-w,y,p.x,y-r*.63,p.x+w,y,p.x,y+w*.3],['#1b4754','#226160','#3f8370'][j]);
-      poly([p.x-w,y,p.x,y-r*.63,p.x,y+w*.3],['#286558','#408574','#78b28d'][j])
-     }
+     Landscape.pine(g,p.x,p.y,r,Landscape.foliage[season])
     }
-    function tower(x,z,ground,side,s){
-     const team=palette[side],r=.12*s,h=ground+.29*s;
+    function tower(x,z,ground,end,s){
+     const team=palette[end],r=.12*s,h=ground+.29*s;
      const stone=['#f6dcc0','#766179','#b49791','#e5c4ad'];
      box(x,z,r*1.25,r*1.18,ground+.06,ground-.02,['#a89baa','#4d4961','#786679']);
      box(x,z,r,r,h,ground+.05,stone);
      const p=project(x,z+r,h-.11*s),e=project(x,z+r,h-.21*s);
+     for(const dx of [-.61,.61]){
+      const u=project(x+r*dx,z+r,h-.08*s),v=project(x+r*dx,z+r,h-.16*s)
+      line(u.x,u.y,v.x,v.y,'#6a5660',2.2*scale)
+      if(sun.light<.5)Landscape.glow(g,u.x,(u.y+v.y)*.5,9*scale,9*scale,"#ffbc5f",.74)
+      line(u.x,u.y,v.x,v.y,'#ffec9b',scale*1.35)
+     }
      line(p.x,p.y,e.x,e.y,'#413950',scale*5);
      line(p.x-1,p.y,e.x-1,e.y,team,scale*2);
      box(x,z,r*1.13,r*1.13,h+.04,h-.028,stone);
      const cap=project(x,z,h+.26*s),base=oval(x,z,r*1.6,r*1.58,8);
      for(let i=0;i<4;i++){
       const L=project(base[i][0],base[i][1],h+.045),R=project(base[i+1][0],base[i+1][1],h+.045);
-      poly([L.x,L.y,R.x,R.y,cap.x,cap.y],(side?['#a5425a','#c34d57','#f2795b','#ffb46f']:['#205576','#19869d','#2eb9b0','#78e7c4'])[i])
+      poly([L.x,L.y,R.x,R.y,cap.x,cap.y],(end!==side?['#a5425a','#c34d57','#f2795b','#ffb46f']:['#205576','#19869d','#2eb9b0','#78e7c4'])[i])
+      if(season===3) {
+       const snow=(p,t)=>[cap.x+(p.x-cap.x)*t,cap.y+(p.y-cap.y)*t]
+       poly([...snow(L,.33),...snow(R,.33),cap.x,cap.y],"#e5f6ff")
+      }
      }
      gem(cap.x,cap.y,scale*3.2,'#ffde87')
      if(s>=1){line(cap.x,cap.y,cap.x,cap.y-16*scale,'#ffd98a',scale*1.5);
@@ -102,11 +146,28 @@ function paint(g,width,height,seed,side,crossing,links) {
      function castle(side){
       const dir=side?-1:1;
       for(const sign of [-1,1]) {
-       tree(.95*sign,dir*2.15,.06,34);tree(.74*sign,dir*2.24,.06,24);
+       tree(1.09*sign,dir*2.08,.06,24);tree(.95*sign,dir*2.15,.06,34);tree(.74*sign,dir*2.24,.06,24);
        for(let j=0;j<6;j++)box(sign*(.14+j*.137),dir*1.91,.067,.088,.08,.062,['#b6b9a2','#827679','#6d7277']);
        tower(sign*.45,dir*2.06,.08,side,.82)
       }
       tower(0,dir*2.16,.08,side,1.18)
+      for(const sign of [-1,1]) {
+       const p=project(sign*.68,dir*1.91,.067)
+       g.save();g.translate(p.x,p.y);g.scale(.17*scale,.17*scale)
+       Landscape.lantern(g,"#43566c",1-sun.light);g.restore()
+       if(festival==="halloween") {
+        const a=project(sign*.83,dir*2.00,.073)
+        Landscape.pumpkin(g,a.x,a.y,1.3*scale*a.k)
+        Landscape.pumpkin(g,a.x+sign*13*scale*a.k,a.y+4*scale,.82*scale*a.k)
+       } else if(festival) {
+        const a=project(sign*.32,dir*2.06,.21),b=project(sign*.12,dir*2.06,.21)
+        const l=a.x<b.x?a:b,r=l===a?b:a
+        g.save();g.translate(l.x,l.y);g.rotate(Math.atan2(r.y-l.y,r.x-l.x))
+        g.scale(.68*scale,.68*scale)
+        Landscape.festivalTrim(g,Math.hypot(a.x-b.x,b.y-a.y)/(.68*scale),22,festival,seed)
+        g.restore()
+       }
+      }
      }
      islet(0,-1.94,1.29,.53,.025,.59,1);
      castle(1);
@@ -116,13 +177,14 @@ function paint(g,width,height,seed,side,crossing,links) {
       for(let k=0;k<10;k++){
        const j=sign<0 ? 9-k : k
        const z=.31+j*.147
-       const a=approach(lane,sign*z,crossing), b=approach(lane,sign*(z+.15),crossing)
+       const a=approach(lane,sign*z,crossing,terrain), b=approach(lane,sign*(z+.15),crossing,terrain)
        const w=.195
        const pts=[project(a.x-w,a.z,a.h),project(a.x+w,a.z,a.h),
                   project(b.x+w,b.z,b.h),project(b.x-w,b.z,b.h)]
        const deck=pts.reduce((a,p)=>a.concat([p.x,p.y]),[])
        poly(deck.map((v,i)=>i%2?v+scale*6:v),'#563c4a')
        poly(deck,top ? ['#d7975b','#ffd18a','#edb774'][j%3] : ['#a77963','#dea87c','#c49271'][j%3])
+       line(pts[0].x,pts[0].y,pts[1].x,pts[1].y,'#78543239',scale*1.1)
        for (const [i,k] of [[0,3],[1,2]]) {
         const u=pts[i],v=pts[k]
         line(u.x,u.y,v.x,v.y,'#674046',4*scale)
@@ -143,33 +205,56 @@ function paint(g,width,height,seed,side,crossing,links) {
        box(mid,z,.205,.018,.272,.183,['#fff0aa','#9f6552','#663f3c'])
      }
      for(let l=0;l<3;l++){
-      const x=pathX(l,0);
-      islet(x,0,.394,.43,.207,.64,10+l);
-      for(const [r,h,c] of [[.331,.256,'#e1bd83'],[.298,.27,'#213d55'],[.265,.28,'#506279']])plate(oval(x,0,r,r*1.17,16),h,h-.036,[c,'#494159','#726578']);
-      for(let j=0;j<10;j++){let p=project(x+Math.cos(j*tau/10)*.28,Math.sin(j*tau/10)*.333,.285);ellipse(p.x,p.y,1.5,1.5,'#ffde86')}
+      const x=pathX(l,0), kind=terrain[l]
+      const stone=[['#6fba80','#2b5851','#447861'],['#dc9558','#854844','#a2563a'],
+                   ['#88accc','#364774','#506392']][kind]
+      islet(x,0,.419,.47,.207,.64,10+l)
+      plate(oval(x,0,.376,.42,10),.263,.188,stone)
+      const paving=oval(x,0,.295,.355,8)
+      plate(paving,.282,.252,['#35495a','#262638','#454260'])
+      for(let j=0;j<8;j++){
+       const a=paving[j], b=paving[(j+1)%8]
+       const u=project(a[0],a[1],.283), v=project(b[0],b[1],.283), p=project(x,0,.283)
+       poly([u.x,u.y,v.x,v.y,p.x,p.y],j%2?'#253c688e':'#336497af')
+       line(u.x,u.y,v.x,v.y,'#ffe0a2',1.6*scale)
+      }
+      // The three silhouettes stay recognisable when the centre is occupied.
+      for(const sign of [-1,1]) for(let j=0;j<3;j++){
+       const px=x+sign*(.21+j*.058), z=-.312+j*.068
+       if(kind===0) tree(px,z,.27,j===1?22:14)
+       else if(kind===1) box(px,z,.039,.043,j===1?.44:.366,.26,['#ffd58e','#a3553e','#d97942'])
+       else {
+        const p=project(px,z,.282)
+        gem(p.x,p.y-(j===1?8:4)*scale,(j===1?14:8)*scale,'#95edff')
+       }
+      }
      }
      castle(0);
     }
-    function sky(t){
-     const stops=g.createLinearGradient(0,0,0,height);const tones=[["#143765","#648eb6","#ef9e79","#60477f"],["#311c57","#cf7187","#ffc594","#4d4472"],["#10243d","#345a7f","#6496a5","#192a4b"],["#112660","#5486c8","#c6e5fa","#465187"]][seed%4]
+    function sky(t,width){
+     const stops=g.createLinearGradient(0,0,0,height);const tones=[["#143765","#648eb6","#ef9e79","#60477f"],["#311c57","#cf7187","#ffc594","#4d4472"],["#10243d","#345a7f","#6496a5","#192a4b"],["#112660","#5486c8","#c6e5fa","#465187"]][season]
      stops.addColorStop(0,tones[0]);stops.addColorStop(.38,tones[1]);stops.addColorStop(.66,tones[2]);stops.addColorStop(1,tones[3]);g.fillStyle=stops;g.fillRect(0,0,width,height);
      g.save();
-     const x=width*(.145+(seed%7)*.008),y=height*.145,r=32*scale;
+     g.fillStyle="#101b3c";g.globalAlpha=(1-sun.light)*.68;g.fillRect(0,0,width,height);g.globalAlpha=1
+     const night=sun.light<.35
+     const x=width*(.5+(night?sun.moonX:sun.x)*.36),y=height*(.18-.10*(night?sun.moonHeight:sun.height)),r=32*scale;
      const halo=g.createRadialGradient(x,y,0,x,y,3*r);halo.addColorStop(0,'#ecfffada');halo.addColorStop(.33,'#57fffabe');halo.addColorStop(1,'#00efffff');g.fillStyle=halo;g.fillRect(x-3*r,y-3*r,6*r,6*r);
-     ellipse(x,y,r,r,'#fff4ca');
-     for(let i=0;i<48;i++){let px=((i*.618)%1)*width,py=((i*.243)%1)*height*.4;ellipse(px,py,1,1,'#82fff6d1')}
+     ellipse(x,y,r,r,sun.light>.35?'#fff4ca':'#d7edff');
+     if(sun.light<.35)ellipse(x+r*.36,y-r*.2,r*.76,r*.76,'#34466b');
+     if(sun.light<.55)for(let i=0;i<48;i++){let px=((i*.618)%1)*width,py=((i*.243)%1)*height*.4;ellipse(px,py,1,1,'#82fff6d1')}
      for(let j=0;j<17;j++){
       const px=width*((j*.747)%1.3-.1),py=height*(.26+(j*.713)%1*.6),d=scale*(18+(j*57)%44)
       poly([px-d,py,px-d*.5,py-d*.1,px-d*.14,py-d*.32,px+d*.77,py-d*.12,px+d,py,px+d*.22,py+d,px-d*.25,py+d*.6],'#652d4263');
       poly([px-d,py,px+d*.77,py-d*.12,px+d,py,px+d*.15,py+d*.2],'#7db0c1db')
      }
-     for(let j=0;j<16;j++){
+     for(let j=0;j<11;j++){
       const x=width*((j*.343+t*.006)%1.55-.35),y=height*((j*.273)%1*.84+.11),s=width*(.044+.045*(j%3)/2)
-      for(let i=0;i<5;i++)ellipse(x+s*i*.59,y-s*Math.sin(i)*.27,s*.84,s*(.17+.28*Math.abs(Math.sin(i))),'#40ffe9db')
+      for(let i=0;i<5;i++)ellipse(x+s*i*.59,y-s*Math.sin(i)*.27,s*.84,s*(.17+.28*Math.abs(Math.sin(i))),'#2bffe9db')
      }
      g.restore()
     }
 
-    sky(seed%256)
+    sky(seed%256,skyWidth)
+    g.translate((skyWidth-width)/2,0)
     drawBoard()
 }

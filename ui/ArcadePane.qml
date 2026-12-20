@@ -6,6 +6,7 @@ import "ArcadeInfo.js" as Info
 
 Item {
     id: root
+    objectName: "arcadePlayfield"
     required property var pane
     readonly property var game: pane.game
     readonly property var players: pane.players
@@ -13,14 +14,58 @@ Item {
     readonly property int seat: players.findIndex(p=>p.id===pane.identity)
     readonly property bool owner: game.owner===pane.identity
     readonly property bool waiting: game.phase==="waiting"
-    readonly property bool ended: ["finished","cancelled"].includes(game.phase) && !field.loadedBoard?.effectRunning
+    readonly property bool terminal: ["finished","cancelled"].includes(game.phase)
+    readonly property bool ended: terminal && (!visible || finalFrame)
+    property bool finalFrame: false
+    Timer { id: lastAction; interval: 1350; onTriggered: root.finishBoard() }
+    onTerminalChanged: {
+        finalFrame=false
+        lastAction.stop()
+        if(terminal && visible && game.phase==="finished") lastAction.start()
+        else if(terminal) Qt.callLater(finishBoard)
+    }
+    function finishBoard() {
+        if (!terminal || finalFrame || lastAction.running || field.loadedBoard?.effectRunning) return
+        finalFrame=true
+        if (pane.pendingResultId===game.id && game.phase==="finished") {
+            pane.pendingResultId=""
+            if (visible && pane.participant) pane.feedbackRequested(resultCue)
+        }
+    }
+    Connections {
+        target: field.loadedBoard
+        ignoreUnknownSignals: true
+        function onEffectRunningChanged() { if(root.terminal) Qt.callLater(root.finishBoard) }
+    }
+    Component.onCompleted: if(terminal) Qt.callLater(finishBoard)
     readonly property bool teams: game.teams<game.capacity
-    readonly property var sizes: waiting ? Info.sizes(game.game) : []
+    readonly property var sizes: waiting ? pane.network.arcadeRules[game.game].sizes : []
     readonly property int sizeIndex: sizes.indexOf(game.capacity)
     readonly property var winner: players.find(p=>p.id===game.winner)
-    readonly property bool grouped: teams || ["word","draw","cloud","elements","forest","storm","echo"].includes(game.game)
+    readonly property bool draw: !winner && game.game!=="echo" && !(game.game==="forest" && game.teams===1)
+    readonly property string resultCue: draw ? "game-draw" : !won(pane.me) ? "game-end" :
+        ["cloud","storm","frontier","forest","neon","convoy","echo","islands"].includes(game.game) ?
+            "game-triumph" : "game-win"
+    readonly property bool grouped: teams || ["word","draw","cloud","elements","forest","storm","echo","frontier","convoy"].includes(game.game)
     readonly property bool party: ["word","draw"].includes(game.game)
+    property int swapSlot: -1
+    property int dragSlot: -1
+    property point dragPoint: Qt.point(0,0)
+    readonly property bool canSwap: owner && waiting && players.length>1 && game.teams>1 && game.teams<game.capacity
+    onCanSwapChanged: if (!canSwap) { swapSlot=-1; dragSlot=-1 }
+    onPlayersChanged: if (swapSlot>=0 || dragSlot>=0) { swapSlot=-1; dragSlot=-1 }
+    function chooseSlot(i) {
+        if (!canSwap || !players[i]) return
+        if (swapSlot<0) swapSlot=i
+        else {
+            const from=swapSlot
+            swapSlot=-1
+            if (from!==i && players[from]) pane.act("team",{slot:from,with:i})
+        }
+    }
     readonly property var camera: waiting || ended ? null : field.loadedBoard?.camera
+    // Boards with their own status rows place voice portraits below those rows.
+    readonly property real speakerTop: Math.max(40, field.loadedBoard?.speakerTop ?? camera?.y ?? 0)
     property bool replayRequested: false
     readonly property var replay: replayRequested && ended && pane.current.chatHostId===pane.hostId ?
         (pane.current.games || []).find(g=>g.phase==="waiting" && g.owner===game.owner &&
@@ -38,6 +83,7 @@ Item {
             const config={id:"",round:0,game:game.game,capacity:game.capacity,teams:game.teams,
                           language:game.language,rematchOf:game.id}
             if (game.duration) config.duration=game.duration
+            if (game.mode) config.mode=game.mode
             pane.act("start",config)
         } else replayRequested=!replayRequested
     }
@@ -46,55 +92,77 @@ Item {
     function resize(step) { configure({capacity:sizes[sizeIndex+step]}) }
     property double lastCue: 0
     property double lastAmbient: 0
+    property double lastWarning: 0
+    property double lastBreach: 0
+    property string lastSound: ""
     function feedback(kind, ambient = false) {
+        if (!visible || terminal || waiting) return
         const now = Date.now(), id = game.game
-        if (!visible || now-lastCue < (id==="trail" ? 1000 : 300)) return
-        // Background activity must never silence the next warning or player action.
-        if (ambient) {
-            if (now-lastAmbient < 1250) return
-            lastAmbient = now
-        } else lastCue = now
         const failure = kind==="game-trap" || kind==="game-extinguish"
-        const effects = {echo:failure?"mist":kind==="piece-core"?"bell":kind==="rescue"?"sprout":"phase",
-                         storm:failure?"ward":kind==="piece-core"?"spark":"sprout",
-                         trail:failure?"mist":"sprout", islands:failure?"mist":"reef",
-                         loot:failure?"ward":kind==="piece-core"?"coins":"fold",
-                         word:failure?"mist":kind==="piece-core"?"bell":"ink", draw:failure?"fold":"spark",
-                         neon:failure?"ward":kind==="piece-ice"?"phase":"spark"}
-        pane.feedbackRequested(effects[id] ? "game-"+effects[id] : kind)
+        // A click must not swallow a hit. Throttle repeated hits across a volley.
+        if (kind==="game-crystal") {
+            // A breach is more important than a recent miss or any number of arrows.
+            if (now-lastBreach<820) return
+            lastBreach = lastWarning = lastCue = now
+        } else if (!ambient && (failure || kind==="game-mist")) {
+            if (now-lastWarning<1000) return
+            lastWarning = now
+            lastCue = now
+        } else {
+            if (now-lastCue < (id==="trail" ? 1000 : kind===lastSound ? 600 : 300)) return
+            if (ambient) {
+                if (now-lastAmbient < 1250) return
+                lastAmbient = now
+            } else lastCue = now
+        }
+        lastSound=kind
+        pane.feedbackRequested(kind==="rescue" ? "game-sprout" : kind)
     }
     function won(p) { return !!winner && (teams ? p.team===winner.team : p.id===winner.id) }
-    function stats(i) {
-        const d=dataState, s=players[i]?.score || 0
+    function metrics() {
+        // One definition per column. Maximise by default, minimise with -1, display only with 0.
+        const d=dataState
+        function column(label, read, direction=1, compact="") { return {label, read, direction, compact} }
+        function score(label) { return column(label, i=>players[i]?.score || 0) }
+        const points=score(qsTr("Points"))
         switch(game.game) {
-        case "trail": return [s,d.snakes[i][2],d.snakes[i][3]]
-        case "neon": return [s,d.pilots[i][10],d.pilots[i][11],d.pilots[i][12],d.pilots[i][13]]
-        case "loot": return [s,d.life[i]]
-        case "echo": return [s,...(d.results?.[i]||[])]
-        case "storm": case "cloud": return [s,d.kills[i]]
-        case "forest": return [s,d.gold[i] || 0]
-        case "islands": return [s,d.captures[i]]
-        case "word": case "draw": return [s,d.solved[i],d.attempts[i]]
-        case "relic": return [s,d.duels[i]]
-        default: return [s]
+        case "elements": return [score(qsTranslate("GamePane","Remaining")),
+            column("↦",i=>players[i]?.moves||0,0),column(qsTr("Defeated"),i=>players[i]?.defeated||0)]
+        case "trail": return [points,column(qsTr("Longest"),i=>d.stats[i][1]),column(qsTr("Crashes"),i=>d.stats[i][2],-1)]
+        case "neon": return [points,column(qsTr("Hits"),i=>d.pilots[i][10]),column(qsTr("Pulses"),i=>d.pilots[i][11],0),
+                            column(qsTr("Cells"),i=>d.pilots[i][12],0),column(qsTr("Saves"),i=>d.pilots[i][13],1,"✚")]
+        case "loot": return [score(qsTr("Chests")),column("♥",i=>d.life[i])]
+        case "convoy": return [points,column(qsTr("Hits"),i=>d.stats[i][1]),column("⚓ ↓",i=>d.stats[i][2]),
+                              column("◎ +",i=>d.stats[i][3]),column(qsTr("Saves"),i=>d.stats[i][4],1,"⬡")]
+        case "funken": return [points,column("⚑",i=>points.read(i)-d.bonuses[i]),column("✦",i=>d.bonuses[i])]
+        case "echo": return [points,column(qsTranslate("EchoBoard","Clues"),i=>d.results[i][0]),
+                            column(qsTranslate("EchoBoard","Rescue"),i=>d.results[i][1],1,"SOS"),
+                            column(qsTranslate("EchoBoard","Relays"),i=>d.results[i][2]),
+                            column(qsTranslate("EchoBoard","Repairs"),i=>d.results[i][3],1,"⚙")]
+        case "frontier": return [points,column("◆ + ▤",i=>d.results[i][0]),column("♜",i=>d.results[i][1]),
+                                column(qsTr("Defeated"),i=>d.results[i][2])]
+        case "storm": case "cloud": return [game.game==="cloud"?score(qsTr("Damage")):points,column(qsTr("Defeated"),i=>d.kills[i])]
+        case "forest": return [points,column(qsTr("Gold"),i=>d.gold[i],0)]
+        case "islands": return [score(qsTr("Islands")),column(qsTr("Captures"),i=>d.captures[i])]
+        case "word": case "draw": return [points,column(qsTr("Solved"),i=>d.solved[i]),column(qsTr("Guesses"),i=>d.attempts[i],0)]
+        case "relic": return [score(qsTr("Relics")),column(qsTr("Duels"),i=>d.duels[i],0)]
+        default: return [score(qsTranslate("GamePane","Remaining"))]
         }
     }
-    function headings() {
-        const points=qsTr("Points")
-        switch(game.game) {
-        case "trail": return [points,qsTr("Longest"),qsTr("Crashes")]
-        case "neon": return [points,qsTr("Hits"),qsTr("Pulses"),qsTr("Cells"),qsTr("Saves")]
-        case "loot": return [qsTr("Chests"),"♥"]
-        case "echo": return [points,qsTranslate("EchoBoard","Clues"),qsTranslate("EchoBoard","Rescue"),
-                             qsTranslate("EchoBoard","Relays"),qsTranslate("EchoBoard","Repairs")]
-        case "storm": return [points,qsTr("Defeated")]
-        case "cloud": return [qsTr("Damage"),qsTr("Defeated")]
-        case "forest": return [points,qsTr("Gold")]
-        case "islands": return [qsTr("Islands"),qsTr("Captures")]
-        case "word": case "draw": return [points,qsTr("Solved"),qsTr("Guesses")]
-        case "relic": return [qsTr("Relics"),qsTr("Duels")]
-        default: return [qsTranslate("GamePane","Remaining")]
+    component TeamLabel: RowLayout {
+        required property int team
+        required property string label
+        spacing: 6
+        Rectangle { color: Info.color(parent.team); width: 10; height: 10; radius: width/2 }
+        Label {
+            text: parent.label; font.bold: true; color: Theme.text; elide: Text.ElideRight
+            textFormat: Text.PlainText; Layout.fillWidth: true
         }
+    }
+    component PlayButton: ActionButton {
+        hints: false; primary: true
+        Layout.fillWidth: true; Layout.maximumWidth: 450; Layout.alignment: Qt.AlignHCenter
+        Layout.minimumHeight: 44
     }
     component Portrait: ArcadeAvatar {
         required property int pos
@@ -106,13 +174,15 @@ Item {
         active: root.waiting
         sourceComponent: ColumnLayout {
             id: lobby
-            readonly property bool compact: !!root.game.duration && root.height < 400
+            // Party lobbies also reserve a language row above the team list.
+            readonly property bool compact: !!root.game.duration && root.height < (root.party ? 500 : 400)
             spacing: compact ? 4 : 8
             ArcadeBanner {
                 visible: !lobby.compact
                 gameId: root.game.game || ""
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(110,root.height*.17)
+                Layout.minimumHeight:0
+                Layout.preferredHeight: Math.min(170,root.height*.22)
             }
             Label {
                 objectName:"echoBriefing"
@@ -124,13 +194,13 @@ Item {
             }
             RowLayout {
                 Label { text: qsTr("Lobby") + "   " + root.players.length + "/" + root.game.capacity; font.bold: true; color: Theme.text; Layout.fillWidth: true }
-                ActionButton {
-                    objectName: "arcadeShrink"; text: "−"; visible: root.owner && root.sizes.length>1
+                ActionButton { hints:false
+                    objectName: "arcadeShrink"; text: "−"; flat: true; visible: root.owner && root.sizes.length>1
                     enabled: root.sizeIndex>0 && root.sizes[root.sizeIndex-1]>=root.players.length
                     onClicked: root.resize(-1)
                 }
-                ActionButton {
-                    objectName: "arcadeGrow"; text: "+"; visible: root.owner && root.sizes.length>1
+                ActionButton { hints:false
+                    objectName: "arcadeGrow"; text: "+"; flat: true; visible: root.owner && root.sizes.length>1
                     enabled: root.sizeIndex<root.sizes.length-1
                     onClicked: root.resize(1)
                 }
@@ -138,12 +208,12 @@ Item {
             RowLayout {
                 visible: root.party || (root.owner && (root.game.game==="forest" || (root.game.game==="neon" && root.game.capacity>2)))
                 Layout.fillWidth: true
-                ActionButton {
+                ActionButton { hints:false
                     objectName: "forestTeams"
                     visible: root.game.game==="forest"; text: root.game.teams+" "+qsTranslate("ArcadePicker","teams")
                     onClicked: root.configure({teams:root.game.teams%Math.min(4,root.game.capacity)+1})
                 }
-                ActionButton {
+                ActionButton { hints:false
                     visible: root.game.game==="neon" && root.game.capacity>2
                     text: !root.teams ? qsTranslate("ArcadePicker","Free for all") : qsTranslate("ArcadePicker","Squads")
                     onClicked: root.configure({teams:root.teams?root.game.capacity:Math.max(2,Math.ceil(root.game.capacity/4))})
@@ -157,6 +227,33 @@ Item {
                     onActivated: root.configure({language:currentValue})
                     Accessible.name: qsTranslate("Channels","Language")
                 }
+            }
+            RowLayout {
+                id: variants
+                readonly property var options: root.pane.network.arcadeRules[root.game.game]?.modes || []
+                visible: options.length>1
+                Layout.fillWidth: true; spacing: 4
+                Repeater {
+                    model: variants.visible ? variants.options : []
+                    ActionButton { hints:false
+                        required property string modelData
+                        objectName: "arcadeMode_"+modelData
+                        Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
+                        flat: !primary
+                        padding: variants.options.length>5 ? 2 : 8
+                        text: Info.variant(modelData)
+                        primary: (root.game.mode||"classic")===modelData
+                        enabled: root.owner
+                        Accessible.name: Info.variantName(modelData,root.game.game)
+                        onClicked: if (!primary) root.configure({mode:modelData})
+                    }
+                }
+            }
+            Label {
+                visible: !!root.game.mode
+                Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter
+                text:Info.variantName(root.game.mode,root.game.game)
+                color:Theme.text; font.bold:true; elide:Text.ElideRight
             }
             RowLayout {
                 objectName: "arcadeTimeLimit"
@@ -173,13 +270,14 @@ Item {
                 }
                 Repeater {
                     model: root.owner ? (root.game.durations?.length || 0) : 0
-                    ActionButton {
+                    ActionButton { hints:false
                         required property int index
                         readonly property int seconds: root.game.durations?.[index] || 0
                         objectName: "arcadeDuration_"+seconds
                         Layout.preferredWidth: Math.min(82,root.width*.21)
                         Layout.minimumWidth: 52
-                        text: Info.clock(seconds)
+                        flat: !primary
+                    text: Info.clock(seconds)
                         primary: root.game.duration===seconds
                         Accessible.name: timeLabel.text+" "+text
                         Accessible.role: Accessible.RadioButton
@@ -199,6 +297,7 @@ Item {
             Flickable {
                 id: lobbyScroll
                 objectName: "arcadeSlots"
+                Layout.minimumHeight:Math.min(root.height*.24,root.grouped ? 88 : 50)
                 Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                 contentHeight: slots.height+10; contentWidth: slots.width+8
                 ScrollBar.vertical: ScrollBar {}
@@ -209,43 +308,87 @@ Item {
                     readonly property int groups: root.grouped ? root.game.teams||1 : Math.max(1,Math.min(4,Math.floor(widthLimit/170)))
                     readonly property real widthLimit: lobbyScroll.width-8
                     Repeater {
+                        id: groupRepeater
                         model: slots.groups
                         Column {
                             id: group
                             required property int index
                             width: Math.max(125,(slots.widthLimit-(slots.groups-1)*slots.spacing)/slots.groups)
                             spacing: 6
-                            Rectangle {
-                                width: group.width; height: 32; visible: root.grouped
-                                color: Info.color(group.index); radius: 8
-                                Text {
-                                    anchors.centerIn: parent; font.bold: true; color: "#17142b"
-                                    text: root.teamName(group.index)
+                            function slotAt(scenePoint) {
+                                for (let i=0;i<places.count;++i) {
+                                    const p=places.itemAt(i)
+                                    if (!p || !p.visible || !p.player) continue
+                                    const q=p.mapFromItem(null,scenePoint.x,scenePoint.y)
+                                    if (q.x>=0 && q.y>=0 && q.x<p.width && q.y<p.height) return i
                                 }
+                                return -1
+                            }
+                            TeamLabel {
+                                width: group.width; height: 32; visible: root.grouped
+                                team: group.index; label: root.teamName(group.index)
                             }
                             Repeater {
+                                id: places
                                 model: root.game.capacity || 0
                                 Button {
                                     id: place
                                     required property int index
+                                    objectName: visible ? "arcadeSlot_"+index : ""
                                     readonly property var player: root.players[index]
                                     readonly property int side: (root.game.sides||[])[index] || 0
-                                    visible: (root.grouped ? side : index%slots.groups)===group.index
-                                    width: group.width; height: 49
-                                    enabled: root.owner && root.teams && root.game.game==="neon"
-                                    onClicked: root.pane.act("team",{slot:index})
+                                    visible: (root.grouped ? side : index%slots.groups)===group?.index
+                                    width: group?.width ?? 0
+                                    height: Math.max(root.game.capacity>=10?46:49, Math.min(78,Math.round(root.height*.083),width*.32))
+                                    enabled: root.canSwap && !!player || (root.owner && root.teams && root.game.game==="neon" && !player)
+                                    onClicked: {
+                                        if (player) root.chooseSlot(index)
+                                        else root.pane.act("team",{slot:index})
+                                    }
                                     text: player?.name || qsTr("Open")
                                     Accessible.name: text
-                                    background: Rectangle { radius: 9; color: place.player ? Theme.raised : "transparent"; border.color: place.hovered ? Theme.accent : Theme.border }
+                                    background: Rectangle {
+                                        radius: Theme.controlRadius
+                                        color: place.hovered || place.down ? Theme.raised : "transparent"
+                                        border.width: root.swapSlot===place.index || root.dragSlot===place.index || place.visualFocus ? 2 : 0
+                                        border.color: Theme.accent
+                                        Rectangle { width: parent.width; height: 1; color: Qt.alpha(Theme.border,.32); visible: !parent.border.width }
+                                    }
+                                    DragHandler {
+                                        target: null
+                                        enabled: root.canSwap && !!place.player
+                                        onCentroidChanged: if (active) root.dragPoint=centroid.scenePosition
+                                        onActiveChanged: {
+                                            if (active) {
+                                                root.swapSlot=-1
+                                                root.dragSlot=place.index
+                                                root.dragPoint=centroid.scenePosition
+                                            } else if (root.dragSlot===place.index) {
+                                                let target=-1
+                                                const q=lobbyScroll.mapFromItem(null,root.dragPoint.x,root.dragPoint.y)
+                                                if (q.x>=0 && q.y>=0 && q.x<lobbyScroll.width && q.y<lobbyScroll.height)
+                                                    for (let g=0;g<groupRepeater.count && target<0;++g)
+                                                        target=groupRepeater.itemAt(g).slotAt(root.dragPoint)
+                                                root.dragSlot=-1
+                                                if (target>=0 && target!==place.index)
+                                                    root.pane.act("team",{slot:place.index,with:target})
+                                            }
+                                        }
+                                    }
                                     contentItem: RowLayout {
                                         Loader {
                                             active: place.visible && !!place.player
-                                            Layout.preferredWidth: 34; Layout.preferredHeight: 34
+                                            Layout.preferredWidth: place.height*.69; Layout.preferredHeight: place.height*.69
                                             sourceComponent: Portrait { pos: place.index }
                                             Glyph { visible: !parent.active; anchors.centerIn: parent; symbol: "person"; color: Theme.muted; description: place.text }
                                         }
-                                        Label { text: place.player ? place.text : ""; textFormat: Text.PlainText; Layout.fillWidth: true; color: place.player ? Theme.text : Theme.muted; elide: Text.ElideRight }
-                                        Label { visible: place.enabled; text: "↻"; color: Theme.text }
+                                        Label {
+                                            text: place.text; textFormat: Text.PlainText
+                                            Layout.fillWidth: true; Layout.minimumWidth: 0
+                                            color: place.player ? Theme.text : Theme.muted
+                                            elide: Text.ElideRight; wrapMode: Text.Wrap; maximumLineCount: 2
+                                        }
+                                        Label { visible: place.enabled; text: place.player ? "⇄" : "↻"; color: Theme.text }
                                     }
                                 }
                             }
@@ -254,52 +397,158 @@ Item {
                 }
             }
             Label { visible: root.players.length<root.game.capacity; text: qsTr("Bots fill empty seats at launch."); color: Theme.muted; wrapMode: Text.Wrap; Layout.fillWidth: true }
-            ActionButton {
-                objectName: "arcadeLaunch"; primary: true; Layout.fillWidth: true; visible: root.owner
+            PlayButton {
+                objectName: "arcadeLaunch"; visible: root.owner
                 text: qsTr("Start game")
                 enabled: new Set(root.game.sides||[]).size===root.game.teams
                 onClicked: root.pane.act("launch")
             }
         }
     }
+    Rectangle {
+        id: dragPreview
+        visible: root.canSwap && root.dragSlot>=0
+        z: 20
+        readonly property point pos: root.mapFromItem(null,root.dragPoint.x,root.dragPoint.y)
+        x: pos.x-width/2; y: pos.y-height-8
+        width: Math.min(150,root.width); height: 34; radius: 8
+        color: Theme.raised; border.color: Theme.accent; border.width: 2
+        Label {
+            anchors.fill: parent; anchors.margins: 5
+            text: "⇄ "+(root.players[root.dragSlot]?.name || "")
+            color: Theme.text; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+    }
     Loader {
         id: field
         anchors.fill: parent
         clip: true
+        enabled: !root.terminal
+        opacity: root.ended ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: Theme.reducedMotion ? 0 : 670; easing.type: Easing.InOutQuad } }
         // Let the final move start its animation before releasing the board.
-        Binding on active { delayed: true; value: !root.waiting && !root.ended && root.seat>=0 }
+        Binding on active { delayed: true; value: !root.waiting && (!root.ended || field.opacity>0) && root.seat>=0 }
         readonly property var loadedBoard: item
         readonly property string title: active && !root.waiting ? root.game.game || "" : ""
         objectName: status===Loader.Ready && title!=="elements" ? "board_"+title : ""
         onTitleChanged: {
-            if (!title) { source=""; return }
-            const file=Info.boards[title]
+            const file=root.pane.network.arcadeRules[title]?.board
             if (file) setSource(file+"Board.qml",{arcade:root})
+            else source=""
         }
         onLoaded: (item as Item).forceActiveFocus()
     }
     Loader {
+        id: resultScreen
         anchors.fill: parent; active: root.ended
+        opacity: root.ended ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.reducedMotion ? 0 : 760; easing.type: Easing.InOutQuad } }
         sourceComponent: ColumnLayout {
             objectName: "arcadeResults"
-            readonly property var rows: root.game.phase==="cancelled" ? [] : root.players.map((p,i)=>({player:p,pos:i,stats:root.stats(i)})).sort((a,b)=>
-                Number(root.won(b.player))-Number(root.won(a.player)) || (root.game.game==="loot" ? root.dataState.rank[a.pos]-root.dataState.rank[b.pos] : b.player.score-a.player.score))
-            readonly property var columns: root.headings()
+            readonly property var rows: root.game.phase==="cancelled" ? [] : root.players.map((p,i)=>({player:p,pos:i,won:root.won(p),stats:podium.definitions.map(c=>c.read(i))})).sort((a,b)=>
+                Number(b.won)-Number(a.won) || (root.game.game==="loot" ? root.dataState.rank[a.pos]-root.dataState.rank[b.pos] : b.player.score-a.player.score))
+            readonly property var definitions: root.metrics()
             readonly property bool echo: root.game.game==="echo"
-            readonly property bool compactEcho: echo && width<630
+            readonly property var champions: rows.filter(row=>row.won)
             id: podium
-            ArcadeBanner {
-                visible: root.height>320 && (!podium.echo || root.height>=480)
-                Layout.fillWidth: true; Layout.preferredHeight: Math.min(87,root.height*.17)
-                gameId: root.game.game || ""
+            spacing: root.height>480 ? 10 : 4
+            ListView {
+                visible: count>0; orientation: ListView.Horizontal
+                Layout.fillWidth:true; Layout.preferredHeight:Math.min(126,root.height*.26)
+                clip:true; spacing:6
+                // Compare the two ends of the relay first. Keep each original turn number.
+                readonly property var turns:root.dataState.gallery||[]
+                model:turns.length
+                ScrollBar.horizontal: ScrollBar {}
+                delegate: Rectangle {
+                    id: strip
+                    required property int index
+                    readonly property int turn:index===0 ? 0 : index===1 ? ListView.view.count-1 : index-1
+                    readonly property var modelData:ListView.view.turns[turn]||[]
+                    height: ListView.view.height; width:Math.min(height*1.52, (ListView.view.width-6)/2)
+                    color:"#fff6e2";radius:8
+                    SketchPaper {
+                        anchors.fill:parent; anchors.topMargin:17; anchors.bottomMargin:19
+                        points:strip.modelData[3]
+                    }
+                    Text {
+                        anchors.top:parent.top; anchors.horizontalCenter:parent.horizontalCenter
+                        text:(strip.turn+1)+" ✎ "+(strip.modelData[1]||""); textFormat:Text.PlainText
+                        color:"#293452";font.bold:true;elide:Text.ElideRight;width:parent.width-12
+                    }
+                    Text {
+                        anchors.bottom:parent.bottom; anchors.horizontalCenter:parent.horizontalCenter
+                        text:"→ "+(strip.modelData[2]||"…"); textFormat:Text.PlainText
+                        color:"#613361";font.bold:true;elide:Text.ElideRight;width:parent.width-12
+                    }
+                }
             }
-            Label {
-                Layout.fillWidth: true; color: Theme.text; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; textFormat: Text.PlainText
-                font.pixelSize: Theme.fontSize(22); font.bold: true
-                text: root.game.phase==="cancelled" ? qsTranslate("GameCard","Game ended") :
-                    root.game.game==="echo" ? (root.winner ? qsTranslate("GamePane","Victory") : qsTranslate("GamePane","Defeat")) : !root.winner ?
-                    (root.game.game==="forest" && root.game.teams===1 ? qsTranslate("GamePane","Defeat") : qsTr("Draw")) :
-                    "♛  "+qsTranslate("GameCard","%1 wins!").arg(root.teams ? root.teamName(root.winner.team) : root.winner.name)
+            Item {
+                id: summary
+                readonly property bool art: !root.dataState.gallery && root.height>= (podium.echo ? 480 : 360) &&
+                    root.game.phase!=="cancelled" && room>=98
+                // Leave room for the first rows even when a whole squad wins together.
+                readonly property real room: root.height-154-Math.min(8,podium.rows.length)*42-(podium.echo ? 72 : 0)
+                Layout.fillWidth: true
+                Layout.preferredHeight: art ? Math.min(244,root.height*.34,room) : title.implicitHeight+6
+                ArcadeBanner {
+                    anchors.fill: parent; visible: summary.art
+                    gameId: root.game.game || ""
+                    Rectangle {
+                        anchors.fill: parent
+                        gradient: Gradient {
+                            GradientStop { position:0; color:"#24131c37" }
+                            GradientStop { position:.55; color:"#66151930" }
+                            GradientStop { position:1; color:"#f00e1023" }
+                        }
+                    }
+                    Row {
+                        id: laureates
+                        readonly property real space: parent.height-title.implicitHeight-14
+                        readonly property real diameter: Math.max(0,Math.min(126,space*.83,
+                            (parent.width-22)/Math.max(1,podium.champions.length)-5))
+                        visible: diameter>=28
+                        spacing: 5; anchors.horizontalCenter: parent.horizontalCenter
+                        y: (space-height)/2+4
+                        Repeater {
+                            model: podium.champions
+                            delegate: Rectangle {
+                                id: medal
+                                required property var modelData
+                                width: laureates.diameter; height: width; radius: width/2
+                                color:"#ffdc7f"; border.color:"#fff1be"; border.width:1
+                                scale: .78+.22*resultScreen.opacity
+                                ArcadeBurst {
+                                    anchors.centerIn: parent; width:parent.width*1.72; height:width
+                                    progress: Math.max(0,(resultScreen.opacity-.36)/.64)
+                                }
+                                Portrait {
+                                    objectName:"arcadeChampion_"+pos
+                                    pos: medal.modelData.pos
+                                    anchors.centerIn: parent; width:Math.max(0,parent.width-7); height:width
+                                }
+                            }
+                        }
+                    }
+                }
+                Label {
+                    id: title
+                    objectName: "arcadeOutcome"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: parent.width-20
+                    y: summary.art && laureates.visible && podium.champions.length ? parent.height-height-14 : (parent.height-height)/2
+                    color: summary.art ? "white" : Theme.text
+                    horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
+                    font.pixelSize: Theme.fontSize(Math.min(30,Math.max(20,width*.055))); font.bold: true
+                    fontSizeMode: Text.Fit; minimumPixelSize: Theme.fontSize(14); maximumLineCount: 2
+                    elide: Text.ElideRight
+                    text: root.game.phase==="cancelled" ? qsTranslate("GameCard","Game ended") :
+                        podium.echo ? (root.winner ? qsTranslate("GamePane","Victory") : qsTranslate("GamePane","Defeat")) :
+                        !root.winner ? (root.draw ? qsTr("Draw") : qsTranslate("GamePane","Defeat")) :
+                        qsTranslate("GameCard","%1 wins!").arg(root.teams ? root.teamName(root.winner.team) : root.winner.name)
+                }
             }
             Label {
                 visible: root.game.game==="echo" && root.game.phase==="finished"
@@ -330,108 +579,29 @@ Item {
                 text: qsTranslate("GamePane","Defeat"); font.bold: true; font.pixelSize: Theme.fontSize(17)
             }
             Flow {
-                Layout.fillWidth: true; spacing: 5; visible: (root.party || root.game.game==="relic") && root.teams && podium.rows.length
+                Layout.fillWidth: true; spacing: 5; visible: root.game.teams>1 && root.teams && podium.rows.length
                 Repeater {
                     model: parent.visible ? root.game.teams : 0
-                    Rectangle {
+                    TeamLabel {
                         required property int index
                         readonly property var seats: root.players.filter(p=>p.team===index)
-                        color: Info.color(index); radius: 8; width: result.width+16; height: 29
-                        Text { id: result; anchors.centerIn: parent; color: "#19172c"; font.bold: true
-                            readonly property int total: parent.seats.reduce((s,p)=>s+p.score,0)
-                            text: !parent.seats.length ? "" : root.teamName(parent.index) +
-                                  (root.party ? "  Ø "+(total/parent.seats.length).toFixed(1) : "  "+total+"/2") }
+                        readonly property bool champion: !!root.winner && root.winner.team===index
+                        readonly property int total: seats.reduce((s,p)=>s+p.score,0)
+                        team: index; height: 28
+                        width: Math.min(root.width-6,implicitWidth+12)
+                        label: !seats.length ? "" : (champion?"♛  ":root.winner?"×  ":"") + root.teamName(index) +
+                            (root.party ? "  Ø "+(total/seats.length).toFixed(1) : "  "+total+(root.game.game==="relic"?"/2":" ★"))
                     }
                 }
             }
-            Flickable {
-                Layout.fillWidth: true; Layout.fillHeight: true; clip: true
-                readonly property int columnWidth: podium.compactEcho ? width/5 :
-                    Math.max(width < 420 ? 54 : 84,
-                    ...podium.columns.map(label => Math.ceil(headerFont.advanceWidth(label)) + 8))
-                id: resultsScroll
-                objectName: "arcadeResultsTable"
-                FontMetrics { id: headerFont; font.pixelSize: Theme.fontSize(12) }
-                contentWidth: podium.compactEcho ? width : Math.max(width,136+podium.columns.length*columnWidth); contentHeight: table.height+12
-                ScrollBar.horizontal: ScrollBar {}
-                ScrollBar.vertical: ScrollBar {}
-                Column {
-                    id: table
-                    width: parent.width; spacing: 4
-                    Row {
-                        visible: podium.rows.length>0
-                        Item { visible:!podium.compactEcho; width: table.width-podium.columns.length*resultsScroll.columnWidth; height: 24 }
-                        Repeater {
-                            model: podium.columns
-                            Label {
-                                required property int index
-                                required property string modelData
-                                width:resultsScroll.columnWidth; height:24
-                                text:modelData; fontSizeMode:Text.Fit; minimumPixelSize:8; elide:Text.ElideRight
-                                color:Theme.muted; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter
-                                font.bold:podium.compactEcho && width>=66; font.pixelSize:Theme.fontSize(12)
-                                Accessible.name:modelData
-                                ToolTip.visible:podium.echo && (hint.hovered || labelTap.pressed)
-                                ToolTip.text:modelData+(podium.echo?[""," ×3"," ×2 (≤2)"," ×1 (≤3)"," ×2"][index]:"")
-                                HoverHandler { id:hint; enabled:podium.echo }
-                                TapHandler { id:labelTap; enabled:podium.echo }
-                            }
-                        }
-                    }
-                    Repeater {
-                        model: podium.rows
-                        Rectangle {
-                            id: entry
-                            required property var modelData
-                            required property int index
-                            width: table.width; height: podium.compactEcho?61:46
-                            color: modelData.pos===root.seat ? Theme.surface : Theme.raised; radius: 8
-                            border.color: root.won(modelData.player) ? "#daa446" : Theme.border
-                            Row {
-                                height:podium.compactEcho?35:parent.height
-                                width:podium.compactEcho?parent.width:parent.width-podium.columns.length*resultsScroll.columnWidth
-                                Label {
-                                    text: root.game.game==="loot" ? entry.index+1 : 1+podium.rows.findIndex(row=>
-                                        root.won(row.player)===root.won(entry.modelData.player) && row.player.score===entry.modelData.player.score)
-                                    width: 26; horizontalAlignment: Text.AlignHCenter; color: Theme.text; anchors.verticalCenter: parent.verticalCenter }
-                                Portrait { id:rankAvatar; pos: entry.modelData.pos; width: podium.compactEcho?28:34; height:width; anchors.verticalCenter:parent.verticalCenter }
-                                Label {
-                                    objectName:"arcadeName_"+entry.modelData.pos
-                                    readonly property bool mission: podium.echo && root.dataState.missionSeat===entry.modelData.pos
-                                    text:entry.modelData.player.name+(mission?"   ✓ +2":"")
-                                    Accessible.description: mission ? Info.echoMission(root.dataState.mission)+" +2" : ""
-                                    textFormat:Text.PlainText; color:Theme.text
-                                    width:parent.width-26-rankAvatar.width; leftPadding:podium.echo?6:0
-                                    elide:Text.ElideRight; font.bold:podium.compactEcho
-                                    anchors.verticalCenter:parent.verticalCenter
-                                }
-                            }
-                            Row {
-                                id:metrics
-                                x:podium.compactEcho?0:parent.width-width; y:podium.compactEcho?35:0
-                                height:podium.compactEcho?24:parent.height
-                                Repeater {
-                                    model: entry.modelData.stats
-                                    Label {
-                                        required property int index
-                                        required property int modelData
-                                        readonly property bool best: podium.rows.some(r=>r.stats[index]!==modelData) && podium.rows.every(r=>root.game.game==="trail" && index===2 ? modelData<=r.stats[index] : modelData>=r.stats[index])
-                                        objectName:"arcadeStat_"+entry.modelData.pos+"_"+index
-                                        width: resultsScroll.columnWidth; color: best ? Theme.accent : Theme.text; font.bold: best
-                                        Accessible.name:podium.columns[index]+" "+modelData
-                                        text: (best?"★ ":"")+modelData
-                                        fontSizeMode:Text.Fit; minimumPixelSize:9
-                                        horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter:metrics.verticalCenter
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+            ArcadeResults {
+                Layout.fillWidth: true; Layout.fillHeight: true
+                pane: root.pane; rows: podium.rows; definitions: podium.definitions
+                reveal: resultScreen.opacity
             }
-            ActionButton {
+            PlayButton {
                 objectName: "arcadeRematch"
-                Layout.fillWidth: true; primary: !root.replayRequested
+                primary: !root.replayRequested
                 text: root.replayRequested ? "✓  "+qsTranslate("GamePane","Waiting for the other player") : "↻  "+qsTr("Play again")
                 onClicked: root.rematch()
             }

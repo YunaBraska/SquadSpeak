@@ -5,6 +5,7 @@ import "ArcadeInfo.js" as Info
 
 Item {
     id: root
+    property int highlightedSeat: -1
     required property var game
     required property string identity
     readonly property bool inArcade: !!game.arcade
@@ -69,7 +70,7 @@ Item {
     NumberAnimation {
         id: travel
         target: root; property: "progress"; from: 0; to: 1
-        duration: Theme.reducedMotion ? (root.motion.battle ? 700 : 120) : root.motion.battle ? (root.motion.pending ? 650 : 1450) : 490
+        duration: root.motion.battle ? (root.motion.pending ? 650 : 1450) : (root.motion.attacker===root.identity ? 490 : 780)
         easing.type: Easing.Linear
     }
     Rectangle {
@@ -153,6 +154,7 @@ Item {
                 readonly property bool fighting: root.game.phase === "duel" && (cell === root.duel.from || cell === root.duel.to)
                 readonly property bool hiddenForMotion: root.effectRunning && (cell === root.motion.from || cell === root.motion.to)
                 objectName: "gameCell_" + cell
+                z: root.selected===cell ? 2 : 0
                 width: root.tileSize; height: width; padding: root.inArcade ? 0 : 2; hoverEnabled: true
                 enabled: !piece.void && !!root.game.connected && !root.effectRunning && (root.settingUp ? candidate : root.myTurn)
                 opacity: piece.void ? 0 : root.game.phase==="duel" && !fighting ? 0.46 : 1
@@ -168,8 +170,7 @@ Item {
                     readonly property bool darkTile: (Math.floor(cellButton.cell / root.columnsCount) + cellButton.cell % root.columnsCount) % 2 === 1
                     radius: root.inArcade ? Math.min(8,width*.12) : 0
                     color: root.inArcade ? (cellButton.piece.owner ?
-                        Qt.tint(root.ally(cellButton.piece.owner) ? "#db164559" : "#db512439",
-                                Qt.alpha(cellButton.ink,cellButton.own ? .42 : .22)) : darkTile ? "#9a173338" : "#96547866") :
+                        (root.game.sides?.[cellButton.seat]===0 ? "#df176084" : "#df8d3e42") : darkTile ? "#9a173338" : "#96547866") :
                         darkTile ? (Theme.dark ? "#253e3e" : "#d8cfb4") : (Theme.dark ? "#34514b" : "#eee4c9")
                     border.color: root.selected === cellButton.cell || cellButton.fighting || cellButton.activeFocus || (cellButton.candidate && cellButton.hovered) ?
                         (root.inArcade ? "#ffd872" : Theme.accent) : root.inArcade ? "#3da0eec4" : Qt.rgba(0,0,0,.13)
@@ -185,28 +186,90 @@ Item {
                             NumberAnimation { to: 0.96; duration: 360 }
                         }
                     }
+                    Rectangle {
+                        visible: root.inArcade && !root.effectRunning && !cellButton.fighting &&
+                                 (root.motion.from===cellButton.cell || root.motion.to===cellButton.cell)
+                        anchors.fill: parent; anchors.margins: 1; radius: parent.radius
+                        color: root.motion.to===cellButton.cell ? "#3dffdc80" : "#1cffdc80"
+                        border.color:"#e1ffdc80"; border.width:1.5
+                    }
+                    Text {
+                        visible: root.legal(cellButton.cell) && !!cellButton.piece.owner
+                        anchors.right: parent.right; anchors.top: parent.top
+                        color:"#ffae58"; text:"⚔"; style: Text.Outline; styleColor:"#4c1721"
+                        font.bold:true; font.pixelSize:Math.max(11,root.tileSize*.44)
+                        z: 5
+                    }
                     Rectangle { anchors.centerIn: parent; width: 9; height: 9; radius: 5; visible: root.legal(cellButton.cell) && !cellButton.piece.owner; color: Theme.accent }
                 }
                 contentItem: Item {
-                    opacity: cellButton.hiddenForMotion ? 0 : 1
+                    opacity: cellButton.hiddenForMotion ? 0 : root.highlightedSeat>=0 && cellButton.seat!==root.highlightedSeat ? .30 : 1
                     Rectangle {
                         objectName: "gameTeam_" + cellButton.cell
                         anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.80
                         width: parent.width * (root.inArcade ? .94 : .76); height: parent.height * (root.inArcade ? .20 : .17)
                         radius: cellButton.own ? height / 2 : 2
                         color: root.inArcade ? cellButton.ink : cellButton.own ? root.selfColor : root.opponentColor
-                        border.color: Qt.darker(color, 1.4); border.width: root.inArcade ? 0 : 1
+                        border.color: root.inArcade ? Info.color(root.game.sides?.[cellButton.seat] ?? 0) : Qt.darker(color, 1.4)
+                        border.width: root.inArcade ? Math.min(1.6,height*.24) : 1
                         visible: !!cellButton.kind
+                    }
+                    Rectangle {
+                        objectName:"ownPiece_"+cellButton.cell
+                        visible:root.inArcade && cellButton.own
+                        anchors.left:parent.left; anchors.bottom:parent.bottom; anchors.margins:width*.25
+                        z:1; width:Math.max(4,parent.width*.19); height:width; rotation:45
+                        color:"white"; border.color:"#142138"; border.width:1
                     }
                     Image {
                         objectName: "gamePiece_" + cellButton.cell
                         anchors.fill: parent; anchors.bottomMargin: root.inArcade ? parent.height*.1 : 0
                         source: cellButton.kind ? root.art(cellButton.kind) : ""
+                        rotation: {
+                            if(!cellButton.fighting)return 0
+                            const dir=cellButton.cell===root.duel.from ? 1 : -1
+                            const dx=duelPath.to.x-duelPath.from.x
+                            return dir*(dx===0 ? (duelPath.to.y>duelPath.from.y?1:-1) : Math.sign(dx))*12
+                        }
+                        Behavior on rotation { NumberAnimation {duration: Theme.reducedMotion ? 0 : 195} }
                         sourceSize: Qt.size(256, 256); fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
-                        scale: root.selected === cellButton.cell || (cellButton.candidate && cellButton.hovered) ? 1.05 : 1
+                        scale: root.selected===cellButton.cell ? 1.32 : cellButton.candidate && cellButton.hovered ? 1.12 : 1
                         Behavior on scale { NumberAnimation { duration: Theme.reducedMotion ? 0 : 100 } }
                     }
                 }
+            }
+        }
+    }
+    SceneMotion.Trace {
+        id: duelPath
+        function center(cell) {
+            const p=root.point(cell??0)
+            return Qt.point(p.x+root.tileSize*.5,p.y+root.tileSize*.5)
+        }
+        from: center(root.duel.from)
+        to: center(root.duel.to)
+        preview: root.game.phase==="duel"
+        onPreviewChanged: if(preview) launch()
+        ink: "#ffcd76"
+        opacity: .8
+    }
+    Item {
+        objectName:"lastMoveDirection"
+        visible: !root.effectRunning && !duelPath.preview && root.motion.from>=0 && root.motion.to>=0
+                 && root.motion.from!==root.motion.to
+        readonly property point start:duelPath.center(root.motion.from)
+        readonly property point end:duelPath.center(root.motion.to)
+        width:Math.hypot(end.x-start.x,end.y-start.y)*.54; height:2
+        x:(start.x+end.x-width)/2; y:(start.y+end.y-height)/2
+        rotation:Math.atan2(end.y-start.y,end.x-start.x)*180/Math.PI
+        Rectangle { anchors.fill:parent; color:"#ffe6a1"; radius:1 }
+        Repeater {
+            model:2
+            Rectangle {
+                required property int index
+                anchors.right:parent.right; anchors.verticalCenter:parent.verticalCenter
+                width:Math.min(10,root.tileSize*.18); height:2; color:"#ffe6a1"
+                transformOrigin:Item.Right; rotation:index ? 38 : -38
             }
         }
     }
@@ -217,17 +280,18 @@ Item {
         readonly property point start: root.point(root.motion.from || 0)
         readonly property point end: root.point(root.motion.to || 0)
         readonly property bool attackerWins: root.motion.winner === root.motion.attacker
-        readonly property real approach: Theme.reducedMotion ? 0 : root.motion.battle ? (root.motion.pending ? Math.sin(root.progress * Math.PI) * 0.28 : Math.min(1, root.progress / 0.3) * 0.62) : root.progress * root.progress * (3 - 2 * root.progress)
-        readonly property real impact: Math.max(0, (root.progress - 0.25) / 0.75)
+        readonly property real approach: root.motion.battle ? (root.motion.pending ? Math.sin(root.progress * Math.PI) * 0.28 : (1-Math.pow(1-Math.min(1,root.progress/.26),2))*.62) : root.progress * root.progress * (3 - 2 * root.progress)
+        // Both pieces hold their ground briefly before the elemental reaction.
+        readonly property real impact: Math.max(0, (root.progress - .40) / .60)
         Image {
             width: root.tileSize; height: width
-            x: Theme.reducedMotion && !root.motion.battle ? encounter.end.x : encounter.start.x + (encounter.end.x - encounter.start.x) * encounter.approach
+            x: encounter.start.x + (encounter.end.x - encounter.start.x) * encounter.approach
                 + (!Theme.reducedMotion && root.motion.battle && !root.motion.pending && encounter.attackerWins ? (encounter.end.x - encounter.start.x) * 0.38 * encounter.impact : 0)
-            y: Theme.reducedMotion && !root.motion.battle ? encounter.end.y : encounter.start.y + (encounter.end.y - encounter.start.y) * encounter.approach
+            y: encounter.start.y + (encounter.end.y - encounter.start.y) * encounter.approach
                 + (!Theme.reducedMotion && root.motion.battle && !root.motion.pending && encounter.attackerWins ? (encounter.end.y - encounter.start.y) * 0.38 * encounter.impact : 0)
             source: visible ? root.art(root.motion.attack) : ""
             sourceSize: Qt.size(256, 256); fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
-            opacity: Theme.reducedMotion && !root.motion.battle ? root.progress : root.motion.battle && !root.motion.pending && !encounter.attackerWins ? 1 - encounter.impact : 1
+            opacity: root.motion.battle && !root.motion.pending && !encounter.attackerWins ? 1 - encounter.impact : 1
             rotation: !Theme.reducedMotion && root.motion.battle ? Math.sin(root.progress * Math.PI * 4) * 5 * (1 - root.progress) : 0
         }
         Image {
@@ -238,6 +302,13 @@ Item {
             sourceSize: Qt.size(256, 256); fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
             opacity: !root.motion.pending && encounter.attackerWins ? 1 - encounter.impact : 1
             transform: Scale { origin.x: victim.width / 2; origin.y: victim.height; yScale: !Theme.reducedMotion && root.motion.effect === "melt" && encounter.attackerWins ? 1 - encounter.impact * 0.9 : 1 }
+        }
+        ArcadeBurst {
+            visible: !!root.motion.battle && !root.motion.pending
+            width:root.tileSize*2.3; height:width
+            x:encounter.end.x+(root.tileSize-width)/2; y:encounter.end.y+(root.tileSize-height)/2
+            progress: Math.max(0,Math.min(1,(root.progress-.38)*1.8))
+            ink:root.motion.effect==="freeze" ? "#a4e7ff" : root.motion.effect==="melt" ? "#ff7039" : "#ffe294"
         }
         Canvas {
             anchors.fill: parent; visible: !!root.motion.battle
@@ -297,7 +368,6 @@ Item {
                     onClicked: { root.pieceHeard(modelData); root.elementPicked(modelData) }
                     background: Rectangle { radius: 24; color: choiceButton.hovered || choiceButton.activeFocus || root.game.choice === choiceButton.modelData ? Theme.raised : "transparent"; border.color: choiceButton.activeFocus ? Theme.accent : "transparent" }
                     contentItem: Image { source: root.art(choiceButton.modelData); sourceSize: Qt.size(128,128); fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true }
-                    TextToolTip { parent: choiceButton; text: root.label(choiceButton.modelData); visible: choiceButton.hovered || choiceButton.activeFocus }
                 }
             }
         }

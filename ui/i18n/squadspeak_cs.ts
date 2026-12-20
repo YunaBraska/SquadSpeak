@@ -160,12 +160,8 @@
             <translation>Výstupní hlasitost musí být mezi 0 a 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Zesílení účastníka musí být mezi 0 a 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Hlasitost účastníka musí být mezi 0 a 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Hlasitost účastníka musí být mezi 0 a 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Potvrdit</translation>
+        </message>
+        <message>
             <source>Hosts</source>
             <translation>Hostitelé</translation>
         </message>
@@ -446,8 +446,8 @@
             <translation>Přijímaný zvuk</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Hledat kanály</translation>
+            <source>Search rooms</source>
+            <translation>Hledat místnosti</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -506,8 +506,8 @@
             <translation>Zadejte název DNS, například my-channel.duckdns.org:%1. Váš router nebo poskytovatel DDNS udržuje aktuální IP adresu; SquadSpeak název znovu vyřeší při opětovném připojení.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Na routeru hostitele přepněte %2 port %1 na hostitele a povolte jej ve firewallu. Nastavte heslo kanálu.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Na routeru hostitele přepněte %2 port %1 na hostitele a povolte jej ve firewallu. Nastavte heslo místnosti.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -520,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Nízká</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -606,6 +598,14 @@
             <translation>Moře</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Přidat k oblíbeným</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Odebrat z oblíbených</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Rádio</translation>
         </message>
@@ -614,12 +614,12 @@
             <translation>Motiv</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Uložený kanál</translation>
+            <source>Saved room</source>
+            <translation>Uložený místnost</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanál nedostupný</translation>
+            <source>Room unavailable</source>
+            <translation>Místnost nedostupný</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -650,20 +650,24 @@
             <translation>Povolit vzdálené ovládání</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Omezit pohyb</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Animovat portréty</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Zatím nejsou k dispozici žádné kanály v okolí.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Zatím nejsou k dispozici žádné místnosti v okolí.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Heslo pro nový kanál</translation>
+            <source>New room password</source>
+            <translation>Heslo pro nový místnost</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Vaše heslo pro kanál</translation>
+            <source>Your room password</source>
+            <translation>Vaše heslo pro místnost</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -738,8 +742,8 @@
             <translation>Odebrat</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Odebrat kanál</translation>
+            <source>Remove room</source>
+            <translation>Odebrat místnost</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -814,12 +818,12 @@
             <translation>Zkuste to znovu za %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Přidat kanál</translation>
+            <source>Add room</source>
+            <translation>Přidat místnost</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanál</translation>
+            <source>Room</source>
+            <translation>Místnost</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -894,8 +898,8 @@
             <translation>Ovládat zařízení</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Heslo kanálu</translation>
+            <source>Room password</source>
+            <translation>Heslo místnosti</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -906,28 +910,28 @@
             <translation>Upravit stanici</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Možnosti kanálu</translation>
+            <source>Room options</source>
+            <translation>Možnosti místnosti</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Nové heslo začne platit při příštím připojení. Připojení členové zůstanou připojeni.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Přidat kanál</translation>
+            <source>Add a room</source>
+            <translation>Přidat místnost</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Zatím nejsou žádné kanály</translation>
+            <source>No rooms yet</source>
+            <translation>Zatím nejsou žádné místnosti</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Přístup povolen</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Čekání na váš kanál</translation>
+            <source>Waiting for your room</source>
+            <translation>Čekání na váš místnost</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -942,12 +946,12 @@
             <translation>Připojeno k hlasovému chatu</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Informace o kanálu</translation>
+            <source>Room info</source>
+            <translation>Informace o místnosti</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Název kanálu</translation>
+            <source>Room name</source>
+            <translation>Název místnosti</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -962,8 +966,8 @@
             <translation>Název systémového robota</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Vyhledávám kanály v okolí...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Vyhledávám místnosti v okolí...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1102,24 +1106,24 @@
             <translation>%1 se chce připojit k %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>ID kanálu</translation>
+            <source>Room ID</source>
+            <translation>ID místnosti</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Vytvořit</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Vytvořit kanál</translation>
+            <source>Host a room</source>
+            <translation>Vytvořit místnost</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Odebrat vlastní kanál?</translation>
+            <source>Remove own room?</source>
+            <translation>Odebrat vlastní místnost?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Tímto se odstraní historie, obrázky, oprávnění a nastavení rádia tohoto kanálu.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Tímto se odstraní historie, obrázky, oprávnění a nastavení rádia tohoto místnosti.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1198,12 +1202,12 @@
             <translation>Stáhnout</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Ovládání PTT, chatu a kanálů. Používá se mikrofon ovládaného zařízení.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Ovládání PTT, chatu a místností. Používá se mikrofon ovládaného zařízení.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Připoj druhé zařízení k jednomu ze svých kanálů a potom mu zde povol přístup.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Připoj druhé zařízení k jednomu ze svých místností a potom mu zde povol přístup.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1250,8 +1254,8 @@
             <translation>Chat</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Hra</translation>
+            <source>Pin to side</source>
+            <translation>Připnout na stranu</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1261,7 +1265,55 @@
             <source>Next station</source>
             <translation>Další stanice</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Pouze tým</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Celý místnost</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Kancelář</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Kopírovat odkaz na pozvánku</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Pouze místní síť</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Přístup z internetu neověřen</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Pozvánka</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Veřejná</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Zobrazit adresu</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me uvidí vaši IP. Pozvánky lze dekódovat.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Nová místnost</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Přesunout</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1385,8 +1437,8 @@
             <translation>%1 byl vykopnut.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 byl z kanálu zablokován.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 byl z místnosti zablokován.</translation>
         </message>
     </context>
     <context>
@@ -1396,8 +1448,8 @@
             <translation>Odeslat</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Kanál byl změněn. Zkontrolujte návrh před odesláním.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Místnost byl změněn. Zkontrolujte návrh před odesláním.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1770,6 +1822,10 @@
             <translation>Adresář nastavení nelze vytvořit.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Oba výchozí profily serveru existují. Původní profil vyberte pomocí --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Tento profil SquadSpeak již běží nebo jej nelze uzamknout.</translation>
         </message>
@@ -1884,8 +1940,8 @@
             <translation>Vzdálené ovládání bylo přerušeno. Poslední stav klávesy zůstává zachován.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Chat zrušen, protože se změnil kanál.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Chat zrušen, protože se změnil místnost.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1896,16 +1952,16 @@
             <translation>Obnovuji připojení k zařízení, které je ovládáno. Poslední stav kláves je zachován.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Připraveno pro lokální kanály.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Připraveno pro lokální místnosti.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Než otevřete kanál, ukončete režim ovládání na dálku.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Než otevřete místnost, ukončete režim ovládání na dálku.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Adresa kanálu nebo identita zařízení je neplatná.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Adresa místnosti nebo identita zařízení je neplatná.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1916,16 +1972,16 @@
             <translation>Úložiště lokálních oprávnění je plné.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Nelze uložit oprávnění kanálu: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Nelze uložit oprávnění místnosti: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Heslo může obsahovat maximálně 1024 bajtů v kódování UTF-8 a nesmí obsahovat řídicí znaky.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Heslo kanálu bylo odstraněno. Oprávnění zařízení zůstávají zachována.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Heslo místnosti bylo odstraněno. Oprávnění zařízení zůstávají zachována.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1936,8 +1992,8 @@
             <translation>Ověřování hesla probíhá. Počkejte prosím krátce.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Ukládám heslo kanálu.</translation>
+            <source>Saving room password.</source>
+            <translation>Ukládám heslo místnosti.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1952,8 +2008,8 @@
             <translation>Kontroluji heslo.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Připojeno, ale heslo kanálu nelze uložit.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Připojeno, ale heslo místnosti nelze uložit.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1964,8 +2020,8 @@
             <translation>Identita zařízení ještě není připravena.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Lokální objevování kanálů není dostupné: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Lokální objevování místností není dostupné: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1992,32 +2048,32 @@
             <translation>Přístup k zařízení na portu %1 je nedostupný: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Vlastní kanál byl otevřen.</translation>
+            <source>Own room opened.</source>
+            <translation>Vlastní místnost byl otevřen.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Vlastní kanál byl uzavřen.</translation>
+            <source>Own room closed.</source>
+            <translation>Vlastní místnost byl uzavřen.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanál</translation>
+            <source>Room</source>
+            <translation>Místnost</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Přidejte tento kanál, než povolíte automatické připojování.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Přidejte tento místnost, než povolíte automatické připojování.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Tento kanál není uložen.</translation>
+            <source>This room is not saved.</source>
+            <translation>Tato místnost není uložen.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Neplatná identifikace zařízení.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Režim bez grafického rozhraní neumožňuje osobní účast v kanálech.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Režim bez grafického rozhraní neumožňuje osobní účast v místnostech.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2140,8 +2196,8 @@
             <translation>Zařízení, které ovládáte, není připojeno. Poslední stav kláves je uložen.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Změnil se zobrazený kanál. Zkuste to znovu.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Změnil se zobrazený místnost. Zkuste to znovu.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2268,12 +2324,12 @@
             <translation>Zařízení nehlásilo platný přístup.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Zařízení je dosažitelné, ale nezaložilo spojení (kanál).</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Zařízení je dosažitelné, ale nezaložilo spojení (místnost).</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 je povoleno pro váš kanál.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 je povoleno pro váš místnost.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2292,12 +2348,12 @@
             <translation>Ověřování identity zařízení na %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Ověření identity kanálu nebylo možné.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Ověření identity místnosti nebylo možné.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Identita kanálu neodpovídá.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Identita místnosti neodpovídá.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2312,8 +2368,8 @@
             <translation>Navazuji šifrované připojení.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Není připojen k hlasovému kanálu.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Není připojen k hlasovému místnosti.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2324,8 +2380,8 @@
             <translation>Heslo nebylo přijato. Zkontrolujte ho a zadejte ho znovu.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Tento kanál vyžaduje heslo.</translation>
+            <source>This room requires a password.</source>
+            <translation>Tato místnost vyžaduje heslo.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2336,16 +2392,16 @@
             <translation>Čeká se na schválení správcem.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Byl/a jste odstraněn/a z tohoto kanálu. Můžete se k němu znovu připojit.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Byl/a jste odstraněn/a z tohoto místnosti. Můžete se k němu znovu připojit.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Jste zablokován/a v tomto kanálu.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Jste zablokován/a v této místnosti.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Toto zařízení je v kanálu prostřednictvím novějšího připojení.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Toto zařízení je v místnosti prostřednictvím novějšího připojení.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2376,12 +2432,12 @@
             <translation>Zpráva se nepodařilo odeslat.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Lokální kanál nebo zpráva ještě není připraven.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Lokální místnost nebo zpráva ještě není připraven.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Nelze uložit událost kanálu: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Nelze uložit událost místnosti: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2396,48 +2452,48 @@
             <translation>Hostitel je zaneprázdněný. Zkus to za chvíli znovu.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Všechny vlastní kanály používají sdílený port zařízení.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Všechny vlastní místnosti používají sdílený port zařízení.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Aktivní licence Supporter umožňuje až deset vlastních kanálů.</translation>
+            <source>Room limit reached.</source>
+            <translation>Byl dosažen limit místností.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Chybí nastavení vlastního kanálu.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Chybí nastavení vlastního místnosti.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Nelze připravit data kanálu pro odstranění.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Nelze připravit data místnosti pro odstranění.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Nelze vytvořit úložiště kanálu.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Nelze vytvořit úložiště místnosti.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanál nedostupný</translation>
+            <source>Room unavailable</source>
+            <translation>Místnost nedostupný</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Vyberte kanál od tohoto hostitele.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Vyberte místnost od tohoto hostitele.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Neplatná identifikace kanálu, který vlastníte.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Neplatná identifikace místnosti, který vlastníte.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Nelze smazat data kanálu, které byly odstraněny.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Nelze smazat data místnosti, které byly odstraněny.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Protějšek nahlásil neplatný seznam kanálů.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Protějšek nahlásil neplatný seznam místností.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Oprávnění kanálu se nepodařilo načíst.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Oprávnění místnosti se nepodařilo načíst.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2576,23 +2632,23 @@
             <translation>Neplatná životnost zprávy.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Neplatný seznam vlastních kanálů.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Neplatný seznam vlastních místností.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Neplatné zpoždění požadavku.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Neplatný uložený seznam kanálů.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Neplatný uložený seznam místností.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Neplatný uložený kanál.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Neplatný uložený místnost.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>Neplatné uložené blokace zařízení.</translation>
         </message>
         <message>
@@ -2612,12 +2668,12 @@
             <translation>Neplatné uložené vazby adres.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Neplatné uložené heslo kanálu.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Neplatné uložené heslo místnosti.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Neplatná uložená oprávnění kanálu.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Neplatná uložená oprávnění místnosti.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2660,8 +2716,8 @@
             <translation>Nepodporovaný zvukový kodek</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>V tomto kanálu není dovoleno mluvit.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>V této místnosti není dovoleno mluvit.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3139,8 +3195,8 @@
             <translation>Nastavení</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Kanály</translation>
+            <source>Rooms</source>
+            <translation>Místnosti</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3865,6 +3921,66 @@
             <source>Safe</source>
             <translation>Bezpečné</translation>
         </message>
+        <message>
+            <source>Compass</source>
+            <translation>Kompas</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Bluf</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Výměna</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Lucerna</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Pečeť</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Úplatek</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Šepot ducha</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Ukáže polovinu s méně pastmi. ↔ znamená shodu.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Označ truhlu otazníkem pro všechny.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Nabídni dalšímu hráči výměnu karet naslepo.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Spočítej pasti hned vlevo a vpravo.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Zamkni truhlu do svého dalšího tahu.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Zaplať jeden poklad. Další hráč otevře první.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Vyřazený hráč může doporučit truhlu.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Když zbývají jen pasti, objeví se nové truhly.</translation>
+        </message>
     </context>
     <context>
         <name>PartyBoard</name>
@@ -3893,7 +4009,78 @@
         </message>
     </context>
     <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Rozmísti lodě</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Štít</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Návnada</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Jeden rozkaz za kolo</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Potop nepřátelskou flotilu</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Loď na sousedním poli</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonar navede jednu střelu spoluhráče</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Neporušené části lodí a návnady</translation>
+        </message>
+    </context>
+    <context>
         <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Konvoj v mlze</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Udrž jádro</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Doprovod</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Kontrolní bod</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Týmové nápovědy</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Kreslicí štafeta</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Listovací animace</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Rádiový kód</translation>
+        </message>
         <message>
             <source>Stormbridge</source>
             <translation>Most bouře</translation>
@@ -3941,6 +4128,34 @@
         <message>
             <source>Quick Sketch</source>
             <translation>Rychlá kresba</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Lov smyčkou</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Území</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Svlékání</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Štafeta</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Odměna</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Symbióza</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Háj jisker</translation>
         </message>
     </context>
     <context>
@@ -4232,6 +4447,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Rotate</source>
+            <translation>Otočit</translation>
+        </message>
+        <message>
             <source>Place four units across two lanes</source>
             <translation>Umísti čtyři jednotky na dvě trasy</translation>
         </message>
@@ -4343,6 +4562,10 @@
             <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
             <translation>Střídejte se ve výběru bonusů pro věže. Bonusy se sčítají. Když vynecháte, vybere hra.</translation>
         </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Propoj výjezdy. Dokonči cesty nebo obklop území a získáš strážce zpět.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4364,6 +4587,282 @@
         <message>
             <source>Crystal</source>
             <translation>Krystal</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Shromaždiště</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Pohraničí</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Hrad</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Kasárna</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Stáj</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Mlýn</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Věž</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Dělník</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Voják</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Rytíř</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Armáda</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Dřevo</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Klepnutím na volné pole stavíš</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Výcvik nebo výzkum</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Vyber jednotky a klepni na cíl</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Pila</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Kovárna</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Věž mágů</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Dílna</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Lučištník</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Mág</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Léčitel</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Katapult</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Socha</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Další</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s bez nepřátel</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Nech jednotku v kruhu</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Rectangle</source>
+            <translation>Obdélník</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Elipsa</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Text</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Guma</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Tmavě modrá</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Modrá</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Červená</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Zelená</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Fialová</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Oranžová</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Zpět</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Mazlíčci</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Zpět</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Sdílet tuto adresu se všemi v této místnosti?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reakce</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Předměty</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Místnosti</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Stavitelé</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Zkontrolujte velikost místnosti, polohu a oprávnění</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Matný</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Hladký</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Drsný</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Lesklý</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Předchozí obrázek</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Další obrázek</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Náhodný obrázek</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Znovu</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Vyberte místo</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Podlaha</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Stěna</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Nahoru</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Koberec</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Vybrat oblast</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Vlastnictví</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Pole</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Oblast</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Nechat strážce</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Umístit strážce</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Neobsazeno</translation>
         </message>
     </context>
 </TS>

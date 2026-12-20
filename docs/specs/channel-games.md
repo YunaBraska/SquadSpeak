@@ -13,14 +13,32 @@ silently replaces the current game. Voice membership is required to receive
 invitations or game state. External providers and private conversations do not
 offer this action.
 
-Invitations show the creator, game name, artwork and Join. On compact screens
-Chat and Game share the main panel. At 840 logical pixels and above the game
-stays visible while Hosts and Chat share the sidebar, initially showing Chat.
-Resizing moves one chat panel, preserving its recipient, draft and read receipts.
-The Chat tab keeps its unread marker until a visible message is read. Switching
-views preserves the game and voice connection. There is no separate game window.
+Invitations show the creator, game name, artwork and Join in the office and text chat.
+The board starts at full width. [Chat and Hosts](voice-chat.md#office-rooms)
+share a drawer or a pinned sidebar. Switching views keeps the board, voice
+connection and unsent drafts. Leave in the game header exits the game.
+Open Hosts to leave the room. There is no separate game window.
 The same voice avatars, speaking levels, animation preference and mute indicators
-are used in chat and game. Existing participants open their game instead of joining again.
+are used in chat and game. During play, speakers appear over the playing
+field with their name and voice portrait. The overlay leaves the title
+and controls in place and passes taps and drags through to the game.
+Reading another text chat leaves the voice source unchanged.
+
+At launch, the native channel host checks the human seats. When at least
+two humans share a team, microphones stay within each team of that match.
+The channel host enforces this for UDP and TLS before forwarding audio.
+Other matches and listeners cannot hear or speak into a team. Substitution
+and reconnect preserve the scope. Lobby, solo, opponents without human
+teammates and results use the participant's current office room. Outside a
+room-aware channel they use channel voice. The temporary team audience takes
+precedence over room membership. Channel text remains public, radio plays in
+the lobby and screen audio follows the viewer subscription. Reading another chat keeps voice in place.
+Changing voice channels requires confirming departure.
+
+An optional `teamVoice: true` in the participant snapshot selects the team
+indicator. Older hosts omit it, so clients display channel voice. There are
+no new audio packets or game versions. The channel host can access the audio.
+Existing participants open their game instead of joining again.
 
 In the direct two-player Elements game, the creator can click the empty opponent seat and confirm a local computer opponent.
 It occupies the second seat and removes the invitation. A concurrent human join and
@@ -38,8 +56,8 @@ and tappable figure descriptions. Gameplay itself has no permanent rule paragrap
 
 The door button requests confirmation before leaving an active game.
 Switching to chat does not leave it. Voice leave, channel switch and application quit use the same confirmation.
-Cancel preserves both game and voice. Confirm leaves the game. In a two-player
-game a known departure, disconnect or existing transport timeout awards the other
+Cancel preserves both game and voice. Confirm leaves the game. In direct
+Elements a known departure, disconnect or existing transport timeout awards the other
 player a win, including during setup. A lone invitation is cancelled. Unknown host
 shutdown ends the game without inventing a winner. There is no additional turn timer.
 Victory and defeat show both avatars, remaining pieces and captured pieces.
@@ -49,7 +67,7 @@ is no game server, database or account. The channel host remains authoritative,
 while the participant who creates a game is its owner. Secret setup and pending
 choices must stay private. Clients serialize admission requests. The host rejects
 simultaneous participation and stale turn actions, so neither can add a player or
-advance a turn twice. Disconnect never automatically rejoins a game.
+advance a turn twice. Direct Elements does not resume after disconnect.
 
 Only active games remain on the host. Results are sent once to participants and
 removed from host memory. Clients retain current invitations and at most one
@@ -61,10 +79,12 @@ preserves baseline chat for clients without games under SS-165.
 
 ## Arcade in a voice channel
 
-Open **Chat → + → Arcade** and pick a game to invite the channel immediately. A lobby stays open until its creator starts it. Participants keep an **Open** card in chat while the lobby waits, including
+Open **Chat → + → Arcade** or use an arcade cabinet in the office. Both show the same games and apply the same invitation permissions. Builders can place cabinets from the media category on floor tiles. Choosing a game invites the channel immediately. A lobby stays open until its creator starts it. Participants keep an **Open** card in chat while the lobby waits, including
 when it fills immediately after a rematch. Others see **Join** while seats are available.
 A rematch has its own invitation and match ID. Starting or cancelling the lobby removes its card.
-Only the creator changes seat count, team options, time or deck language in the lobby.
+A guest may dismiss a waiting invitation locally. Other participants and
+the room history are unaffected. A fresh invitation remains visible.
+Only the creator changes seat count, team options, mode, time or deck language in the lobby.
 The three times are directly selectable. Guests see the selected time. The
 middle value is the default, and a rematch keeps the previous selection.
 
@@ -79,40 +99,345 @@ The host validates the time on creation and on changes. Once play starts,
 the choice is fixed. Other games keep their own victory conditions.
 Reducing capacity cannot remove people. Leaving
 as the creator cancels the lobby. The launch action fills vacancies with named
-bots prefixed with `#`. Bots occupy game seats only. An active game with more
-than two seats ends without a winner if a player leaves or disconnects.
+bots prefixed with `#`. Bots occupy game seats only. The host derives a
+cautious, bold or flexible style and one of three skill levels from the match
+seed and seat. These influence decisions, such as placement and timing,
+without extra resources or damage. Substitutes use the same seat profile.
+A bot inherits its seat’s information and action limits. For example, a substitute
+can deduce a safe chest from its own lantern, while an Elements ally can defend
+a teammate’s exposed position without knowing which piece hides the core.
+No bot settings are sent to participants. Hosts use the same seeded shuffle
+across C++ standard libraries. Tangletrail and Grenzlande round moving
+positions to 1/65536 of a board unit to limit steering drift across math
+libraries. The host still resolves every move and sends each player their view.
+
+A missing Arcade player becomes a bot
+while another person remains and the channel host is available. The first
+remaining person manages the rematch. A temporary disconnect reserves
+the seat for the same authenticated voice identity. On return, that player
+takes over the current position, including the bot’s actions. The host
+sends the complete view for that player and restarts the delta baseline.
+Choosing Leave waives the reservation. If the last person disconnects
+unexpectedly, the channel host suspends the match in memory for 60 seconds.
+The channel host can stop an individual suspended match under Hosting.
+Returning to play removes that action. Expiry discards only that match.
+Stopping or restarting the channel host clears all matches. There is no host migration.
 
 Select **ⓘ** beside the game title in the lobby or during play for an illustrated
 guide in the app language. Tap a card in Schatzschlaf or a piece in Elements to
 see its effect. These are local examples. The match clock keeps running.
 
+The channel owner can also open Radio from the game header. Closing it returns
+to the same match. Stars are stored locally per hosted channel and put matching
+stations first in the browser, playback order and desktop shortcuts. Creating
+a game in someone else's channel does not grant control of its radio.
+
 | Game | Seats | Rules |
 | --- | --- | --- |
-| Wolkenwacht | 2 to 16, even | Two teams, one castle and two lanes each. Deploy four units privately. The fourth placement locks the formation. Combat then resolves automatically. Each wave starts with four new choices. Waves continue until a castle falls. |
-| Inselreiche | 2 to 4 | Tap a destination or drag from an island to set up automatic routes. Tap again to remove a route. Win by holding every island with no enemy ships left. |
-| Dämmerwald | 1 to 8 | One to four teams. One star, separate lives. Survivors visit each active team once, clockwise. A successful tower earns gold for its team. Cooperative play continues until the crystal falls. |
-| Schatzschlaf | 2 to 6 | Choose three of six cards over the table. Tap a selection again to undo it. The third pick deals the hand automatically. Hide a trap and open chests. Cards persist across rounds. The last survivor wins. |
+| Wolkenwacht | 2 to 16, even | Two teams, one castle and two lanes each. Deploy four units privately. The fourth placement locks the formation. Combat then resolves automatically. Each wave starts with four new choices. The first castle to fall loses. Simultaneous falls are a draw. |
+| Inselreiche | 2 to 8 | Tap a source and a destination to set an automatic route. Tap the route to remove it. Win by holding every island with no enemy ships left. |
+| Dämmerwald | 1 to 12 | One to four teams. One star, separate lives. Survivors visit each active team once, clockwise. A successful tower earns gold for its team. Cooperative play continues until the crystal falls. |
+| Schatzschlaf | 2 to 10 | Choose three of six cards over the table. Tap a selection again to undo it. The third pick deals the hand automatically. Hide a trap and open chests. Cards persist across rounds. The last survivor wins. |
 | Tangletrail | 2 to 16 | Steer with a pointer or arrow keys or WASD. Score the most points before time runs out. The results highlight longest trail and fewest collisions. |
 | Neon Tag | 2 to 16 | Squads or free for all. Move with WASD or the touch pad, turn with the pointer and click to pulse. Collect cells and repair nearby allies. |
 | Elements | 2, 4 or 8 | The same fourteen pieces and hidden roles per player. Larger games use two teams. Eliminating a player removes their pieces. |
 | Reliktjagd | 2, 4, 6, 8 | Duel or play in pairs. Bring two relics to your team's camp. Extra steps and transformations cost mana. |
 | Wortrettung | 2 to 16 | Choose a word for another player to guess. Roles rotate each round. |
 | Kritzelblitz | 2 to 16 | Draw while the other players guess. Hints gradually lower the score. |
-| Sturmbrücke | 2, 4, 6, 8 | Two equal teams. Drag a unit onto one of three bridges or select it and tap the bridge. Holding the middle platform earns points. The golden bridge counts double and changes every 15 seconds. First team to 60 wins. |
+| Sturmbrücke | 2 to 12, even | Two equal teams. Drag a unit onto one of three bridges or select it and tap the bridge. Holding the middle platform earns points. The golden bridge counts double and changes every 15 seconds. First team to 60 wins. |
 | Nachhall | 1 to 4 | Complete the expedition objective, bank three clues, solve a panel and decide where to send the last power. Everyone shares the outcome. |
+| Grenzlande | 2 to 12, even | Two equal teams. Protect your castle and destroy every opposing castle. Each player owns one village. Team members share vision. |
+| Funkenhain | 1 to 8 | Grow territories, link trade routes and fulfil public contracts. Highest score wins. |
+| Nebelkonvoi | 2 to 12, even | Two equal teams plot simultaneous orders. Sink the opposing fleet. A mutual sinking is a draw. |
+
+**Nebelkonvoi** uses one chart with two banks and a strait. Each captain
+commands a 9×9 sector. Opposite seats have rotated coasts and independent
+deployments. The grid aligns along shared water. Landscape and portrait
+layouts rearrange sectors without changing their identifiers or coordinates.
+Select a ship to move or rotate it and assign a sonar, shield or decoy
+module. Duplicate modules are allowed. The long hull carries three uses
+and the two shorter ones carry two each. A sunk ship loses any unused
+charges. Any surviving ship can fire. Hold a sector to enlarge it without
+placing an order. Tap the captain's name to toggle the sector view.
+The order strip selects one action at a time. A short tap on a valid target
+commits the order immediately. The host resolves orders together. Clients
+play shots in sequence, reveal damage at contact and show the shooter's
+own score gain. A larger volley reserves more time before the next order.
+
+- Fire targets one unexplored cell of any living opponent, across the map
+  if desired. One shot can remove at most one section. An amber miss means
+  at least one intact section is immediately north, south, east or west
+  within that sector. A cold miss also clears these neighbours. The hint
+  disappears when the last adjacent section is hit.
+- One scan per team can be active at a time,
+  from the order through the following volley. It counts intact sections
+  and decoys on a five-cell cross. A teammate firing inside that cross
+  can use the fix once to correct a miss to an unreserved contact. A direct
+  hit in the cross also uses the fix. Shield and decoy interception still
+  apply. The operator cannot guide their own shot.
+- Place a shield on allied
+  water to intercept the first salvo aimed inside 3×3. A decoy requires empty
+  unexplored allied water and attracts the first salvo aimed inside 5×5.
+  Devices stay until triggered. The oldest applicable device fires first.
+
+The host accepts one order per living seat and resolves them together.
+With multiple humans, deployment defaults after 60 seconds and a missing
+order becomes a bot choice after 35 seconds. Everyone can play sooner.
+Solo play waits for the human. Damage is simultaneous. Each hit earns two
+points, sinking adds one, an assisted hit earns the spotter one and a save
+earns two. Winning depends on surviving as a team.
+
+Only allies receive deployments, pending targets, devices and sonar readings.
+A crossfire hit adds the spotter seat to the allied shot. It lets the crew
+see both contributors at impact. Incoming shots never carry the spotter.
+Incoming shells omit both launcher and origin (both fields are −1), sorted
+by destination so the rotating seat priority cannot identify the shooter.
+Clients animate incoming fire from the strait. The opponent's hit statistics
+and points are hidden until the results table. Team views resume on
+reconnect, using the same snapshots and deltas as the other Arcade games.
+
+Funkenhain uses the shared lobby, seeded bots, camera, results and rematch.
+Each player starts at a castle. Pick one of three tiles. Solid dots match
+the current rotation. A hollow dot turns the tile to fit when selected.
+Mint marks show connections. The preview shows the change in your score.
+Tap the check mark or the same square again to confirm. Only confirmation
+sends a move to the host.
+
+- Match every touching edge. Land meets land. Roads and rivers only meet
+  their own kind or a castle gate. A single exit represents a terminus.
+  Routes cannot leave the board or force a road and a river into one gap.
+- Each seat starts with five guards. Choose a free feature or the empty
+  symbol to keep a guard. A road and its village are separate features,
+  as are a river and its farmland. A new connection can join occupied
+  districts. The most guards win. Tied leaders each score the full value.
+- Routes close when all exits connect. Land closes when no adjacent
+  unoccupied square remains. A village also closes when it includes two
+  road tiles. Closing returns all guards, even on another player's turn.
+  Closed districts stay separate from later additions.
+- Open territories score their current value. Meadows, farms and ruins
+  give one point per tile. Forests, rivers, roads and crystals give two.
+  Mountains and villages give three. Completion adds one point per tile,
+  or two per tile in districts of at least four. Castles score zero.
+- Three public contracts change every three turns per seat. Each move
+  banks the highest matching reward for a controlled feature, three points
+  for the first contract or two for either of the others.
+- With at most two guards left, the arrow suggests a useful move when
+  possible. It fills an open edge or caps a route and spends no guard.
+
+Tap an occupied tile to inspect the separate features, owners, open edges,
+tile score and district total. Contract points stay separate. The optional
+overlay outlines land and traces routes down the centre. Ties split the
+line between leaders. Clients derive outlines and legal rotations locally.
+Bots weigh connections to their guarded features, completion, contract
+rewards and remaining guards. Joining an unrelated feature earns no
+automatic connection bonus. Each quarter of a match changes the season.
+Lighting, reflections, weather and placement highlights are drawn locally.
+
+The camera follows the growing footprint within a 17 × 17 grid. There are
+48, 48, 72, 72, 95, 96, 119 or 120 moves for one through eight seats. Every
+seat gets the same number of turns. The highest total wins. Tied leaders
+end in a draw. The results show total, current territory and banked points.
+A new cell records position, type, exits, seat and the one guard choice.
+The ordered moves derive territory ownership and the remaining guards
+locally. An existing cell never changes on the wire. Reconnecting clients receive a complete board and roster.
+
+Grenzlande uses the same lobby and vacancy rules as Sturmbrücke. Choose an
+even capacity from two to twelve. For example, five people in six seats start
+three against three with one bot.
+
+In Grenzlande, tap an empty grass tile within five cells of your castle
+to build. Tap a damaged building to repair it with wood. Each building
+handles one active job at a time. The castle trains workers and improves deliveries.
+Workers automatically carry gold and wood. Use the worker controls to
+change the split. Workers, troops and units in training share nine spaces
+per village. A completed mill adds four spaces, or six with research.
+Two researched mills and two completed keeps bring the village to 61 people,
+including at most eight workers. Each keep provides 20 spaces. The limits
+per village are two mills, three guard towers, two keeps, ten wall segments
+and one of each other building, including the castle. Construction
+reserves a slot immediately. Destruction or sale frees that slot. Sell a
+completed idle building other than the castle for 75% of each construction
+resource, rounded down separately. A mill must still support the current
+population including trainees after the sale. Completed research stays.
+
+- A visible enemy within 1.25 tiles of a supply line cuts its base delivery
+  to two. Tap the active source to divert to another safe deposit or assign
+  one available fighter to guard it. The statue bonus remains independent.
+  An exhausted source automatically switches to another deposit if possible.
+- After castle research, a scout within three tiles can establish a keep
+  outside the other building zones. A keep supplies nearby deposits and
+  adds two per delivery. An intact finished keep takes over after the castle
+  falls. Only the loss of the last stronghold eliminates the village.
+- Tap a wall's end tile or drag from the start to build a straight line.
+  The entire line must be legal and affordable. Allies pass through gates.
+  A completed wall between an archer and a nearby defender absorbs three
+  damage from the arrow. Catapults can fire over it. Aim at a visible
+  building to prioritize it over other structures.
+- Training buildings take up to three orders, including the active one.
+  Each reserves its cost and population immediately. Cancel the last
+  waiting order to get its cost back. The active order always continues.
+- Use the flag on a military building to send new recruits to a known
+  land cell. Tap the flagged cell or building again in flag mode to reset.
+  Only the owner sees the queue and flag.
+- Barracks train soldiers and, after a sawmill is built, archers. Research
+  archery at the sawmill. A completed sawmill beside a forest, including
+  diagonally, becomes the wood drop-off and adds two wood per delivery.
+  Stables train knights.
+- A mage tower trains mages with area damage and healers who aid nearby
+  allies. A forge improves attack and armour and unlocks the workshop.
+  Its catapults prioritize buildings. Guard towers fire automatically.
+- Research applies across the village. Each training or construction order
+  needs its prerequisite building to be standing and complete when issued.
+  Research milestones one, three and five each offer two of six specialities.
+  Each side sees the same seeded pairs. The choice is private. Soldiers resist
+  arrows, knights counter archers and siege engines, archers gain reach,
+  mages cover more ground, healers work faster and catapults break
+  fortifications faster.
+
+Tap an individual fighter, or select a troop type or the whole army.
+Tap the map or minimap to give a destination. Units find river crossings
+and fight automatically. Order a move away from a fight to withdraw.
+Use the flag to route through a waypoint, the shield to hold a screen, or
+the castle to withdraw. The surviving team wins
+regardless of individual points. Results include deliveries, buildings
+completed and enemies defeated.
+
+Tap the statue icon to centre the map or send selected troops to its
+clearing. A single ring shows capture progress until both teams enter
+the radius of 2.2 tiles. It then splits by relative strength. The statue
+keeps its owner's colour and the flag identifies control. Armies, flags and
+health bars use team colours. Small markers identify players. A diamond
+marks your own troops.
+
+Each living troop contributes 50 points for presence and up to 50 more
+in proportion to its remaining health. A full-strength knight and a
+full-strength archer count equally. Equal forces freeze control. The
+stronger team first neutralises opposing control at double speed, then
+starts capturing from zero. A neutral statue needs 4,000 points. Each
+200 ms tick adds the difference in strength, limited to 25 to 160 points
+for a nonzero lead. One healthy troop alone takes eight seconds. Even
+a large force needs five seconds. Empty ground loses 100 points per tick.
+
+The owner earns one extra gold and one extra wood per village delivery
+only while it holds the advantage. A tie, withdrawal or opposing advantage
+suspends the bonus immediately. A partial takeover cannot earn a bonus.
+
+The private match seed picks an east-west or north-south valley, or one
+of two diagonal fronts. Each opponent starts a half turn away with the
+same terrain, supply distances and crossings. Two, four, six and eight
+seats use square maps of 39, 41, 47 and 53 tiles per side. Ten and twelve
+seats use 59 and 69. The seed varies ridges, woodland and river islands.
+Four bridges
+lead to dry ground around the statue. Two flank bridges bypass it.
+Automatic raids keep one allied guard at the statue, unless the castle
+itself needs defending. Every twelve seconds an idle scout can replace
+a missing guard or support one outmatched defender. Explicit movement
+orders include the guard.
+Humans and bots use the same routes. The host plans once per group order
+and reuses routes to castles while the terrain stays fixed. Routes stay on
+the host.
+
+Clients draw banks from revealed cells and use the public match ID for
+decorative details. Workers follow the same curves as the local supply roads.
+The host sends deliveries and job countdown changes in whole seconds,
+without worker animation frames. Castle locations are public.
+Explored terrain stays known, but units and buildings outside team vision
+are omitted. A client recalls up to eight lost contacts for eight seconds.
+Revealing the cell again clears the mark. The host sends no contact history.
+Only the owner sees training, research, blocked supplies and movement orders.
+The location, owner and capture progress of the statue are public.
+Only teams with sight of the contested statue get the strength ratio. Hits
+carry the two visible cells and attack type. The client draws trajectories,
+weapon effects, figures, light and weather locally.
+
+In Schatzschlaf, tap a card to use it immediately. For a targeted card,
+choose a highlighted chest to complete the action or tap the card again
+to deselect it. Cards are optional. An opened chest stays visible and cannot be opened
+again. Once every remaining chest is trapped or open, the table clears
+with an animation. The next deal starts with six chests plus two per
+survivor. Compass privately points to the half with fewer traps. Lantern
+counts traps in the two adjacent chests. Bluff puts a public marker on a
+closed chest without revealing its contents. Seal locks a chest until
+your next turn. Trade offers the next player a blind card swap. Bribe
+costs one treasure and makes the next player open a chest before you.
+Ghost Whisper enters the draft only after an elimination. The last
+eliminated player may suggest a chest privately without delaying play.
+
+Tangletrail keeps the 900 × 510 field and 12 to 16 pickups for two to four
+players. From five seats onward the field grows with each seat. At 16 seats
+it measures 1350 × 780 and holds 24 pickups. The host tries to keep new
+pickups clear of other pickups and heads. Only shields and magnets glow.
+Steering, collisions, territory and paths all use the same arena dimensions.
+Bots check the space to turn behind a pickup before chasing it. On an
+unshielded collision, long snakes shed half of their growth beyond the
+starting size if this frees more space than the usual quarter. Scores
+and personal length records survive.
+
+Tangletrail defaults to Classic. The host can choose one other mode in
+the lobby. In Loop hunt, close a loop around fruit. Territory scores the
+squares you still control. Shedding turns part of your tail into temporary
+obstacles. In Relay, hold or pass the baton for points. Four or more
+players compete in teams. In Bounty, follow the leader to collect their
+trail markers. Symbiosis links two snakes temporarily so they steer and
+share points together. All heads advance at the same speed. The nearest
+head claims a contested fruit, trail marker, baton or territory cell.
+Equal distances leave the reward unclaimed or the cell neutral. Collisions
+are evaluated before any body is shortened.
+
+In Wolkenwacht, place a giant ahead of another unit to intercept part of
+its first incoming hit. Three sprouts on one lane form a swarm.
+During deployment a shield marks cover and a double arrow marks the swarm.
+During combat the host includes a pair of unit indices only on a tick when
+a giant actually absorbs damage. Clients animate the pair together.
+Wind accelerates one lane for both teams. Frost increases unit health,
+sunshine helps sprouts and clouds help front-line giants. Bots can respond
+to a breach in the previous wave without seeing opponents' current orders.
+Hits vary with the match seed, tick and attacker. Repeating a formation
+does not end a match. A castle must fall. If both fall together, the game
+ends in a draw.
+
+In classic Neon Tag, squads start together and duelists have cover between
+their starting positions. The last surviving squad wins. Otherwise the team
+with the most points wins at the time limit or when a team reaches four
+points per seat in the match, with a minimum target of twelve. Tied leaders
+draw. Bots use the same weapon cooldown, cells and repairs as people.
+Starting positions face an open lane and have a reachable energy cell.
+A depleted cell recharges in place. The left touch pad moves while a
+second contact aims or fires. Releasing an aim drag does not fire.
+Only the victim's view includes an optional eight-way incoming bearing
+during the hit flash. It is calculated before respawn and contains neither
+the shooter's identity nor their position.
+
+In Quick Sketch, each bot compares the visible strokes against its vocabulary
+after an individual, repeatable reaction delay. Several bots can respond to
+the same drawing at once.
+
+In Inselreiche, fortresses absorb damage, harbors speed up departures,
+shipyards produce more units and lighthouses open longer routes. Trade
+supports connected friendly ports. Volcanoes stop producing at high tide.
+Reefs, currents and the center whirlpool change travel time. A closed
+route resumes automatically when the tide reopens it. Opposite inner ports
+match in type and defenders. All neutral coastal ports start equally defended.
+The thin route arrow indicates the direction of the current.
 
 Sturmbrücke starts with the first deployment. Each player spends their own
 energy. Sprouts counter foxes, foxes counter giants and giants counter sprouts.
+On neutral ground without support the counter survives a one-on-one duel.
+Terrain, armour and support from connected islands can alter that outcome.
 Each side can queue five units per bridge. Only the leading units fight or
 claim points. Tied simultaneous strikes can remove both leaders.
 
+Players can spread their forces across bridges without a personal unit cap.
+The player sees their own remaining supply discount until they use it.
 At launch, the same pair of neighbouring approaches crosses at both castles.
 One or both pairs of neighbouring islands have a transverse bridge (↔).
 Each uncontested island adds one damage to its team's strikes on each
 connected island. Both teams resolve support from the same start-of-tick
 positions. Dragging over a gate highlights its destination. Tapping the
 island directly selects the same route. Gates change the path, never the
-time needed for the same unit to reach its destination.
+time needed for the same unit to reach its destination. Matching a unit
+to an island’s terrain increases speed and damage. Holding a platform
+unlocks a supply choice. The forecast shows which platform turns gold next.
 
 Nachhall starts with dwindling food in the bunker. Tap the highlighted
 archive to collect the first clue. The mission line also shows what the
@@ -148,6 +473,11 @@ three hearts. The two routes out offer different landscapes and up to two
 extra rations or hearts. Bots help on site. People choose departures,
 the first visit and when to return. The first bot changes with the sector
 so the same seat does not always miss out on short expeditions.
+
+A scout visiting the depot secures a ration on each of the next two
+crossings. A medic answering SOS restores one health on both crossings.
+Using the technician at a required relay lights the next two sectors
+and absorbs one damage at each archive.
 
 Each banked recording or supply crate funds one of two bunker rooms.
 The player on turn can build without spending a turn. At each new sector
@@ -187,12 +517,17 @@ operator restores the controls in one of six ways.
 - Light all four lamps. Each switch also toggles its horizontal and vertical neighbors.
 - Move weights between the pans until both sides match. Either orientation works.
 
+With Radio code selected, the operator enters four symbols. Other human
+seats see disjoint parts of the sequence and can describe them in voice.
+The host redistributes hints after a disconnect. A single human receives
+the entire sequence. The public scenery seed cannot derive this code.
+
 Then compare the three recordings. Two matching waveforms point to one
-system and one is interference. The first player chooses one of three
+system and one is interference. The next human chooses one of three
 actions drawn from ventilation, radio, lab and rail. A correct choice
 reveals the discovery. At least one rescue, one room and four remaining
 hearts unlock the full homecoming. A wrong choice or zero health ends the
-expedition in defeat. Leaving cancels the cooperative expedition.
+expedition in defeat. Shared decisions pass to the next connected human.
 
 The shared result and personal rankings are separate. A retained clue
 earns its finder three points. Discarding it removes that credit, even
@@ -203,30 +538,47 @@ task earns a one-time two-point bonus for the person responsible. For
 water this is the finder of the first deposited crate. The table shows
 uncapped activity counts, highlights column leaders and shares tied ranks.
 
-In Dämmerwald, Wolkenwacht, Sturmbrücke, Inselreiche, Reliktjagd and Elements, pinch or use the mouse
+In Dämmerwald, Wolkenwacht, Sturmbrücke, Inselreiche, Grenzlande, Schatzschlaf, Reliktjagd, Funkenhain, Nebelkonvoi and Elements, pinch or use the mouse
 wheel to zoom at the pointer. Drag the enlarged board to pan. The magnifier
 in the header switches to a close view and the frame fits the whole board.
 In Inselreiche, dragging from an owned island still sets a route. Pan from
 open water instead. These camera changes stay on the device.
+On compact Elements boards, setup starts at your camp. Use the frame to
+see the full board. A dot on the chat icon marks unread messages while you play.
 
-Dämmerwald grows from 23 × 23 cells with one player to 37 × 37 with eight.
+Dämmerwald grows from 23 × 23 cells with one player to 45 × 45 with twelve.
 Each seat adds two rows and two columns. The host generates a pair of
-equal-length paths with bends, loops, figure eights or braided crossings,
-then rotates the pair for each team. A unit follows the ordered path through
-a crossing. It can revisit a cell without retracing an edge. With adjacent gates each approach stays in its own
-sector until the central crossing. Two teams play opposite each other. With
-three teams one compass direction stays empty. Tap any unoccupied patch off
-the road to build, or tap a tower to manage it. During construction, each
-human on a surviving team confirms readiness. Bots confirm automatically.
-There is no countdown. Once bots have prepared, the host stops scheduling
-simulation ticks until the last human confirms. The counter excludes bots
-and eliminated teams. All checks on avatars use existing game state.
+equal-length paths with an outer bend, a loop or a second crossing further
+inland. With one or two teams, staggered inner bends on opposite arms
+give both arms the same length and different places to build.
+With three or four teams, the bends leave space for the next gate.
+Both arms rotate together for each team. The host encodes their cells
+once per match. A desktop view that fits full 16-pixel cells starts at
+map scale. Small displays start at the local gate. A unit follows the
+ordered path through a crossing and can revisit a cell without retracing an
+edge. With adjacent gates each approach stays in its own sector until the
+star. The last three cells run straight, leaving room for towers in all
+four quadrants around the star. Two teams play opposite each other. With
+three teams one compass direction stays empty. A free cell off the road belongs to the nearest gate.
+Cells equally close to multiple gates are shared. Defeated teams release
+their land. Build on allied or shared cells between waves. During combat,
+existing towers can still be managed. Tap a tower to inspect its owner,
+base stats and applied bonuses. New towers start at full
+health. The health bar appears after damage.
 
-Each active team earns one card per wave. Human teammates take turns
-choosing between two seeded cards during construction. The picker may
-change the choice until ready. If nobody picks, the host prefers the card
-whose tower type has more total levels on that team. Bots use the same
-rule. No extra vote, timer or confirmation is needed.
+Human teammates take turns choosing one card per wave from two seeded
+options. Choosing a card readies the whole team. Once all surviving teams
+are ready, the wave starts automatically. Automatic picks favour the most
+tower levels affected. A new combination, such as a frost wave, breaks
+a tie. Automatic picks avoid the risky second card on every third wave. An explicit risk pick gives that tower type three
+bonus attack damage and costs four tower health for the wave. Other teams
+see the resulting bonuses once combat starts. Offers stay private.
+
+Poison plus haste creates a cloud every third hit. Additional poison
+extends the cloud. Reach adds a group effect to frost and wind. Bolt
+chains farther with haste. Power plus vitality adds damage at half
+health or below. Escorts can heal a neighbor. Bosses telegraph a pulse
+before damaging towers. Every fifth wave rewards a flawless defense.
 
 Cards apply to one tower type on the team, including future towers. Bonuses
 add up until the match ends. Each copy grants one extra damage, 15% faster
@@ -246,15 +598,22 @@ and returns along its other lane. The circuit stops before the original
 team, even if it has fallen. Eliminated teams lose their towers. The last
 team standing wins. Solo and co-op have no wave limit.
 
-All teams can build near the star. Towers target the closest eligible
+Towers target the closest eligible
 enemy, including rival towers. Fire splashes ground enemies, wind specializes
 in flyers, frost slows either type and lightning chains between both. Kills
-pay the whole team. During construction the bat count previews incoming
-flyers. Each gate receives the same seeded formation. Health increases
+pay the whole team. The wave preview shows incoming enemy types. Starting
+in wave three, an armoured escort resists two points of direct damage
+except from lightning. Stuns interrupt its healing. Frost delays the
+telegraphed boss pulse. At level four, frost and wind gain area control
+and fire and lightning can reach an extra target.
+Each gate receives the same seeded formation. Health increases
 each wave, more sharply after wave seven, and movement speeds up in stages.
-Larger parties face more enemies. A team shares its tower limit, up to 32
-towers across the map. A tower can be upgraded three times for 9, 15 and
-32 gold. A sale returns half its cost including upgrades.
+Larger parties face more enemies. In co-op, groups of three or more
+face stronger foes after wave seven. From wave nine, boss waves bring a
+second boss for four players and a third for seven, alternating paths.
+Each player owns up to four towers.
+Humans and bots have the same limit. Selling or losing a tower releases
+its slot. A tower can be upgraded three times for 9, 15 and 32 gold. A sale returns 75% of its cost including upgrades, rounded down.
 
 The host sends the two approaches per team once, in clockwise team order.
 The client derives blocked build cells from those paths once per map.
@@ -271,6 +630,26 @@ selection is untimed. Picking a word starts the round immediately. Bot
 guesses, drawing speed, hints and the points available in Quick Sketch
 scale with the chosen time. Word Rescue scores depend on mistakes.
 The reveal lasts the same length at every setting.
+
+- Team hints let teammates see the word and each submit one clue.
+  Identical clues cancel. A unique clue speeds up a bot's letter guesses
+  by a factor of 1.5. It never uses the secret answer to interpret a clue.
+  A mistake opens one guess to another team
+  when a non-author opponent is available.
+- Human artists with a human reader get two extra localized prompts
+  alongside a template. If the artist or all eligible readers are bots,
+  all three prompts have drawing templates.
+- Sketch relay passes a caption to the next artist and shows the chain
+  in the results. A bot starts a new template if it cannot draw the
+  previous caption. Flipbook switches between two canvases. Readers
+  alternate the frames locally unless reduced motion is enabled.
+- Neon Tag also offers a core to hold, an escort route, rotating control
+  points and rescue markers. In these modes the objective scores instead
+  of hits. The radar and the bots use the same squad sightings. People
+  and bots share movement speed and a five-tick firing cooldown. Bot
+  difficulty changes reaction time and aim. A healthy bot can use its
+  repair on a nearby injured teammate. A supporting pilot can escort a
+  friendly carrier. Last sightings expire once per team after five seconds.
 
 **Play again** lets the same creator open a new lobby with the last settings.
 A guest may opt in before or after this happens. Only a waiting invitation
@@ -291,22 +670,30 @@ the board is a hexagon of radius four, with camps on alternate edges.
 Axial coordinates use the same cell numbers as the square, with (0, 0) at
 cell 40. The client orients the home edge toward the viewer. A carrier
 walks one cell per turn and cannot change element. Each player recovers one
-mana every three circuits, up to three. A blocked seat skips a turn. After
+mana every three circuits, up to three. Tap an adjacent partner to pass
+the relic without moving or dueling. Paired teams trade their public cards
+after a circuit. They grant a free second step, a cheaper transformation,
+mana on a single step or a refill after a duel. Open gates connect empty
+destinations for escorts on alternate circuits. A blocked seat skips a turn. After
 120, 180 or 240 moves respectively the highest team total wins, with equal
-leaders drawing.
+leaders drawing. When an opponent carries the relic, bold bots give chase.
+Other bots favor covering the central respawn while still taking captures.
 
 ### Compatibility and traffic
 
 Chat and voice do not require games. Direct Elements keeps the released
-`channel-games` protocol. Arcade adds one identifier per title, initially
+`channel-games` protocol. Arcade requires `binary-chat` and one identifier per title, initially
 `arcade.<title>.1`. All seat counts and modes of a title share that
 identifier. For example, a Relic Hunt lobby can grow from a duel to four
 pairs without renegotiating support or replacing the invitation.
 
-Only change a title’s identifier when a **released** client can no longer
-interpret its state or play by the same rules. Development iterations
-within a release replace each other. Compatible changes keep the same
-identifier across releases.
+Use `Arcade::titles()` for menu order, board, modes, time presets and
+the single supported revision of each game. Change only that game's
+revision when a **released** client cannot interpret the new state or play
+by the same rules. All titles stay at revision 1 until their first release.
+Compatible bot, graphics and tuning changes keep their identifiers.
+Use matching builds for pre-release tests. Intermediate development
+formats do not have their own revisions or decoders.
 
 The picker, invitations, remote controls and host admission use the same
 negotiated set. Clients ignore unknown identifiers. A join with a known
@@ -316,15 +703,58 @@ The host validates actions and serializes lobby changes. It sends full views
 at launch and termination. During play it compares each participant's view
 after removing hidden choices and positions. On the existing ordered, encrypted
 connection a delta identifies that match, replaces changed fields and updates
-arrays by index when sparse. Drawing strokes append points. Clearing replaces
+arrays by index when sparse. For fixed-width map and territory rows, an
+offset and the changed text replace a whole row when shorter. When only
+scores change in the roster, the
+players field carries the integer scores in seat order. Takeovers and
+other roster changes still carry player records. Drawing strokes append points. Clearing replaces
 the stroke list. The client validates the reconstructed state just like a full
 view. A connection change discards the baseline. Unchanged views are skipped.
+Direct clients and remote controllers use the same patch rules. A change
+to the match identity, owner or top-level field set needs a fresh full view.
+Deeply nested edits replace the affected array at the receiver’s depth limit.
+Large index patches revert to complete rows when that saves bytes.
+Rendering, sound and purely local animations do not change the rules revision.
+An incompatible change to actions or required state changes only the
+affected title’s revision. Unknown games stay out of that peer's lobby.
+On the wire, a regular game delta inside the encrypted chat body starts
+with 0x82, a 16-byte match UUID and an eight-byte server clock. A one-byte
+width and two-byte row count precede a dense matrix of signed 16-bit unit
+values. Zero dimensions omit the matrix. The remaining delta is a compact
+JSON object. Sparse or irregular units and values outside the signed range
+stay in that object. Integers use network byte order. The receiver checks
+dimensions and length before constructing rows. An accompanying request
+receipt keeps the complete JSON object inside the same encrypted envelope.
+
+When the reliable socket backlog reaches 16 KiB, a newer unsent steering
+sample can replace a pending one in Neon Tag and Tangletrail. The host
+keeps one pending match ID for that connection and recomputes its next
+delta from the last transmitted view. The office and games share a 40 ms
+retry timer. This leaves space for discrete actions, chat and results.
+Queued TLS bytes still arrive in order.
+
+Discrete play actions queue locally up to 32 entries with one outstanding
+player serial. A rejection, phase change or disconnect clears stale work.
+Neon and trail steering remain sampled. Elements uses its existing turn
+checks. Drawing previews include unacknowledged points until confirmation.
+The client combines adjacent unsent drawing samples into batches of up
+to 12 points. Clearing the canvas removes trailing unsent strokes. In
+Grenzlande, consecutive unsent destinations for the same selection and
+worker allocations keep the latest value. An intervening command preserves
+the order of operations. The in-flight command remains unchanged.
+Tangletrail transmits each head as a row-major index (y × arena width + x)
+and sampled body offsets separately from changing statistics. The client
+expands these when receiving a frame. All participants must run the same
+pre-release position format.
+The host sends active flags for shields, magnets and collision protection,
+whole seconds for visible ability timers, and remaining fade steps for
+traces only during the last 2.2 seconds.
 Remote play uses the same deltas between complete authorized remote snapshots.
 Only active players receive live board updates. Clients submit nested `input`
 for `play`. The usual simulation interval is 100 ms. Sturmbrücke
 advances every 200 ms after the first deployment. The
-first view carries the crossed pair and the two-bit link mask. Both remain
-constant for that match. Clients interpolate movement and support effects
+first view carries the crossed pair and the two-bit link mask. Cross-links
+can change every 15 seconds when the gold platform changes. Clients interpolate movement and support effects
 locally. A deployment still identifies the destination island by lane.
 Nachhall waits for input and schedules a step after 1.25 seconds only
 for bot turns. Building and equipping use the existing play action with
@@ -359,6 +789,74 @@ orientation. Hiding the game, leaving it, moving the app to the background
 or enabling reduced motion stops sensor sampling. No position or tilt is
 saved or sent. The private host random stream remains separate.
 
+The office and the arcade share a scene clock. Visible movement has priority
+over ambient animation. Offscreen actors snap to their latest destination
+and completed movement stops sampling the clock. Input, speech levels, host
+ticks and pet routes remain independent of the drawing rate.
+
+Reduced motion stops decorative loops, parallax and sensor sampling. Walking,
+projectiles, damage and transfers still show where an action starts and ends.
+An impact can leave a stationary contact ring instead of particles.
+When the office follows reduced motion, an immediate move marks the
+destination. Explicitly enabled office avatars walk with steps tied to
+distance. Radio bars hold still and floating notes disappear. Playback
+continues without extra network events.
+The Apple appearance observer and Qt motion hints on Windows and Android
+follow system changes. Linux also checks the desktop settings portal
+when available. Missing preferences leave motion enabled.
+
+A white portrait ring identifies the local player during a match. Hovering
+over or tapping a portrait on a map highlights its player's units or holdings
+locally. Team colours identify opposing armies. A personal colour beside a
+health bar appears when the projected bar is at least 20 logical pixels wide.
+The local marker stays visible even when the colour dot is hidden. Score
+gains use the player's published score, including after a reconnect.
+
+Stormbridge, Cloudwatch, Duskwood and Frontier Realms share procedural
+figure strips. A scene generates a standing pose and eight walking poses for
+each visible combination of design, upgrade, colour and resolution. A mirrored
+unit, another stride phase or a hit reuses the same pixels. Static icons only
+need one pose and can reuse the first frame of an animated strip. Each
+window keeps up to 4 MiB of recent strips for reuse across boards and rematches.
+The game guide and Tangletrail use the same pickup designs. Sleeping Treasure,
+Duskwood and Frontier Realms share one coin design. Displayed actors retain
+their strips independently. Graphics memory and the
+active working set are additional. Zoom and screen density select 48, 80, 112
+or 144 physical pixels per side. Software rendering also uses smaller steps
+down to 32 pixels. Hit targets and positions stay in board coordinates.
+Cloudwatch and Stormbridge use directional artwork. The front ranks face
+one another. On a crossing, the projected path sets the direction of travel.
+Health trails, missiles and contested capture shares use the scene clock.
+A volley checks its firing cells and unit types once per visible fighter.
+Cloudwatch publishes only confirmed attacker and target pairs on combat
+ticks. Each pair uses the same two six-bit slots as guard transfers. The
+client draws the connection locally, even for a departing unit. The
+Duskwood range preview clips the road drawing to the selected radius.
+
+The scene graph reuses generated textures for weather, trail segments and
+ships. Island Realms projects ports once per layout and caps the size of
+each harbour by its nearest neighbour. Ships interpolate between route
+updates on the same board coordinates used for input. Zoom and screen
+rotation keep the ships on their routes.
+Software rendering composites overlapping trail segments into one image
+bounded by the projected pixel size and arena resolution. This avoids
+tracking a separate dirty region per segment.
+Stormbridge samples the same projected paths for hit testing and travel.
+A matching seal on the card and the platform identifies the terrain bonus.
+Team colours appear on armour and personal colours on the health bars.
+
+The office and the games draw from the same procedural scenery. Frontier
+Realms, Echoes and Island Realms share trees with the office. Echoes draws
+office furniture in ruins and contributes its skyline to some window views.
+Island Realms uses Frontier Realms buildings for its fortress and workshop.
+The office and the games also share benches, lanterns and seasonal trim.
+Outdoor scenes derive daylight from the UTC minute and a match-specific
+offset. The calendar follows the UTC date and a seeded hemisphere. Cosmetic
+weather changes in three-hour windows. A gameplay blizzard takes priority.
+The office keeps its host clock and supplied weather. It shares the local
+sky calculation when the host has no weather data. These are client-side
+decisions and require no new network fields.
+
 Seat order determines each player's colour on every client. Avatar rings
 and board pieces use the same palette. Team colours identify shared bases
 and sides. Visible portraits use the chat avatar animation setting and voice
@@ -389,7 +887,10 @@ historical ICQ detail has been recovered:
   revealed together once all required players have chosen. A locked choice
   cannot be changed or exposed early.
 - Players alternate moving one movable piece one square horizontally or
-  vertically. No diagonal move or jump is allowed.
+  vertically. No diagonal move or jump is allowed. Both an empty neighbour
+  and a neighbouring enemy are legal destinations. If no fighter has either
+  at the start of the player's turn, that player is eliminated. Allies
+  continue playing. The last surviving side wins.
 - Water defeats fire, fire defeats ice, and ice defeats water. The losing piece
   is removed. Equal elements require both players to choose a new element
   privately, repeating if necessary until there is a winner. The surviving
@@ -415,21 +916,22 @@ information panel and identifies invitations. The playing view has no permanent
 rule paragraph or element circle. In compact landscape, the board uses the full
 available height with Information and Leave in the side margins. The same
 element icons become the nearby choices during a fight.
-An accessible description preserves the complete rule. Movement, required choices,
-combat outcomes and game end have short local cues through App/Bot Sounds.
-Voice mute does not mute these cues. Disabled notification sounds or zero app
-volume silence them. Opening an existing game or receiving unrelated chat traffic
-must not replay old sounds. Movement visibly travels between squares. Combat has a short approach, impact and
-losing-figure effect before revealing the result. The local board waits for that
-brief transition before another action. Transient effects are dropped while another
-notification or speech is playing. Match results still play in order.
-Dämmerwald plays at most one local tower sound every 1.25 seconds, even
-when several towers fire together. There is no looping background music.
+An accessible description preserves the complete rule. Movement and combat
+play out before the result appears. Local transfers follow the board and
+HUD during zoom. Clients animate from existing state changes. They never
+send animation frames or audio samples.
 
-The local game cues mix short adapted recordings from Kenney’s
-[Impact Sounds](https://kenney.nl/assets/impact-sounds),
-[RPG Audio](https://kenney.nl/assets/rpg-audio) and
-[Casino Audio](https://kenney.nl/assets/casino-audio) collections (CC0).
+App/Bot Sounds controls the local effects. Muting the microphone leaves these
+cues enabled. Zero volume silences them. A critical hit can interrupt a
+routine shot. Dämmerwald groups routine shots across a volley and allows
+one ambient cue every 1.25 seconds. A crystal breach has priority.
+
+The result screen requests its cue once, after the last visible effect.
+Victory, defeat and a draw use different arrangements. A new match or a
+chat announcement can cut the cue short. A cue that misses its moment
+during a chat notification is discarded. Reopening a result never replays
+it. Speech attenuates the music. All cues are synthesized offline and
+packaged as local PCM files. There is no looping background music.
 
 The host remains the trusted authority, as for channel chat. This feature does
 not introduce a separate game service or claim protection against a modified
@@ -470,13 +972,13 @@ all elemental outcomes, hidden tie choices, retained elements, trap and target e
 replayed commands and terminal outcomes through the actual UI and TLS path.
 Verify Leave, view reopening, disconnect, host stop, late readers and restart.
 Reject observer actions, unrelated channels, private/external chats and invalid
-commands. Check compact Chat/Game and wide Hosts/Chat layouts, keyboard/touch controls, reduced
+commands. Check the chat drawer and pinned sidebar, keyboard/touch controls, reduced
 motion, actual avatar consistency, adjacent element choices, close/leave/switch/quit
 confirmation and cancellation, and voice/chat remaining usable during play.
 
 An iPhone Simulator run in portrait and landscape is sufficient for the mobile
 game-interface acceptance. A physical iPhone is not required for this journey.
-Use native orientation and touch input, including Chat/Game switching, computer
+Use native orientation and touch input, including opening chat during play, computer
 confirmation, setup, moves, scrollable help and cancelled/confirmed departure.
 
 ## Later candidates
@@ -489,7 +991,6 @@ These use original SquadSpeak artwork and styling, not copied game assets:
 - Dots and boxes: take turns completing little squares.
 - Memory pairs: a shared board with alternating turns.
 - Reaction duel: react to a signal, with early presses counting as a miss.
-- Drawing guesses: one player draws while others guess in a game-specific input.
 
 Real-time games need latency, input timing and capacity qualification. Reference examples
 include [Board Game Arena's Connect Four](https://en.boardgamearena.com/gamepanel?game=connectfour)

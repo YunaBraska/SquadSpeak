@@ -6,41 +6,188 @@ import "ArcadeInfo.js" as Info
 
 ArcadeBoard {
     id: root
+    readonly property real speakerTop: paperFrame.y + paperFrame.parent.y
     readonly property bool drawing: game.game==="draw"
     readonly property bool author: d.author===seat
-    readonly property bool guess: d.phase===1 && !author && !d.correct && (drawing||d.turn===seat)
+    readonly property bool relay: game.mode==="relay"
+    readonly property bool flip: game.mode==="flip"
+    readonly property bool guess: d.phase===1 && !author && !d.correct && ((drawing && !relay)||d.turn===seat||!!d.helper)
+    readonly property var sketch: pane.network.arcadeRules.draw
+    readonly property int limit: relay ? sketch.relayLimit : sketch.strokeLimit
+    readonly property bool effectRunning: response.running || awards.running
+    property var oldScores: []
+    readonly property var points: (game.players||[]).map(p=>p.score||0)
+    property var recipients: []
+    onPointsChanged: {
+        const gains=[]
+        for(let i=0;i<points.length;++i) {
+            // The sketcher's assist is already shown beside their portrait.
+            if(points[i]>oldScores[i] && i!==d.author)
+                gains.push({seat:i, gain:points[i]-oldScores[i]})
+        }
+        oldScores=points
+        if(gains.length){
+            // Adjacent snapshots may each contain one correct guess. Preserve the earlier
+            // winners until this round's short celebration ends.
+            recipients=awards.running ? recipients.filter(a=>!gains.some(b=>a.seat===b.seat)).concat(gains) : gains
+            awards.restart()
+            if(drawing && !relay)credit.launch()
+            cue("piece-core")
+        }
+    }
+    Timer {id:awards;interval:2100}
+    Grid {
+        id: winners
+        columns:beside ? 1 : Math.min(Math.max(1,root.recipients.length), Math.max(1,Math.floor((root.width-32)/78)))
+        visible:awards.running || (!root.drawing && root.d.phase===2 && root.d.effect==="correct" && root.recipients.length>0)
+        anchors.horizontalCenter:parent.horizontalCenter
+        readonly property real gutter:root.drawing && paper.visible ? paper.x : 0
+        readonly property bool beside:gutter>=76 && root.recipients.length*32<paper.height
+        anchors.horizontalCenterOffset:beside ? (paperFrame.width-gutter)/2 : 0
+        y:paperFrame.parent.y+paperFrame.y+(beside ? (paperFrame.height-height)/2 : paperFrame.height-height-8)
+        z:30;spacing:2
+        Repeater {
+            model:winners.visible?root.recipients:[]
+            Rectangle {
+                id: award
+                required property var modelData
+                radius:height/2;color:"#ef1e2939";border.color:"#ffce69"
+                width:winners.beside ? Math.min(140,winners.gutter-5) : Math.min(230,(root.width-32)/winners.columns-2)
+                height:width>=153?43:29
+                ArcadeAvatar{pane:root.pane;seat:award.modelData?.seat ?? 0;width:parent.height-6;height:width;x:3;y:3}
+                Text{leftPadding:48;rightPadding:66;anchors.fill:parent;verticalAlignment:Text.AlignVCenter
+                    visible:parent.width>=153;text:root.game.players?.[award.modelData?.seat ?? 0]?.name||""
+                    textFormat:Text.PlainText;elide:Text.ElideRight;color:"white";font.bold:true}
+                Text {
+                    objectName:"partyGain_"+award.modelData.seat
+                    width:parent.width-parent.height-4; rightPadding:7
+                    anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter
+                    horizontalAlignment:Text.AlignRight;fontSizeMode:Text.HorizontalFit
+                    color:"#ffdc76";font.bold:true;font.pixelSize:14;minimumPixelSize:9
+                    text:"+"+award.modelData.gain+(parent.width>=99?" ★":"")
+                    Accessible.name:(root.game.players?.[award.modelData.seat]?.name||"")+" "+text
+                }
+                ArcadeBurst {
+                    anchors.centerIn:parent;width:Math.min(105,parent.width);height:width
+                    Component.onCompleted: if(root.recipients.length===1)restart()
+                }
+            }
+        }
+    }
+    SceneMotion.Handoff {
+        id: credit
+        readonly property var sketcher: roles.itemAt(0)
+        from:Qt.point(root.width/2,winners.y)
+        to:sketcher?sketcher.mapToItem(root,sketcher.height/2,sketcher.height/2):Qt.point(0,0)
+        width:25;height:25;z:31
+        Text {anchors.centerIn:parent;text:"★";font.pixelSize:25;color:"#ffd878";style:Text.Outline;styleColor:"#654222"}
+    }
+    SceneMotion.Handoff {
+        id: feather
+        objectName:"wordTurnFeather"
+        width:25; height:25; z:32; duration:620; lift:18
+        readonly property int recipient: root.d.phase!==1 ? -1 : ((root.drawing ? root.d.author : root.d.turn)??-1)
+        readonly property var target: roles.itemAt(root.drawing ? 0 : 1)
+        from:root.drawing ? paperFrame.mapToItem(root,paperFrame.width*.5,paperFrame.height*.2)
+                          : owl.mapToItem(root,owl.width*.6,owl.height*.67)
+        to:target?target.mapToItem(root,target.height/2,target.height/2):from
+        onRecipientChanged: if(recipient>=0 && root.visible && (root.drawing || owl.visible) && target) launch()
+        Canvas {
+            anchors.fill:parent
+            rotation: -12+32*feather.progress
+            onPaint:{
+                const c=getContext("2d");c.reset()
+                c.fillStyle="#ffdda5"; c.strokeStyle="#81492a";c.lineWidth=1.5
+                c.beginPath();c.moveTo(5,20);c.quadraticCurveTo(3,6,23,2)
+                c.lineTo(20,11);c.lineTo(14,13);c.lineTo(18,14)
+                c.quadraticCurveTo(14,21,5,20);c.fill();c.stroke()
+                c.beginPath();c.moveTo(1,24);c.lineTo(18,7);c.stroke()
+            }
+        }
+    }
+    property bool previewFrame: false
+    readonly property bool canPreview: visible && flip && !!d.other?.length && (!author || d.phase===2)
+    onCanPreviewChanged: if (!canPreview) previewFrame=false
+    Timer {
+        interval: 510; repeat:true
+        running: root.canPreview && !Theme.reducedMotion
+        onTriggered: root.previewFrame=!root.previewFrame
+        onRunningChanged: if(!running) root.previewFrame=false
+    }
     property var pending: []
+    property int submitted: 0
+    property bool clearing: false
+    property int acknowledged: 0
     property int last: -1
-    property int lastGuess: 0
+    property int lastGuess: -1
+    property string lastLetters: ""
+    property string feedbackMark: ""
+    property string feedbackKind: ""
+    property int feedbackSeat: -1
     readonly property int guessedCount: (d.attempts||[]).reduce((a,b)=>a+b,0)
-    onGuessedCountChanged: if(guessedCount>lastGuess) {
+    onGuessedCountChanged: {
+        const before=lastGuess
         lastGuess=guessedCount
-        cue(d.effect==="correct"?"piece-core":d.effect==="letter"?"game-move":"game-trap")
+        if (before<0 || guessedCount<=before) {
+            lastLetters=d.guessed||""
+            return
+        }
+        const letters=d.guessed||""
+        const added=letters!==lastLetters ? letters.trim().split(" ").pop() : ""
+        lastLetters=letters
+        feedbackKind=d.effect||""
+        feedbackSeat=d.mark??-1
+        feedbackMark=feedbackKind==="correct" ? "✓" : feedbackKind==="letter" ? added : added ? added+" ×" : "×"
+        cue(feedbackKind==="correct"?"piece-core":feedbackKind==="letter"?"game-move":"game-trap")
         response.restart()
     }
     function addPoint(x,y,start) {
-        if ((d.strokes?.length||0)+pending.length>=380 || pending.length>30) return
-        const value=Math.round(Math.max(0,Math.min(1,x/paper.width))*400)+500*Math.round(Math.max(0,Math.min(1,y/paper.height))*260)+1
-        if(start || Math.hypot((last%500)-(value%500),Math.floor(last/500)-Math.floor(value/500))>4) {
-            pending=pending.concat([start?-value:value]); last=value; paper.requestPaint()
+        if(clearing) return
+        if ((d.strokes?.length||0)+pending.length>=limit) return
+        const value=paper.samplePoint(x,y,start ? 0 : last)
+        if(value) {
+            if(start)cue("game-ink",true)
+            pending=pending.concat([value]); last=Math.abs(value)
         }
     }
     Timer {
-        interval: 85; repeat: true; running: root.visible && root.pending.length>0 && root.d.phase===1
-        onTriggered: { root.play({op:"ink",points:root.pending.slice(0,12)}); root.pending=root.pending.slice(12) }
+        interval: 85; repeat: true; running: root.visible && root.pending.length>root.submitted && root.d.phase===1
+        onTriggered: {
+            const batch=root.pending.slice(root.submitted,root.submitted+root.sketch.strokeBatch)
+            if (batch.length && root.play({op:"ink",points:batch})) root.submitted+=batch.length
+        }
+    }
+    Component.onCompleted: {
+        lastGuess=guessedCount
+        lastLetters=d.guessed||""
     }
     onDChanged: {
-        if(d.phase!==1) pending=[]
-        if(visible) paper.requestPaint()
+        if (d.phase===0) {
+            lastLetters=""
+            awards.stop()
+            recipients=[]
+        }
+        if(!drawing)return
+        const count=d.strokes?.length||0
+        if(d.phase!==1 || !author || game.error) {
+            pending=[]; submitted=0; clearing=false; last=-1
+        } else if(clearing) {
+            if(!count) clearing=false
+        } else if(submitted && count>acknowledged) {
+            const confirmed=Math.min(submitted,count-acknowledged)
+            pending=pending.slice(confirmed)
+            submitted-=confirmed
+        }
+        acknowledged=count
     }
     Rectangle {
-        anchors.fill: parent; radius: 16
+        anchors.fill: parent; z:-2
         gradient: Gradient {
             GradientStop { position: 0; color: "#29233d" }
             GradientStop { position: 1; color: "#171426" }
         }
-        border.color: "#514263"
     }
+    ArcadeLandscape { scene:root.game.game; match:root.game.id || ""; z:-1 }
     ColumnLayout {
         anchors.fill: parent; anchors.margins: Math.min(14,root.width*.03); spacing: 6
         RowLayout {
@@ -49,30 +196,46 @@ ArcadeBoard {
                 text: Info.teamName(root.game.id,root.game.sides?.[root.seat]||0)+"   ★ "+(root.game.players?.[root.seat]?.score||0)
                 color: Info.color(root.game.sides?.[root.seat]); Layout.fillWidth: true; elide: Text.ElideRight; font.bold: true
             }
+            ActionButton { hints:false
+                objectName: "previewSketchFrame"
+                visible: root.canPreview && Theme.reducedMotion
+                text: root.previewFrame ? "▨ 2/2" : "▧ 1/2"
+                Accessible.name: Info.variantName("flip") + " " + text
+                onClicked: root.previewFrame=!root.previewFrame
+            }
             Text { text: root.d.phase===1 ? "★ "+root.d.value+"    ◷ "+Info.clock(root.d.seconds) : ""; color: "#ffda8b"; font.bold: true }
         }
         RowLayout {
+            objectName:"partyFocus"
+            readonly property int activeSeat: (root.d.phase===0 ? root.d.author : root.d.turn) ?? -1
+            Layout.fillWidth:true
+            Layout.preferredHeight:Math.max(42,Math.min(64,root.height*.09))
+            Layout.maximumHeight: Layout.preferredHeight
             Repeater {
-                model: root.drawing && root.author ? 1 : 2
+                id: roles
+                model: root.drawing && root.author && !root.relay ? 1 : 2
                 RowLayout {
                     id: role
                     required property int index
-                    readonly property int who: (index ? (root.drawing ? root.seat : root.d.turn) : root.d.author)??0
+                    readonly property int who: (index ? (root.drawing && !root.relay ? root.seat : root.d.turn) : root.d.author)??0
                     readonly property bool activeRole: root.d.phase===0 ? index===0 :
                         root.d.phase===1 && (root.drawing ? (index===0 || !root.d.correct) : index===1)
-                    Layout.fillWidth: true; spacing: 4
+                    Layout.fillWidth: true; spacing: 6
                     ArcadeAvatar {
-                        pane: root.pane; seat: role.who; Layout.preferredWidth: 34; Layout.preferredHeight: 34
+                        pane: root.pane; seat: role.who; turnMarker:role.activeRole; showGain:root.drawing && role.index===0
+                        Layout.preferredWidth: Math.min(59,Math.max(34,root.height*.08)); Layout.preferredHeight:Layout.preferredWidth
                         Rectangle {
-                            anchors.fill: parent; anchors.margins: -2
-                            visible: role.activeRole; radius: width/2; color: "transparent"
-                            border.color: "#ffdb8d"; border.width: 2
+                            objectName:"drawingPen_"+role.who
+                            visible:root.drawing && !role.index && root.d.phase!==2
+                            anchors.right:parent.right; anchors.bottom:parent.bottom; anchors.margins:-3
+                            width:20; height:width; radius:10; color:"#ffde94"; z:5
+                            Text { anchors.centerIn:parent; text:"✎";font.pixelSize:16; color:"#362042" }
                         }
                     }
                     Label {
                         Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText
-                        color: Info.playerColor(role.who); font.bold: true
-                        text: (role.index ? "?  " : "✎  ")+(root.game.players?.[role.who]?.name||"")
+                        color: role.activeRole ? "#fff0c4" : "#b8aac9"; font.bold: role.activeRole
+                        text: (role.index ? "?  " : root.drawing ? "" : "✎  ")+(root.game.players?.[role.who]?.name||"")
                         Accessible.name: role.activeRole ? Info.turnLabel(root.game.players,root.seat,role.who) : text
                     }
                 }
@@ -94,31 +257,72 @@ ArcadeBoard {
                 Behavior on width { NumberAnimation { duration: Theme.reducedMotion ? 0 : 260 } }
             }
         }
+        Row {
+            id:hint
+            visible:root.drawing && root.d.phase===1 && !root.author
+            Layout.alignment:Qt.AlignHCenter
+            readonly property var letters:visible ? Array.from(root.d.mask||"") : []
+            readonly property real cell:Math.min(24,(root.width-32)/Math.max(1,letters.length))
+            Repeater {
+                model:hint.letters.length
+                Text {
+                    required property int index
+                    readonly property string letter:hint.letters[index]||""
+                    property bool concealed:false
+                    onLetterChanged:{
+                        if(concealed && letter && letter!=="_")reveal.restart()
+                        concealed=letter==="_"
+                    }
+                    Timer { id:reveal; interval:950 }
+                    width:hint.cell; height:28; horizontalAlignment:Text.AlignHCenter
+                    text:concealed?"▢":letter; textFormat:Text.PlainText
+                    color:reveal.running ? "#7affe4" : "#fff2cc"
+                    font.underline:reveal.running; font.pixelSize:Math.min(23,width); font.bold:true
+                    scale:reveal.running && !Theme.reducedMotion ? 1.15 : 1
+                    Behavior on scale { NumberAnimation { duration:145 } }
+                }
+            }
+        }
         Text {
-            visible: root.d.phase!==0 && !(root.author && root.drawing && root.d.phase===1); text: (root.d.mask||"").replace(/_/g,"▢"); color: "#fff2cc"; font.letterSpacing: 1; font.pixelSize: 23; font.bold: true
-            Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WrapAnywhere; textFormat: Text.PlainText
+            visible:root.drawing && root.d.phase===2
+            text:(root.d.mask||"")+(root.d.caption ? " → "+root.d.caption : "")
+            color:"#fff2cc"; font.pixelSize:23; font.bold:true
+            Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter; wrapMode:Text.WrapAnywhere; textFormat:Text.PlainText
         }
         Rectangle {
-            Layout.fillWidth: true; Layout.fillHeight: true; radius: 14; color: "#302944"
-            border.color: "#635479"
-            ArcadeLandscape { scene: root.game.game; match: root.game.id || "" }
+            id: paperFrame
+            objectName:"partySurface"
+            Layout.fillWidth: true; Layout.fillHeight: true
+            color: root.drawing ? "#302944" : "transparent"
             clip: true
-            Canvas {
+            SketchPaper {
                 id: paper; objectName: "drawingPaper"
                 width: Math.min(parent.width,parent.height*400/260); height: width*260/400
                 anchors.centerIn: parent
                 visible: root.drawing && root.d.phase!==0
-                onPaint: {
-                    const c=getContext("2d"); c.reset(); c.scale(width/400,height/260)
-                    c.fillStyle="#fff7e2"; c.fillRect(0,0,400,260)
-                    c.fillStyle="#dbcdb4"
-                    for(let x=10;x<400;x+=16) for(let y=10;y<260;y+=16) c.fillRect(x,y,1.3,1.3)
-                    c.strokeStyle="#243658";c.lineWidth=4;c.lineCap="round";c.lineJoin="round";c.beginPath()
-                    for(const v of (root.d.strokes||[]).concat(root.pending)) {
-                        const n=Math.abs(v)-1, x=n%500,y=Math.floor(n/500)
-                        if(v<0) c.moveTo(x,y); else c.lineTo(x,y)
+                points: root.previewFrame ? (root.d.other||[]) : (root.d.strokes||[]).concat(root.pending)
+                Rectangle {
+                    visible:root.author && root.d.phase===1
+                    width:parent.width*(1-Math.min(1,paper.points.length/root.limit));height:3
+                    anchors.bottom:parent.bottom;color:width>parent.width*.15 ? "#317685" : "#b14e36"
+                }
+                // Follow the last continuous mark without repainting the entire page.
+                SceneMotion.Trace {
+                    id: underline
+                    readonly property bool reveal: root.d.phase===2 && !root.previewFrame
+                    readonly property int count: paper.points.length
+                    function position(i) {
+                        const v=Math.abs(paper.points[i]||1)-1
+                        return Qt.point(v%500*paper.width/400,Math.floor(v/500)*paper.height/260)
                     }
-                    c.stroke()
+                    to:position(count-1)
+                    from:{
+                        let i=count-1
+                        while(i>0 && i>count-5 && paper.points[i]>0) --i
+                        return position(i)
+                    }
+                    ink:"#d2913c";duration:640
+                    onRevealChanged:if(reveal && count>=2)launch()
                 }
                 MouseArea {
                     anchors.fill: parent; enabled: root.author && root.d.phase===1
@@ -126,14 +330,172 @@ ArcadeBoard {
                     onPositionChanged: mouse=>{ if(pressed)root.addPoint(mouse.x,mouse.y,false) }
                 }
             }
-            Column {
-                anchors.centerIn: parent; visible: !root.drawing && root.d.phase!==0
-                Image { anchors.horizontalCenter: parent.horizontalCenter; source: Info.art(root.d.phase===2?13:12); height: Math.max(0,Math.min(190,parent.parent.height-60)); width: height*1.35; fillMode: Image.PreserveAspectFit }
-                Text { text: "♥".repeat(Math.max(0,6-(root.d.mistakes||0))); color: "#ffa477"; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 22 }
-                Text { text: root.d.guessed||""; color: "white"; anchors.horizontalCenter: parent.horizontalCenter; font.letterSpacing: 0 }
+            // The word lives on one sheet. Only revealed letters receive ink.
+            Canvas {
+                anchors.fill:parent
+                visible:!root.drawing
+                onWidthChanged:requestPaint()
+                onHeightChanged:requestPaint()
+                onPaint: {
+                    const c=getContext("2d");c.reset()
+                    if(width<=0 || height<=0)return
+                    const wash=c.createLinearGradient(0,0,width,height)
+                    wash.addColorStop(0,"#f5fff3d8");wash.addColorStop(1,"#f5e9d4ad")
+                    c.fillStyle=wash;c.fillRect(0,0,width,height)
+                    c.strokeStyle="#d7c39f";c.lineWidth=1
+                    for(let y=24;y<height;y+=27) {
+                        c.beginPath();c.moveTo(0,y+.5);c.lineTo(width,y+.5);c.stroke()
+                    }
+                    c.fillStyle="#bc9d75";c.fillRect(0,0,Math.min(5,width),height)
+                }
+            }
+            // The owl from the profile atlas reacts to confirmed guesses. It uses
+            // the same clock as the players and leaves compact boards to the letters.
+            VoiceAvatar {
+                id: owl
+                objectName: "wordOwl"
+                avatar: "moon-owl"; framed: false; Accessible.ignored: true
+                animated: visible && root.pane.animatedAvatars
+                animationTime: animated ? root.pane.animationTime : 0
+                width: Math.min(124, parent.width*.36, Math.max(0,wordGlyphs.y-26)); height: width
+                visible: wordGlyphs.visible && width>=56
+                anchors.horizontalCenter: parent.horizontalCenter
+                sleeping: resultMark.visible && resultMark.kind==="miss"
+                readonly property real lift: animated && resultMark.visible ? Math.sin(Math.PI*resultMark.opacity) : 0
+                y: (wordGlyphs.y-height)*.52-(sleeping ? -3 : 12)*lift
+                rotation: (sleeping ? -13 : 7)*lift+(feather.running ? 14*Math.sin(Math.PI*feather.progress) : 0)
+                transformOrigin: Item.Bottom
+                // The open book stays under the portrait as the owl tilts.
+                Canvas {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: parent.width*1.22; height: width*.23; y: parent.height-height*.64
+                    onWidthChanged: requestPaint()
+                    onPaint: {
+                        if (width<1 || height<1) return
+                        const c=getContext("2d"); c.reset(); c.scale(width/120,height/28)
+                        c.lineJoin="round"
+                        for (let side of [-1,1]) {
+                            c.save(); c.translate(60,0); c.scale(side,1)
+                            c.beginPath(); c.moveTo(0,7); c.quadraticCurveTo(22,-2,49,4)
+                            c.lineTo(58,22); c.quadraticCurveTo(25,18,0,26); c.closePath()
+                            c.fillStyle=side<0?"#ffe9ae":"#fff7da"; c.fill()
+                            c.strokeStyle="#73462e"; c.lineWidth=2; c.stroke()
+                            for (let line of [9,13,17]) {
+                                c.beginPath(); c.moveTo(6,line); c.quadraticCurveTo(22,line-5,43,line-3)
+                                c.strokeStyle="#d3a66c"; c.lineWidth=1; c.stroke()
+                            }
+                            c.restore()
+                        }
+                    }
+                }
+                ArcadeBurst {
+                    anchors.fill: parent; anchors.margins: -parent.width*.33
+                    visible: resultMark.visible && resultMark.kind==="correct"
+                    progress: 1-resultMark.opacity
+                    ink: "#c27b12"
+                }
+            }
+            Flow {
+                id: wordGlyphs
+                objectName:"partyGlyphs"
+                readonly property var letters:Array.from(root.d.mask||"")
+                readonly property int letterCount:letters.length
+                // Flow places cells on logical pixels. Fractional widths can send
+                // only the final character to a second line at phone sizes.
+                readonly property int glyphWidth:Math.max(14,Math.min(43,Math.floor(paperFrame.width*.90/Math.max(1,letterCount))))
+                visible:!root.drawing && root.d.phase!==0
+                width:Math.min(parent.width*.94,Math.max(glyphWidth,letterCount*glyphWidth))
+                anchors.centerIn:parent
+                anchors.verticalCenterOffset:parent.height>=260 ? parent.height*.065 : -Math.min(14,parent.height*.06)
+                Repeater {
+                    model:wordGlyphs.letterCount
+                    Item {
+                        id: letter
+                        required property int index
+                        readonly property string character: wordGlyphs.letters[index]||""
+                        width:wordGlyphs.glyphWidth
+                        height:Math.min(66,Math.max(29,wordGlyphs.glyphWidth*1.35))
+                        readonly property bool revealed:resultMark.visible && resultMark.kind==="letter"
+                            && character.toUpperCase()===root.feedbackMark.toUpperCase()
+                        Rectangle {
+                            anchors.fill:parent;anchors.margins:1;radius:6
+                            color:"#69ffc155";visible:letter.revealed
+                            opacity:resultMark.opacity
+                        }
+                        // Follow only one flight even if the answer contains
+                        // the letter many times. All matching positions light up.
+                        Loader {
+                            active:letter.revealed && letter.index===wordGlyphs.letters.findIndex(
+                                c=>c.toUpperCase()===root.feedbackMark.toUpperCase())
+                            sourceComponent:SceneMotion.Handoff {
+                                objectName:"letterPath_"+letter.index
+                                parent:paperFrame;z:6;duration:440;lift:10
+                                from:Qt.point(resultMark.x+15,resultMark.y+15)
+                                to:Qt.point(wordGlyphs.x+letter.x+letter.width/2,wordGlyphs.y+letter.y+letter.height/2)
+                                width:26;height:width
+                                Component.onCompleted:launch()
+                                opacity:Theme.reducedMotion ? 0 : Math.min(1,(1-progress)*5)
+                                Rectangle {
+                                    anchors.fill:parent;radius:6;color:"#ffdb8d";border.color:"#aa7131"
+                                    Text { anchors.centerIn:parent;font.bold:true;color:"#473125";text:letter.character }
+                                }
+                            }
+                        }
+                        Text {
+                            anchors.centerIn:parent
+                            objectName: "revealedLetter_"+letter.index
+                            text:letter.character==="_" || letter.character===" " ? "" : letter.character
+                            // Keep ink visible immediately. Only the matching letters spring up.
+                            readonly property real bounce: {
+                                if (!visible || !text || !resultMark.visible || Theme.reducedMotion) return 0
+                                if (resultMark.kind==="letter" && text.toUpperCase()===root.feedbackMark.toUpperCase())
+                                    return Math.sin(Math.PI*(1-resultMark.opacity))
+                                if (resultMark.kind!=="correct") return 0
+                                const delay=.55*letter.index/wordGlyphs.letterCount
+                                return Math.sin(Math.PI*Math.min(1,Math.max(0,1-resultMark.opacity-delay)/.42))
+                            }
+                            anchors.verticalCenterOffset: -bounce*height*.22
+                            scale: 1+.17*bounce
+                            font.bold:true;font.pixelSize:Math.min(39,wordGlyphs.glyphWidth*.91)
+                            color:root.d.phase===2 ? "#396948" : "#423454"
+                            textFormat:Text.PlainText
+                        }
+                        Rectangle {
+                            anchors.horizontalCenter:parent.horizontalCenter;anchors.bottom:parent.bottom
+                            width:parent.width*.73;height:2
+                            visible:letter.character!==" "
+                            color:letter.character==="_" ? "#ae9878" : "#568268"
+                        }
+                    }
+                }
             }
             Column {
-                width: parent.width*.87; anchors.centerIn: parent; spacing: 9; visible: root.d.phase===0
+                visible:!root.drawing && root.d.phase!==0
+                anchors.horizontalCenter:parent.horizontalCenter;anchors.bottom:parent.bottom;anchors.bottomMargin:12
+                spacing:3
+                opacity: winners.visible ? 0 : 1
+                Text {
+                    anchors.horizontalCenter:parent.horizontalCenter
+                    text:"♥".repeat(Math.max(0,6-(root.d.mistakes||0)))+"♡".repeat(Math.min(6,root.d.mistakes||0))
+                    color:"#a34a4e";font.pixelSize:Math.min(19,root.width*.044)
+                }
+                Text {
+                    anchors.horizontalCenter:parent.horizontalCenter
+                    text:(root.d.guessed||"").split(" ").join(" · ")
+                    color:"#665173";font.bold:true;font.pixelSize:15
+                    textFormat:Text.PlainText
+                }
+                Text {
+                    anchors.horizontalCenter:parent.horizontalCenter
+                    text:(root.d.hints||[]).join(" · ");visible:text.length>0
+                    color:"#65522e";font.pixelSize:14;textFormat:Text.PlainText
+                }
+            }
+            Column {
+                id: choices
+                readonly property bool across: paperFrame.height<218
+                width: Math.min(646,parent.width*.94); anchors.centerIn: parent
+                spacing: across ? 5 : 9; visible: root.d.phase===0
                 Text {
                     visible: root.author; width: parent.width; horizontalAlignment: Text.AlignHCenter
                     color: "white"; font.pixelSize: 17; font.bold: true; style: Text.Outline; styleColor: "#191729"
@@ -147,55 +509,106 @@ ArcadeBoard {
                         model: 3
                         Rectangle {
                             required property int index
-                            width: Math.min(64,paper.width*.22); height: width*1.35; radius: 8
+                            width: Math.min(80,paper.width*.22,Math.max(1,paperFrame.height-24)/1.35); height: width*1.35; radius: 8
                             rotation: (index-1)*7; y: index===1 ? 0 : 7
                             color: "#302944"; border.color: Info.color(index); border.width: 2
                             Text { anchors.centerIn: parent; text: "?"; color: Info.color(parent.index); font.bold: true; font.pixelSize: 24 }
                         }
                     }
                 }
-                Repeater {
-                    model: root.d.choices||[]
-                    Button {
-                        id: choice
-                        required property int index; required property string modelData
-                        objectName: "secret_"+index; text: modelData; width: parent.width
-                        height: Math.max(27,Math.min(54,(parent.parent.height-65)/3))
-                        background: Rectangle { radius: 11; border.color: Info.color(choice.index); color: choice.hovered || choice.activeFocus ? "#604677" : "#ef272138" }
-                        contentItem: Label { text: choice.text; font.bold: true; color: Info.color(choice.index)
-                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.pixelSize: 16; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10 }
-                        onClicked: root.play({op:"select",index:index})
+                Grid {
+                    width: parent.width
+                    columns: choices.across ? 3 : 1
+                    spacing: choices.spacing
+                    Repeater {
+                        model: root.d.choices||[]
+                        Button {
+                            id: choice
+                            required property int index; required property string modelData
+                            objectName: "secret_"+index; text: modelData
+                            width: choices.across ? (parent.width-2*parent.spacing)/3 : parent.width
+                            height: choices.across ? Math.max(32,Math.min(54,paperFrame.height-41)) : 52
+                            background: Rectangle { radius: Theme.controlRadius; border.color: Info.color(choice.index); color: choice.hovered || choice.activeFocus ? "#604677" : "#ef272138" }
+                            contentItem: Label { text: choice.text; font.bold: true; color: Info.color(choice.index)
+                                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.pixelSize: 16; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10 }
+                            onClicked: root.play({op:"select",index:index})
+                        }
                     }
                 }
             }
-            ArcadeAvatar {
-                visible: root.drawing && root.d.mark>=0 && response.running
-                pane: root.pane; seat: Math.max(0,root.d.mark??0)
-                anchors.centerIn: parent; anchors.horizontalCenterOffset: -42
-                width: 40; height: width
+            Repeater {
+                model:resultMark.visible && resultMark.kind==="miss" && !root.drawing && !Theme.reducedMotion ? 5 : 0
+                Rectangle {
+                    required property int index
+                    width:index===0 ? 11 : 3+index; height:width; radius:width/2;color:"#af4635"
+                    opacity:resultMark.opacity*.7
+                    x:resultMark.x-14-Math.abs(Math.sin(index*3.86))*18
+                    y:resultMark.y+15+Math.cos(index*3.86)*10+(Theme.reducedMotion ? 0 : (1-resultMark.opacity)*12)
+                }
             }
-            Text {
-                anchors.centerIn: parent; font.pixelSize: 38; font.bold: true; color: root.d.effect==="miss"?"#ec7054":"#1ba483"
-                text: root.d.effect==="miss"?"×":"✓"; opacity: 0
-                NumberAnimation on opacity { id: response; running: false; from: 1; to: 0; duration: 720 }
+            Row {
+                id: resultMark
+                objectName:"partyFeedback"
+                readonly property string kind:root.feedbackKind
+                readonly property int who:root.feedbackSeat
+                anchors.top:parent.top;anchors.right:parent.right;anchors.margins:9
+                spacing:5
+                visible:opacity>0 && root.feedbackSeat>=0
+                opacity:0;z:8
+                ArcadeAvatar {
+                    pane:root.pane;seat:Math.max(0,root.feedbackSeat)
+                    width:30;height:width
+                }
+                Text {
+                    anchors.verticalCenter:parent.verticalCenter
+                    text:root.feedbackMark; font.bold:true;font.pixelSize:24
+                    color:root.feedbackKind==="miss" ? "#bc4d43" : "#397953"
+                    style:Text.Outline;styleColor:root.drawing ? "#fff1c8" : "#fff3d8"
+                    textFormat:Text.PlainText
+                }
+                NumberAnimation { id:response;target:resultMark;property:"opacity";from:1;to:0
+                    duration:1250;easing.type:Easing.InQuad }
             }
         }
         RowLayout {
-            visible: root.guess
-            TextField {
+            visible: root.guess; Layout.fillWidth:true
+            Text {
+                visible:!!root.d.helper
+                text:root.game.players?.[root.d.turn]?.computer ? "✦ → ⚡ ×1.5" : "✦ →"
+                color:"#ffdf9a"
+            }
+            EntryField {
                 id: answer
                 objectName: "partyAnswer"
                 Accessible.name: placeholderText
-                Layout.fillWidth: true; maximumLength: 48; placeholderText: root.drawing ? qsTr("Guess the drawing") : qsTr("Letter or word")
-                function send() { if (text.trim()) {root.play({op:"guess",text:text.trim()});text=""} }
+                Layout.fillWidth: true; Layout.minimumWidth: 0; maximumLength: root.d.helper?18:48
+                placeholderText: root.d.helper ? "✦ → ?  ×1" : root.drawing ? qsTr("Guess the drawing") : qsTr("Letter or word")
+                function send() { if (text.trim()) {root.play({op:root.d.helper?"hint":"guess",text:text.trim()});text=""} }
                 onAccepted: send()
             }
-            ActionButton { text: "✓"; Accessible.name: answer.placeholderText; primary: true; enabled: !!answer.text.trim(); onClicked: answer.send() }
+            ActionButton { hints:false; objectName:"partySubmit"; text: "✓"; Accessible.name: answer.placeholderText; primary: true; enabled: !!answer.text.trim(); onClicked: answer.send() }
         }
         RowLayout {
             visible: root.drawing && root.author && root.d.phase===1
-            Label { text: (root.d.strokes?.length||0)+"/380"; color: "#ddccea"; Layout.fillWidth: true }
-            ActionButton { text: qsTr("Clear"); onClicked: {root.pending=[];root.play({op:"clear"})} }
+            ActionButton { hints:false
+                objectName: "swapSketchFrame"
+                visible:root.flip
+                text:"▧ ⇄ ▨"
+                Accessible.name: Info.variantName("flip")
+                enabled: !root.pending.length && !root.clearing
+                onClicked: if(root.play({op:"frame"}))root.last=-1
+            }
+            Label { text: (root.d.strokes?.length||0)+"/"+root.limit; color: "#ddccea"; Layout.fillWidth: true }
+            ActionButton { hints:false
+                text: qsTr("Clear")
+                enabled: !root.clearing && (root.acknowledged>0 || root.pending.length>0)
+                onClicked: {
+                    root.clearing=!!(root.acknowledged || root.submitted)
+                    if(!root.clearing || root.play({op:"clear"})) {
+                        root.pending=[];root.submitted=0;root.last=-1
+                    } else root.clearing=false
+                }
+            }
         }
     }
 }

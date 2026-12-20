@@ -1,62 +1,41 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Squad.Scene 1.0
 import "ArcadeScenery.js" as Scenery
 
-Item {
+SceneMotion {
     id: root
+    ambience: true
     objectName: "arcadeLandscape"
     required property string match
     required property string scene
-    anchors.fill: parent
     clip: true
     readonly property int seed: Scenery.seedFor(match,scene)
-    property int season: seed%4
+    // Reuse the scene clock. Calendar and weather change only at their boundaries.
+    readonly property double stamp: ambientTime || Date.now()
+    readonly property int weatherPeriod: Math.floor(stamp/10800000)
+    readonly property int minute: Math.floor(stamp/60000)%1440
+    readonly property var climate: Scenery.climate(seed,weatherPeriod*10800000)
+    readonly property var sunlight: Scenery.solar((minute+(seed%24)*60)%1440,climate.rise,climate.set)
+    figureLight: {
+        if (indoors) return 0
+        if (rain || snow) return 4
+        if (sunlight.light < .2) return sunlight.moonX < 0 ? -3 : 3
+        return (sunlight.x < 0 ? -1 : 1) * (sunlight.height < .48 ? 2 : 1)
+    }
+    property int season: climate.season
+    readonly property string festival: climate.festival
     readonly property bool indoors: scene==="bunker" || scene==="loot" || scene==="word" || scene==="draw"
-    readonly property bool activeScene: visible && width>0 && height>0 && !Theme.reducedMotion
-        && Window.visibility!==Window.Hidden && Window.visibility!==Window.Minimized
-        && (Qt.platform.os!=="android" && Qt.platform.os!=="ios" || Application.state===Qt.ApplicationActive)
-    readonly property bool rain: !indoors && season===2
-    readonly property bool snow: !indoors && season===3 && scene!=="islands"
+    // A real gameplay event (e.g. a blizzard wave) overrides cosmetic weather.
+    property int weather: climate.weather
+    readonly property bool rain: !indoors && (weather===2 || weather===4 || (weather===3 && season!==3))
+    readonly property bool snow: !indoors && weather===3 && season===3 && scene!=="islands"
     readonly property real unit: Math.min(width,height)
     readonly property real shift: Math.min(14,unit*.029)
-    HoverHandler {
-        id: pointer
-        parent: root.parent
-        enabled: root.activeScene
-        blocking: false
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
-    }
-    PointHandler {
-        id: touch
-        parent: root.parent
-        target: null
-        enabled: root.activeScene
-        acceptedDevices: PointerDevice.TouchScreen
-    }
-    readonly property var tilt: Theme.arcadeTilt
-    // Loader can destroy a board directly, without first hiding the scene.
-    Component.onDestruction: motionBinding.when=false
-    Binding {
-        id: motionBinding
-        target: root.tilt
-        property: "active"
-        when: !!root.tilt && root.activeScene
-        value: true
-    }
-    readonly property point drift: {
-        if(!activeScene) return Qt.point(0,0)
-        if(!touch.active && !pointer.hovered) return tilt ? tilt.offset : Qt.point(0,0)
-        // Flickable delivers content coordinates to handlers on its viewport.
-        // Anchor the light to the visible scene even when a large board is panned.
-        const scenePoint=touch.active ? touch.point.scenePosition : pointer.point.scenePosition
-        const p=root.mapFromItem(null,scenePoint.x,scenePoint.y)
-        return Qt.point(Math.max(-1,Math.min(1,p.x*2/width-1)),Math.max(-1,Math.min(1,p.y*2/height-1)))
-    }
-
     // Bound raster cost independently of pinch zoom. Panning and light use scene graph transforms.
     Canvas {
         id: ground
-        visible: root.scene!=="echo" && root.scene!=="bunker" && root.scene!=="storm"
+        visible: root.scene!=="echo" && root.scene!=="bunker" && root.scene!=="storm" && root.scene!=="frontier" && root.scene!=="funken" && root.scene!=="convoy"
         readonly property real resolution: Math.min(1,1400/Math.max(1,root.width,root.height))
         width: Math.ceil(root.width*resolution); height: Math.ceil(root.height*resolution)
         // Keep a small bleed around the moving background. Roads and input stay fixed.
@@ -65,15 +44,46 @@ Item {
         transformOrigin: Item.TopLeft
         x: bleed ? (root.width-width*scale)/2-light.x*.48 : 0
         y: bleed ? (root.height-height*scale)/2-light.y*.48 : 0
-        readonly property int key: root.seed
+        readonly property string key: root.seed+"/"+root.season
         onKeyChanged: requestPaint()
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
         onVisibleChanged: if(visible) requestPaint()
         onPaint: {
             if (!visible || width<2 || height<2) return
-            Scenery.paint(getContext("2d"),width,height,root.scene,key)
+            Scenery.paint(getContext("2d"),width,height,root.scene,root.seed,root.season)
         }
+    }
+    // A soft foreground shadow moves against the light. The terrain and hit targets stay aligned.
+    Loader {
+        active:root.scene==="frontier" && root.visible
+        sourceComponent: Canvas {
+            width:256;height:256
+            transform: Scale { xScale:root.width*1.45/256; yScale:root.height*1.45/256 }
+            x:-root.width*(.22+root.sunlight.x*.07)-light.x*1.6
+            y:-root.height*.22-light.y*1.6
+            readonly property int key:root.seed
+            readonly property bool wet: root.rain
+            onWetChanged:requestPaint()
+            onKeyChanged:requestPaint()
+            onPaint:{
+                const c=getContext("2d"); c.reset()
+                const r=Scenery.randomFor(key)
+                for(let i=0;i<6;i++) {
+                    const x=r()*256,y=r()*256,radius=32+r()*58
+                    const cloud=c.createRadialGradient(x,y,0,x,y,radius)
+                    cloud.addColorStop(0,root.rain?"#4a0b2947":"#270f3430")
+                    cloud.addColorStop(1,"#000f3430")
+                    c.fillStyle=cloud;c.fillRect(x-radius,y-radius,radius*2,radius*2)
+                }
+            }
+        }
+    }
+    Rectangle {
+        anchors.fill: parent
+        color: "#122445"
+        visible: !root.indoors && opacity>0
+        opacity: .16*(1-root.sunlight.light)+(root.rain ? .055 : 0)
     }
     // Only decorative layers drift. The paths, board and hit targets stay registered.
     Item {
@@ -87,17 +97,22 @@ Item {
         Canvas {
             width: 384; height: width
             readonly property int key: root.seed
+            readonly property int season: root.season
+            readonly property bool wet: root.rain
+            onWetChanged: requestPaint()
+            onSeasonChanged: requestPaint()
             scale: Math.max(root.width,root.height)*1.5/width
-            x: root.width*((key & 16) ? .26 : .74)-width/2
-            y: root.height*(root.indoors ? .5 : .16)-height/2
+            x: root.width*(root.indoors ? ((key & 16) ? .26 : .74) : .5+root.sunlight.x*.42)-width/2
+            y: root.height*(root.indoors ? .5 : .28-root.sunlight.height*.19)-height/2
+            opacity: root.indoors ? 1 : .24+.76*root.sunlight.light
             onKeyChanged: requestPaint()
             onPaint: {
                 const c=getContext("2d"); c.reset()
                 const glow=c.createRadialGradient(192,192,0,192,192,192)
-                glow.addColorStop(0,root.indoors ? "#ffb145" : ["#ffef9a","#ffbd8b","#99d3ff","#d5faff"][key%4])
+                glow.addColorStop(0,root.indoors ? "#ffb145" : ["#ffef9a","#ffbd8b","#99d3ff","#d5faff"][season])
                 glow.addColorStop(1,"transparent")
                 c.fillStyle=glow; c.globalAlpha=.22; c.fillRect(0,0,384,384)
-                if(root.indoors || root.rain) return
+                if(root.indoors || root.rain || root.scene==="frontier") return
                 c.globalAlpha=.15
                 for(let i=0;i<5;++i){
                     const d=(i-2)*37
@@ -106,26 +121,41 @@ Item {
                 }
             }
         }
-        Repeater {
-            model: root.activeScene ? (root.rain ? 46 : 26) : 0
-            Rectangle {
-                id: mote
-                required property int index
-                readonly property real offset: ((root.seed%1009+index*337+index*index*53)%1009)/1009
-                readonly property int period: (root.rain ? 780 : root.snow ? 6400 : 5100)+(index*137)%(root.rain ? 410 : 2900)
-                property real phase
-                readonly property real t: (phase+offset)%1
-                width: root.rain ? 1 : 2+index%3
-                height: root.rain ? 11 : width
-                radius: width/2
-                x: ((root.seed%541+index*151)%541)/541*root.width
-                    +light.x*(index%3)*.65+(root.rain ? (1-t)*42 : Math.sin(t*6.28)*9)
-                y: (root.snow || root.rain ? t : 1-t)*root.height
-                rotation: root.rain ? 11 : 0
-                color: root.rain || root.snow ? "#dff9ff" : root.scene==="islands" ? "#b9ffff" : "#ffec91"
-                opacity: (root.rain ? .42 : .82)*Math.sin(t*Math.PI)
-                NumberAnimation on phase { from: 0; to: 1; duration: mote.period; loops: Animation.Infinite }
-            }
+        SceneWeather {
+            anchors.fill: parent
+            visible: root.activeScene
+            count: root.rain ? 46 : 26
+            rain: root.rain
+            snow: root.snow
+            seed: root.seed
+            drift: light.x
+            time: visible ? root.ambientTime : 0
+            tint: root.rain || root.snow ? "#dff9ff" : root.scene==="islands" ? "#b9ffff" : "#ffec91"
+        }
+    }
+    // Cloud shadows are a cached strip. Motion follows the shared scene clock.
+    Canvas {
+        id:clouds
+        visible:!root.indoors && (root.weather===1 || root.weather===4)
+        width:320;height:76
+        scale:Math.max(root.width,root.unit)*1.15/width
+        transformOrigin:Item.TopLeft
+        x:-root.width*.08+light.x*.6;y:-root.unit*.035
+        readonly property int key:root.seed
+        onKeyChanged:if(visible)requestPaint()
+        onVisibleChanged:if(visible)requestPaint()
+        onPaint:{const c=getContext("2d");c.reset();Scenery.cloudStrip(c,width,height,key)}
+    }
+    Repeater {
+        model: root.visible && root.scene!=="storm" && root.festival ? 2 : 0
+        SceneMotion.Trim {
+            id:trim
+            required property int index
+            seed: root.seed+index
+            festival: root.festival
+            width:Math.min(150,root.width*.22);height:34
+            x:index?root.width-width:0;y:0
+            transform:Scale { origin.x:trim.width/2; xScale:trim.index? -1 : 1 }
         }
     }
     Repeater {
@@ -143,7 +173,9 @@ Item {
                 yScale: (foliage.index>1 ? -1 : 1)*foliage.extent/foliage.height
             }
             onKeyChanged: requestPaint()
-            onPaint: Scenery.branch(getContext("2d"),key+index*124)
+            readonly property int season: root.season
+            onSeasonChanged: requestPaint()
+            onPaint: Scenery.branch(getContext("2d"),key+index*124,season)
         }
     }
 }

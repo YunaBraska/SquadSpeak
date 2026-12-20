@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QVector>
 
@@ -9,11 +10,12 @@ struct Arcade;
 class EchoExpedition final {
 public:
     void setup(Arcade&);
+    void handover(const Arcade&);
     bool act(Arcade&, int seat, const QJsonObject&);
     bool tick(Arcade&);
     bool pending(const Arcade&) const;
     QJsonObject view(const Arcade&, int seat) const;
-    static bool valid(const QJsonObject&, int capacity, const QJsonArray& players);
+    static bool valid(const QJsonObject&, int capacity, const QJsonArray& players, bool radio);
 
 private:
     struct Site {
@@ -29,9 +31,12 @@ private:
     };
     QVector<Contribution> crew_;
     QVector<Cargo> items_;
+    QJsonArray broadcast_;
     QVector<int> used_, evidence_, answers_;
     int mission_ = 0, escort_ = 0;
     int missionSeat_ = -1;
+    QVector<int> aid_{0,0,0};
+    bool illuminated_ = false;
     QVector<int> rooms_, gear_, support_{0, 0, 0, 0, 0, 0};
     int visitor_ = 0, meeting_ = 0;
     quint32 seed_ = 0;
@@ -53,7 +58,7 @@ private:
     struct Move {
         int site = -1, role = -1;
     };
-    Move suggested() const;
+    Move suggested(const Arcade&) const;
     void advance(const Arcade&);
     void finish(Arcade&, bool);
 };

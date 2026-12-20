@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.24)
 # Explicit deployment targets and mobile toolchains keep their own settings.
 if(CMAKE_HOST_APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET
         AND (NOT DEFINED CMAKE_SYSTEM_NAME OR CMAKE_SYSTEM_NAME STREQUAL "Darwin"))
-    set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "Minimum macOS version" FORCE)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "14.4" CACHE STRING "Minimum macOS version" FORCE)
 endif()
 include(cmake/Version.cmake)
 project(SquadSpeak VERSION ${SQUADSPEAK_NUMERIC_VERSION} LANGUAGES C CXX)
@@ -80,8 +80,11 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_libraries(squad_audio PRIVATE PkgConfig::PULSE)
 endif()
 qt_add_resources(squad_audio event_sounds PREFIX /qt/qml/SquadSpeak/ui BASE ui
-    FILES ui/sounds/join.wav ui/sounds/leave.wav ui/sounds/kick.wav ui/sounds/ban.wav
+    FILES ui/sounds/kick.wav ui/sounds/ban.wav
           ui/sounds/message.wav ui/sounds/announcement.wav
+          ui/sounds/office-door.wav ui/sounds/office-jump.wav ui/sounds/office-coffee.wav ui/sounds/office-cloth.wav
+          ui/sounds/office-purr.wav ui/sounds/office-chirp.wav ui/sounds/office-clap.wav ui/sounds/office-rain.wav
+          ui/sounds/game-triumph.wav ui/sounds/game-draw.wav ui/sounds/game-crystal.wav ui/sounds/game-rigging.wav
           ui/sounds/game-sprout.wav
           ui/sounds/game-mist.wav
           ui/sounds/game-reef.wav
@@ -95,7 +98,7 @@ qt_add_resources(squad_audio event_sounds PREFIX /qt/qml/SquadSpeak/ui BASE ui
           ui/sounds/game-fold.wav
           ui/sounds/game-bell.wav
           ui/sounds/game-choose.wav ui/sounds/game-move.wav ui/sounds/game-melt.wav ui/sounds/game-freeze.wav
-          ui/sounds/game-extinguish.wav ui/sounds/game-trap.wav ui/sounds/game-win.wav ui/sounds/game-end.wav
+          ui/sounds/game-extinguish.wav ui/sounds/game-trap.wav ui/sounds/game-start.wav ui/sounds/game-win.wav ui/sounds/game-end.wav
           ui/sounds/piece-neutral.wav ui/sounds/piece-core.wav ui/sounds/piece-trap.wav
           ui/sounds/piece-fire.wav ui/sounds/piece-water.wav ui/sounds/piece-ice.wav)
 target_include_directories(squad_audio PUBLIC src)
@@ -104,9 +107,9 @@ target_compile_options(squad_audio PRIVATE $<$<CXX_COMPILER_ID:AppleClang,Clang,
 
 include(cmake/TeamSpeak.cmake)
 
-set(squad_game_files src/channel_game.cpp src/channel_game.hpp src/arcade.cpp src/arcade.hpp
-    src/display_name.hpp src/party_deck.hpp src/party_lexicons.hpp src/arcade_strategy.cpp src/echo_expedition.cpp src/echo_expedition.hpp src/arcade_action.cpp src/arcade_party.cpp src/forest_defense.cpp src/forest_defense.hpp)
-add_library(squad_session ${squad_game_files} src/local_channel_game.cpp src/local_channel_external.cpp src/voice_session.cpp src/voice_session.hpp src/tls_identity.cpp src/tls_identity.hpp src/local_channel.cpp src/local_channel_chat.cpp src/local_channel_private.cpp src/local_channel_control.cpp src/local_channel_discovery.cpp src/local_channel_video.cpp src/local_channel.hpp src/media_transport.cpp src/media_transport.hpp src/chat_history.cpp src/chat_history.hpp src/license.cpp src/license.hpp)
+set(squad_game_files src/bot_profile.hpp src/channel_game.cpp src/channel_game.hpp src/arcade.cpp src/arcade.hpp
+    src/display_name.hpp src/party_deck.hpp src/party_lexicons.hpp src/arcade_strategy.cpp src/funken.cpp src/convoy.cpp src/convoy.hpp src/frontier.cpp src/frontier.hpp src/echo_expedition.cpp src/echo_expedition.hpp src/arcade_action.cpp src/arcade_party.cpp src/forest_defense.cpp src/forest_defense.hpp)
+add_library(squad_session ${squad_game_files} src/local_channel_game.cpp src/local_channel_office.cpp src/local_channel_external.cpp src/voice_session.cpp src/voice_session.hpp src/tls_identity.cpp src/tls_identity.hpp src/local_channel.cpp src/local_channel_chat.cpp src/local_channel_private.cpp src/local_channel_control.cpp src/local_channel_discovery.cpp src/local_channel_video.cpp src/local_channel.hpp src/channel_wire.hpp src/media_transport.cpp src/media_transport.hpp src/chat_history.cpp src/chat_history.hpp src/license.cpp src/license.hpp)
 target_include_directories(squad_session PUBLIC src)
 # Version changes only rebuild entrypoints that report the version.
 set_source_files_properties(src/headless.cpp tests/headless_tests.cpp PROPERTIES
@@ -186,6 +189,12 @@ if(APPLE)
     endif()
     set(CMAKE_Swift_COMPILER_TARGET "${squad_swift_arch}-apple-${squad_swift_os}${CMAKE_OSX_DEPLOYMENT_TARGET}${squad_swift_environment}")
     enable_language(Swift)
+    # Qt 6.12 exports a Clang header-search option to the Swift driver too.
+    get_target_property(qt_platform_options Qt6::Platform INTERFACE_COMPILE_OPTIONS)
+    if(qt_platform_options)
+        list(TRANSFORM qt_platform_options REPLACE "^(SHELL:-idirafter .*)$" "$<$<NOT:$<COMPILE_LANGUAGE:Swift>>:\\1>")
+        set_property(TARGET Qt6::Platform PROPERTY INTERFACE_COMPILE_OPTIONS "${qt_platform_options}")
+    endif()
     execute_process(COMMAND xcrun --sdk ${squad_apple_sdk} --show-sdk-path
         OUTPUT_VARIABLE squad_apple_sysroot OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
     target_link_directories(squad_language INTERFACE "${squad_apple_sysroot}/usr/lib/swift")
@@ -277,6 +286,10 @@ if(ANDROID)
     string(REPLACE "<application" "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/><uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\"/><uses-permission android:name=\"android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION\"/><application"
         squad_android_manifest "${squad_android_manifest}")
     string(REPLACE "</application>" "<service android:name=\"org.qtproject.qt.android.multimedia.QtScreenCaptureService\" android:foregroundServiceType=\"mediaProjection\" android:exported=\"false\"/></application>"
+        squad_android_manifest "${squad_android_manifest}")
+    string(REPLACE "</activity>" "<intent-filter><action android:name=\"android.intent.action.VIEW\"/><category android:name=\"android.intent.category.DEFAULT\"/><category android:name=\"android.intent.category.BROWSABLE\"/><data android:scheme=\"squadspeak\" android:host=\"join\"/></intent-filter></activity>"
+        squad_android_manifest "${squad_android_manifest}")
+    string(REPLACE "<application" "<uses-permission android:name=\"android.permission.CHANGE_WIFI_STATE\"/><uses-permission android:name=\"android.permission.ACCESS_WIFI_STATE\"/><uses-permission android:name=\"android.permission.NEARBY_WIFI_DEVICES\" android:usesPermissionFlags=\"neverForLocation\"/><application"
         squad_android_manifest "${squad_android_manifest}")
     file(CONFIGURE OUTPUT "${squad_android_package}/AndroidManifest.xml" CONTENT "${squad_android_manifest}" @ONLY)
     configure_file(ui/android/src/app/squadspeak/Activity.java
@@ -411,16 +424,30 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         endif()
     ]])
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # Install a portable Qt SDK closure instead of mixing the application with
+    # the distribution's Qt and FFmpeg ABI. The image worker shares qt.conf.
+    set_property(TARGET squadspeak squad_image_worker PROPERTY INSTALL_RPATH "$ORIGIN/../lib")
+    qt_generate_deploy_qml_app_script(TARGET squadspeak OUTPUT_SCRIPT squadspeak_deploy_script
+        INCLUDE_PLUGIN_TYPES platformthemes wayland-shell-integration
+            wayland-graphics-integration-client wayland-decoration-client
+        EXCLUDE_PLUGIN_TYPES multimedia sqldrivers
+        INCLUDE_PLUGINS ffmpegmediaplugin qsqlite qxdgdesktopportal qwayland qoffscreen)
+    install(TARGETS squadspeak squad_image_worker RUNTIME DESTINATION bin)
+    install(SCRIPT "${squadspeak_deploy_script}")
+    find_program(SQUAD_PATCHELF patchelf REQUIRED)
     foreach(library IN LISTS qt_runtime_libraries)
         get_filename_component(name "${library}" NAME)
-        string(REGEX REPLACE "\\.6\\.10\\.2$" ".6" name "${name}")
-        install(FILES "${library}" DESTINATION lib RENAME "${name}")
+        string(REGEX REPLACE "\\.so\\.[0-9]+\\.[0-9]+\\.[0-9]+$" ".so.6" soname "${name}")
+        # The deploy scan can see an unpatched SDK library through a plugin.
+        # Replace its versioned file and keep the deployed SONAME links intact.
+        install(CODE "
+            set(destination \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/lib/${name}\")
+            file(COPY_FILE \"${library}\" \"\${destination}\" ONLY_IF_DIFFERENT)
+            execute_process(COMMAND \"${SQUAD_PATCHELF}\" --set-rpath \"$ORIGIN\" \"\${destination}\" COMMAND_ERROR_IS_FATAL ANY)
+            file(CREATE_LINK \"${name}\" \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/lib/${soname}\" SYMBOLIC)
+        ")
     endforeach()
-    # Other Qt, codec and secret-service libraries come from the distribution.
-    # Keep the bounded image decoder alongside the application executable.
-    install(TARGETS squadspeak squad_image_worker RUNTIME DESTINATION bin)
     install(FILES LICENSE DESTINATION share/squadspeak)
-    set_property(TARGET squadspeak PROPERTY INSTALL_RPATH "$ORIGIN/../lib")
     install(DIRECTORY "${squad_apm_prefix}/lib/" DESTINATION lib
         FILES_MATCHING PATTERN "libwebrtc-audio-processing-2.so*")
     install(FILES ui/app.squadspeak.desktop DESTINATION share/applications)
@@ -428,6 +455,13 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/third-party/"
         DESTINATION share/squadspeak/THIRD_PARTY_NOTICES
         FILES_MATCHING PATTERN "*.txt" PATTERN "*.spdx")
+    # Preserve the selected Linux SDK's own platform-specific copyrights and
+    # dependency records, including Wayland and shader modules.
+    foreach(module IN ITEMS qtbase qtdeclarative qtmultimedia qtimageformats qtsvg
+            qttranslations qtwayland qtshadertools)
+        install(FILES "${qt_prefix}/sbom/${module}-${Qt6_VERSION}.spdx"
+            DESTINATION share/squadspeak/THIRD_PARTY_NOTICES/QT-SBOM)
+    endforeach()
 elseif(WIN32)
     install(TARGETS squadspeak squad_image_worker RUNTIME DESTINATION bin)
     install(FILES LICENSE DESTINATION .)
@@ -478,6 +512,8 @@ if(BUILD_TESTING)
     target_link_libraries(audio_tests PRIVATE squad_audio Qt6::Test)
     if(APPLE)
         target_link_libraries(audio_tests PRIVATE Qt6::Gui)
+    elseif(ANDROID)
+        set_target_properties(audio_tests PROPERTIES QT_ANDROID_PACKAGE_SOURCE_DIR "${squad_android_package}")
     endif()
     qt_add_executable(mixer_tests tests/mixer_tests.cpp)
     target_link_libraries(mixer_tests PRIVATE squad_audio Qt6::Test)
@@ -552,7 +588,7 @@ if(BUILD_TESTING)
             DirectChannelControls::test_iosAudioSessionCapturesAndCanRestart
             DirectChannelControls::test_iosAudioSessionTransmitsWithPlaybackAndMute)
         set_tests_properties(ios_audio_capture PROPERTIES
-            ENVIRONMENT "SIMCTL_CHILD_SQUADSPEAK_TEST_INPUT=present")
+            SKIP_REGULAR_EXPRESSION "Requires an explicit capture run")
         squad_add_ios_test(controls_tests channel_controls
             -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_channel_controls.qml"
             DirectChannelControls::test_chatSendsOnlyAfterHostReceiptAndKeepsVoiceAvailable:English
@@ -610,6 +646,9 @@ if(BUILD_TESTING)
             if(target STREQUAL "media_transport_tests" OR target STREQUAL "mixer_tests")
                 set_property(TARGET ${target} PROPERTY QT_ANDROID_EXTRA_LIBS
                     "${OPENSSL_CRYPTO_LIBRARY};${OPENSSL_SSL_LIBRARY}")
+            elseif(target STREQUAL "notification_tests" OR target STREQUAL "android_notification_tests")
+                # Notification contracts do not link the media or TLS libraries.
+                set_property(TARGET ${target} PROPERTY QT_ANDROID_EXTRA_LIBS "")
             endif()
             if(NOT target STREQUAL "controls_tests")
                 set_property(TARGET ${target} PROPERTY QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
@@ -631,7 +670,6 @@ if(BUILD_TESTING)
                 --make "\"${CMAKE_COMMAND}\" --build \"${CMAKE_BINARY_DIR}\" --target ${target}_make_apk"
                 -- ${ARGN})
             set_tests_properties(${test_name} PROPERTIES TIMEOUT 300 RESOURCE_LOCK android_emulator
-                ENVIRONMENT "QT_ANDROID_NO_EXIT_CALL=1"
                 FAIL_REGULAR_EXPRESSION "FAIL!|QFATAL|FORTIFY:|Fatal signal")
         endfunction()
         squad_add_android_test(notification_tests desktop_notifications)
@@ -850,6 +888,9 @@ if(BUILD_TESTING)
     add_test(NAME tray_menu_contract COMMAND tray_menu_tests)
     set_tests_properties(tray_menu_contract PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     qt_add_executable(channel_game_tests tests/channel_game_tests.cpp ${squad_game_files})
+    qt_add_executable(strategy_tests tests/strategy_tests.cpp ${squad_game_files})
+    target_link_libraries(strategy_tests PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME strategy_contract COMMAND strategy_tests)
     qt_add_executable(forest_defense_tests tests/forest_defense_tests.cpp src/forest_defense.cpp)
     target_link_libraries(forest_defense_tests PRIVATE Qt6::Core Qt6::Test)
     add_test(NAME forest_defense_contract COMMAND forest_defense_tests)
@@ -970,7 +1011,8 @@ if(BUILD_TESTING)
             -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_native_audio_output.qml"
             NativeAudioOutput::test_languageChangeQuitUsesCurrentLanguageAndStaysBounded)
         set_tests_properties(native_audio_output native_notification_lifecycle native_notification_language_shutdown PROPERTIES
-            TIMEOUT 45 LABELS "native" RESOURCE_LOCK desktop
+            TIMEOUT 45 LABELS "native" RUN_SERIAL TRUE
+            SKIP_REGULAR_EXPRESSION "Set SQUADSPEAK_TEST_AUDIO_IO=1 for native device tests"
             ENVIRONMENT "QT_QPA_PLATFORM=cocoa;QT_QUICK_BACKEND=software;QT_QUICK_CONTROLS_STYLE=Basic")
     endif()
     add_test(NAME frequency_display COMMAND controls_tests -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_spectrum.qml")
@@ -981,6 +1023,9 @@ if(BUILD_TESTING)
     if(network_test_launcher)
         list(PREPEND controls_test_command "${CMAKE_COMMAND}" -E env ${network_test_launcher})
     endif()
+    add_test(NAME scene_environment COMMAND controls_tests -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_environment.qml")
+    set_tests_properties(scene_environment PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=${ui_test_platform};QT_QUICK_BACKEND=software;QT_QUICK_CONTROLS_STYLE=Basic")
     add_test(NAME channel_controls COMMAND ${controls_test_command} -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_channel_controls.qml"
         -o "${CMAKE_BINARY_DIR}/smoke/channel-controls.xml,junitxml"
         -o "${CMAKE_BINARY_DIR}/smoke/channel-controls-timing.xml,xml" -o -,txt)

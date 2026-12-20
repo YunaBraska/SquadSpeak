@@ -10,13 +10,14 @@ Rectangle {
     required property var game
     required property string identity
     property bool canJoin: false
+    property bool compact: false
     signal actionRequested(string action, var selection)
     signal openRequested()
+    signal dismissRequested()
     readonly property var players: game.players || []
     readonly property bool participant: players.some(p => p.id === identity)
     color: Theme.raised
     radius: Theme.panelRadius
-    border.color: Qt.tint(Theme.border, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, .28))
     implicitHeight: content.implicitHeight + 20
 
     ColumnLayout {
@@ -26,21 +27,21 @@ Rectangle {
 
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: root.game.arcade ? 78 : 52
+            Layout.preferredHeight: root.compact ? 50 : root.game.arcade ? 78 : 52
 
             ArcadeBanner {
+                surround: root.color
                 anchors.fill: parent
                 visible: !!root.game.arcade
                 gameId: root.game.game || ""
-            }
-            Rectangle {
-                anchors.fill: parent
-                visible: !!root.game.arcade
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: "#e0161d30" }
-                    GradientStop { position: .57; color: "#78161d30" }
-                    GradientStop { position: 1; color: "#26161d30" }
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: "#e0161d30" }
+                        GradientStop { position: .57; color: "#78161d30" }
+                        GradientStop { position: 1; color: "#26161d30" }
+                    }
                 }
             }
             ElementsIcon {
@@ -81,16 +82,16 @@ Rectangle {
                 }
             }
         }
-        Label {
-            text: qsTr("Invited by %1").arg((root.players[0] || {}).name || "")
-            textFormat: Text.PlainText
-            color: Theme.muted
-            wrapMode: Text.Wrap
-            Layout.fillWidth: true
-        }
         RowLayout {
             Layout.fillWidth: true
-            Item { Layout.fillWidth: true }
+            Label {
+                text: qsTr("Invited by %1").arg((root.players[0] || {}).name || "")
+                textFormat: Text.PlainText
+                color: Theme.muted
+                wrapMode: Text.Wrap
+                maximumLineCount: 2; elide: Text.ElideRight
+                Layout.minimumWidth: 0; Layout.fillWidth: true
+            }
             ActionButton {
                 objectName: "gameJoin"
                 text: qsTr("Join")
@@ -98,6 +99,13 @@ Rectangle {
                 visible: !root.participant && root.game.phase === "waiting" && root.players.length < root.game.capacity
                 enabled: root.canJoin
                 onClicked: root.actionRequested("join", {id: root.game.id, round: root.game.round})
+            }
+            ActionButton {
+                objectName: "gameDismiss"
+                text: qsTranslate("Channels","Close")
+                glyph: "close"; iconOnly: true; flat: true
+                visible: !root.participant && root.game.phase === "waiting"
+                onClicked: root.dismissRequested()
             }
             ActionButton {
                 objectName: "gameOpen"

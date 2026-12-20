@@ -1,12 +1,28 @@
 .pragma library
-const boards = {
-    cloud:"Cloud", forest:"Forest", islands:"Island", loot:"Loot", trail:"Trail", neon:"Neon",
-    elements:"Elements", relic:"Relic", word:"Party", draw:"Party", storm:"Storm", echo:"Echo"
-}
-const games = Object.keys(boards)
 const crystalLives = 12
+// Each family shares materials. Keep explicit impacts, defensive cues and weather intact.
+const materials = {
+    cloud: ["wind","tower","trap"], relic: ["fold","coins","ward"],
+    forest: ["tower","coins","trap"], convoy: ["rigging","reef","trap"],
+    echo: ["phase","bell","mist"], funken: ["phase","spark","mist"],
+    frontier: ["tower","coins","ward"], storm: ["sprout","spark","ward"],
+    trail: ["sprout","sprout","mist"], islands: ["reef","bell","mist"],
+    loot: ["fold","coins","trap"], word: ["ink","bell","mist"],
+    draw: ["ink","spark","fold"], neon: ["phase","spark","ward"]
+}
+function actionCue(game, kind) {
+    const sounds=materials[game]
+    if (!sounds) return kind
+    if (kind==="game-choose" || kind==="game-move") return "game-"+sounds[0]
+    if (kind==="piece-core") return "game-"+sounds[1]
+    if (kind==="game-trap" || kind==="game-extinguish") return "game-"+sounds[2]
+    return kind
+}
 function title(id) {
     switch (id) {
+    case "convoy": return qsTranslate("ArcadeInfo","Fog Convoy")
+    case "funken": return qsTranslate("ArcadeInfo","Spark Grove")
+    case "frontier": return qsTranslate("FrontierBoard","Frontier Realms")
     case "storm": return qsTranslate("ArcadeInfo", "Stormbridge")
     case "echo": return qsTranslate("ArcadeInfo", "Echoes")
     case "cloud": return qsTranslate("ArcadeInfo", "Cloudwatch")
@@ -22,22 +38,37 @@ function title(id) {
     default: return qsTranslate("ArcadeInfo", "Arcade")
     }
 }
-function sizes(id) {
-    if (id === "elements") return [2,4,8]
-    if (id === "echo") return [1,2,3,4]
-    if (id === "storm" || id === "relic") return [2,4,6,8]
-    if (id === "cloud") return [2,4,6,8,10,12,14,16]
-    const max = ({forest:8,islands:4,loot:6})[id] || 16
-    let list = []
-    for (let i=id === "forest" ? 1 : 2; i<=max; ++i) list.push(i)
-    return list
-}
 function color(i) { return ["#66ddff","#ff887d","#f6d16a","#90efa5","#cea2ff","#ffa4df","#9cafff","#ffba84","#50cfba","#f9f09e","#d7ef7a","#b8b2f3","#e487a3","#a4d6ff","#8bede1","#fdf4e9"][i] || "#dededa" }
 // Seats are public, stable across views and independent of team assignment.
 // Keep the first eight hues far apart for the small pieces on an Elements board.
 const inks = ["#5de5ff","#ff677c","#a7f353","#ce91ff","#ffd04b","#61f1b6","#ff92e2","#ff9748",
               "#829aff","#fcff93","#ffadc2","#54b4f7","#00cf95","#ff7250","#b1a2ed","#ffeed6"]
 function playerColor(seat) { return inks[seat] || "#dededa" }
+function variantName(id,game) {
+    switch (id) {
+    case "loops": return qsTranslate("ArcadeInfo","Loop hunt")
+    case "territory": return qsTranslate("ArcadeInfo","Territory")
+    case "shed": return qsTranslate("ArcadeInfo","Shedding")
+    case "baton": return qsTranslate("ArcadeInfo","Relay")
+    case "bounty": return qsTranslate("ArcadeInfo","Bounty")
+    case "symbiosis": return qsTranslate("ArcadeInfo","Symbiosis")
+    case "core": return qsTranslate("ArcadeInfo","Hold the core")
+    case "escort": return qsTranslate("ArcadeInfo","Escort")
+    case "control": return qsTranslate("ArcadeInfo","Control point")
+    case "rescue": return qsTranslate("EchoBoard","Rescue")
+    case "hints": return qsTranslate("ArcadeInfo","Team hints")
+    case "relay": return qsTranslate("ArcadeInfo","Sketch relay")
+    case "flip": return qsTranslate("ArcadeInfo","Flipbook")
+    case "radio": return qsTranslate("ArcadeInfo","Radio code")
+    default: return title(game)
+    }
+}
+function variant(id) {
+    return ({classic:"★", radio:"◖ • • • ◗ → ◆", hints:"? + ? → ✓", relay:"✎ → ? → ✎", flip:"▧ ⇄ ▨",
+             loops:"◎", territory:"▦", shed:"✂", baton:"⚑", bounty:"✦", symbiosis:"∞",
+             core:"◆ ◷", escort:"◆ → ⚑", control:"◎ ◷", rescue:"♥ +"})[id] || "★"
+}
+
 function art(i) { return "games/arcade/" + i + ".png" }
 function clock(seconds) { return Math.floor(seconds/60)+":"+(seconds%60 < 10 ? "0":"")+seconds%60 }
 
@@ -76,7 +107,14 @@ function lootLabels() {
             qsTranslate("LootBoard","Trap"),
             qsTranslate("LootBoard","Skip"),
             qsTranslate("LootBoard","Double"),
-            qsTranslate("LootBoard","Reverse")]
+            qsTranslate("LootBoard","Reverse"),
+            qsTranslate("LootBoard","Compass"),
+            qsTranslate("LootBoard","Bluff"),
+            qsTranslate("LootBoard","Trade"),
+            qsTranslate("LootBoard","Lantern"),
+            qsTranslate("LootBoard","Seal"),
+            qsTranslate("LootBoard","Bribe"),
+            qsTranslate("LootBoard","Ghost whisper")]
 }
 
 function lootHints() {
@@ -84,5 +122,12 @@ function lootHints() {
             qsTranslate("LootBoard","Hide a trap in a chest."),
             qsTranslate("LootBoard","Skip your turn."),
             qsTranslate("LootBoard","Next player opens two chests."),
-            qsTranslate("LootBoard","Reverse the turn order.")]
+            qsTranslate("LootBoard","Reverse the turn order."),
+            qsTranslate("LootBoard","Find the half with fewer traps. ↔ means equal."),
+            qsTranslate("LootBoard","Mark any chest with a public question mark."),
+            qsTranslate("LootBoard","Offer the next player a blind card swap."),
+            qsTranslate("LootBoard","Count traps immediately left and right."),
+            qsTranslate("LootBoard","Lock a chest until your next turn."),
+            qsTranslate("LootBoard","Pay one treasure. The next player opens first."),
+            qsTranslate("LootBoard","An eliminated player can suggest a chest.")]
 }

@@ -8,21 +8,29 @@ ArcadeBoard {
     id: root
     signal hit(int lane, int side, bool fatal)
     readonly property int side: Math.max(0,seat)%2
-    readonly property var colors: ["#6affdd","#ff8c80"]
+    readonly property var colors: [Info.color(0),Info.color(1)]
     readonly property var names: [qsTranslate("CloudBoard","Sprout"),qsTranslate("CloudBoard","Fox"),qsTranslate("CloudBoard","Giant")]
     readonly property var rows: d.units || []
+    // Host snapshots replace the array on each tick, even on unchanged terrain.
+    readonly property string terrainKey: JSON.stringify(d.terrain || [0,0,0])
+    readonly property var ground: JSON.parse(terrainKey)
     readonly property int crossing: d.crossing || 0
     readonly property int links: d.links || 0
     readonly property bool motion: scenery.activeScene
     readonly property bool compact: height<405
+    readonly property bool effectRunning: blocked.running || effects.running
+    readonly property var limits: pane.network.arcadeRules.storm
+    function price(kind) { return kind+2-Number(d.supply===1 && !d.spent) }
     property int selected: 0
     property int targetLane: -1
     property bool dragging: false
     property point ghost
     property bool started: false
+    readonly property bool shifting: d.seconds>0 && d.seconds<=3
+    onShiftingChanged: if(shifting && started)cue("game-rigging",true)
     function sendUnit(lane) {
         if(lane<0 || lane>2) return
-        if(d.power<(selected+2)*100 || rows.filter(u=>u[2]===lane && u[1]%2===side).length>=5) {
+        if(d.power<price(selected)*100 || rows.filter(u=>u[2]===lane && u[1]%2===side).length>=limits.laneLimit) {
             blocked.restart()
             return
         }
@@ -31,34 +39,43 @@ ArcadeBoard {
     function dropLane(point) {
         if (!bridges.contains(bridges.mapFromItem(root,point))) return -1
         const local=field.mapFromItem(root,point)
-        return field.laneAt(local.x,local.y)
+        return field.contains(local) ? field.laneAt(local.x,local.y) : -1
     }
     function clearDrag() { dragging=false; targetLane=-1 }
     onVisibleChanged: if(!visible) clearDrag()
     Timer { id: blocked; interval: 800 }
+    Timer { id: effects; interval: 700 }
     ListModel { id: pieces }
+    property int approaching: 0
     // A unit keeps its delegate as neighbours leave. Only motion is interpolated locally.
     onRowsChanged: {
-        let i=0
+        let i=0, fronts=0
+        const flank=[0,0,0,0,0,0]
         for(const row of rows) {
             while(i<pieces.count && pieces.get(i).uid!==row[0]) {
                 hit(pieces.get(i).lane,1-pieces.get(i).owner%2,true)
                 pieces.remove(i)
             }
+            const file=3*(row[1]%2)+row[2]
+            if(row[4]>141) fronts|=1<<file
             if(i===pieces.count) {
-                pieces.append({uid:row[0],owner:row[1],lane:row[2],kind:row[3],distance:row[4],hp:row[5]})
+                effects.restart()
+                pieces.append({uid:row[0],flank:flank[file],owner:row[1],lane:row[2],kind:row[3],distance:row[4],hp:row[5]})
                 started=true
                 if(row[1]===seat) cue("game-choose")
             } else {
                 const unit=pieces.get(i)
                 if(unit.distance!==row[4]) pieces.setProperty(i,"distance",row[4])
                 if(unit.hp!==row[5]) {
+                    effects.restart()
                     hit(row[2],1-row[1]%2,false)
                     pieces.setProperty(i,"hp",row[5])
                 }
             }
+            flank[file]=1-pieces.get(i).flank
             ++i
         }
+        approaching=fronts
         while(pieces.count>i) {
             hit(pieces.get(i).lane,1-pieces.get(i).owner%2,true)
             pieces.remove(i)
@@ -67,7 +84,7 @@ ArcadeBoard {
 
     Rectangle { anchors.fill: parent; radius: 11; color: "#101e34" }
     Item {
-        id: header
+        id: header; z: 9
         width: parent.width; height: root.compact?35:47
         Repeater {
             model: 2
@@ -76,6 +93,12 @@ ArcadeBoard {
                 required property int index
                 readonly property int team: index===0?root.side:1-root.side
                 readonly property int value: root.d.points?.[team] || 0
+                SceneMotion.Change {
+                    objectName: "stormGain_"+score.team
+                    value: score.value
+                    x: score.index===0 ? parent.width-width : 0
+                    y: parent.height
+                }
                 x: index===0?6:header.width-width-6
                 width: (header.width-26)/2; height: header.height
                 Row {
@@ -85,12 +108,9 @@ ArcadeBoard {
                         model: (root.game.capacity||0)/2
                         ArcadeAvatar {
                             required property int index
-                            pane: root.pane; seat: score.team+index*2
+                            focusBoard:root; pane: root.pane; seat: score.team+index*2
                             height: width; width: Math.min(header.height-12,(score.width-52)*2/root.game.capacity+1)
-                            Rectangle {
-                                anchors.fill: parent; radius: width/2; color:"transparent"
-                                border.width: 2; border.color: parent.seat===root.seat?"#ffe990":root.colors[score.team]
-                            }
+                            showGain:true
                         }
                     }
                 }
@@ -101,12 +121,15 @@ ArcadeBoard {
                     text:score.value+"/60"
                     Accessible.name: Info.teamName(root.game.id,score.team)+" "+text
                 }
+                SceneMotion.Travel {
+                    id: tally
+                    clock: scenery; duration: 160; destination: Qt.point(score.value,0)
+                }
                 Rectangle {
                     width: parent.width; height: 5; y: parent.height-8; radius: 3; color: "#33405a"
                     Rectangle {
-                        width: parent.width*score.value/60; height: parent.height; radius: 3
+                        width: parent.width*tally.cx/60; height: parent.height; radius: 3
                         x: score.index===0?0:parent.width-width; color: root.colors[score.team]
-                        Behavior on width { enabled: root.motion; NumberAnimation { duration:160 } }
                     }
                 }
             }
@@ -116,10 +139,10 @@ ArcadeBoard {
     ArcadeViewport {
         id: bridges
         gameId: "storm"
-        anchors.horizontalCenter: parent.horizontalCenter
         y: header.height
         height: Math.max(1,bar.y-y)
-        width: Math.min(root.width,height*1.78)
+        width: bar.width
+        mapWidth: Math.min(width,height*1.78)
         home: Qt.point(.5,.45)
         onMovementStarted: root.clearDrag()
         onZoomChanged: root.clearDrag()
@@ -129,20 +152,32 @@ ArcadeBoard {
         camera: bridges
         objectName: "stormField"
         readonly property real unit: Math.min(width/390,height/448)
-        readonly property var paths: Field.routes(width,height,root.crossing)
+        readonly property var paths: Field.routes(width,height,root.crossing,root.ground)
         function laneAt(x,y) { return Field.nearest(paths,x,y,root.crossing) }
         onPathsChanged: terrain.requestPaint()
         Canvas {
             id: terrain
-            anchors.fill: parent
+            // A single continuous sky fills wide windows. Routes retain their projected scale.
+            x: (field.width-width)/2
+            width: bridges.width; height: field.height
             readonly property int seed: scenery.seed
             readonly property int links: root.links
             onLinksChanged: requestPaint()
+            readonly property int homeSide: root.side
+            onHomeSideChanged: requestPaint()
             onSeedChanged: requestPaint()
+            // Quantise the sky only. Movement and the shared scene clock never repaint the map.
+            readonly property string skyKey:scenery.season+"/"+scenery.festival+"/"+
+                Math.round((scenery.sunlight.light<.35 ? scenery.sunlight.moonX : scenery.sunlight.x)*20)+
+                "/"+Math.round(scenery.sunlight.light*10)
+            onSkyKeyChanged:requestPaint()
             onVisibleChanged: if (visible) requestPaint()
-            onPaint: if(visible && width>1 && height>1) Field.paint(getContext("2d"),width,height,seed,root.side,root.crossing,links)
+            onPaint: if(visible && width>1 && height>1) Field.paint(getContext("2d"),field.width,height,seed,root.side,root.crossing,links,root.ground,scenery.season,scenery.sunlight,scenery.festival,width)
         }
-        ArcadeLandscape { id: scenery; scene:"storm"; match:root.game.id || "" }
+        ArcadeLandscape {
+            id: scenery; scene:"storm"; match:root.game.id || ""
+            anchors.leftMargin:terrain.x;anchors.rightMargin:terrain.x
+        }
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true
@@ -170,13 +205,42 @@ ArcadeBoard {
                         if (root.d.control[from]!==side) return
                         span.direction=from===span.index ? 1 : -1
                         spark.color=root.colors[side]
+                        support.launch()
                         pulse.restart()
+                        root.cue("game-rigging",true)
                     }
                 }
+                Repeater {
+                    model: span.visible && root.shifting ? 2 : 0
+                    Rectangle {
+                        required property int index
+                        readonly property real length:Math.hypot(span.b.y-span.a.y,span.b.x-span.a.x)
+                        x: -length*.4; width:length*.8; height:2;radius:1
+                        y:(index?1:-1)*field.unit*(7+(root.motion?scenery.pulse(510)*3:0))
+                        color:"#ffdf8a";opacity:.8
+                    }
+                }
+                Rectangle {
+                    id: switchSignal
+                    anchors.centerIn:parent
+                    visible:span.visible && root.shifting
+                    width:Math.max(28,field.unit*31); height:width; radius:width/2
+                    color:"#ffe391"; border.color:"#683f25"
+                    scale: visible && root.motion ? .87+.26*scenery.pulse(700) : 1
+                }
                 Text {
+                    visible:switchSignal.visible
                     anchors.centerIn: parent
                     text:"↔"; color:"#4e3448"; font.bold:true
                     font.pixelSize:Math.max(13,field.unit*19)
+                }
+                SceneMotion.Trace {
+                    id:support
+                    readonly property real half:Math.hypot(span.b.y-span.a.y,span.b.x-span.a.x)/2
+                    from:Qt.point(-half*span.direction,0);to:Qt.point(half*span.direction,0)
+                    duration:196;ink:running ? spark.color : root.colors[root.side]
+                    preview:root.dragging && span.visible && (root.targetLane===span.index || root.targetLane===span.index+1) &&
+                        root.d.control?.[root.targetLane===span.index ? span.index+1 : span.index]===root.side
                 }
                 Rectangle {
                     id: spark
@@ -220,8 +284,8 @@ ArcadeBoard {
                 padding:0
                 function burst(fallen) {
                     if(!visible) return
-                    flare.color=fallen?"#ff855f":ink
-                    flash.restart()
+                    flare.ink=fallen?"#ff855f":ink
+                    flare.restart()
                     root.cue(fallen?"game-trap":"piece-core")
                 }
                 Connections {
@@ -232,48 +296,53 @@ ArcadeBoard {
                 onGoldChanged: if(gold && root.started) burst(false)
                 background: Item {
                     Rectangle {
-                        id: halo
-                        width: parent.width; height: Math.min(parent.height,width*.7)
-                        anchors.centerIn: parent; radius: height/2
-                        rotation: 9
-                        border.width: beacon.focusLane?4:2; border.color: beacon.focusLane?"white":beacon.ink
-                        color: Qt.alpha(beacon.ink,beacon.focusLane ? 0.44:.13)
+                        width: parent.width*.91; height: width; radius: width/2
+                        anchors.centerIn: parent
+                        transform: [
+                            Scale { origin.x: beacon.width*.455; origin.y: beacon.width*.455
+                                    yScale: Math.min(.95,field.height*.099/Math.max(1,beacon.width*.91)) },
+                            Rotation { origin.x: beacon.width*.455; origin.y: beacon.width*.455
+                                       angle: Math.atan2(field.height*.046,field.width*.267)*180/Math.PI }
+                        ]
+                        border.width: beacon.focusLane?6:beacon.gold?4:2
+                        border.color: beacon.focusLane?"white":beacon.gold?"#ffdb68":beacon.ink
+                        color: beacon.gold ? "#48ffcb50" : Qt.alpha(beacon.ink,beacon.focusLane?.4:.13)
                         Rectangle {
-                            anchors.fill: parent; anchors.margins:-5; radius: height/2
-                            visible: beacon.gold; border.color:"#ffdc53"; border.width:3; color:"transparent"
-                            SequentialAnimation on opacity {
-                                running: root.motion && beacon.gold; loops: Animation.Infinite
-                                NumberAnimation { from:.42; to:1; duration:520 }
-                                NumberAnimation { from:1; to:.42; duration:520 }
-                            }
+                            anchors.fill:parent;anchors.margins:5;radius:width/2
+                            visible:root.d.nextGold===beacon.index
+                            color:"transparent";border.width:2;border.color:"#ffe598"
                         }
                     }
-                    Item {
-                        id: flare
-                        property color color
-                        anchors.centerIn: parent; opacity:0
-                        Repeater {
-                            model: 12
-                            Rectangle {
-                                required property int index
-                                width: 4; height: 10; radius: 2; color:flare.color
-                                x: Math.sin(index*Math.PI/6)*beacon.width*.68
-                                y: Math.cos(index*Math.PI/6)*beacon.height*.85
-                                rotation: -index*30
-                            }
-                        }
-                        ParallelAnimation {
-                            id:flash
-                            NumberAnimation { target:flare; property:"opacity"; from:1; to:0; duration:650 }
-                            NumberAnimation { target:flare; property:"scale"; from:root.motion ? 0.24:1; to:root.motion?1.65:1; duration:650 }
-                        }
+                    ArcadeBurst {
+                        id:flare
+                        anchors.centerIn:parent
+                        width:Math.max(46,Math.min(132,beacon.width*1.35));height:width
+                    }
+                }
+                // Put the matching card symbol on the rim, clear of the duel.
+                Rectangle {
+                    objectName:"stormTerrain_"+beacon.index
+                    parent:field; z:field.height+1
+                    width:Math.max(20,Math.min(beacon.width*.31,33*field.unit))
+                    height:width; radius:width*.34
+                    x:beacon.pos.x+beacon.width*.37-width/2
+                    y:beacon.pos.y+beacon.height*.23-height/2
+                    color:"#10263b"; border.color:beacon.gold ? "#ffdb68" : beacon.ink; border.width:2
+                    Canvas {
+                        anchors.fill:parent; anchors.margins:3
+                        readonly property int kind:root.ground[beacon.index]
+                        onKindChanged:requestPaint()
+                        onPaint:{const c=getContext("2d"); c.reset(); Field.seal(c,width/2,height/2,width,kind)}
+                    }
+                    Text {
+                        visible:beacon.gold || root.d.nextGold===beacon.index
+                        x:parent.width-width*.33; y:-height*.5
+                        font.pixelSize:Math.max(14,parent.height*.72); font.bold:true
+                        text:beacon.gold ? "✦" : "◇"; color:beacon.gold?"#ffdb68":"#fff7c0"
+                        style:Text.Outline; styleColor:"#483546"
                     }
                 }
                 contentItem: Item {
-                    Text {
-                        anchors.centerIn: parent; font.pixelSize:Math.min(34,parent.height*.7); font.bold:true
-                        text: "✦"; color: beacon.gold?"#ffe160":beacon.ink
-                    }
                     Text {
                         objectName: "stormGate_"+beacon.index
                         readonly property var gate: field.paths[beacon.index][33]
@@ -283,11 +352,7 @@ ArcadeBoard {
                         text:"❯❯"; rotation:Math.atan2(ahead.y-gate.y,ahead.x-gate.x)*180/Math.PI
                         font.bold:true; color:"#17374a"; font.pixelSize:Math.max(12,field.unit*17)
                         style: Text.Outline; styleColor:"#efdfad"
-                        SequentialAnimation on scale {
-                            running: root.motion && (!root.started || beacon.focusLane); loops:Animation.Infinite
-                            NumberAnimation { from:.87;to:1.12;duration:440 }
-                            NumberAnimation { from:1.12;to:.87;duration:440 }
-                        }
+                        scale: visible && root.motion ? .87+.25*scenery.pulse(880) : 1
                     }
                 }
             }
@@ -297,50 +362,53 @@ ArcadeBoard {
             Item {
                 id: actor
                 required property int lane
+                required property int uid
+                required property int flank
                 required property int kind
                 required property int distance
                 required property int hp
                 required property int owner
                 readonly property bool own: owner%2===root.side
                 readonly property color ink: root.colors[owner%2]
-                property real progress: distance
-                Behavior on progress { enabled:root.motion; NumberAnimation { duration:195 } }
-                readonly property var pos: Field.walk(field.width,field.height,lane,progress,own,root.crossing)
-                x:pos.x+(own?-1:1)*field.unit*5; y:pos.y; z:y
-                readonly property real extent: Math.max(19,(kind===2?52:45)*field.unit*pos.k)
+                SceneMotion.Travel {
+                    id:advance
+                    clock:scenery; stride:44; duration:195; animate:actor.visible; destination:Qt.point(actor.distance,0)
+                }
+                readonly property real progress: advance.cx
+                readonly property var pos: Field.walk(field.paths[lane],progress,own)
+                // Offset the ranks across the deck without changing progress along it.
+                readonly property real offset: flank ? -.018+.045*Math.max(0,(progress-141)/39) : .027
+                x:pos.x+(own?-1:1)*field.width*offset; y:pos.y; z:y
+                readonly property real extent: Math.max(24,(kind===2?61:54)*field.unit*pos.k*(root.game.capacity>4?.86:1))
+                visible: bridges.inView(x-extent,y-extent*1.35,extent*2)
                 readonly property int life: [14,13,25][kind]
-                onHpChanged: if(hp>0 && hp<life) strike.restart()
-                Rectangle {
-                    width: actor.extent*.84; height: width*.32; radius: height/2
-                    anchors.centerIn: parent; color:"#70142536"; border.color:actor.ink; border.width:2
-                }
-                Image {
-                    id: hero
-                    width:actor.extent; height:width; x:-width/2; y:-height
-                    source:Info.art(8+actor.kind); sourceSize.width: 120; mirror:!actor.own
-                    fillMode: Image.PreserveAspectFit
-                    transform: Translate {
-                        y:root.motion && actor.progress<180?-3*Math.abs(Math.sin(actor.progress*.126)):0
-                    }
-                    SequentialAnimation {
-                        id:strike
-                        NumberAnimation { target:hero;property:"scale";from:1;to:root.motion ? 0.79:1;duration:90 }
-                        NumberAnimation { target:hero;property:"scale";to:1;duration:220;easing.type:Easing.OutBack }
-                    }
-                    Text {
-                        anchors.centerIn: parent; text:"✦"; color:"#fff7bf"; font.pixelSize:parent.width*.8
-                        visible: strike.running
+                property double counter:0
+                readonly property real parry:counter ? 1-scenery.fraction(counter,410) : 0
+                Connections {
+                    target: actor.visible && actor.distance===180 ? root : null
+                    function onHit(lane: int, side: int, fatal: bool) {
+                        if (lane!==actor.lane || side!==actor.owner%2) return
+                        fighter.strike()
+                        // The front rank counters the opposing kind on this lane.
+                        if (root.rows.some(r=>r[2]===lane && r[4]===180 && r[1]%2!==side && r[3]===(actor.kind+1)%3))
+                            actor.counter=scenery.animateFor(410)
                     }
                 }
-                Rectangle {
-                    x:-width/2; y:-actor.extent-height; height:5; width:actor.extent*.8; color:"#101a2d"
-                    Rectangle {
-                        x:1; y:1; height:3; width:(parent.width-2)*actor.hp/actor.life; color:actor.ink
-                    }
-                    Rectangle {
-                        x:-4; y:-1; width:7; height:7; radius:4; color:Info.playerColor(actor.owner)
-                        border.color:"#14213b"
-                    }
+                StrategyUnit {
+                    id: fighter
+                    opacity: root.emphasis(actor.owner)
+                    width: actor.extent; height: width
+                    x: -width/2; y: -height
+                    kind: actor.kind; owner: actor.owner; ink: actor.ink; styleName:"storm"; clock:scenery; moving:advance.moving; strideFrame:advance.strideFrame
+                    actorId: actor.uid; zoom: bridges.zoom; mirrored: actor.pos.left
+                    preparation: actor.progress>141 && actor.progress<180 &&
+                        (root.approaching & (1<<(actor.lane+3*(1-actor.owner%2))))
+                        ? (actor.progress-141)/39 : 0
+                    health: actor.hp / actor.life
+                    selected: actor.owner === root.seat
+                    shield: actor.hp > actor.life || actor.parry>0
+                    transformOrigin:Item.Bottom
+                    rotation:Theme.reducedMotion ? 0 : (mirrored?-1:1)*9*actor.parry
                 }
             }
         }
@@ -351,7 +419,7 @@ ArcadeBoard {
             z:1000; x:7; y:7; height:25; width:bonus.implicitWidth+16; radius:11; color:"#ffde86"
             Text {
                 id:bonus; anchors.centerIn:parent; color:"#41231c"; font.bold:true; font.pixelSize:13
-                text: ["↖","↑","↗"][root.d.wind||0]+"  ×2  "+root.d.seconds+"s"
+                text: ["↖","↑","↗"][root.d.wind||0]+"  ×2  "+root.d.seconds+"s  →  "+["↖","↑","↗"][root.d.nextGold||0]
             }
         }
         Rectangle {
@@ -364,13 +432,18 @@ ArcadeBoard {
                 horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter
                 font.bold:true; font.pixelSize:13; fontSizeMode:Text.Fit; minimumPixelSize:9
                 color:blocked.running?"#ff9b88":"#ffedbd"
-                text:blocked.running?(root.d.power<(root.selected+2)*100?"◆ "+(root.selected+2)+"   ↻":"✕   5/5"):qsTr("Drag a unit onto a bridge")
+                text:blocked.running?(root.d.power<root.price(root.selected)*100?"◆ "+root.price(root.selected)+"   ↻":"✕  ♟ "+root.limits.laneLimit+"/"+root.limits.laneLimit):qsTr("Drag a unit onto a bridge")
             }
         }
     }
     Item {
         id:bar
-        width:parent.width; height:root.compact?20:27; y:cards.y-height
+        SceneMotion.Travel {
+            id: charge
+            clock: scenery; duration: 150; destination: Qt.point(root.d.power||0,0)
+        }
+        width:root.lowLandscape ? cards.x-4 : parent.width
+        height:root.compact?20:27; y:(root.lowLandscape ? parent.height : cards.y)-height
         Text {
             id:energy; x:8; anchors.verticalCenter:parent.verticalCenter; color:"#ffe190"; font.bold:true
             text:"◆ "+Math.floor((root.d.power||0)/100)+"/8"
@@ -384,30 +457,64 @@ ArcadeBoard {
                     required property int index
                     width: (parent.width-28)/8; height:8; radius:3; color:"#344569"
                     Rectangle {
-                        width: parent.width*Math.max(0,Math.min(1,(root.d.power||0)/100-cell.index))
+                        width: parent.width*Math.max(0,Math.min(1,charge.cx/100-cell.index))
                         height: parent.height; radius:3; color:"#ffdc84"
-                        Behavior on width { enabled:root.motion; NumberAnimation { duration:150 } }
                     }
                 }
             }
         }
     }
     Row {
+        id: supplies
+        z: 4
+        anchors.right: parent.right; anchors.top: parent.top
+        anchors.topMargin: header.height + 5; anchors.rightMargin: root.width-bar.width+7
+        spacing: 3
+        visible: root.d.control?.includes(root.side) || !!root.d.supply
+        Repeater {
+            model: 2
+            Button {
+                id: supplyButton
+                required property int index
+                objectName: "stormSupply_"+index
+                width: 43; height: 28; padding: 2
+                enabled: !root.d.supply && !!root.d.control?.includes(root.side)
+                Accessible.name: index ? "⬡ +4" : "◆ −1"
+                onClicked: root.play({op:"supply",kind:index+1})
+                background: Rectangle {
+                    radius: 9
+                    color: root.d.supply === supplyButton.index+1 ? "#ae7541" : "#df263c56"
+                    border.color: "#f5d287"
+                }
+                contentItem: Text {
+                    text: root.d.spent && root.d.supply===supplyButton.index+1 ? "✓" : supplyButton.index ? "⬡+4" : "◆−1"
+                    color: "#ffe59d"; font.bold: true; font.pixelSize: 12
+                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                }
+            }
+        }
+    }
+    Grid {
         id:cards
-        anchors.bottom:parent.bottom; anchors.horizontalCenter:parent.horizontalCenter
-        width:Math.min(root.width-8,520); height:Math.min(100,Math.max(58,root.height*.17)); spacing:6
+        columns: root.lowLandscape ? 1 : 3
+        anchors.bottom:parent.bottom
+        x:root.lowLandscape ? root.width-width-3 : (root.width-width)/2
+        width:root.lowLandscape ? Math.min(115,root.width*.29) : Math.min(root.width-8,520)
+        height:root.lowLandscape ? root.height-header.height : Math.min(100,Math.max(58,root.height*.17))
+        spacing:5
         Repeater {
             model:3
             Button {
                 id:card
                 required property int index
                 objectName:"stormCard_"+index
-                width:(cards.width-12)/3; height:cards.height-3
-                enabled:root.d.power>=(index+2)*100
+                width:root.lowLandscape ? cards.width : (cards.width-2*cards.spacing)/3
+                height:root.lowLandscape ? (cards.height-2*cards.spacing)/3 : cards.height-3
+                enabled:root.d.power>=root.price(index)*100
                 opacity:enabled?1:.53
                 readonly property bool chosen: root.selected===index
                 padding:3
-                Accessible.name:root.names[index]+" ◆ "+(index+2)+" › "+root.names[(index+1)%3]
+                Accessible.name:root.names[index]+" ◆ "+root.price(index)+" › "+root.names[(index+1)%3]
                 Accessible.checked:chosen
                 onClicked:root.selected=index
                 background:Rectangle {
@@ -418,13 +525,17 @@ ArcadeBoard {
                     }
                 }
                 contentItem:Item {
-                    Image {
+                    Canvas {
+                        width: 36; height: width; scale: .5; transformOrigin: Item.TopLeft
+                        onPaint: Field.seal(getContext("2d"),18,18,31,card.index)
+                    }
+                    ArcadeFigure {
                         height:parent.height-16; width:height; anchors.horizontalCenter:parent.horizontalCenter
-                        source:Info.art(8+card.index); fillMode:Image.PreserveAspectFit; sourceSize.width:150
+                        kind:card.index; ink:root.colors[root.side]; styleName:"storm"
                     }
                     Text {
                         anchors.right:parent.right; anchors.rightMargin:3; color:"#ffe097"
-                        font.bold:true; font.pixelSize:12; text:"◆"+(card.index+2)
+                        font.bold:true; font.pixelSize:12; text:"◆"+root.price(card.index)
                     }
                     Text {
                         anchors.bottom:parent.bottom; width:parent.width; horizontalAlignment: Text.AlignHCenter
@@ -433,7 +544,7 @@ ArcadeBoard {
                     Row {
                         anchors.bottom:parent.bottom; anchors.bottomMargin:16; anchors.right:parent.right
                         Text { text:"›"; color:"#80ffe1"; font.bold:true }
-                        Image { width:18; height:18; source:Info.art(8+(card.index+1)%3); sourceSize.width:48 }
+                        ArcadeFigure { width:18; height:18; kind:(card.index+1)%3; ink:root.colors[root.side]; styleName:"storm" }
                     }
                 }
                 MouseArea {
@@ -457,8 +568,8 @@ ArcadeBoard {
             }
         }
     }
-    Image {
-        visible:root.dragging; source:Info.art(8+root.selected); sourceSize.width:130
+    ArcadeFigure {
+        visible:root.dragging; kind:root.selected; ink:root.colors[root.side]; styleName:"storm"
         width:64; height:64; x:root.ghost.x-width/2; y:root.ghost.y-height
     }
 }

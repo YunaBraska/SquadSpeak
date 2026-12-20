@@ -11,17 +11,23 @@
 #include "ptt_key.hpp"
 #include "radio_player.hpp"
 #include "headless.hpp"
+#include "server_runtime.hpp"
 #include "license.hpp"
 #include "screen_share.hpp"
 #ifdef SQUADSPEAK_UPDATES
 #include "app_updates.hpp"
 #endif
-#if defined(Q_OS_MACOS) || defined(Q_OS_IOS)
+#if defined(Q_OS_MACOS) || defined(Q_OS_IOS) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
 #include "system_appearance.hpp"
 #endif
 
+#include <QAccessibilityHints>
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QFileOpenEvent>
+#include <QDesktopServices>
+#include <QPointer>
+#include <utility>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -41,9 +47,7 @@
 #include <QQmlPropertyMap>
 #include <QQuickStyle>
 #include <QQuickWindow>
-#include <QStandardPaths>
 #include <QStyleHints>
-#include <QLockFile>
 #include <QTranslator>
 #include <QLocale>
 
@@ -54,11 +58,44 @@
 #import <AppKit/AppKit.h>
 #endif
 
+// Finder and mobile platforms may deliver an invitation before QML is loaded.
+// Never connect from a URL handler. The existing Add room sheet confirms it.
+class RoomLinks final : public QObject {
+    Q_OBJECT
+public:
+    explicit RoomLinks(QApplication& app) {
+        app.installEventFilter(this);
+        QDesktopServices::setUrlHandler("squadspeak",this,"open");
+    }
+    ~RoomLinks() override { QDesktopServices::unsetUrlHandler("squadspeak"); }
+    void attach(QQuickWindow* window) {
+        target_=window;
+        if (!pending_.isEmpty()) open(std::exchange(pending_,{}));
+    }
+    bool eventFilter(QObject*,QEvent* event) override {
+        if (event->type()!=QEvent::FileOpen) return false;
+        const auto url=static_cast<QFileOpenEvent*>(event)->url();
+        if (url.scheme()!="squadspeak") return false;
+        open(url);return true;
+    }
+public slots:
+    void open(const QUrl& url) {
+        const auto link=url.toString(QUrl::FullyEncoded);
+        if (link.size()>600 || !(link.startsWith("squadspeak://join/#sq:") ||
+            link.startsWith("https://yunabraska.github.io/SquadSpeak/join/#sq:"))) return;
+        if (!target_) { pending_=url;return; }
+        target_->show();target_->raise();target_->requestActivate();
+        QMetaObject::invokeMethod(target_,"openInvitation",Q_ARG(QVariant,link));
+    }
+private:
+    QUrl pending_;
+    QPointer<QQuickWindow> target_;
+};
+
+#include "main.moc"
+
 int main(int argc, char** argv) {
 #ifdef Q_OS_ANDROID
-    // QApplication and its post-routines finish before Android ends the process.
-    // Qt's additional native exit races Android HWUI's detached worker shutdown.
-    qputenv("QT_ANDROID_NO_EXIT_CALL", "1");
     qputenv("QT_ANDROID_NO_FULLSCREEN_KEYBOARD", "1");
 #endif
 #ifdef Q_OS_MACOS
@@ -69,6 +106,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i)
         if (QString::fromLocal8Bit(argv[i]) == "--headless") return Headless::run(argc, argv);
     QApplication app(argc, argv);
+    RoomLinks roomLinks(app);
 #ifdef Q_OS_IOS
     QImageReader::setAllocationLimit(128);
 #endif
@@ -82,12 +120,13 @@ int main(int argc, char** argv) {
     app.setQuitOnLastWindowClosed(false);
     QQuickStyle::setStyle("Basic");
     const auto addOptions = [](QCommandLineParser& parser) {
-        parser.setApplicationDescription("SquadSpeak - " + QCoreApplication::translate("Tray", "Channels"));
+        parser.setApplicationDescription("SquadSpeak - " + QCoreApplication::translate("Tray", "Rooms"));
         parser.addHelpOption();
         parser.addVersionOption();
         parser.addOption({"headless", QCoreApplication::translate("Headless", "Run without GUI, microphone capture, or local audio output.") + " (--headless --help)"});
         parser.addOption({"settings", QCoreApplication::translate("Desktop", "Open settings at startup.")});
         parser.addOption({"settings-file", QCoreApplication::translate("Desktop", "Alternative file for audio profiles."), "path"});
+        parser.addOption({"identity-file", QCoreApplication::translate("Headless", "Optional private identity file instead of the OS credential store (Linux/macOS). Parent directory must exist and belong to this account."), "path"});
         parser.addOption({"smoke-test", QCoreApplication::translate("Desktop", "Load the interface without microphone capture and exit after one second.")});
         parser.addOption({"screenshot", QCoreApplication::translate("Desktop", "Save an image of the app window during the UI test."), "path"});
     };
@@ -96,16 +135,14 @@ int main(int argc, char** argv) {
     const bool parsed = bootstrap.parse(app.arguments());
     auto settingsFile = bootstrap.value("settings-file");
     if (settingsFile.isEmpty()) settingsFile = qEnvironmentVariable("SQUADSPEAK_SETTINGS_FILE");
-    if (settingsFile.isEmpty())
-        settingsFile = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/audio.ini";
+    ServerProfile profile(settingsFile);
+    settingsFile = profile.clientPath();
 
     // Take the profile lock before reading preferences for a normal start.
     // Informational CLI calls do not create a directory or acquire that lock.
     const bool profileRequired = parsed && !bootstrap.isSet("help")
         && !bootstrap.isSet("help-all") && !bootstrap.isSet("version");
-    const bool directoryReady = !profileRequired || QDir().mkpath(QFileInfo(settingsFile).absolutePath());
-    QLockFile instanceLock(settingsFile + ".instance.lock");
-    const bool locked = profileRequired && directoryReady && instanceLock.tryLock(0);
+    const bool locked = profileRequired && profile.acquire();
     QTranslator translation, baseTranslation, controlsTranslation;
     try {
         VoiceSession session(settingsFile + ".session.json");
@@ -135,13 +172,15 @@ int main(int argc, char** argv) {
         QCommandLineParser arguments;
         addOptions(arguments);
         arguments.process(app);
-        if (!directoryReady) {
-            qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "The settings directory could not be created.")));
+        if (!locked) {
+            qCritical("%s", qUtf8Printable(profile.diagnostic()));
             return 1;
         }
-        if (!locked) {
-            qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "This SquadSpeak profile is already running or cannot be locked.")));
-            return 1;
+        const auto identityPath = arguments.isSet("identity-file") ? arguments.value("identity-file")
+            : qEnvironmentVariable("SQUADSPEAK_IDENTITY_FILE");
+        if ((arguments.isSet("identity-file") || qEnvironmentVariableIsSet("SQUADSPEAK_IDENTITY_FILE")) && identityPath.isEmpty()) {
+            qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "identityFile must be a non-empty path.")));
+            return 2;
         }
         QElapsedTimer startup;
         startup.start();
@@ -151,10 +190,11 @@ int main(int argc, char** argv) {
         startupPhase("initializing audio");
         AudioModel audio(settingsFile);
         audio.setAppLanguage(session.language());
-        startupPhase("initializing supporter access");
-        License license(License::storageDirectory(),
-            License::distributionProduct(), QUrl("https://api.github.com/graphql"));
-        QObject::connect(&license, &License::changed, &session, [&] { session.setSupporterEnabled(license.active()); });
+        startupPhase("initializing server");
+        ServerRuntime server(session, profile, identityPath, false);
+        auto& license = server.license;
+        auto& channel = server.channel;
+        auto& radio = server.radio;
         QObject::connect(&app, &QGuiApplication::applicationStateChanged, &license, [&](Qt::ApplicationState state) {
             if (state == Qt::ApplicationActive && !arguments.isSet("smoke-test")) license.refreshIfDue();
         });
@@ -164,17 +204,12 @@ int main(int argc, char** argv) {
         };
         QObject::connect(&session, &VoiceSession::preferencesChanged, &app, applyAppearance);
         applyAppearance();
-        startupPhase("initializing channels");
-        LocalChannel channel(session, settingsFile + ".channel.json");
         startupPhase("initializing screen capture");
         ScreenShare screenShare(channel);
         ChatContent chatContent;
-        startupPhase("initializing radio");
-        RadioPlayer radio(settingsFile + ".radio.json");
         // Channel/radio accessors lend these objects to QML; C++ owns their lifetime.
         QQmlEngine::setObjectOwnership(&channel, QQmlEngine::CppOwnership);
         QQmlEngine::setObjectOwnership(&radio, QQmlEngine::CppOwnership);
-        if (!radio.bind(channel)) throw std::runtime_error(qUtf8Printable(QCoreApplication::translate("Headless", "Radio channels could not be initialized.")));
         // Persist the first suggested name only after startup settings validate.
         if (!session.setUserName(session.userName())) throw std::runtime_error(qUtf8Printable(session.error()));
         startupPhase("initializing shortcuts and updates");
@@ -183,10 +218,18 @@ int main(int argc, char** argv) {
         AppUpdates updates(!arguments.isSet("smoke-test"));
 #endif
         QQmlPropertyMap systemAppearance;
-#if defined(Q_OS_MACOS) || defined(Q_OS_IOS)
+#if defined(Q_OS_MACOS) || defined(Q_OS_IOS) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
         observeSystemAppearance(systemAppearance, !arguments.isSet("smoke-test"));
 #else
-        systemAppearance.insert("reducedMotion", false);
+        // Qt relays the Windows animation setting and Android animator scale.
+        // A smoke run always uses the same scene.
+        const auto* hints = QGuiApplication::styleHints()->accessibility();
+        const bool followMotion = !arguments.isSet("smoke-test");
+        const auto applyMotion = [&systemAppearance, followMotion](Qt::MotionPreference preference) {
+            systemAppearance.insert("reducedMotion", followMotion && preference == Qt::MotionPreference::ReducedMotion);
+        };
+        applyMotion(hints->motionPreference());
+        QObject::connect(hints, &QAccessibilityHints::motionPreferenceChanged, &systemAppearance, applyMotion);
         systemAppearance.insert("textScale", 1.0);
 #endif
         QQmlApplicationEngine engine;
@@ -397,6 +440,9 @@ int main(int argc, char** argv) {
             QObject::connect(&feedback, &AppFeedback::shutdownReady, &app, &QCoreApplication::quit, Qt::QueuedConnection);
             feedback.start();
             channel.initialize();
+            roomLinks.attach(channels);
+            const auto links=arguments.positionalArguments();
+            if (links.size()==1) roomLinks.open(QUrl(links.first(),QUrl::StrictMode));
         }
         if (arguments.isSet("smoke-test")) {
             qInfo("UI smoke: checking profile and settings");

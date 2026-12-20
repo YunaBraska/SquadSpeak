@@ -71,7 +71,7 @@ VoiceSession::VoiceSession(QString settingsFile, QObject* parent)
     preferences_.insert("userName", savedName(object.value("userName").toString(), "userName"));
     if (object.contains("channelName")) legacyChannelName_ = savedName(object.value("channelName").toString(), "channelName");
     preferences_.insert("muted", object.value("muted"));
-    for (const auto* key : {"deafened", "eventSounds", "showInDock", "desktopNotifications"}) {
+    for (const auto* key : {"deafened", "eventSounds", "showInDock", "desktopNotifications", "showAddresses"}) {
         if (!object.contains(key)) continue;
         if (!object.value(key).isBool()) throw invalid(key);
         preferences_.insert(key, object.value(key));
@@ -98,11 +98,13 @@ VoiceSession::VoiceSession(QString settingsFile, QObject* parent)
             throw invalid("textScale");
         preferences_.insert("textScale", value);
     }
-    if (object.contains("avatarAnimation")) {
-        const auto mode = object.value("avatarAnimation").toString();
-        if (mode != "on" && mode != "off" && mode != "system") throw invalid("avatarAnimation");
-        preferences_.insert("avatarAnimation", mode);
-    } else if (object.contains("animatedAvatars")) {
+    for (const auto* key : {"motionMode", "avatarAnimation"}) {
+        if (!object.contains(key)) continue;
+        const auto mode = object.value(key).toString();
+        if (mode != "on" && mode != "off" && mode != "system") throw invalid(key);
+        preferences_.insert(key, mode);
+    }
+    if (!object.contains("avatarAnimation") && object.contains("animatedAvatars")) {
         if (!object.value("animatedAvatars").isBool()) throw invalid("animatedAvatars");
         preferences_.insert("avatarAnimation", object.value("animatedAvatars").toBool() ? "system" : "off");
     }
@@ -258,6 +260,34 @@ bool VoiceSession::edit(const QString& key, const QJsonValue& value) {
     return save(std::move(next));
 }
 
+QJsonObject VoiceSession::portablePreferences() const {
+    return {{"userName", userName()}, {"theme", theme()}, {"palette", palette()}, {"language", language()},
+            {"textScale", textScale()}, {"avatar", avatar()}, {"motionMode", motionMode()}, {"avatarAnimation", avatarAnimation()}, {"eventSounds", eventSounds()}};
+}
+
+bool VoiceSession::applyPreferences(const QJsonObject& values) {
+    // Use the ordinary setters on an in-memory session. Only one validated preference change reaches disk and the UI.
+    VoiceSession candidate;
+    candidate.setSupporterEnabled(supporterEnabled_);
+    auto next = preferences_;
+    for (const auto& key : portablePreferences().keys()) {
+        if (!values.contains(key)) continue;
+        const auto v = values[key];
+        const bool ok = key == "userName" ? candidate.setUserName(v.toString())
+            : key == "avatar" ? candidate.setAvatar(v.toString())
+            : key == "theme" ? candidate.setTheme(v.toString())
+            : key == "palette" ? candidate.setPalette(v.toString())
+            : key == "language" ? candidate.setLanguage(v.toString())
+            : key == "motionMode" ? candidate.setMotionMode(v.toString())
+            : key == "avatarAnimation" ? candidate.setAvatarAnimation(v.toString())
+            : key == "textScale" ? candidate.setTextScale(v.toInt(-1))
+            : key == "eventSounds" && v.isBool() && candidate.setEventSounds(v.toBool());
+        if (!ok) return false;
+        next.insert(key, candidate.portablePreferences().value(key));
+    }
+    return save(std::move(next));
+}
+
 bool VoiceSession::setUserName(const QString& name) {
     try { return edit("userName", validatedName(name)); }
     catch (const std::invalid_argument& error) { return fail(QString::fromUtf8(error.what())); }
@@ -311,6 +341,11 @@ bool VoiceSession::setMuted(bool muted) {
     return edit("muted", muted);
 }
 
+bool VoiceSession::setMotionMode(const QString& mode) {
+    if (mode != "on" && mode != "off" && mode != "system")
+        return fail(tr("Saved setting is invalid: %1").arg("motionMode"));
+    return edit("motionMode", mode);
+}
 bool VoiceSession::setAvatarAnimation(const QString& mode) {
     if (mode != "on" && mode != "off" && mode != "system")
         return fail(tr("Saved setting is invalid: %1").arg("avatarAnimation"));
@@ -362,6 +397,7 @@ bool VoiceSession::setAvatar(const QString& avatar) {
     return edit("avatar", avatar);
 }
 bool VoiceSession::setDeafened(bool deafened) { return edit("deafened", deafened); }
+bool VoiceSession::setShowAddresses(bool enabled) { return edit("showAddresses", enabled); }
 bool VoiceSession::setEventSounds(bool enabled) { return edit("eventSounds", enabled); }
 bool VoiceSession::setDesktopNotifications(bool enabled) { return edit("desktopNotifications", enabled); }
 bool VoiceSession::setShowInDock(bool enabled) { return edit("showInDock", enabled); }

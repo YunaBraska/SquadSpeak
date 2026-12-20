@@ -42,6 +42,7 @@ the original profile intact.
 
 Default profile paths come from `QStandardPaths::AppConfigLocation` on each OS;
 `--settings-file` overrides `SQUADSPEAK_SETTINGS_FILE`, which overrides the default profile.
+Desktop and headless use the same server runtime, profile lock and device identity. With no override, both use the `audio.ini` prefix. An existing standalone `server` store is used in place when it is the only one. When both stores exist, select one explicitly with `--settings-file`. They are never merged. Desktop audio preferences stay in their own file. Both modes also accept `--identity-file` for installations using a dedicated identity file.
 The macOS A/B test bundles keep their isolated profile in `LSEnvironment`, so
 Finder and permission-triggered restarts retain it without command-line arguments.
 Host history uses
@@ -157,12 +158,12 @@ python3 cmake/build_sources.py --rust-notices --output docs/third-party/RUST-NOT
 
 ## Build and test
 
-The app uses C++20, Qt 6.10 or newer with Multimedia, Quick, Sql (QSQLITE) and LinguistTools, OpenSSL 3, Opus and libsamplerate. Paired RNNoise source/model pins use its smaller local model. Extraction-time timestamps make dependency upgrades rebuild matching objects. Other pinned sources supply QtKeychain and WebRTC Audio Processing 2.1 with static Abseil 20240722.0. Pinned libdatachannel and its bundled dependencies supply encrypted UDP media. CMake, Ninja and Meson are build tools; Meson uses the audio library's upstream source lists. Radio requires Qt Multimedia's FFmpeg backend; the Darwin backend alone cannot provide `QAudioBufferOutput`. The video codec libraries must match the selected Qt multimedia kit.
+The app uses C++20, Qt 6.12.1 with Multimedia, Quick, Sql (QSQLITE) and LinguistTools, OpenSSL 3, Opus and libsamplerate. Paired RNNoise source/model pins use its smaller local model. Extraction-time timestamps make dependency upgrades rebuild matching objects. Other pinned sources supply QtKeychain and WebRTC Audio Processing 2.1 with static Abseil 20240722.0. Pinned libdatachannel and its bundled dependencies supply encrypted UDP media. CMake, Ninja and Meson are build tools; Meson uses the audio library's upstream source lists. Radio requires Qt Multimedia's FFmpeg backend; the Darwin backend alone cannot provide `QAudioBufferOutput`. The video codec libraries must match the selected Qt multimedia kit.
 
 Qt 6.10 provides the public foreign-window capture constructor used to associate
 Windows windows with their owning process. The package keeps Windows 10 support
 (version 1903 or newer). Qt 6.11 supports
-[Windows 10](https://doc.qt.io/qt-6.11/windows.html); the later 1903 floor comes
+[Windows 10](https://doc.qt.io/qt-6.12/windows.html); the later 1903 floor comes
 from the app's [UTF-8 process manifest](https://learn.microsoft.com/en-us/windows/apps/design/globalizing/use-utf8-code-page).
 Screen audio requires Windows 11 or Server 2022 (build 20348), the minimum for Microsoft's
 [process-loopback API](https://learn.microsoft.com/en-us/samples/microsoft/windows-classic-samples/applicationloopbackaudio-sample/).
@@ -241,7 +242,7 @@ same framing, validation and peer state; there is no second protocol model.
 For macOS, install CMake, Ninja, pkg-config and Python. The prepare phase
 installs missing tools (Meson, protoc and Intel NASM) in the build directory.
 The reproducible package path builds deployment-compatible audio, TLS and FFmpeg libraries.
-FFmpeg 7.1.5 includes VideoToolbox dropped-frame and failed-initialization
+FFmpeg 9.0.2 includes VideoToolbox dropped-frame and failed-initialization
 cleanup recorded in `cmake/Dependencies.cmake`. Build-tree tests and the installed
 Qt multimedia plugin use the same patched runtime; package checks reject duplicate
 or unpatched copies.
@@ -249,18 +250,18 @@ Keep dependency compiler settings in that file or its dependency modules so CI
 can reuse native libraries when only application code, tests or versions change.
 
 ```sh
-sh tests/macos-ci.sh /path/to/Qt/6.11.3/macos build/macos-ci prepare
-sh tests/macos-ci.sh /path/to/Qt/6.11.3/macos build/macos-ci
+sh tests/macos-ci.sh /path/to/Qt/6.12.1/macos build/macos-ci prepare
+sh tests/macos-ci.sh /path/to/Qt/6.12.1/macos build/macos-ci
 ```
 
-For Windows x86_64, use an MSVC 2022 developer shell and the Qt 6.11.3
+For Windows x86_64, use an MSVC 2022 developer shell and the Qt 6.12.1
 `win64_msvc2022_64` kit, with CMake, Ninja, Meson, Python 3.12 or newer, Perl,
 the pinned NASM 3.2.0 package (upstream binary 3.02) and Git Bash available.
 The CI job installs and verifies that package before configuring OpenSSL so its
 optimized assembly remains enabled:
 
 ```powershell
-./tests/windows-ci.ps1 -QtRoot C:/Qt/6.11.3/msvc2022_64 -BuildRoot build/windows-ci
+./tests/windows-ci.ps1 -QtRoot C:/Qt/6.12.1/msvc2022_64 -BuildRoot build/windows-ci
 ```
 
 The script builds pinned audio/TLS dependencies and derives import libraries
@@ -276,11 +277,13 @@ Japanese and Arabic output. Windows runs the full CTest suite, including the UI
 and audio corpus, and preserves its JUnit report. The hosted job remains the required platform proof,
 not the existence of this script.
 
-For Linux, `tests/linux.Dockerfile` and `tests/linux-ci.sh` define the same isolated dependency, virtual-audio and Secret Service environment used by CI. Run `release`, `store` or `sanitizers`; mount the checkout read-only at `/source` and a writable artifact directory at `/output`. Release and sanitizer capture tests additionally need Docker's `--device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined` for the real desktop portal's private document mount. The default Docker AppArmor profile denies that mount even with the device and capability. Use a disposable Linux runner; Store and runtime-only package checks do not require these privileges. `tests/discovery-network.sh` additionally exercises independent network namespaces.
+For Linux, `tests/linux.Dockerfile`, `tests/linux-qt.sh` and `tests/linux-ci.sh` define the same isolated dependency, virtual-audio and Secret Service environment used by CI. Run `release`, `store` or `sanitizers`; mount the checkout read-only at `/source` and a writable artifact directory at `/output`. Release and sanitizer capture tests additionally need Docker's `--device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined` for the real desktop portal's private document mount. The default Docker AppArmor profile denies that mount even with the device and capability. Use a disposable Linux runner; Store and runtime-only package checks do not require these privileges. `tests/discovery-network.sh` additionally exercises independent network namespaces.
 
-Linux packages use the system Qt runtime, including `libqt6sql6-sqlite` for encrypted chat storage. With Qt 6.10.2, CMake rebuilds and bundles ABI-matching Multimedia, Qml and Network libraries. The corresponding patches are `qt-wayland.patch`, `qt-qml-gc.patch` and `qt-network-security.patch` under `cmake/`. Network includes the upstream NTLM and HTTP/2 security fixes for CVE-2026-105946, CVE-2026-95620 and CVE-2026-96432. Its build uses the installed Core/CorePrivate and preserves every exported Network feature. It does not build or bundle another Core. Image import and Supporter HTTPS requests also explicitly use HTTP/1.1. Remove these version-specific repairs only after upgrading and verifying the complete Linux runtime.
+Linux uses the official Qt 6.12.1 ARM64 or x86_64 SDK and the FFmpeg 9.0.2 runtime supplied by Qt. `tests/linux-qt.sh` installs the SDK and generates matching native FFmpeg headers from the checksum-pinned source in `cmake/source_archives.json`. The CMake SDK prefix is `<output>/sdk`. The package includes the Qt libraries, QML imports, X11/Wayland and XDG portal plugins, QSQLITE, FFmpeg and ICU. OpenSSL, Opus, libsamplerate, PulseAudio, PipeWire, fonts and other native system libraries come from Ubuntu. Screen capture on Wayland uses the compositor's ScreenCast portal.
 
-These module builds require matching private development headers and exactly Qt 6.10.2 on Linux. The Docker `runtime` stage contains no development packages. CI extracts the archive as a non-root user, verifies the bundled modules' runtime resolution, and checks GUI, image-worker and headless entrypoints. All desktop builds also apply `qt-qml-runtime.patch` to their exact Qml source, 6.10.2 on Linux and 6.11.3 on macOS/Windows. It preserves the JIT accumulator after property writes, uses unaligned-safe pointer accesses, and retains live allocations made during garbage collection. `qt-qml-reparent.patch` backports [QTBUG-152364](https://github.com/qt/qtdeclarative/commit/7b661c13bacb528f94acbc3159c6f72ef0a11993). A live control must retain its QML properties and methods when it acquires a parent during garbage collection. `qt_runtime_contract` exercises both collector regressions against the rebuilt library. UI tests lower the JIT threshold and collect garbage frequently. Linux CI then repeats compact Markdown/theme cases 20 times and stops on the first failure. Package checks reject unpatched runtime copies.
+CMake rebuilds Multimedia against the exact Qt SDK with `qt-wayland.patch`. It preserves request-path isolation, cancellation and session cleanup, avoids dynamic portal introspection and retains PipeWire capture and FFmpeg configuration. Qt 6.12.1 includes the formerly backported NTLM, HTTP/2, JIT accumulator and allocation corrections. All desktop builds apply `qt-qml-runtime.patch` and [the QML reparenting correction](https://github.com/qt/qtdeclarative/commit/7b661c13bacb528f94acbc3159c6f72ef0a11993) in `qt-qml-reparent.patch` to the exact QtDeclarative 6.12.1 source. `qt_runtime_contract` tests both collector regressions against the rebuilt Qml library. UI tests lower the JIT threshold and collect garbage frequently. Linux CI repeats Markdown/theme cases 20 times and stops on the first failure.
+
+The Docker `runtime` stage has no Qt SDK or development packages. CI extracts the archive as a non-root user, checks the Qt/FFmpeg closure including the dynamically loaded plugins, and exercises GUI, image-worker and repeated headless entrypoints. The package uses the selected Linux SDK's SPDX records. Qt deployment copies the runtime dependencies and QML imports into the archive, and CMake replaces the deployed Multimedia and Qml libraries with their patched builds using relative runtime paths.
 
 Linux packages use system fonts. Install `fonts-noto-core` and `fonts-noto-cjk`
 alongside the runtime libraries to cover the offered scripts. The language-switch
@@ -290,6 +293,11 @@ fallback; it does not certify every ligature or natural wording.
 Native notification tests must use an isolated package or desktop identity. Android tests grant `POST_NOTIFICATIONS` only to `app.squadspeak.androidnotificationtests`, then check the real channel, silent payload and disabled-channel suppression. They do not change the normal app permission. Windows tests verify the shortcut target and application ID, compare the permission with WinRT and exercise delivery when enabled. If WinRT independently reports a missing notifier (0x80070490), only a verified elevated process may pass the unavailable-service case. This does not prove delivery on a standard desktop. The tests remove their own shortcut, per-user notification identity and toast history. Linux tests start a separate D-Bus session, leaving the user's notification service untouched.
 
 Tests use isolated identities, local TLS/HTTP servers and synthetic media. They do not need a purchase account or access to a real microphone. Native permission prompts, device drivers, external radio uptime and subjective listening quality still need separate platform evidence.
+
+On macOS, the controls test binary rejects microphone and playback requests
+before opening a device. Tests requiring a real device report a skip. For a
+dedicated audio run, use `SQUADSPEAK_TEST_AUDIO_IO=1 ctest --test-dir BUILD -j1 -R '^(native_audio_output|native_notification_.*|audio_controls|channel_controls)$'`.
+The macOS CI runner opts in automatically. The application does not read this flag.
 
 ### Device checks with limited human time
 
@@ -560,7 +568,49 @@ Headless uses English by default. Select a catalog with `--language de`, `SQUADS
 
 Set the host group name with `--host-name`, `SQUADSPEAK_HOST_NAME`, or `hostName` in the configuration. Without a saved name or override, the server generates a name once and keeps it across restarts. This label is separate from `channelName` and never creates a personal user. Runtime `configure` accepts `hostName` on the primary channel and updates connected clients of all owned channels.
 
-Use `--headless --help` for all parameters and environment names. `--ban DEVICE_ID` can be repeated. Explicit bans always apply, and a password is checked before automatic admission. Headless does not offer a deny-everyone mode.
+Use `--headless --help` for server options. Repeat `--ban DEVICE_ID` to block devices. Bans take precedence over links and roles.
+
+### Remote room administration
+
+On the computer that will manage the server, copy **ID** under **Settings → Profile**. Verify the full 64-character device ID through a trusted channel. Supply it on every managed server start.
+
+```sh
+squadspeak --headless --owner-id "$DEVICE_ID" --port 48763
+```
+
+The server verifies the client certificate on each connection. New devices need approval even when connecting directly, presenting a valid meeting link or entering the correct password. The process operator can approve requests from the local console with or without a remote owner.
+
+Open the shield beside a member. The server checks the acting device and the destination room on each command. A local owner can administer a room even without joining it. Local commands and authenticated network requests use the same permission checks.
+
+| Scope | Controls |
+| --- | --- |
+| Room | The owner and administrators can grant building, radio, moderation and settings separately. Guests may start games by default. Disabling this still allows joining games. |
+| Server | Only the owner can appoint administrators, change the public DNS name or delete rooms with history. Administrators can create and link rooms, manage invitations and set room permissions. Demotion disconnects the device from all rooms. It can rejoin as a member where admission still applies. |
+| Personal device | **Allow remote control** includes push-to-talk and the target's personal session. A room role alone never grants control of a device. A headless server has no personal session. |
+
+A moderator can approve, reject, remove and block guests. Room settings include the name, password, bot name, requests and retention. Only deviations from the room defaults are saved. A reconnect keeps them. Withdrawing admission clears them.
+
+The controller receives the target's chat, including whispers and team messages, and can operate the target's profile, game and office. Room actions use the target's existing authority. Pairing another controller, appointing administrators, changing the server DNS name and deleting rooms require direct access. An earlier push-to-talk grant never expands into full control automatically.
+
+Revoking control or losing the connection clears the controller's view. On reconnect the target checks the device grant before sending a fresh view. While connected, office movement updates only the people who changed. To verify a deployment, disconnect the controller, withdraw its grant on the target and reconnect. The controller must return to its own profile with no target messages or room controls.
+
+### Room invitations
+
+**Copy invitation link** includes available local and public IPv4 and IPv6 addresses and an optional host-wide DNS name. Each room has a reusable invitation with no time limit. Hosts and administrators can revoke it. Ordinary members can copy a link with the normal password check.
+
+The local server console accepts one JSON command per line. Optionally save the host DNS name once, create a link for the primary room, and revoke it when needed. Add `channelId` to select another room.
+
+```json
+{"command":"meeting","action":"dyndns","address":"voice.example.org:51422"}
+{"command":"meeting"}
+{"command":"meeting","action":"revoke"}
+```
+
+Omit the DNS port to use the service port. Save an empty address to clear the host name. A headless server uses its listening interfaces and saved name. If the public IPv4 is only on a router, the console can include it with `{"command":"meeting","address":"203.0.113.1:51422"}`. The console does not query an external IP service.
+
+A valid token in the URL fragment replaces the room password for that connection. Approval grants the usual device permission. Revocation cancels pending requests made through the link and prevents new use. It leaves established calls and existing approvals intact. Block a device to deny it further access.
+
+Treat the link as private. Address encoding is reversible. The static landing page only hands off a link or offers installation. It never proxies a call. A private endpoint needs the same network or a VPN. For Internet access use reachable public IPv4, IPv6 or DNS and configure the firewall and any required port forwarding. An unreachable server cannot be made public by sharing a URL.
 
 On Linux/macOS servers without a credential store, `--identity-file /private/path/identity` selects a protected identity file. Its parent must already exist and belong to the server account. Keep this file private and backed up: it identifies the host and protects its persisted data.
 
@@ -776,7 +826,7 @@ cache failures and a local HTTPS server; it requires Git and OpenSSL. Dependency
 upgrades must update `cmake/source_archives.json` and retain matching Qt sources.
 The macOS/Windows gate also compares the actual linked Qt version with the manifest;
 `--qt-version` makes that check available directly.
-Linux distribution libraries remain system dependencies, not bundled binaries.
+Linux packages bundle the selected Qt and FFmpeg runtime. Native Ubuntu system libraries remain distribution dependencies.
 
 The release job generates `squadspeak.rb` from both verified macOS archives with
 `cmake/BuildCask.cmake`, using their exact SHA-256 hashes and the shared version.
@@ -817,7 +867,7 @@ and a one-time approval. Reuse its private key and keep the bundle identifiers, 
 
 Local language experiments require Xcode 26 or newer to build. The reusable
 macOS workflow selects its installed toolchain through `xcode_version` (26.3 by default). Their Apple APIs
-are weak-linked, so the basic app still targets macOS 13. The experimental path
+are weak-linked, so the basic app still targets macOS 14.4. The experimental path
 runs only where Apple reports local speech support on macOS 26 or newer.
 `local_language_contract` tests bounded processing, cancellation, Markdown and
 persistence without OS downloads. `native_language_contract` checks the real
@@ -855,53 +905,53 @@ Before Store publication, review the selected distribution terms against the pro
 
 Keep the channel/chat layout, themes, portraits and shared QML controls. Adapt the containing window to safe areas, touch targets, the software keyboard and iPad resizing. The mobile entrypoint opens a normal window without a tray. Double-click and hover affordances still need a complete tap/long-press review.
 
-The iOS build has separate, reproducible Simulator and iPhoneOS dependency paths. The pinned Qt 6.11.3 kit provides an arm64 device slice and an x86_64 Simulator slice. On Apple Silicon, the x86_64 Simulator build requires Rosetta and the installed universal iOS 26 Simulator runtime. The two paths use distinct markers and reject a dependency prefix from the other SDK. A successful arm64 device build does not certify device/runtime behavior. The [Qt platform table](https://doc.qt.io/qt-6.11/supported-platforms.html) describes the supported SDK and device configurations.
+iPhone and iPad require iOS or iPadOS 18 or later. Qt 6.12.1 provides separate kits for devices (`ios_device`) and simulators (`ios_simulator_arm64` on Apple silicon). Install the matching macOS host tools, Qt Multimedia and Qt Image Formats. The two paths use distinct markers and reject a dependency prefix from the other SDK. A successful arm64 device build does not certify device/runtime behavior. The [Qt platform table](https://doc.qt.io/qt-6.12/supported-platforms.html) describes the supported SDK and device configurations.
 
 Ninja embeds the established direct-distribution identifier in each Simulator executable for keychain access. This uses the Simulator's entitlement section, not a development certificate. The signed Store adapters override it with the registered `berlin.yuna.squadspeak` identifier, so macOS, iPhone and iPad share one Store app while direct macOS installations retain their existing data namespace. `native_identity_contract` verifies creation, reload and cleanup in the real simulated keychain. Simulators share the Mac's network, so concurrent app instances need distinct host ports.
 
 Build the target dependencies into a clean prefix. The prefix must match the SDK, architecture and deployment target. Do not point an iOS build at host macOS libraries:
 
 ```sh
-IOS_ARCH=x86_64 sh cmake/build-mobile-dependencies.sh ios-simulator \
-  /private/tmp/squadspeak-ios-deps-x86-v3 \
-  /private/tmp/squadspeak-ios-deps-x86-build 17.0
+IOS_ARCH=arm64 sh cmake/build-mobile-dependencies.sh ios-simulator \
+  /private/tmp/squadspeak-ios-deps-arm64-v4 \
+  /private/tmp/squadspeak-ios-deps-arm64-build 18.0
 ```
 
 For an arm64 iPhoneOS archive, use a separate prefix:
 
 ```sh
 sh cmake/build-mobile-dependencies.sh ios-device \
-  /private/tmp/squadspeak-ios-device-deps-v1 \
-  /private/tmp/squadspeak-ios-device-build 17.0
+  /private/tmp/squadspeak-ios-device-deps-v2 \
+  /private/tmp/squadspeak-ios-device-build 18.0
 ```
 
 Configure and build with the matching Qt iOS kit and the macOS Qt host tools. Choose a simulator ID from `xcrun simctl list devices available` before configuring:
 
 ```sh
 DEVICE_ID='replace-with-simulator-udid'
-IOS_QT="$HOME/Library/Caches/squadspeak-qt/6.11.3/ios"
-rustup target add x86_64-apple-ios
+IOS_QT="$HOME/Library/Caches/squadspeak-qt/6.12.1/ios_simulator_arm64"
+rustup target add aarch64-apple-ios-sim
 "$IOS_QT/bin/qt-cmake" -S . -B build/ios-simulator -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
   -DCMAKE_OSX_SYSROOT=iphonesimulator \
-  -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+  -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=18.0 \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DSQUADSPEAK_STORE_BUILD=ON \
-  -DSQUADSPEAK_MOBILE_DEPS_ROOT=/private/tmp/squadspeak-ios-deps-x86-v3 \
-  -DQT_HOST_PATH="$HOME/Library/Caches/squadspeak-qt/6.11.3/macos" \
+  -DSQUADSPEAK_MOBILE_DEPS_ROOT=/private/tmp/squadspeak-ios-deps-arm64-v4 \
+  -DQT_HOST_PATH="$HOME/Library/Caches/squadspeak-qt/6.12.1/macos" \
   -DCMAKE_PREFIX_PATH="$IOS_QT" \
   -DSQUADSPEAK_IOS_SIMULATOR_DEVICE_ID="$DEVICE_ID"
 cmake --build build/ios-simulator --parallel 2
 ```
 
-Boot and install the application and the supported simulator contracts:
+Run ordinary UI tests on macOS while the computer is in use. Booting an
+iOS simulator can activate a Mac audio device even for a muted app. For iOS
+contracts, use a dedicated, shut down device. This runner boots the configured
+UDID and shuts it down on exit, including a failed or interrupted test run.
 
 ```sh
-DEVICE_ID='replace-with-simulator-udid'
-xcrun simctl boot "$DEVICE_ID"
-xcrun simctl install "$DEVICE_ID" build/ios-simulator/squadspeak.app
-xcrun simctl launch --console-pty --arch=x86_64 "$DEVICE_ID" app.squadspeak.desktop --smoke-test
-ctest --test-dir build/ios-simulator --output-on-failure \
+sh tests/ios-simulator.sh build/ios-simulator --smoke-test
+sh tests/ios-simulator.sh build/ios-simulator \
   -R '^(chat_content_contract|channel_controls|game_controls|channel_contract|mixer_contract|media_transport_contract|video_contract)$'
 ```
 
@@ -910,7 +960,11 @@ CTest automatically installs each test app before launching it through `simctl`.
 The separate `ios_audio_capture` test needs microphone permission for the test
 app on the selected simulator. It checks preview restart, capture with playback,
 encoded output and mute/restart. It neither saves recordings nor connects to a
-server. Run it with `ctest --test-dir build/ios-simulator -R '^ios_audio_capture$'`.
+server. Explicitly enable the real device session for this run.
+
+```sh
+SIMCTL_CHILD_SQUADSPEAK_TEST_INPUT=present sh tests/ios-simulator.sh build/ios-simulator -R '^ios_audio_capture$'
+```
 
 The chat UI selection requests real native portrait and landscape geometry and
 checks that rotation preserves the reading anchor and draft. It also opens the
@@ -939,8 +993,8 @@ An iPhone cannot be promised to run a silent hosting service indefinitely while 
 
 ## Android emulator
 
-Use Qt 6.11.3 `android_arm64_v8a`, matching desktop host tools, NDK
-27.2.12479018, SDK/build-tools 36 and a complete JDK. The verified local JDK is
+Use Qt 6.12.1 `android_arm64_v8a`, matching desktop host tools, NDK
+30.0.16248370, SDK/build-tools 36 and a complete JDK. The verified local JDK is
 Temurin 25.0.4. The installed GraalVM 21.0.2 distribution fails Gradle's Android
 JDK image transform. API 28 below is a build-test baseline, not an agreed
 minimum supported Android release.
@@ -948,9 +1002,9 @@ minimum supported Android release.
 ```sh
 export JAVA_HOME=/path/to/temurin-25/Contents/Home
 export ANDROID_SDK_ROOT="$HOME/Library/Android/sdk"
-export ANDROID_NDK_ROOT="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
+export ANDROID_NDK_ROOT="$ANDROID_SDK_ROOT/ndk/30.0.16248370"
 export ANDROID_SERIAL=emulator-5554
-ANDROID_QT=/path/to/Qt/6.11.3/android_arm64_v8a
+ANDROID_QT=/path/to/Qt/6.12.1/android_arm64_v8a
 MOBILE_ARCH=arm64 sh cmake/build-mobile-dependencies.sh android \
   /private/tmp/squadspeak-android-deps-arm64 \
   /private/tmp/squadspeak-android-build-arm64 28
@@ -958,7 +1012,7 @@ MOBILE_ARCH=arm64 sh cmake/build-mobile-dependencies.sh android \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 \
   -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
-  -DQT_HOST_PATH=/path/to/Qt/6.11.3/macos \
+  -DQT_HOST_PATH=/path/to/Qt/6.12.1/macos \
   -DSQUADSPEAK_MOBILE_DEPS_ROOT=/private/tmp/squadspeak-android-deps-arm64 \
   -DSQUADSPEAK_STORE_BUILD=ON -DQT_ANDROID_DEPLOYMENT_TYPE=Debug
 cmake --build build/android-arm64 --target squadspeak_make_apk --parallel 4
@@ -987,7 +1041,7 @@ directory. Large portrait sheets are linked as resource data rather than
 recompiled as hundreds of megabytes of C++ after each QML change.
 
 The common dependency builder retains separate target prefixes and validates
-architecture on reuse. Android uses the exact FFmpeg 7.1.5 shared runtime from
+architecture on reuse. Android uses the exact FFmpeg 9.0.2 shared runtime from
 its Qt kit, plus matching headers, rather than loading a second codec build.
 OpenSSL uses distinct `_3` filenames and SONAMEs. The APK and native libraries
 are aligned for 16 KiB pages. The current emulator runs 4 KiB pages, so this

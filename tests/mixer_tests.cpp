@@ -201,7 +201,7 @@ private slots:
 
     void stereoGainLimiterAndMuteAreLinkedAcrossChannels() {
         squad::VoiceMixer source(2), receiver(2);
-        receiver.setAutomatic(false).setGain("peer", 2.0);
+        QVERIFY_THROWS_NO_EXCEPTION(receiver.setAutomatic(false).setGain("peer", 5.0));
         const auto packet = source.encode(stereoTone(1.0, 0.4), 48000).first();
         QVERIFY(receiver.receive("peer", packet, 0));
         const auto output = receiver.render(48000, 0);
@@ -1059,6 +1059,18 @@ private slots:
         QCOMPARE(actual, expected);
     }
 
+    void quietParticipantCanBeAmplifiedFivefold() {
+        squad::VoiceMixer sender, normal, boosted;
+        normal.setAutomatic(false);
+        QVERIFY_THROWS_NO_EXCEPTION(boosted.setAutomatic(false).setGain("alice", 5));
+        const auto packet = sender.encode(tone(0.02), 48000).first();
+        QVERIFY(normal.receive("alice", packet, 0));
+        QVERIFY(boosted.receive("alice", packet, 0));
+        const auto baseline = rms(normal.render(48000, 0));
+        QVERIFY(baseline > 0);
+        QVERIFY(std::abs(rms(boosted.render(48000, 0)) / baseline - 5) < 0.001);
+    }
+
     void perPersonEqualizationPreservesManualGainAndSilence() {
         squad::VoiceMixer quietSender, loudSender, quietReceiver, loudReceiver;
         double quiet = 0, loud = 0;
@@ -1588,7 +1600,7 @@ private slots:
         QVERIFY(!receiver.receive("", packets.first(), 0));
         QVERIFY(!receiver.receive("speaker", QByteArray{}, 0));
         QVERIFY_THROWS_EXCEPTION(std::invalid_argument, (void)sender.encode(tone(0.2), 100));
-        QVERIFY_THROWS_EXCEPTION(std::invalid_argument, sender.setGain("speaker", 3));
+        QVERIFY_THROWS_EXCEPTION(std::invalid_argument, sender.setGain("speaker", 5.01));
         auto bad = tone(0.2); bad[0] = std::numeric_limits<float>::quiet_NaN();
         QVERIFY_THROWS_EXCEPTION(std::invalid_argument, (void)sender.encode(bad, 48000));
     }
@@ -1597,13 +1609,15 @@ private slots:
         const auto path = dir.filePath("audio.ini");
         {
             squad::AudioProfiles profiles(path);
-            profiles.saveParticipant("headset", "alice", 0.4).saveParticipant("speaker", "alice", 1.2)
+            QVERIFY_THROWS_NO_EXCEPTION(profiles.saveParticipant("speaker", "alice", 5));
+            QVERIFY_THROWS_EXCEPTION(std::invalid_argument, profiles.saveParticipant("speaker", "alice", 5.01));
+            profiles.saveParticipant("headset", "alice", 0.4)
                 .saveAutomaticVolume("headset", false).saveOutput("headset", 0.25)
                 .saveAutomaticVolume("headset", true, "alice").saveAutomaticVolume("speaker", false, "alice");
         }
         const squad::AudioProfiles profiles(path);
         QCOMPARE(profiles.participant("headset", "alice"), 0.4);
-        QCOMPARE(profiles.participant("speaker", "alice"), 1.2);
+        QCOMPARE(profiles.participant("speaker", "alice"), 5.0);
         QCOMPARE(profiles.participant("headset", "bob"), 1.0);
         QCOMPARE(profiles.output("headset"), 0.25);
         QVERIFY(!profiles.automaticVolume("headset"));

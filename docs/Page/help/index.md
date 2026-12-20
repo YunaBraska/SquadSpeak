@@ -17,6 +17,14 @@ Open SquadSpeak on both computers. Select **+**, choose a discovered channel and
 
 Double-click a channel to join voice. Expand the row to read and write messages. A running app can host a channel while its owner participates elsewhere.
 
+## Invite someone
+
+In **Room info**, select **Copy invitation link**. Share that link with everyone, including colleagues joining later. Paste it into **Add a room** in SquadSpeak. Links from the host or a room administrator replace the password. A host or administrator must still approve each new device. An ordinary member can share the room address, with the usual password check.
+
+The link includes available local and public addresses. SquadSpeak tries the local network when possible. For DynDNS, open **…** beside the copy button, save a name such as `voice.example.org` once for the host, then copy the link. Include a port such as `voice.example.org:51422` if your router forwards a different port. A local-only link works on the same network or a connected VPN. People outside need a reachable address and an open port.
+
+The invitation stays valid until revoked in **…**. Revoking it cancels waiting requests made through the link. Previously approved devices retain access. Block a device separately if necessary. Anyone with the link can decode its addresses. Copy a fresh link if all the addresses in an old one have changed.
+
 ## Voice and audio
 
 <a id="voice"></a>

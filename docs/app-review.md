@@ -14,8 +14,8 @@ A host may be private or publicly reachable, depending on its operator's setup.
 Hosts are operated independently. The app publisher has no administrative
 access to their conversations. A native SquadSpeak host can approve or deny
 joining identities, require a password, remove participants, ban identities
-and lift those bans. Headless hosts admit clients automatically after any
-required password check, while still rejecting banned identities.
+and lift those bans. Desktop and headless hosts require approval for new
+guests, including those with an invitation or a correct password. Bans take priority.
 Restrictions apply to saved identities, not physical hardware. Under the
 current retention policy, saved restrictions expire after 365 days without
 contact. Creating a different identity does not inherit an existing approval.

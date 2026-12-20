@@ -11,6 +11,7 @@
 // restrictions. Analysis may capture audio while transmission is restricted.
 class VoiceSession final : public QObject {
     Q_OBJECT
+    Q_PROPERTY(QString motionMode READ motionMode NOTIFY preferencesChanged)
     Q_PROPERTY(QString avatarAnimation READ avatarAnimation NOTIFY preferencesChanged)
     Q_PROPERTY(QString avatar READ avatar NOTIFY preferencesChanged)
     Q_PROPERTY(QStringList avatars READ avatars CONSTANT)
@@ -22,6 +23,7 @@ class VoiceSession final : public QObject {
     Q_PROPERTY(bool showInDock READ showInDock NOTIFY preferencesChanged)
     Q_PROPERTY(QString palette READ palette NOTIFY preferencesChanged)
     Q_PROPERTY(bool deafened READ deafened NOTIFY preferencesChanged)
+    Q_PROPERTY(bool showAddresses READ showAddresses NOTIFY preferencesChanged)
     Q_PROPERTY(bool eventSounds READ eventSounds NOTIFY preferencesChanged)
     Q_PROPERTY(bool desktopNotifications READ desktopNotifications NOTIFY preferencesChanged)
     Q_PROPERTY(QString userName READ userName NOTIFY preferencesChanged)
@@ -39,6 +41,8 @@ class VoiceSession final : public QObject {
 public:
     // An empty path keeps transient session state without loading a personal profile.
     explicit VoiceSession(QString settingsFile = {}, QObject* parent = nullptr);
+    [[nodiscard]] QString motionMode() const { return preferences_.value("motionMode").toString(); }
+    Q_INVOKABLE bool setMotionMode(const QString& mode);
     [[nodiscard]] QString avatarAnimation() const { return preferences_.value("avatarAnimation").toString(); }
     Q_INVOKABLE bool setAvatarAnimation(const QString& mode);
     [[nodiscard]] QString avatar() const;
@@ -61,6 +65,7 @@ public:
     [[nodiscard]] QString palette() const { return preferences_.value("palette").toString(); }
     Q_INVOKABLE bool setPalette(const QString& palette);
     [[nodiscard]] bool deafened() const { return preferences_.value("deafened").toBool(); }
+    [[nodiscard]] bool showAddresses() const { return preferences_.value("showAddresses").toBool(); }
     [[nodiscard]] bool eventSounds() const { return preferences_.value("eventSounds").toBool(); }
     [[nodiscard]] bool desktopNotifications() const { return preferences_.value("desktopNotifications").toBool(false); }
     bool setDesktopNotifications(bool enabled);
@@ -68,6 +73,7 @@ public:
     Q_INVOKABLE static QString avatarFallback(const QString& avatar);
     Q_INVOKABLE bool setAvatar(const QString& avatar);
     Q_INVOKABLE bool setDeafened(bool deafened);
+    Q_INVOKABLE bool setShowAddresses(bool enabled);
     Q_INVOKABLE bool setEventSounds(bool enabled);
     [[nodiscard]] QString userName() const { return preferences_.value("userName").toString(); }
     [[nodiscard]] static QString suggestedName(bool channel);
@@ -92,6 +98,8 @@ public:
     // Trims surrounding whitespace; rejects empty, oversized or control-bearing names.
     [[nodiscard]] static QString validatedName(const QString& name);
     Q_INVOKABLE bool setUserName(const QString& name);
+    [[nodiscard]] QJsonObject portablePreferences() const;
+    bool applyPreferences(const QJsonObject& values);
     Q_INVOKABLE bool setMuted(bool muted);
     Q_INVOKABLE bool setPushToTalk(bool enabled);
     Q_INVOKABLE bool setPttButtonHeld(bool held);
@@ -115,8 +123,8 @@ private:
     QString settingsFile_;
     QString legacyChannelName_;
     QJsonObject preferences_{{"version", 2}, {"userName", "Member"},
-        {"theme", "system"}, {"palette", "plum"}, {"language", "en"}, {"deafened", false}, {"eventSounds", true},
-        {"muted", true}, {"avatarAnimation", "system"}, {"pushToTalk", false}, {"pttButtonHeld", false}, {"pttKeyHeld", false},
+        {"theme", "system"}, {"palette", "plum"}, {"language", "en"}, {"deafened", false}, {"eventSounds", true}, {"showAddresses", false},
+        {"muted", true}, {"motionMode", "system"}, {"avatarAnimation", "system"}, {"pushToTalk", false}, {"pttButtonHeld", false}, {"pttKeyHeld", false},
         {"pttKeyCode", -1}, {"pttKeyName", ""}, {"pttRevision", 0},
         {"pttKeyCodes", QJsonArray{}}, {"pttKeyNames", QJsonArray{}}};
     QString error_;

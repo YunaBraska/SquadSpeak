@@ -5,6 +5,10 @@ import QtQuick.Layouts
 import "ArcadeInfo.js" as Info
 import "ArcadeScenery.js" as Scenery
 import "StormScenery.js" as Bridges
+import "IslandScenery.js" as Harbour
+import "FrontierArt.js" as Village
+import "ArcadeFunkenArt.js" as Sparks
+import "ConvoyArt.js" as Convoy
 
 ColumnLayout {
     id: example
@@ -29,14 +33,16 @@ ColumnLayout {
         clip: true
         LayoutMirroring.enabled: false
         LayoutMirroring.childrenInherit: true
-        readonly property var sprites: {
+        // A figure kind or token name, followed by centre and size in board coordinates.
+        readonly property var objects: {
             switch(example.gameId) {
-            case "cloud": return [[8,62,38,38],[9,102,38,38],[10,62,79,41],[8,102,79,38],[5,304,58,66]]
-            case "storm": return [[9,168,50,45],[8,59,46,36]]
-            case "forest": return [[4,94,29,48],[11,53,60,37],[9,280,60,37],[5,243,92,47]]
-            case "islands": return [[4,56,52,55],[5,279,55,50]]
-            case "relic": return [["water",80,59,50],[15,100,44,24],[4,279,52,68]]
-            case "word": case "draw": return [[9,288,64,73]]
+            case "cloud": return [[0,62,38,38],[1,102,38,38],[2,62,79,41],[0,102,79,38]]
+            case "storm": return [[1,168,50,45],[0,59,46,36]]
+            case "forest": return [["frost",94,29,48],[3,53,60,37],[1,280,60,37],["fire",243,92,47]]
+            case "trail": return [[2,266,60,32],[3,310,28,40],[4,310,92,40]]
+            case "islands": return [["castle",56,55,93],["beacon",279,55,87]]
+            case "relic": return [["water",80,59,50],["relic",100,44,24],["frost",279,52,68]]
+            case "word": case "draw": return [[1,288,64,73]]
             default: return []
             }
         }
@@ -51,7 +57,7 @@ ColumnLayout {
                 if (!visible || width<1 || height<1) return
                 const c=getContext("2d")
                 c.reset()
-                if(game==="storm") Bridges.paint(c,width,height,1,0,0,3)
+                if(game==="storm") Bridges.paint(c,width,height,1,0,0,3,[0,1,2])
                 else if(["cloud","forest","islands","word","draw"].includes(game))
                     Scenery.paint(c,width,height,game,0)
                 c.setTransform(width/340,0,0,height/120,0,0)
@@ -76,6 +82,41 @@ ColumnLayout {
                     c.fillText(text,x,y+6)
                 }
                 switch(game) {
+                case "convoy":
+                    Convoy.sea(c,340,120,5,1)
+                    Convoy.ship(c,52,55,26,1,false,mint)
+                    arrow(91,56,136,mint)
+                    for(let y=0;y<3;y++) for(let x=0;x<3;x++) {
+                        if(x!==1 && y!==1)continue
+                        box(146+x*22,24+y*22,20,20,"#2b7087")
+                        if((x===1 && y===0) || (x===2 && y===1)) dot(156+x*22,34+y*22,5,gold)
+                    }
+                    badge(176,100,54,"◎ 2",mint)
+                    arrow(219,56,250,gold)
+                    box(278,42,28,28,"#cf6c56")
+                    dot(292,56,7,gold)
+                    badge(292,100,54,"✛ 1",gold)
+                    break
+                case "funken":
+                    box(0,0,340,120,"#183c45")
+                    for(let n=0;n<4;n++){
+                        c.save();c.translate(18+n*76,10);c.scale(.76,.76)
+                        Sparks.tile(c,n===0?9:5,n===3?8:10,0,12+n)
+                        if(n===1)Sparks.guard(c,61,83,.92,0)
+                        c.restore()
+                    }
+                    badge(171,99,124,"✓   +9 ★   ♟ ↩",gold)
+                    break
+                case "frontier":
+                    box(0,0,340,120,"#426d45")
+                    for(let i=0;i<24;i++) Scenery.pine(c,(i*73)%340,10+(i*3)%28,26)
+                    Village.house(c,0,48,62,70,"#59cbf7")
+                    Village.house(c,1,136,68,61,"#59cbf7")
+                    Village.house(c,0,294,57,72,coral)
+                    Village.stone(c,94,105,24)
+                    arrow(165,64,243,paper)
+                    badge(198,32,55,"♟ ♞",gold)
+                    break
                 case "cloud":
                     for(const y of [40,72]) arrow(135,y,246,paper)
                     box(272,97,62,7,ink); box(274,99,36,3,coral)
@@ -86,9 +127,6 @@ ColumnLayout {
                     arrow(88,88,158,gold)
                     break
                 case "islands":
-                    for(const x of [56,279]) {
-                        dot(x,65,41,"#4bb7bc");dot(x,63,38,"#ffdf95");dot(x,61,34,"#48886a")
-                    }
                     arrow(106,62,229,gold)
                     dot(311,31,14,ink);dot(311,31,12,gold)
                     line([305,31,317,31],ink,3);line([311,25,311,37],ink,3)
@@ -119,8 +157,7 @@ ColumnLayout {
                     dot(170,60,17,ink);dot(170,60,15,mint)
                     dot(176,54,3,ink);dot(176,65,3,ink)
                     arrow(200,60,239,mint)
-                    dot(276,60,35,"#544931");dot(276,60,15,gold);dot(271,55,4,paper)
-                    badge(277,21,39,"+5",gold)
+                    badge(266,21,39,"+5",gold)
                     break
                 case "neon":
                     box(0,0,340,120,"#18132e")
@@ -162,14 +199,38 @@ ColumnLayout {
             }
         }
         Repeater {
-            model:scene.sprites
-            Image {
+            model:scene.objects
+            Loader {
+                id:sample
                 required property var modelData
-                source:typeof modelData[0]==="number" ? Info.art(modelData[0]) : example.elements.art(modelData[0])
-                fillMode:Image.PreserveAspectFit
+                readonly property var code: modelData[0]
                 width:scene.width*modelData[3]/340; height:width
                 x:scene.width*modelData[1]/340-width/2; y:scene.height*modelData[2]/120-height/2
-                sourceSize.width:144
+                sourceComponent: example.gameId==="trail" ? pickup : example.gameId==="islands" ? harbour :
+                                 typeof code==="number" ? figure : code==="water" ? waterPiece : token
+                Component { id:pickup; ArcadeToken.Pickup { kind:sample.code } }
+                Component {
+                    id: harbour
+                    Item {
+                        Canvas {
+                            anchors.centerIn: parent
+                            width: 200; height: width; scale: sample.width/200
+                            onPaint: Harbour.paint(getContext("2d"),7,sample.code==="castle"?0:3,"#82efd8")
+                        }
+                    }
+                }
+                Component { id:token; ArcadeToken { kind:sample.code } }
+                Component {
+                    id:figure
+                    ArcadeFigure {
+                        kind:sample.code; ink:"#6fcae0"
+                        styleName:["word","draw"].includes(example.gameId) ? "cloud" : example.gameId
+                    }
+                }
+                Component {
+                    id:waterPiece
+                    Image { source:example.elements.art(sample.code); fillMode:Image.PreserveAspectFit; sourceSize.width:144 }
+                }
             }
         }
         Repeater {
@@ -208,10 +269,9 @@ ColumnLayout {
                 background: Rectangle { radius: Theme.panelRadius; color: Theme.raised }
                 contentItem: RowLayout {
                     spacing: 4
-                    Image {
+                    ArcadeFigure {
                         Layout.preferredWidth: 34; Layout.preferredHeight: 38
-                        source: Info.art(enemy.index ? 13 : 11)
-                        sourceSize.width: 80; fillMode: Image.PreserveAspectFit
+                        kind: enemy.index ? 4 : 0; styleName: "forest"; ink: "#b7d36b"
                     }
                     Label {
                         objectName: "crystalKind_"+enemy.index
@@ -250,7 +310,7 @@ ColumnLayout {
         LayoutMirroring.enabled:false; LayoutMirroring.childrenInherit:true
         spacing:4
         Repeater {
-            model: example.units ? [8,9,10,8] : []
+            model: example.units ? [0,1,2,0] : []
             Row {
                 required property int index
                 required property int modelData
@@ -259,12 +319,12 @@ ColumnLayout {
                     visible:parent.index>0; text:"›"; color:Theme.accent
                     font.pixelSize:25; font.bold:true; anchors.verticalCenter:parent.verticalCenter
                 }
-                Image {
-                    width:Math.min(43,example.width*.17); height:width; source:Info.art(parent.modelData)
-                    sourceSize.width:96; fillMode:Image.PreserveAspectFit
+                ArcadeFigure {
+                    width:Math.min(43,example.width*.17); height:width
+                    kind:parent.modelData; styleName:example.gameId; ink:"#6fcae0"
                     Accessible.role:Accessible.Graphic
                     Accessible.name:[qsTranslate("CloudBoard","Sprout"),qsTranslate("CloudBoard","Fox"),
-                                     qsTranslate("CloudBoard","Giant")][parent.modelData-8]
+                                     qsTranslate("CloudBoard","Giant")][parent.modelData]
                 }
             }
         }
@@ -311,10 +371,11 @@ ColumnLayout {
             }
         }
     }
-    RowLayout {
+    GridLayout {
         visible: example.cards
         Layout.fillWidth:true; Layout.topMargin:example.cards?5:0
-        spacing:4
+        columns: 4
+        rowSpacing: 7; columnSpacing: 4
         Repeater {
             model:example.names
             LootCard {
@@ -324,7 +385,7 @@ ColumnLayout {
                 code:index; text:modelData; hint:example.hints[index]
                 marked:example.selected===index
                 Layout.fillWidth:true; Layout.minimumWidth:0
-                Layout.preferredWidth:60; Layout.preferredHeight:Math.min(108,example.width*.27)
+                Layout.preferredWidth:78; Layout.preferredHeight:Math.min(106,example.width*.303)
                 onClicked:example.selected=index
             }
         }

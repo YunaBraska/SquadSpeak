@@ -7,6 +7,7 @@
 #include <cmath>
 
 namespace {
+enum AidKind { PowerGrid, Caravan, ClinicTeam };
 enum SiteKind { Archive, Depot, Camp, Distress };
 enum Role { Guard, Scout, Medic, Technician };
 enum Room { Garden, Clinic, Antenna };
@@ -45,10 +46,15 @@ QJsonArray panel(quint32 seed) {
         const int high = low + 2 * gap + 1 + random.bounded(2);
         int weights[]{low, low + gap, high - gap, high};
         if (random.bounded(3) == 0) weights[3] = weights[0] + weights[1] + weights[2];
-        std::shuffle(std::begin(weights), std::end(weights), random);
+        Arcade::shuffle(weights, random);
         return {Balance, weights[0], weights[1], weights[2], weights[3]};
     }
-    if (kind == Cables) return random.bounded(2) ? QJsonArray{Cables, 2, 1, 0, 3} : QJsonArray{Cables, 1, 2, 3, 0};
+    if (kind == Cables) {
+        // Four connected elbows, with either horizontal or vertical terminals.
+        constexpr int options[][4]{{2,1,0,3}, {1,2,3,0}, {1,3,0,2}, {0,2,1,3}};
+        const auto& route = options[random.bounded(4)];
+        return {Cables, route[0], route[1], route[2], route[3]};
+    }
     QJsonArray pattern{kind};
     int row = random.bounded(4);
     for (int col = 0; col < 4; ++col) {
@@ -86,14 +92,19 @@ int corroborated(int a, int b, int c) {
 void EchoExpedition::setup(Arcade& a) {
     *this = EchoExpedition{};
     answers_ = {0, 1, 2, 3};
-    std::shuffle(answers_.begin(), answers_.end(), a.random);
+    Arcade::shuffle(answers_, a.random);
     answers_.removeLast();
     const int source = answers_[0] * 3, first = a.roll(3);
     evidence_ = {source + first, source + (first + 1 + a.roll(2)) % 3, answers_[1] * 3 + a.roll(3)};
-    std::shuffle(evidence_.begin(), evidence_.end(), a.random);
-    std::shuffle(answers_.begin(), answers_.end(), a.random);
+    Arcade::shuffle(evidence_, a.random);
+    Arcade::shuffle(answers_, a.random);
     seed_ = a.random.generate();
     mission_ = (seed_ >> 12) % 4;
+    if (a.mode == "radio") {
+        // Private sequence, independent of the public scenery seed.
+        broadcast_ = {Memory, a.roll(4)};
+        while (broadcast_.size() < 5) broadcast_.append((broadcast_.last().toInt() + 1 + a.roll(3)) % 4);
+    }
     crew_.resize(a.capacity);
     for (int i = 0; i < a.capacity; ++i) gear_.append(i);
     sector();
@@ -102,7 +113,7 @@ void EchoExpedition::setup(Arcade& a) {
 void EchoExpedition::dock(const Arcade& a) {
     if (saved_ == 3 && missionSeat_ >= 0) {
         stage_ = "puzzle";
-        turn_ = (turn_ + 1) % a.humans;
+        turn_ = a.nextHuman(turn_);
     } else if (stage_ == "field") {
         stage_ = "bunker";
         advance(a);
@@ -117,7 +128,7 @@ int EchoExpedition::route(int choice) const {
 void EchoExpedition::sector(bool onFoot) {
     QRandomGenerator map(seed_);
     QVector<QPoint> positions{{2, 9}, {9, 2}, {10, 10}, {2, 2}};
-    std::shuffle(positions.begin(), positions.end(), map);
+    Arcade::shuffle(positions, map);
     sites_.clear();
     for (int& steps : support_) steps = std::max(0, steps - 1);
     const int required = total() == 3 ? 0 : std::max(0, total() - int(onFoot) - int(assisted(Guide)));
@@ -195,7 +206,7 @@ int EchoExpedition::healthChange(int site, int role) const {
     const auto gear = gear_[turn_];
     const int cover = (role == Guard ? 3 : 0) + (lastSite_ == Distress ? 2 : 0) +
                       (gear == Visor && site == Archive ? 1 : 0) + (gear == Gloves && p.relay && need() ? 2 : 0) +
-                      (assisted(Dog) && lastSite_ < 0 ? 2 : 0);
+                      (assisted(Dog) && lastSite_ < 0 ? 2 : 0) + (illuminated_ && site == Archive ? 1 : 0);
     const int harm = p.relay && assisted(Mechanic)
                          ? 0
                          : std::max(0, (p.ambush && role == Scout ? 0 : p.harm) + wave - cover);
@@ -203,10 +214,11 @@ int EchoExpedition::healthChange(int site, int role) const {
     return std::clamp(hp_ + heal - harm, 0, 8) - hp_;
 }
 
-EchoExpedition::Move EchoExpedition::suggested() const {
+EchoExpedition::Move EchoExpedition::suggested(const Arcade& a) const {
     Move best;
     if (stage_ != "field") return best;
     int rank = -1;
+    const auto bot = a.profile(turn_);
     for (int i : {Archive, Distress, Camp, Depot}) {
         const bool relay = need() && sites_[i].relay;
         if (sites_[Archive].used && (food_ < 2 || (i != Distress && !(i == Camp && hp_ <= 4)))) continue;
@@ -216,8 +228,33 @@ EchoExpedition::Move EchoExpedition::suggested() const {
             if (hp_ + delta <= 0) continue;
             const int lost = lostSite(i, role);
             if (lost == Archive || (lost >= 0 && need() && sites_[lost].relay && !relay)) continue;
+            // Keep enough food and a free role to reach the next objective.
+            if (a.bot(turn_) && i != Archive && !sites_[Archive].used) {
+                const bool refuel = (i == Depot && gear_[turn_] == Pack) || (i == Camp && assisted(Fox));
+                const int remaining = food_ - 1 + (refuel ? 2 : 0);
+                if (remaining < need() - int(relay) + 1) continue;
+                if (need() == int(relay)) {
+                    const bool full = items_.size() + int(i == Depot) >= 3 && !assisted(Archivist);
+                    bool canRead = false;
+                    for (int r : {Guard, Scout, Medic, Technician})
+                        if (r != role && !used_[r] && (!full || r == Technician)) canRead = true;
+                    if (!canRead) continue;
+                }
+            }
             int value = i == Archive ? 100 : relay ? 55 : i == Distress ? 18 : 0;
             value += delta * 8 + (i == Distress ? 8 : 0) + (i == Depot && food_ <= 3 ? 10 : 0);
+            if (a.bot(turn_)) {
+                const int specialty = bot.style == BotProfile::Cautious ? Medic :
+                                      bot.style == BotProfile::Bold ? Guard : Scout;
+                if (role == specialty) value += 5;
+                // Saving a threatened party matters more when the group
+                // needs cover, but never abandon the required relay.
+                if (lost == Distress) value -= bot.support * 3;
+                if (i == Distress && role == Medic && hp_ <= 4 && !aid_[ClinicTeam])
+                    value += bot.support * 2;
+                if (role == Technician && i == Archive && !assisted(Archivist)) value += 3*bot.skill;
+                if (delta < 0) value += (bot.skill + (bot.style==BotProfile::Cautious ? 4 : 0))*delta;
+            }
             if (lost >= 0) value -= 8;
             if (role == Scout && lost < 0 && target_ != i) --value;
             if (value > rank) {
@@ -234,17 +271,17 @@ void EchoExpedition::advance(const Arcade& a) {
     // don't always leave the same player without a turn.
     const int bots = a.capacity - a.humans;
     if (!bots || turn_ + 1 < a.humans || stage_ != "field" || lastSite_ < 0) {
-        turn_ = (turn_ + 1) % a.humans;
+        turn_ = a.nextHuman(turn_);
         return;
     }
     const int first = (sector_ - 1) % bots;
     const int next = turn_ < a.humans ? first : (turn_ - a.humans + 1) % bots;
     if (turn_ >= a.humans && next == first) {
-        turn_ = 0;
+        turn_ = a.nextHuman(-1);
         return;
     }
     turn_ = a.humans + next;
-    if (suggested().site < 0) turn_ = 0;
+    if (suggested(a).site < 0) turn_ = a.nextHuman(-1);
 }
 
 void EchoExpedition::finish(Arcade& a, bool success) {
@@ -280,7 +317,7 @@ bool EchoExpedition::act(Arcade& a, int seat, const QJsonObject& in) {
     }
     if (seat != turn_) return false;
     if (op == "solve" && stage_ == "puzzle" && seat < a.humans && in.size() == 2) {
-        const auto pattern = panel(seed_), tiles = in["tiles"].toArray();
+        const auto pattern = broadcast_.isEmpty() ? panel(seed_) : broadcast_, tiles = in["tiles"].toArray();
         if (tiles.size() != 4) return false;
         int balance = 0;
         for (int i = 0; i < 4; ++i) {
@@ -295,7 +332,7 @@ bool EchoExpedition::act(Arcade& a, int seat, const QJsonObject& in) {
         }
         if (balance != 0) return false;
         ++crew_[seat].repairs;
-        turn_ = 0;
+        turn_ = a.nextHuman(turn_);
         stage_ = "final";
         return true;
     }
@@ -345,6 +382,10 @@ bool EchoExpedition::act(Arcade& a, int seat, const QJsonObject& in) {
         const auto& sos = sites_[Distress];
         escort_ = sos.lost ? -1 : int(sos.used);
         if (escort_ > 0) hp_ = std::min(8, hp_ + 1);
+        illuminated_ = aid_[PowerGrid] > 0;
+        if (aid_[Caravan]) food_ = std::min(10, food_ + 1);
+        if (aid_[ClinicTeam]) hp_ = std::min(8, hp_ + 1);
+        for (auto& remaining : aid_) if (remaining > 0) --remaining;
         if (rooms_.contains(Garden)) food_ = std::min(10, food_ + 1);
         if (rooms_.contains(Clinic)) hp_ = std::min(8, hp_ + 1);
         ++sector_;
@@ -388,6 +429,10 @@ bool EchoExpedition::act(Arcade& a, int seat, const QJsonObject& in) {
         if (help) support_[visitor_] = 3;
         auto& contribution = crew_[seat];
         if (powered) ++contribution.relays;
+        // A role deployed at its specialty sustains the next two crossings.
+        if (powered && role == Technician) aid_[PowerGrid] = 2;
+        if (site == Depot && role == Scout) aid_[Caravan] = 2;
+        if (site == Distress && role == Medic) aid_[ClinicTeam] = 2;
         if (missionSeat_ < 0 &&
             ((mission_ == Cure && site == Camp && role == Medic) || (mission_ == Evacuate && site == Distress)))
             missionSeat_ = seat;
@@ -415,15 +460,20 @@ bool EchoExpedition::act(Arcade& a, int seat, const QJsonObject& in) {
     return true;
 }
 
+void EchoExpedition::handover(const Arcade& a) {
+    // Shared objectives and final decisions always belong to a person.
+    if (turn_ < a.humans && a.bot(turn_)) turn_ = a.nextHuman(turn_);
+}
+
 bool EchoExpedition::pending(const Arcade& a) const { return !a.finished && turn_ >= a.humans; }
 
 bool EchoExpedition::tick(Arcade& a) {
     if (!pending(a)) return false;
-    const auto move = suggested();
+    const auto move = suggested(a);
     return act(a, turn_, {{"op", "visit"}, {"site", move.site}, {"role", move.role}});
 }
 
-QJsonObject EchoExpedition::view(const Arcade&, int) const {
+QJsonObject EchoExpedition::view(const Arcade& a, int seat) const {
     QJsonArray sites, clues, moves, items;
     for (const auto& item : items_) items.append(item.kind);
     for (int i = 0; i < sites_.size(); ++i) {
@@ -435,11 +485,13 @@ QJsonObject EchoExpedition::view(const Arcade&, int) const {
         sites.append(QJsonObject{{"x", p.x}, {"y", p.y}, {"relay", p.relay}, {"used", p.used}, {"lost", p.lost}});
     }
     for (int i = 0; i < total(); ++i) clues.append(evidence_[i]);
-    const auto move = suggested();
+    const auto move = suggested(a);
     QJsonObject data{
         {"mission", mission_},
         {"missionSeat", missionSeat_},
         {"escort", escort_},
+        {"aid", numbers(aid_)},
+        {"lit", illuminated_},
         {"stage", stage_},
         {"seed", double(seed_)},
         {"sector", sector_},
@@ -471,7 +523,18 @@ QJsonObject EchoExpedition::view(const Arcade&, int) const {
                         answers_[result_] == corroborated(evidence_[0], evidence_[1], evidence_[2])},
         {"last", QJsonObject{{"site", lastSite_}, {"role", lastRole_}, {"damage", lastDamage_}, {"lost", lastLost_}}}};
     if (stage_ == "bunker") data.insert("contacts", contacts(seed_, visitor_, data["support"].toArray()));
-    if (stage_ == "puzzle") data.insert("panel", panel(seed_));
+    if (stage_ == "puzzle") {
+        if (broadcast_.isEmpty()) data.insert("panel", panel(seed_));
+        else {
+            auto visible = broadcast_;
+            QVector<int> helpers;
+            for (int i = 0; i < a.humans; ++i) if (i != turn_ && !a.bot(i)) helpers.append(i);
+            if (!helpers.isEmpty())
+                for (int i = 0; i < 4; ++i)
+                    if (helpers[i % helpers.size()] != seat) visible[i+1] = -1;
+            data.insert("panel", visible);
+        }
+    }
     if (stage_ == "finished") {
         QJsonArray results;
         for (const auto& c : crew_) results.append(QJsonArray{c.clues, c.rescues, c.relays, c.repairs});
@@ -480,7 +543,7 @@ QJsonObject EchoExpedition::view(const Arcade&, int) const {
     return data;
 }
 
-bool EchoExpedition::valid(const QJsonObject& d, int capacity, const QJsonArray& players) {
+bool EchoExpedition::valid(const QJsonObject& d, int capacity, const QJsonArray& players, bool radio) {
     if (capacity < 1 || capacity > 4 || !d.value("stage").isString()) return false;
     const auto stage = d.value("stage").toString();
     if (stage != "field" && stage != "bunker" && stage != "puzzle" && stage != "final" && stage != "finished")
@@ -504,10 +567,13 @@ bool EchoExpedition::valid(const QJsonObject& d, int capacity, const QJsonArray&
         return true;
     };
     const int answerCount = stage == "final" || d["result"].toInt() >= 0 ? 3 : 0;
+    if (!array("aid",3,3,0,2) || !d["lit"].isBool()) return false;
     if (!range("mission", 0, 3) || !range("missionSeat", -1, capacity - 1) || !range("escort", -1, 1) ||
         (d["sector"] == 1 && d["escort"] != 0))
         return false;
-    if (stage == "puzzle" ? d["panel"] != panel(quint32(seed)) : d.contains("panel")) return false;
+    if (stage == "puzzle" && radio) {
+        if (!array("panel",5,5,-1,3) || d["panel"].toArray()[0] != Memory) return false;
+    } else if (stage == "puzzle" ? d["panel"] != panel(quint32(seed)) : d.contains("panel")) return false;
     if ((stage == "finished") != d.contains("results")) return false;
     if (!array("items", 0, 3, 0, 2) || !array("used", 4, 4, 0, 1) || !array("clues", 0, 3, 0, 11) ||
         !array("choices", answerCount, answerCount, 0, 3) || !array("routes", 0, 2, 0, 3) ||

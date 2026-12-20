@@ -3,12 +3,47 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import "ArcadeInfo.js" as Info
+import "ArcadeScenery.js" as Scenery
 
 ArcadeBoard {
     id: root
+    readonly property alias camera: lootZoom
+    readonly property real speakerTop: lootZoom.y + lootZoom.parent.y
     property var picks: []
     property int card: -1
     property int preview: -1
+    readonly property int selectedKind: hand[card] ?? -1
+    readonly property bool targetsChest: card>=0 && targetsBox(selectedKind)
+    function targetsBox(code) { return [0,1,6,8,9].includes(code) }
+    function playable(code) {
+        if(code===7)return hand.length>1
+        if(code===10)return (game.players?.[seat]?.score || 0)>0
+        if(code===11)return d.life.includes(0)
+        if(!targetsBox(code))return true
+        let available=0
+        for(let i=0;i<d.boxes.length;++i)
+            if(eligible(i,code) && ++available>=(code===9?2:1))return true
+        return false
+    }
+    function eligible(i,code) {
+        const state=d.boxes[i]
+        if(state<0 || d.seals?.[i])return false
+        if(code===0)return !state
+        if(code===1)return state!==2
+        return code!==6 || !d.flags?.[i]
+    }
+    property real beacon:0
+    SequentialAnimation on beacon {
+        running:root.visible && !Theme.reducedMotion && (root.moving || root.placing || root.suggesting)
+        loops:Animation.Infinite
+        NumberAnimation {to:1;duration:780;easing.type:Easing.InOutSine}
+        NumberAnimation {to:0;duration:1050;easing.type:Easing.InOutSine}
+    }
+    readonly property bool refilling: d.stage==="refill"
+    readonly property bool suggesting: d.ghost===seat && d.whisper===undefined && !d.busy
+    readonly property bool canTrade: moving && d.merchant!==undefined
+    readonly property int lamp: d.lantern?.[0] ?? -1
+    onMovingChanged: if (!moving) { card=-1; preview=-1 }
     readonly property int focusIndex: preview>=0 ? preview : drafting ? (picks[picks.length-1] ?? -1) : card
     readonly property string explanation: hints[hand[focusIndex]] || ""
     readonly property bool readingCard: rack.visible && moving && !d.used && !!explanation
@@ -27,7 +62,14 @@ ArcadeBoard {
         text: root.labels[code]
         hint: root.hints[code]
         marked: root.drafting ? root.picks.includes(index) : root.card===index
-        enabled: root.offering || (root.moving && !root.d.used)
+        enabled: root.offering || (root.moving && !root.d.used && root.playable(code))
+        opacity: !root.drafting && !enabled ? .48 : 1
+        Rectangle {
+            visible:!root.drafting && parent.enabled && (root.card<0 || parent.marked)
+            anchors.fill:parent;radius:8;color:"transparent";z:2
+            border.width:2;border.color:"#ffde86"
+            opacity:parent.marked?1:.38+.55*root.beacon
+        }
         readonly property bool inspecting: visible && (hovered || visualFocus || pressed)
         onInspectingChanged: {
             if(inspecting) root.preview=index
@@ -37,11 +79,21 @@ ArcadeBoard {
     }
     readonly property string effect: d.effect || ""
     readonly property bool busy: !!d.busy
-    onDChanged: if (d.busy && d.effect && d.victim>=0) {
-        sparkle.restart()
-        flight.restart()
-        cue(d.effect==="gold"?"piece-core":d.effect.startsWith("card")?"game-choose":"game-trap")
+    readonly property bool effectRunning: flight.running || sparkle.running
+    property string lastEffect: ""
+    property bool hitCuePlayed: false
+    onDChanged: {
+        const key=d.busy && d.effect && d.victim>=0 ? [d.round,d.effect,d.victim,d.target].join("/") : ""
+        if (key && key!==lastEffect && visible) {
+            hitCuePlayed=false
+            sparkle.restart()
+            flight.restart()
+            if (!["fire","water","ice"].includes(d.effect)) cue(d.effect==="gold" || d.effect==="refill" ? "piece-core" :
+                d.effect==="card9" ? "game-ward" : d.effect.startsWith("card") ? "game-choose" : "game-trap")
+        }
+        lastEffect=key
     }
+    onVisibleChanged: if(!visible){flight.stop();sparkle.stop();progress=1}
     function choose(i) {
         if (drafting) {
             if(picks.includes(i)) picks=picks.filter(k=>k!==i)
@@ -49,20 +101,36 @@ ArcadeBoard {
                 picks=picks.concat([i])
                 if(picks.length===3) { play({op:"draft",picks:picks}); picks=[] }
             }
-        } else if (moving && !d.used) card=card===i?-1:i
+        } else if (moving && !d.used && playable(hand[i])) {
+            if(targetsBox(hand[i])) card=card===i?-1:i
+            else { card=-1; play({op:"card",index:i,box:-1}) }
+        }
     }
     function use(box) { play({op:"card",index:card,box:box}); card=-1 }
     readonly property bool hit: busy && ["fire","water","ice"].includes(effect)
     readonly property bool gold: busy && effect==="gold"
     readonly property string blast: effect==="fire"?"#ff7848":effect==="ice"?"#affcff":"#60b9ff"
+    // The host resolves immediately. Present the result only when the breath lands.
+    readonly property real wakeAt: .19
+    readonly property real launchAt: .34
+    readonly property real impactAt: .72
     property real progress: 0
-    NumberAnimation { id: flight; target: root; property: "progress"; from: 0; to: 1; duration: Theme.reducedMotion ? 1 : 1160 }
-    ArcadeLandscape { scene:"loot"; match:root.game.id || "" }
+    readonly property bool breathing: hit && progress>=wakeAt
+    readonly property bool landed: hit && progress>=impactAt
+    onProgressChanged: if (visible && d.busy && ["fire","water","ice"].includes(d.effect) && progress>=impactAt && !hitCuePlayed) {
+        hitCuePlayed=true
+        cue("game-trap")
+    }
+    NumberAnimation { id: flight; target: root; property: "progress"; from: 0; to: 1; duration: 1650 }
+    ArcadeLandscape { id:lootAtmosphere; scene:"loot"; match:root.game.id || "" }
+    readonly property real candleWave:Math.sin(lootAtmosphere.phase(4900)*2*Math.PI)
     Rectangle { visible: !root.offering; width: parent.width; height: 36; color: "#e3160f25" }
-    ColumnLayout {
-        anchors.fill: parent; spacing: 0
+    GridLayout {
+        anchors.fill: parent; rowSpacing: 0; columnSpacing: 0
+        columns: root.lowLandscape ? 2 : 1
         RowLayout {
             visible: !root.offering && !root.readingCard
+            Layout.columnSpan: parent.columns
             Layout.fillWidth: true; Layout.preferredHeight: 36
             Layout.leftMargin: 8; Layout.rightMargin: 8
             Text {
@@ -75,10 +143,22 @@ ArcadeBoard {
                 readonly property bool waiting: root.drafting || (root.d.stage==="place" && !root.placing)
                 text: waiting ? "✓ "+(root.d.ready||[]).filter((v,i)=>v && root.d.life?.[i]).length+"/"+
                                 (root.d.life||[]).filter(v=>v>0).length :
-                      root.placing ? qsTr("Place a trap") : Info.turnLabel(root.game.players,root.seat,root.d.turn)
-                Accessible.name: waiting ? qsTranslate("GamePane","Waiting for the other player")+" "+text : text
+                      root.placing ? qsTr("Place a trap") : root.refilling ? "✦   ↻   ✦" :
+                      root.suggesting ? root.labels[11]+" → ?" :
+                      root.canTrade ? root.game.players[root.d.merchant].name+" ⇄" :
+                      root.d.briber!==undefined && root.d.briber!==root.d.turn ? root.labels[10]+" · "+Info.turnLabel(root.game.players,root.seat,root.d.turn) :
+                      ""
+                Accessible.name: waiting ? qsTranslate("GamePane","Waiting for the other player")+" "+text :
+                    text || (root.busy ? "" : Info.turnLabel(root.game.players,root.seat,root.d.turn))
             }
-            Image { visible: !root.drafting; source: Info.art(14); Layout.preferredWidth:22; Layout.preferredHeight:22 }
+            ActionButton { hints:false
+                objectName:"acceptLootTrade"
+                visible: root.canTrade; text:"⇄  "+root.labels[7]
+                Accessible.description: root.hints[7]
+                primary: true
+                onClicked: root.play({op:"trade"})
+            }
+            ArcadeToken { visible: !root.drafting; kind:"chest"; Layout.preferredWidth:22; Layout.preferredHeight:22 }
             Text {
                 visible: !root.drafting; color:"#ffda84"; font.bold:true
                 text: (root.d.boxes||[]).filter(code=>code>=0).length+(root.d.left>1?" ×2":"")+(root.d.next===2?" → ×2":"")
@@ -86,98 +166,216 @@ ArcadeBoard {
         }
         RowLayout {
             visible: root.readingCard
+            Layout.columnSpan: parent.columns
             Layout.fillWidth: true; Layout.preferredHeight: 36
             Layout.leftMargin: 6; Layout.rightMargin: 6
             Label {
                 objectName: "lootHandHint"
-                Layout.fillWidth: true; Layout.preferredHeight: 36; Layout.minimumWidth: 0
+                Layout.fillWidth: true; Layout.preferredHeight: Math.max(36,implicitHeight); Layout.minimumWidth: 0
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                 wrapMode: Text.Wrap; fontSizeMode: Text.Fit; minimumPixelSize: 10
                 color: "#fff1cc"; font.bold: true
                 text: root.card>=0 ? root.hints[root.hand[root.card]] : root.explanation
             }
-            ActionButton {
-                primary: true; visible: root.hand[root.card]>=2
-                glyph: "check"; iconOnly: true
-                text: root.labels[root.hand[root.card]]||""
-                onClicked: root.use(-1)
+            ArcadeToken {
+                objectName: "lootTargetChest"
+                visible: root.targetsChest; kind: "chest"
+                Layout.preferredWidth: 32; Layout.preferredHeight: 32
+                Accessible.name: root.explanation
             }
         }
-        Item {
-            id: table
+        ArcadeViewport {
+            id: lootZoom
+            gameId: "loot"
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0
+            detailZoom: Math.max(2,46/Math.max(12,chests.edge))
+            home: Qt.point(.5,.5)
+        ArcadeViewport.Surface {
+            camera: lootZoom
+            id: table
+            objectName: "lootTable"
             clip: true
-            readonly property real size: Math.max(19,Math.min(51,width*.122,height*.14))
+            // Reserve two banks before fitting the felt. A change of shape never
+            // changes the seat order or the indices targeted by trade and traps.
+            readonly property int bankSize: Math.ceil(root.game.capacity/2)
+            readonly property bool sides: width>height*1.12
+            readonly property bool compact: bankSize>3 || (sides ? height/bankSize<78 : height<360)
+            readonly property real size: Math.min(52, width*.125, height*.14)
+            readonly property real seatH: compact ? Math.min(36, height/bankSize) : size+30
+            readonly property real seatW: sides ? Math.min(116,Math.max(66,width*.19)) : Math.min(134,width/bankSize)
+            readonly property real freeW: Math.max(1,width-(sides ? 2*seatW : 0)-6)
+            readonly property real freeH: Math.max(1,height-(sides ? 0 : 2*seatH)-6)
             TreasureTable {
                 id: felt
                 anchors.centerIn: parent
-                width: Math.min(parent.width*.94,parent.height*1.49)
-                height: Math.min(parent.height*.94,width)
+                width: Math.min(parent.width*.98,table.freeW*1.21,table.freeH*1.58)
+                height: Math.min(parent.height*.98,table.freeH*1.22,width)
+            }
+            // Candlelight and shadows are separate cached sprites. Only their
+            // transforms change, so the felt and the board never repaint per frame.
+            Repeater {
+                model:4
+                Item {
+                    id:candle
+                    visible: !chests.grid
+                    required property int index
+                    readonly property real flicker:root.candleWave*Math.cos(index*1.7)
+                    width:Math.max(28,Math.min(54,table.size*1.12));height:width
+                    x:table.width/2+(index%2?1:-1)*felt.width*.365-width/2
+                    y:table.height/2+(index<2?-1:1)*felt.height*.34-height/2
+                    z:1
+                    Canvas {
+                        width:candle.width*2.35;height:width
+                        anchors.centerIn:parent
+                        opacity:.88+candle.flicker*.1
+                        rotation:(candle.index%2?1:-1)*(8+4*candle.flicker)
+                        onWidthChanged:requestPaint()
+                        onHeightChanged:requestPaint()
+                        onPaint:{const c=getContext("2d");c.reset();Scenery.candleGlow(c,width,height)}
+                    }
+                    Canvas {
+                        width:candle.width*1.65;height:width
+                        anchors.centerIn:parent
+                        onWidthChanged:requestPaint()
+                        onHeightChanged:requestPaint()
+                        onPaint:{const c=getContext("2d");c.reset();Scenery.candle(c,width,height)}
+                    }
+                }
+            }
+            SceneMotion.Trace {
+                readonly property var targetSeat: root.canTrade ? guests.itemAt(root.d.merchant) : null
+                from: Qt.point(table.width*.5, table.height)
+                to: targetSeat ? Qt.point(targetSeat.x+targetSeat.width*.5,targetSeat.y+targetSeat.height*.5) : from
+                preview: !!targetSeat
+                ink: "#ffd166"
+                onPreviewChanged: if(preview) launch()
             }
             Repeater {
                 id: guests
                 model: (root.game.players||[]).length
                 Item {
                     id: guest
+                    objectName: "lootGuest_"+index
                     required property int index
-                    readonly property real angle: (index-root.seat)*Math.PI*2/root.game.capacity+Math.PI/2
+                    readonly property int place: (index-root.seat+root.game.capacity+Math.floor((table.bankSize-1)/2))%root.game.capacity
+                    readonly property bool near: place<table.bankSize
+                    readonly property int count: near ? table.bankSize : root.game.capacity-table.bankSize
+                    readonly property int slot: near ? place : root.game.capacity-1-place
+                    readonly property real position: slot-(count-1)/2
                     readonly property int life: root.d.life?.[index]||0
-                    readonly property bool activeTurn: root.d.stage==="open" && root.d.turn===index
-                    width: Math.min(114,table.width*(Math.abs(Math.cos(angle))>.7 ? .193 : .34)); height:table.size+28
-                    x: (table.width-width)/2+Math.min((table.width-width-4)/2,felt.width*.48)*Math.cos(angle)
-                    y: (table.height-height)/2+Math.min((table.height-height-8)/2,felt.height*.5)*Math.sin(angle)
-                    z: 2
-                    opacity: life || (root.busy && root.d.victim===index) ? 1 : .35
-                    scale: activeTurn ? 1.06 : 1
-                    Behavior on scale { NumberAnimation { duration: 230 } }
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
-                        width: Math.min(parent.width,Math.max(58,playerName.implicitWidth+12)); height:31; radius:9
-                        color: guest.activeTurn ? "#46233a" : "#eb1a102a"
-                        border.color: guest.activeTurn ? "#ffe39b" : "#7c505f"
-                    }
+                    readonly property int displayLife: life + (root.hit && root.d.victim===index && !root.landed ? 1 : 0)
+                    readonly property bool activeTurn: !root.busy && root.d.stage==="open" && root.d.turn===index
+                    readonly property bool merchant: root.canTrade && root.d.merchant===index
+                    width: table.seatW; height: table.seatH
+                    scale: merchant ? 1.07 : 1
+                    Behavior on scale { NumberAnimation { duration: Theme.reducedMotion ? 0 : 210 } }
+                    x: (table.width-width)/2+(table.sides ?
+                        (near ? -1 : 1)*Math.min((table.width-width)/2,felt.width*.48+width*.44) :
+                        position*Math.min(table.width/count,width+12))
+                    y: (table.height-height)/2+(table.sides ?
+                        position*Math.min(table.height/count,Math.max(height,felt.height/count)) :
+                        (near ? 1 : -1)*Math.min((table.height-height)/2,felt.height*.47+height*.4))
+                    z: merchant ? 3 : 2
+                    opacity: !life && !(root.busy && root.d.victim===index) ? .35 :
+                        root.canTrade && !merchant && index!==root.seat ? .55 : 1
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: table.size; height: width; radius: width/2
-                        color: "#422844"; border.width: 3
+                        y: table.compact ? 1 : table.size-1
+                        width: table.compact ? parent.width-2 : Math.min(parent.width,Math.max(58,playerName.implicitWidth+12))
+                        height: table.compact ? parent.height-2 : 31; radius: 8
+                        color: root.busy && root.d.victim===guest.index && root.effect.startsWith("card") ? "#6d347c" :
+                            guest.activeTurn ? "#46233a" : "#eb1a102a"
+                        border.color: guest.activeTurn || guest.merchant ? "#ffe39b" : table.compact ? Info.playerColor(guest.index) : "#7c505f"
+                    }
+                    Rectangle {
+                        x: table.compact ? 1 : (parent.width-width)/2
+                        y: table.compact ? (parent.height-height)/2 : 0
+                        width: table.compact ? Math.min(28,parent.height-2) : table.size
+                        height: width; radius: width/2
+                        color: "#422844"; border.width: table.compact ? 2 : 3
                         border.color: root.busy && root.d.victim===guest.index && ["fire","water","ice"].includes(root.effect) ? "#fc5230" :
-                            root.d.stage==="open" && root.d.turn===guest.index ? "#ffdf85" : Info.playerColor(guest.index)
+                            guest.activeTurn || guest.merchant ? "#ffdf85" : Info.playerColor(guest.index)
                         ArcadeAvatar {
-                            anchors.fill: parent; anchors.margins: 3; pane: root.pane; seat: guest.index
-                            confirmed: root.d.stage!=="open" && guest.life>0 && !!root.d.ready?.[seat]
+                            anchors.fill: parent; anchors.margins: parent.border.width
+                            pane: root.pane; seat: guest.index; turnMarker: guest.activeTurn
+                            confirmed: root.d.stage!=="open" && guest.life>0 && !!root.d.ready?.[guest.index]
                         }
-                        Text { visible: root.d.turn===guest.index && root.d.stage==="open"; text:"▼"; color:"#ffe694"; font.bold:true; x: -9; y:height/2 }
+                        Item {
+                            objectName:"lootOffer_"+guest.index
+                            visible:guest.merchant
+                            x:-4; y:parent.height-height; width:24; height:20
+                            Repeater {
+                                model:parent.visible ? 2 : 0
+                                Rectangle {
+                                    required property int index
+                                    width:13; height:18; radius:3; x:index*9
+                                    rotation:index?13:-13
+                                    color:index?"#73388a":"#135874";border.color:"#ffdf85";border.width:1.5
+                                    Text { anchors.centerIn:parent; text:index?"›":"‹";font.bold:true;color:"#fff3ba" }
+                                }
+                            }
+                        }
                     }
                     Text {
                         id: playerName
-                        y: table.size; width: parent.width-6; anchors.horizontalCenter: parent.horizontalCenter; color: guest.activeTurn ? "#ffdf85" : "white"; textFormat: Text.PlainText; elide: Text.ElideRight
-                        font.bold: true; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; text: root.game.players?.[guest.index]?.name||""
+                        x: table.compact ? 29 : 3
+                        y: table.compact ? (parent.height-26)/2 : table.size
+                        width: parent.width-x-3; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
+                        color: guest.activeTurn ? "#ffdf85" : "white"; textFormat: Text.PlainText
+                        font.bold: true; font.pixelSize: 11; text: root.game.players?.[guest.index]?.name||""
                     }
                     Row {
-                        y:table.size+13; anchors.horizontalCenter: parent.horizontalCenter; spacing:3
-                        Text { color:"#ff8290"; font.pixelSize:11; text:"♥".repeat(Math.min(5,guest.life)) }
-                        Image { width:13; height:13; source:Info.art(14) }
+                        y: playerName.y+13; anchors.horizontalCenter: playerName.horizontalCenter; spacing: table.compact ? 1 : 3
+                        Text { color:"#ff8290"; font.pixelSize:11; text:table.compact ? "♥"+guest.displayLife : "♥".repeat(Math.min(5,guest.displayLife)) }
+                        ArcadeToken { width:table.compact ? 11 : 13; height:width; kind:"chest" }
                         Text { color:"#ffda7a"; font.bold:true; font.pixelSize:11; text:root.game.players?.[guest.index]?.score||0 }
+                    }
+                    TapHandler {
+                        enabled: guest.merchant
+                        onTapped: root.play({op:"trade"})
                     }
                 }
             }
             Image {
-                anchors.centerIn: parent; source: Info.art(root.hit?13:12)
-                width: Math.min(felt.width,felt.height)*(root.hit ? .41 : root.drafting ? .42 : .236)
+                id: dragon
+                objectName: "lootDragonAim"
+                anchors.centerIn: parent; source: Info.art(root.breathing ? 13 : 12)
+                width: !root.breathing && !root.drafting && chests.grid ? chests.height/chests.rows :
+                    Math.min(felt.width,felt.height)*(root.breathing ? .41 : root.drafting ? .42 : .236)
                 height: width; fillMode: Image.PreserveAspectFit
-                z: root.hit ? 4 : 0
-                scale: root.hit ? Math.min(1,root.progress*7) : 1
+                z: root.breathing ? 4 : 0
+                // The head wakes before the projectile. A small lean points toward the target.
+                rotation: !root.breathing || Theme.reducedMotion ? 0 :
+                          Math.max(-12,Math.min(12,(effectLayer.ty-effectLayer.height/2)*.08))
+                scale: !root.breathing || Theme.reducedMotion ? 1 :
+                       .88+.12*Math.min(1,(root.progress-root.wakeAt)/.12)
             }
             Item {
                 id: chests
                 visible: !root.drafting; anchors.centerIn: parent
+                rotation: root.refilling && !Theme.reducedMotion ? root.progress*90 : 0
+                scale: root.refilling && !Theme.reducedMotion ? 1-.85*Math.pow(root.progress,2) : 1
+                opacity: root.refilling ? Math.max(0,1-root.progress) : 1
                 Accessible.description: qsTr("Open a chest or play one card first.")
-                width: felt.width*(table.width<420 ? .5 : .59); height: felt.height*.59
+                width: Math.min(table.freeW,felt.width*(grid ? .84 : .67))
+                height: Math.min(table.freeH,felt.height*(grid ? .78 : .68))
                 readonly property int count: root.d.boxes?.length || 1
-                readonly property real edge: Math.max(21,Math.min(59,Math.PI*Math.min(width,height)/count*.98))
+                readonly property bool grid: count>18 || (count>10 && Math.min(table.freeW,table.freeH)<205)
+                // Use an odd number of rows and leave the middle free for the dragon.
+                readonly property int rows: Math.max(3,2*Math.round((Math.sqrt((count+2)*height/Math.max(1,width))-1)/2)+1)
+                readonly property int columns: Math.ceil((count+2)/rows)
+                function cell(i) { return i<count/2 ? i : columns*rows-count+i }
+                readonly property real edge: {
+                    if (grid) return Math.max(1,Math.min(64,width/columns*.93,height/rows*.93))
+                    // Trunks are square. At a diagonal, arc length overestimates clearance.
+                    let gap=Math.min(68,table.freeW-width,table.freeH-height)
+                    for(let i=0;i<count;++i)
+                        gap=Math.min(gap,Math.max(Math.abs(px(i+1)-px(i)),Math.abs(py(i+1)-py(i))))
+                    return Math.max(1,gap*.92)
+                }
                 function angle(i) { return (i+.5)*Math.PI*2/count }
-                function px(i) { return width*(1+Math.sin(angle(i)))/2 }
-                function py(i) { return height*(1-Math.cos(angle(i)))/2 }
+                function px(i) { return grid ? (cell(i)%columns+.5)*width/columns : width*(1+Math.sin(angle(i)))/2 }
+                function py(i) { return grid ? (Math.floor(cell(i)/columns)+.5)*height/rows : height*(1-Math.cos(angle(i)))/2 }
                 Repeater {
                     model: root.d.boxes?.length||0
                     Button {
@@ -187,13 +385,78 @@ ArcadeBoard {
                         objectName: "chest_"+index
                         width: chests.edge; height: width; padding: 0
                         x: chests.px(index)-width/2; y: chests.py(index)-height/2
-                        opacity: stateCode<0?0:1
-                        enabled: stateCode>=0 && (root.placing || root.moving) && (root.card<0 || (root.hand[root.card]<2 && stateCode!==2 && !(root.hand[root.card]===0 && stateCode===1)))
+                        readonly property bool sealedBox: (root.d.seals?.[index]||0)>0
+                        readonly property bool markedBox: (root.d.flags?.[index]||0)>0
+                        readonly property bool neighbour: root.lamp>=0 && [1,chests.count-1].includes(Math.abs(index-root.lamp))
+                        readonly property bool advised: root.d.whisper===index
+                        readonly property bool sprung: root.hit && root.d.target===index
+                        opacity: sprung ? 1 : (root.targetsChest || root.suggesting) && !enabled ? .35 : stateCode<0 ? .62 : 1
+                        Rectangle {
+                            objectName: "lootAim_"+chest.index
+                            visible: chest.enabled && (root.targetsChest || root.suggesting || root.placing || root.d.used)
+                            opacity:.62+.38*root.beacon
+                            Rectangle {
+                                anchors.centerIn:parent;width:chest.width*.99;height:chest.height*.92
+                                radius:width*.33;border.color:"#ffe897";border.width:2
+                                color:"#20ffc34a";scale:1+.08*root.beacon
+                            }
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: parent.height*.24; width:parent.width*.82; height:Math.max(3,parent.height*.09)
+                            radius:height/2; color:"#fff2a1"; z:2
+                            Rectangle {anchors.fill:parent;anchors.margins:-3;color:"#55ffc34a";radius:height/2}
+                        }
+                        Rectangle {
+                            objectName: "trapOrigin_"+chest.index
+                            anchors.fill: parent; anchors.margins: -3; z: 5
+                            visible: chest.sprung
+                            radius: 8; color: "transparent"; border.width: 2; border.color: root.blast
+                            Text {
+                                anchors.centerIn: parent
+                                text: "✹"; color: root.blast; font.pixelSize: Math.max(16,chest.height*.64)
+                                style: Text.Outline; styleColor: "#421d35"
+                            }
+                        }
+                        rotation: sprung && !Theme.reducedMotion && root.progress<root.wakeAt ?
+                            Math.sin(root.progress/root.wakeAt*Math.PI*4)*9*(1-root.progress/root.wakeAt) : 0
+                        Behavior on opacity { NumberAnimation {duration: Theme.reducedMotion ? 0 : 370} }
+                        enabled: stateCode>=0 && !sealedBox && (root.placing || root.suggesting ||
+                                 (root.moving && (root.card<0 || root.eligible(index,root.selectedKind))))
                         Accessible.name: qsTr("Chest %1").arg(index+1)
-                        Accessible.description: stateCode===2 ? qsTr("Trap") : stateCode===1 ? qsTr("Safe") : ""
-                        background: Rectangle { radius: 6; color: chest.hovered?"#91623f":"transparent"; border.color: chest.stateCode===2?"#ff516f":chest.stateCode===1?"#67f7c4":"transparent"; border.width: 2 }
-                        contentItem: Image {
-                            source: Info.art(14); fillMode: Image.PreserveAspectFit
+                        Accessible.description: [stateCode<0 ? "✓" : stateCode===2 ? qsTr("Trap") : stateCode===1 ? qsTr("Safe") : "",
+                            sealedBox ? root.labels[9] : "", markedBox ? root.labels[6] : "", advised ? root.labels[11] : ""].join(" ").trim()
+                        background: Rectangle {
+                            radius:6; color: chest.hovered?"#91623f":"transparent"
+                            border.color: chest.advised?"#e0c3ff":chest.neighbour?"#ffdc62":chest.stateCode===2?"#ff516f":chest.stateCode===1?"#67f7c4":chest.enabled && root.moving && !root.d.used && root.card<0 ? "#70ffd67b" : "transparent"
+                            border.width: chest.enabled && root.moving ? 2 : 1
+                            Rectangle {
+                                anchors.fill: parent; radius: parent.radius
+                                visible: chest.enabled && root.moving
+                                color: "#ffd17a"
+                                opacity: .09+.045*Math.cos(lootAtmosphere.phase(1800)*2*Math.PI+chest.index*.35)
+                            }
+                        }
+                        z: down || visualFocus ? 3 : 1
+                        contentItem: ArcadeToken {
+                            kind: "chest"; opened: chest.stateCode<0
+                            scale: (chest.down || chest.visualFocus) ? Math.max(1.15,44/chest.width) : 1
+                            Behavior on scale { NumberAnimation { duration: Theme.reducedMotion ? 0 : 95 } }
+                            Rectangle {
+                                visible: chest.stateCode>=0 && !chest.markedBox && (chest.sealedBox || chest.advised || root.lamp===chest.index)
+                                anchors.left: parent.left; anchors.bottom: parent.bottom
+                                width:16; height:width; radius:8
+                                color: chest.sealedBox?"#514a99":chest.advised?"#9354ad":root.lamp===chest.index?"#a65516":"#ac365e"
+                                border.color:"white"
+                                Text {
+                                    anchors.centerIn:parent; color:"white"; font.bold:true
+                                    text: chest.sealedBox?"▣":chest.advised?"✦":root.lamp===chest.index ? String(root.d.lantern?.[1]??0) : "?"
+                                }
+                            }
+                            ArcadeAvatar {
+                                visible: chest.markedBox && chest.stateCode>=0
+                                anchors.left: parent.left; anchors.bottom: parent.bottom
+                                width:Math.max(17,Math.min(26,chest.width*.49)); height:width
+                                pane:root.pane; seat:(root.d.flags?.[chest.index]||1)-1
+                            }
                             Rectangle {
                                 visible: chest.stateCode>0
                                 anchors.top:parent.top; anchors.right:parent.right
@@ -203,42 +466,146 @@ ArcadeBoard {
                             }
                         }
                         onClicked: {
-                            if (root.card>=0) root.use(index)
+                            if (root.suggesting) root.play({op:"whisper",box:index})
+                            else if (root.card>=0) root.use(index)
                             else root.play({op:root.placing?"place":"open",box:index})
                         }
                     }
                 }
             }
+            Text {
+                anchors.centerIn: parent; visible: !!root.d.compass
+                text: root.d.compass===2 ? "↔" : root.d.compass===1 ? "➜" : "←"
+                color:"#82edff"; style:Text.Outline; styleColor:"#142033"
+                font.bold:true; font.pixelSize:Math.min(58,table.width*.15)
+            }
+            ArcadeBurst {
+                width: Math.min(felt.width,felt.height); height:width; anchors.centerIn:parent
+                visible: root.refilling; progress: root.progress; ink:"#ffce63"
+            }
             Item {
                 id: effectLayer; anchors.fill: parent; z: 5
-                visible: root.busy && !!root.effect
+                visible: (root.busy || root.effectRunning) && !!root.effect
                 readonly property var receiver: guests.itemAt(root.d.victim??-1)
-                readonly property real tx: receiver ? receiver.x+receiver.width/2 : width/2
-                readonly property real ty: receiver ? receiver.y+table.size/2 : height/2
-                readonly property real sx: root.gold ? chests.x+chests.px(root.d.target) : width/2
-                readonly property real sy: root.gold ? chests.y+chests.py(root.d.target) : height/2
-                readonly property real t: Math.min(1,root.progress*1.57)
-                Repeater {
-                    model: effectLayer.visible && (root.gold||root.hit) && !Theme.reducedMotion ? 15 : 0
-                    Rectangle {
-                        required property int index
-                        readonly property real p: Math.max(0,Math.min(1,(root.progress-.5)*2))
-                        readonly property real r: p*(32+(index%3)*15)
-                        x: effectLayer.tx+Math.cos(index*2.4)*r-width/2
-                        y: effectLayer.ty+Math.sin(index*2.4)*r-height/2
-                        width: 4+index%4; height: width; radius: width/2; opacity: p>0?1-p:0
-                        color: index%3===0?"white":root.gold?"#ffe68b":root.blast
+                readonly property real tx: receiver ? receiver.x+(table.compact ? 14 : receiver.width/2) : width/2
+                readonly property real ty: receiver ? receiver.y+(table.compact?receiver.height:table.size)/2 : height/2
+                readonly property real aimLength: Math.max(1,Math.hypot(tx-width/2,ty-height/2))
+                readonly property real sx: root.gold ? chests.x+chests.px(root.d.target) :
+                    width/2+(tx-width/2)/aimLength*dragon.width*.27
+                readonly property real sy: root.gold ? chests.y+chests.py(root.d.target) :
+                    height/2+(ty-height/2)/aimLength*dragon.height*.27
+                readonly property real t: root.hit ?
+                    Math.max(0,Math.min(1,(root.progress-root.launchAt)/(root.impactAt-root.launchAt))) :
+                    Math.min(1,root.progress*1.57)
+                Item {
+                    id: exchange
+                    objectName:"lootExchange"
+                    anchors.fill:parent
+                    readonly property var giver: root.effect==="card7" && root.d.target>=0 ? guests.itemAt(root.d.target) : null
+                    visible: !!giver && !!effectLayer.receiver
+                    readonly property real t: Math.min(1,root.progress*1.35)
+                    readonly property real sx: giver ? giver.x+giver.width/2 : width/2
+                    readonly property real sy: giver ? giver.y+giver.height/2 : height/2
+                    Repeater {
+                        model:exchange.visible ? 2 : 0
+                        Rectangle {
+                            required property int index
+                            readonly property real u:index ? 1-exchange.t : exchange.t
+                            readonly property real arc:(index ? -1 : 1)*Math.sin(Math.PI*u)*.13
+                            readonly property real dx:effectLayer.tx-exchange.sx
+                            readonly property real dy:effectLayer.ty-exchange.sy
+                            width:Math.min(32,table.size*.85);height:width*1.4;radius:4
+                            x:exchange.sx+dx*u-dy*arc-width/2
+                            y:exchange.sy+dy*u+dx*arc-height/2
+                            rotation:arc*120
+                            color:index ? "#365467" : "#643768";border.width:2;border.color:"#ffde95"
+                            Text {anchors.centerIn:parent;text:"✦";color:"#ffe8a6";font.pixelSize:parent.width*.65}
+                        }
                     }
+                }
+                Rectangle {
+                    id: aim
+                    visible: root.breathing && !root.landed
+                    x:effectLayer.tx-width/2; y:effectLayer.ty-height/2
+                    width: Math.min(58,table.width*.15); height:width; radius:width/2
+                    color:"transparent"; border.width:2; border.color:root.blast
+                    opacity:.72
+                    Text { anchors.centerIn:parent; text:root.effect==="ice"?"❄":root.effect==="water"?"≋":"✸"
+                        color:root.blast; font.bold:true; font.pixelSize:15 }
+                }
+                ArcadeBurst {
+                    visible: root.gold || root.landed
+                    width: Math.min(142,table.width*.47); height: width
+                    x:effectLayer.tx-width/2; y:effectLayer.ty-height/2
+                    progress:Math.max(0,Math.min(1,(root.progress-(root.hit ? root.impactAt : .5))/(root.hit ? 1-root.impactAt : .5)))
+                    ink:root.gold?"#ffe68b":root.blast
                 }
                 Item {
                     width: 47; height: width
+                    visible: !root.hit || (root.progress>=root.launchAt && !root.landed)
                     opacity: Math.min(1,(1-root.progress)*3)
                     x: effectLayer.sx+(effectLayer.tx-effectLayer.sx)*effectLayer.t-width/2
                     y: effectLayer.sy+(effectLayer.ty-effectLayer.sy)*effectLayer.t-height/2-Math.sin(effectLayer.t*Math.PI)*32
-                    Image { anchors.fill: parent; source: Info.art(7); visible: root.gold }
-                    Rectangle { anchors.fill: parent; radius: width/2; visible: root.hit; color: root.blast; opacity: .8 }
-                    Text { anchors.centerIn: parent; color: "white"; font.pixelSize: 28; visible: root.hit
-                        text: root.effect==="ice"?"❄":root.effect==="water"?"≋":"✸" }
+                    Repeater {
+                        model: root.hit && !Theme.reducedMotion ? 5 : 0
+                        Rectangle {
+                            required property int index
+                            x: 17-(effectLayer.tx-effectLayer.sx)*.018*(index+1)
+                            y: 17-(effectLayer.ty-effectLayer.sy)*.018*(index+1)
+                            width: 15-index*2; height: width; radius: width/2
+                            color: root.blast; opacity: .8-index*.13
+                        }
+                    }
+                    ArcadeToken.Coin { anchors.fill: parent; visible: root.gold; rotation: Theme.reducedMotion ? 0 : effectLayer.t*360 }
+                    Canvas {
+                        id: breath
+                        anchors.fill:parent; visible:root.hit
+                        readonly property string element:root.effect
+                        rotation: Math.atan2(effectLayer.ty-effectLayer.sy,effectLayer.tx-effectLayer.sx)*180/Math.PI
+                        onElementChanged:requestPaint()
+                        onWidthChanged:requestPaint()
+                        onHeightChanged:requestPaint()
+                        onPaint: {
+                            const c=getContext("2d"); c.reset()
+                            if(width<=0 || height<=0)return
+                            c.scale(width/47,height/47)
+                            const g=c.createLinearGradient(4,23,42,23)
+                            g.addColorStop(0,"transparent");g.addColorStop(.38,root.blast);g.addColorStop(1,"#fffce2")
+                            c.fillStyle=g; c.strokeStyle=root.blast; c.lineWidth=2
+                            c.beginPath()
+                            if(element==="ice") {
+                                c.moveTo(3,25);c.lineTo(23,10);c.lineTo(44,23);c.lineTo(23,36);c.closePath()
+                                c.fill();c.stroke()
+                                c.beginPath();c.moveTo(3,25);c.lineTo(28,22);c.lineTo(44,23)
+                                c.lineTo(23,36);c.strokeStyle="#d6ffff";c.stroke()
+                            } else if(element==="water") {
+                                c.moveTo(2,27);c.bezierCurveTo(16,25,22,10,35,13)
+                                c.bezierCurveTo(48,17,45,33,32,35);c.bezierCurveTo(21,38,12,28,2,27)
+                                c.fill();c.stroke()
+                            } else {
+                                c.moveTo(2,30);c.bezierCurveTo(14,26,13,16,24,10)
+                                c.quadraticCurveTo(20,19,30,17);c.quadraticCurveTo(34,12,40,17)
+                                c.bezierCurveTo(49,24,42,34,32,36);c.quadraticCurveTo(18,37,2,30)
+                                c.fill();c.stroke()
+                            }
+                            c.fillStyle="#fffce2";c.beginPath();c.arc(34,23,4,0,Math.PI*2);c.fill()
+                        }
+                    }
+                }
+                Item {
+                    objectName:"lootImpactHeart"
+                    readonly property int displayLife: (root.d.life?.[root.d.victim] || 0) + (root.hit && !root.landed ? 1 : 0)
+                    x:Math.max(0,Math.min(effectLayer.width-40,effectLayer.tx+table.size*.30))
+                    y:Math.max(0,effectLayer.ty-28); width:40; height:40
+                    visible:root.landed
+                    Text {
+                        anchors.centerIn:parent; text:"♥"
+                        color:"#ff697a"; style:Text.Outline; styleColor:"#4c172c"; font.pixelSize:27
+                    }
+                    Rectangle {
+                        visible: !Theme.reducedMotion && root.landed
+                        anchors.centerIn:parent; width:3; height:29; rotation:22; color:"#fff0d3"
+                    }
                 }
                 Text {
                     id: impact
@@ -246,31 +613,38 @@ ArcadeBoard {
                     x: Math.max(0,Math.min(parent.width-width,(isCard ? parent.width/2 : effectLayer.tx)-width/2))
                     y: Math.max(0,(isCard ? parent.height/2 : effectLayer.ty)-height/2)
                     color: root.hit?"#ff9b83":"#ffed92"; style: Text.Outline; styleColor: "#380f24"; font.pixelSize: 26; font.bold: true
-                    text: root.gold?"+1 ✦":isCard ? root.labels[Number(root.effect.slice(4))]||"" : "−1 ♥"
+                    width: Math.min(implicitWidth,table.width-10)
+                    fontSizeMode:Text.HorizontalFit; minimumPixelSize:13
+                    text: root.refilling ? "✦  ↻  ✦" : root.gold?"+1 ✦":isCard ? root.labels[Number(root.effect.slice(4))]||"" : root.landed?"−1 ♥":""
                     opacity: 0
                     SequentialAnimation {
                         id: sparkle
-                        PauseAnimation { duration: impact.isCard || Theme.reducedMotion ? 0 : 490 }
+                        PauseAnimation { duration: impact.isCard ? 0 : root.hit ? 1188 : 490 }
                         NumberAnimation { target: impact; property:"opacity"; from: 1; to: 0; duration: 880 }
                     }
                 }
             }
         }
+        }
         Flickable {
             id: rack
-            visible: !root.drafting && root.hand.length>0 && root.d.stage!=="place" && !!root.d.life?.[root.seat]
-            Layout.fillWidth: true; Layout.preferredHeight: Math.min(128,root.height*.31)
-            contentWidth: cards.width; clip: true; boundsBehavior: Flickable.StopAtBounds
-            onVisibleChanged: if(visible) contentX=0
+            visible: (root.d.stage==="open" || root.refilling) && root.hand.length>0 && !!root.d.life?.[root.seat]
+            Layout.fillWidth: !root.lowLandscape; Layout.fillHeight: root.lowLandscape
+            Layout.preferredWidth: root.lowLandscape ? Math.min(85,root.width*.2) : 0
+            Layout.preferredHeight: root.lowLandscape ? 0 : Math.min(148,root.height*.26)
+            contentWidth: cards.width; contentHeight: cards.height+8; clip: true; boundsBehavior: Flickable.StopAtBounds
+            onVisibleChanged: if(visible) { contentX=0; contentY=0 }
             ScrollIndicator.horizontal: ScrollIndicator {}
-            Row {
+            ScrollIndicator.vertical: ScrollIndicator {}
+            Grid {
                 id: cards
-                x: Math.max(0,(rack.width-width)/2); spacing: 6; y: 6
+                columns: root.lowLandscape ? 1 : Math.max(1,root.hand.length)
+                x: Math.max(0,(rack.width-width)/2); spacing: 5; y: 6
                 Repeater {
                     model: rack.visible ? root.hand.length : 0
                     ActionCard {
-                        width: Math.min((rack.width-12)/3,(rack.height-10)*.72)
-                        height: rack.height-10
+                        width: root.lowLandscape ? rack.width-4 : Math.min((rack.width-12)/3,height*.76)
+                        height: root.lowLandscape ? Math.max(45,(rack.height-20)/3) : rack.height-10
                     }
                 }
             }

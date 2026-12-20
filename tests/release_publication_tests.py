@@ -460,7 +460,7 @@ target_link_libraries(consumer PRIVATE squad_apm)
         (self.root / "cmake").unlink()
         shutil.copytree(self.repo / "cmake", self.root / "cmake")
         (self.root / "tests").mkdir()
-        for name in ("CMakeLists.txt", "tests/macos-ci.sh", "tests/windows-ci.ps1", "tests/linux-ci.sh"):
+        for name in ("CMakeLists.txt", "tests/macos-ci.sh", "tests/windows-ci.ps1", "tests/linux-ci.sh", "tests/linux-qt.sh", "tests/linux.Dockerfile"):
             shutil.copy2(self.repo / name, self.root / name)
         workflow = (self.repo / ".github/workflows/verify.yml").read_text()
         selections = re.findall(r"^      cache_inputs: '(.*)'$", workflow, re.MULTILINE)
@@ -482,7 +482,7 @@ target_link_libraries(consumer PRIVATE squad_apm)
                         self.assertEqual(selected_files(), baseline)
                     finally:
                         path.write_text(original)
-            for name in ("cmake/qt-network-security.patch", "cmake/qt-wayland.patch"):
+            for name in ("cmake/qt-wayland.patch", "tests/linux-qt.sh", "tests/linux.Dockerfile"):
                 with self.subTest(selection=selection, linux_only=name):
                     path = self.root / name
                     original = path.read_text()
@@ -632,7 +632,7 @@ elif name == "xcrun" and args[:2] == ["notarytool", "log"]:
                 build = self.root / scenario
                 runtime = build / "app/ffmpeg/lib"
                 runtime.mkdir(parents=True)
-                for library in ("avcodec.61", "avutil.59", "swscale.8", "avformat.61", "swresample.5"):
+                for library in ("avcodec.63", "avutil.61", "swscale.10", "avformat.63", "swresample.7"):
                     (runtime / f"lib{library}.dylib").write_bytes(b"patched runtime")
                 result = subprocess.run(["sh", str(self.repo / "tests/macos-ci.sh"),
                     str(self.root), str(build), "package"], capture_output=True, text=True, timeout=20,
@@ -682,8 +682,8 @@ elif name == "xcrun" and args[:2] == ["notarytool", "log"]:
                     self.assertTrue(all(calls.index(call) < deploy for call in nested_helpers))
                     runtime_signatures = signed[4:]
                     self.assertEqual({Path(call[-1]).name for call in runtime_signatures},
-                                     {"libavcodec.61.dylib", "libavutil.59.dylib", "libswscale.8.dylib",
-                                      "libavformat.61.dylib", "libswresample.5.dylib", "squadspeak.app"})
+                                     {"libavcodec.63.dylib", "libavutil.61.dylib", "libswscale.10.dylib",
+                                      "libavformat.63.dylib", "libswresample.7.dylib", "squadspeak.app"})
                     self.assertTrue(all(calls.index(call) > deploy for call in runtime_signatures))
                     log = next(i for i, call in enumerate(calls) if call[1:3] == ["notarytool", "log"])
                     staple = next(i for i, call in enumerate(calls) if call[1:3] == ["stapler", "staple"])

@@ -234,22 +234,19 @@ jobs:
       runner: ${{ matrix.runner }}
       mode: ${{ matrix.mode }}
       dockerfile: tests/linux.Dockerfile
-      context: tests
+      context: .
       image: squadspeak-ci
       cache_dependencies: ${{ matrix.mode == 'release' }}
-      cache_inputs: '["tests/linux-ci.sh", "cmake/Dependencies.cmake", "cmake/AudioProcessing.cmake", "cmake/Media.cmake", "cmake/Updates.cmake", "cmake/*.patch", "cmake/source_archives.json", "src/teamspeak_bridge/Cargo.lock", "rust-toolchain.toml", "cmake/TeamSpeak.cmake"]'
+      cache_inputs: '["tests/linux-ci.sh", "tests/linux-qt.sh", "tests/linux.Dockerfile", "cmake/Dependencies.cmake", "cmake/AudioProcessing.cmake", "cmake/Media.cmake", "cmake/Updates.cmake", "cmake/*.patch", "cmake/source_archives.json", "src/teamspeak_bridge/Cargo.lock", "rust-toolchain.toml", "cmake/TeamSpeak.cmake"]'
       dependency_cache_paths: |
         build/native-cache/teamspeak
         build/native-cache/cargo-cache
         build/native-cache/_deps/qt_capture-*
         build/native-cache/_deps/qt_qml-*
-        build/native-cache/_deps/qt_network-*
         build/native-cache/qt-capture
         build/native-cache/qt-qml
-        build/native-cache/qt-network
         build/native-cache/squad_qt_capture_build-prefix
         build/native-cache/squad_qt_qml_build-prefix
-        build/native-cache/squad_qt_network_build-prefix
       build_command: |
         set -eu
         mkdir -p build/ci build/compiler-cache build/native-cache
@@ -271,7 +268,7 @@ jobs:
         set -eu
         if test "$BUILD_MODE" = release; then
           docker buildx build --target runtime --load --tag native-ci:runtime \
-            --cache-from "type=gha,scope=linux-$RUNNER_ARCH" --file tests/linux.Dockerfile tests
+            --cache-from "type=gha,scope=linux-$RUNNER_ARCH" --file tests/linux.Dockerfile .
           docker run --rm --init --user "$(id -u):$(id -g)" \
             --mount "type=bind,src=$PWD,dst=/source,readonly" \
             --mount "type=bind,src=$PWD/build/ci,dst=/output,readonly" \

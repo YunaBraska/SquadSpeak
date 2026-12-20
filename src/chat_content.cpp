@@ -164,7 +164,7 @@ QString ChatContent::membershipText(const QString& kind, const QString& name) {
     if (kind == "joined") return tr("%1 joined.").arg(name);
     if (kind == "left") return tr("%1 left.").arg(name);
     if (kind == "kicked") return tr("%1 was kicked.").arg(name);
-    if (kind == "banned") return tr("%1 was banned from the channel.").arg(name);
+    if (kind == "banned") return tr("%1 was banned from the room.").arg(name);
     return {};
 }
 

@@ -8,6 +8,7 @@
 #include <QCryptographicHash>
 #include <QTemporaryDir>
 #include <cmath>
+#include <QDir>
 #include <limits>
 #include <numbers>
 #include <random>
@@ -317,12 +318,15 @@ private slots:
 
     void eventSoundAssetsAreDistinctBoundedPcm() {
         QSet<QByteArray> hashes;
-        for (const auto* name : {"join", "leave", "kick", "ban", "message", "announcement",
-                "game-sprout", "game-mist", "game-reef", "game-tower", "game-coins", "game-ward", "game-phase", "game-spark", "game-ink", "game-fold", "game-bell",
-                "game-frost", "game-fire", "game-bolt", "game-wind",
-                "game-choose", "game-move", "game-melt", "game-freeze", "game-extinguish", "game-trap", "game-win", "game-end",
-                "piece-neutral", "piece-core", "piece-trap", "piece-fire", "piece-water", "piece-ice"}) {
-            QFile file(QString(":/qt/qml/SquadSpeak/ui/sounds/%1.wav").arg(name));
+        const QDir directory(":/qt/qml/SquadSpeak/ui/sounds");
+        const QStringList sounds = directory.entryList({"*.wav"}, QDir::Files);
+        QVERIFY(sounds.contains("message.wav"));
+        QVERIFY(sounds.contains("game-triumph.wav"));
+        QVERIFY(sounds.contains("office-door.wav"));
+        for (const auto& filename : sounds) {
+            QFile file(directory.filePath(filename));
+            const auto id = filename.chopped(4).toLatin1();
+            const auto* name = id.constData();
             QVERIFY2(file.open(QIODevice::ReadOnly), name);
             const auto bytes = file.readAll();
             QVERIFY(bytes.size() >= 44);
@@ -334,7 +338,11 @@ private slots:
             QVERIFY(u32(24) == 24000 || u32(24) == 48000);
             QCOMPARE(u32(28), u32(24) * 2); QCOMPARE(u16(32), 2);
             QCOMPARE(bytes.sliced(36, 4), "data"); QCOMPARE(u32(40), bytes.size() - 44);
-            QVERIFY(u32(40) >= u32(24) / 5 && u32(40) <= u32(24) * 2);
+            const QByteArrayView cue(name);
+            const bool rain=cue=="office-rain";
+            const bool music=cue=="game-win" || cue=="game-end" || cue=="game-triumph";
+            const auto duration = double(u32(40)) / u32(28);
+            QVERIFY2(duration >= (music ? 1.8 : .1) && duration <= (music ? 3.2 : rain ? 3. : .7), name);
             int peak = 0;
             double energy = 0;
             for (qsizetype offset = 44; offset + 1 < bytes.size(); offset += 2) {
@@ -343,16 +351,19 @@ private slots:
                 energy += double(sample) * sample;
             }
             QVERIFY(peak > 1000 && peak < 10000);
+            if (QByteArrayView(name).startsWith("office-")) {
+                const auto rms=std::sqrt(energy/(u32(40)/2));
+                QVERIFY2(rms>250 && rms<2200 && (rain || double(u32(40))/u32(28)<=.7),name);
+            }
             if (QByteArrayView(name).startsWith("game-") || QByteArrayView(name).startsWith("piece-")) {
-                const auto duration = double(u32(40)) / u32(28);
-                QVERIFY2(duration >= 0.1 && duration <= 0.7, name);
                 const auto rms = std::sqrt(energy / (u32(40) / 2));
-                QVERIFY2(rms > 300 && rms < 4000, name);
+                // Short repeated impacts should stay below the score fanfare, including on speakers.
+                QVERIFY2(rms > (music ? 1100 : 850) && rms < (music ? 1650 : 1300), name);
             }
             QCOMPARE(u16(44), 0); QCOMPARE(u16(int(bytes.size()) - 2), 0);
             hashes.insert(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256));
         }
-        QCOMPARE(hashes.size(), 35);
+        QCOMPARE(hashes.size(), sounds.size());
     }
 
     void echoDefaultsAndDeviceProfilesPersist() {

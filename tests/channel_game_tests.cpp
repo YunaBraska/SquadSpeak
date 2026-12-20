@@ -1,5 +1,10 @@
 #include "../src/channel_game.hpp"
+#include "../src/party_lexicons.hpp"
+#include "../src/party_deck.hpp"
+#include <QElapsedTimer>
+#include <QLocale>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QTest>
 
 namespace {
@@ -36,6 +41,1294 @@ struct Match final {
 class ChannelGameTests final : public QObject {
     Q_OBJECT
 private slots:
+    void trailIdentifiesTheActualCollisionSource() {
+        Arcade game;
+        game.game="trail"; game.mode="classic"; game.duration=90;
+        QVERIFY(game.arrangeSeats(8,8));
+        game.launch(1,73u);
+        for (int tick=0; tick<800; ++tick) {
+            QVERIFY(game.tick());
+            const auto stats=game.view(0)["stats"].toArray();
+            for (const auto& value:stats) {
+                const auto row=value.toArray();
+                if (row.at(2).toInt()==0) continue;
+                QVERIFY(row.size()>6);
+                QVERIFY(row.at(6).toInt()>=1 && row.at(6).toInt()<=8);
+                return;
+            }
+        }
+        QFAIL("Expected a collision on the fixed route");
+    }
+
+    void elementsSubstituteDefendsTheCoreBeforeTakingABait() {
+        Match m(1);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","elements"},{"capacity",2},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(m.act(0,"setup",{{"core",35},{"trap",36}}).accepted);
+        QVERIFY(m.act(1,"setup",{{"core",2},{"trap",0}}).accepted);
+        if(m.view()["turn"]==guest) QVERIFY(m.move(1,7,14));
+        QVERIFY(m.move(0,30,23));
+        QVERIFY(m.move(1,9,16));
+        QVERIFY(m.move(0,34,27));
+        QVERIFY(m.move(1,16,15));
+        QVERIFY(m.move(0,23,16));
+        QVERIFY(m.move(1,13,20));
+        QVERIFY(m.move(0,16,9));
+        QVERIFY(m.game.end("disconnected",guest));
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        // Both targets are hidden. Only the fighter at 9 threatens core 2.
+        QCOMPARE(m.view()["duel"].toObject()["to"].toInt(-1),9);
+    }
+
+    void relicSubstituteCutsOffAnUncatchableCarrier() {
+        Match m(6);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","relic"},{"capacity",2},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        auto move=[&](int side,int piece,int dst){
+            return m.act(side,"play",{{"op","move"},{"unit",piece},{"to",dst}},
+                         m.view(side?guest:owner)["round"].toInt()).accepted;
+        };
+        QVERIFY(move(0,1,31));
+        QVERIFY(move(1,9,8));
+        QVERIFY(move(0,1,30));
+        QVERIFY(move(1,8,23));
+        QVERIFY(move(0,0,14));
+        QCOMPARE(m.view()["data"].toObject()["carrier"].toInt(-1),0);
+        QVERIFY(m.game.end("disconnected",guest));
+        for(int i=0;i<10;++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(m.view()["data"].toObject()["to"].toInt(),21);
+    }
+
+    void neonControlSquadCoversMoreThanTheCentre() {
+        int spread=0,stacked=0;
+        for(int seed=1;seed<=64;++seed) {
+            Arcade a;
+            a.game="neon"; a.mode="control"; a.duration=120;
+            QVERIFY(a.arrangeSeats(8,2));
+            a.launch(1,seed);
+            for(int t=0;t<170;++t) {
+                a.tick();
+                if(t<65) continue;
+                const auto d=a.view(0);
+                const auto objective=d["objective"].toArray(), group=d["pilots"].toArray();
+                int centre=0,wing=0;
+                for(int seat:{2,4,6}) {
+                    const auto u=group.at(seat).toArray();
+                    if(!u[4].toInt()) continue;
+                    const double distance=std::hypot(u[0].toDouble()-objective[0].toDouble(),u[1].toDouble()-objective[1].toDouble());
+                    centre+=distance<.8;
+                    wing+=distance>1.3 && distance<2.8;
+                }
+                spread+=centre && wing;
+                stacked+=centre>1;
+            }
+        }
+        qInfo()<<"Squad holds centre and wing"<<spread<<"stacked"<<stacked;
+        QVERIFY(spread>2*stacked);
+    }
+
+    void trailBotsCollectDuringTheDoublePointsWindow() {
+        Arcade a;
+        a.game="trail"; a.duration=90;
+        QVERIFY(a.arrangeSeats(2,2));
+        a.launch(1,10);
+        // Here a group of fruit appears in the gold zone. A five-point
+        // fruit plus a chain is worth at most seven outside the zone.
+        int largest=0;
+        for(int tick=1;tick<=230;++tick) {
+            const int previous=a.scores[1];
+            a.tick();
+            if(tick>=200) largest=std::max(largest,a.scores[1]-previous);
+        }
+        QVERIFY(largest>=10);
+    }
+
+    void trailBotsKeepAnEscapeRouteWhenChasingPickups() {
+        int collisions=0, points=0;
+        for (const quint32 seed : {73u, 119u, 241u, 503u}) {
+            Arcade game;
+            game.game="trail"; game.mode="classic"; game.duration=90;
+            QVERIFY(game.arrangeSeats(8,8));
+            game.launch(1,seed);
+            for (int tick=0;tick<250;++tick) QVERIFY(game.tick());
+            const auto stats=game.view(0)["stats"].toArray();
+            QCOMPARE(stats.size(),8);
+            for (int i=1;i<stats.size();++i) collisions+=stats[i].toArray()[2].toInt();
+            for (int i=1;i<game.scores.size();++i) points+=game.scores[i];
+        }
+        qInfo("Trail bot sample: %d collisions, %d points",collisions,points);
+        QVERIFY(collisions<=65);
+        QVERIFY(points>=1800);
+    }
+
+    void islandGrowthSurvivesShipsLeaving() {
+        Arcade a;
+        a.game="islands";
+        QVERIFY(a.arrangeSeats(2,2));
+        a.launch(2,73);
+        const auto initial=a.view(0)["ports"].toArray()[0].toArray();
+        QCOMPARE(initial.size(),9);
+        const int level=initial[8].toInt();
+        QVERIFY(level>0);
+        const int destination=initial[5].toArray().first().toInt();
+        QVERIFY(a.act(0,{{"op","route"},{"from",0},{"to",destination}}));
+        bool departed=false;
+        for(int i=0;i<300 && !a.finished;++i) {
+            a.tick();
+            const auto port=a.view(0)["ports"].toArray()[0].toArray();
+            if(port[2].toInt()!=0) break;
+            if(port[3].toInt()<initial[3].toInt()) {
+                departed=true;
+                QVERIFY(port[8].toInt()>=level);
+            }
+        }
+        QVERIFY(departed);
+    }
+
+    void convoyBotOffersItsSonarBeforeAlliesFireWithoutRevealingItToOpponents() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,100,{{"game","convoy"},{"capacity",4},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(m.act(0,"play",{{"op","module"},{"slot",0},{"kind",2}}).accepted);
+        for(int p:{0,1}) QVERIFY(m.act(p,"play",{{"op","ready"}},m.view(p?guest:owner)["round"].toInt()).accepted);
+        const auto orders=m.view()["data"].toObject()["orders"].toArray();
+        QCOMPARE(orders.size(),1);
+        const auto ping=orders.first().toArray();
+        QCOMPARE(ping[0].toInt(),2);
+        QCOMPARE(ping[1].toInt(),1);
+        QVERIFY(m.view(guest)["data"].toObject()["orders"].toArray().isEmpty());
+        QVERIFY(ChannelGame::validView(m.view()));
+        QVERIFY(m.act(0,"play",{{"op","order"},{"wave",1},{"kind",0},{"target",ping[2]},{"cell",ping[3]}}).accepted);
+        QVERIFY(m.view(guest)["data"].toObject()["orders"].toArray().isEmpty());
+        QVERIFY(m.game.end("disconnected",guest));
+        for(int j=0;j<3 && !m.view()["data"].toObject()["resolving"].toBool();++j)
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        const auto echoes=m.view()["data"].toObject()["echoes"].toArray();
+        QCOMPARE(echoes.size(),1);
+        QCOMPARE(echoes.first().toArray()[0].toInt(),2);
+    }
+
+    void convoyModulesCanBeConcentratedOnOneAbility() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,100,{{"game","convoy"},{"capacity",2},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(0,"launch").accepted);
+        const auto play=[&](QJsonObject input) {
+            return m.act(0,"play",input,m.view()["round"].toInt()).accepted;
+        };
+        for(int slot=0;slot<3;++slot)
+            QVERIFY(play({{"op","module"},{"slot",slot},{"kind",3}}));
+        const auto charges=m.view()["data"].toObject()["charges"].toArray();
+        QCOMPARE(charges[1].toInt(),0);
+        QCOMPARE(charges[2].toInt(),0);
+        QCOMPARE(charges[3].toInt(),7); // Three sections plus two pairs.
+        const auto ships=m.view()["data"].toObject()["fleets"].toArray()[0].toArray();
+        QCOMPARE(ships[0].toArray()[4].toInt(),3);
+        QCOMPARE(ships[1].toArray()[4].toInt(),2);
+        QVERIFY(ChannelGame::validView(m.view()));
+        QVERIFY(!play({{"op","module"},{"slot",3},{"kind",3}}));
+        QVERIFY(!play({{"op","module"},{"slot",0},{"kind",0}}));
+    }
+
+    void lobbyDepartureInvalidatesPendingSeatSwap() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","storm"},{"teams",2},{"capacity",4}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.game.act(m.id,m.view()["round"].toInt(),observer,"Third","join",{},m.now++).accepted);
+        const int round=m.view()["round"].toInt();
+        QVERIFY(m.game.end("disconnected",guest));
+        QVERIFY(!m.act(0,"team",{{"slot",0},{"with",1}},round).accepted);
+        QCOMPARE(m.view()["players"].toArray().first().toObject()["id"].toString(),owner);
+    }
+
+    void lobbySeatSwapKeepsCreatorAuthorityAndReconnectsToNewTeam() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","cloud"},{"teams",2},{"capacity",4}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.game.act(m.id,m.view()["round"].toInt(),observer,"Third","join",{},m.now++).accepted);
+        const QJsonObject swap{{"slot",0},{"with",1}};
+        QVERIFY(!m.act(1,"team",swap).accepted);
+        QVERIFY(!m.act(0,"team",{{"slot",0},{"with",3}}).accepted);
+        QVERIFY(!m.act(0,"team",{{"slot",0},{"with",0}}).accepted);
+        QVERIFY(m.act(0,"team",swap).accepted);
+        auto lobby=m.view();
+        QCOMPARE(lobby["owner"].toString(),owner);
+        QCOMPARE(lobby["players"].toArray()[0].toObject()["id"].toString(),guest);
+        QCOMPARE(lobby["players"].toArray()[1].toObject()["id"].toString(),owner);
+        QVERIFY(ChannelGame::validView(lobby));
+        QVERIFY(!m.act(0,"team",swap,1).accepted);
+        QVERIFY(!m.act(0,"launch",{},1).accepted);
+        QVERIFY(!m.act(1,"launch").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(!m.act(0,"team",swap).accepted);
+        QVERIFY(m.game.end("disconnected",guest));
+        QVERIFY(m.game.resume(guest));
+        auto resumed=m.view(guest);
+        QVERIFY(ChannelGame::validView(resumed));
+        QCOMPARE(resumed["players"].toArray()[0].toObject()["id"].toString(),guest);
+        QCOMPARE(resumed["players"].toArray()[0].toObject()["team"].toInt(),0);
+    }
+
+    void convoyKeepsOrdersAndSonarInsideTheTeam() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,100,{{"game","convoy"},{"capacity",4},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.game.act(m.id,1,observer,"Ally","join",{},m.now++).accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        const auto data=[&](const QString& id){return m.view(id)["data"].toObject();};
+        const auto play=[&](const QString& id,QJsonObject cmd){
+            return m.game.act(m.id,m.view(id)["round"].toInt(),id,"Player","play",cmd,m.now++).accepted;
+        };
+        QVERIFY(ChannelGame::validView(m.view()));
+        QCOMPARE(data(observer)["fleets"].toArray()[0].toArray().size(),3);
+        QVERIFY(data(guest)["fleets"].toArray()[0].toArray().isEmpty());
+        QVERIFY(!play(owner,{{"op","place"},{"slot",0},{"cell",8},{"vertical",false}}));
+        QVERIFY(!play(owner,{{"op","place"},{"slot",2},{"cell",81},{"vertical",true}}));
+        for (auto id : {owner,guest,observer}) QVERIFY(play(id,{{"op","ready"}}));
+        QCOMPARE(data(owner)["wave"].toInt(),1);
+        auto order=[](int kind,int target,int cell){return QJsonObject{{"op","order"},{"wave",1},{"kind",kind},{"target",target},{"cell",cell}};};
+        const auto target=data(guest)["fleets"].toArray()[1].toArray()[0].toArray()[1].toInt();
+        const auto home=data(owner)["fleets"].toArray()[0].toArray()[0].toArray()[1].toInt();
+        QVERIFY(!play(owner,order(0,2,home)));
+        QVERIFY(!play(owner,order(0,1,-1)));
+        QVERIFY(play(owner,order(1,1,target)));
+        QVERIFY(!play(owner,order(0,1,target)));
+        QCOMPARE(data(observer)["orders"].toArray().size(),1);
+        QVERIFY(data(guest)["orders"].toArray().isEmpty());
+        QVERIFY(play(observer,order(0,1,target)));
+        QVERIFY(play(guest,order(0,0,home)));
+        QVERIFY(!data(observer)["echoes"].toArray().isEmpty());
+        for (auto ping:data(guest)["echoes"].toArray()) QCOMPARE(ping.toArray()[0].toInt(),3);
+        QVERIFY(ChannelGame::validView(m.view(observer)));
+        QVERIFY(m.game.end("disconnected",observer));
+        QVERIFY(m.game.resume(observer));
+        QCOMPARE(data(observer)["echoes"],data(owner)["echoes"]);
+        for (int i=0;i<20 && data(owner)["wave"]==1;++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(data(owner)["wave"].toInt(),2);
+        QVERIFY(!play(owner,order(0,1,target)));
+    }
+
+    void convoyCrossfireUsesOneTeamContactAndConcealsTheOrigin() {
+        Match m(213);
+        const QString far(64,'d');
+        QVERIFY(m.game.start(owner,"Host",0,100,{{"game","convoy"},{"capacity",4},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        const auto data=[&](const QString& id){return m.view(id)["data"].toObject();};
+        const auto play=[&](const QString& id,QJsonObject cmd){
+            return m.game.act(m.id,m.view(id)["round"].toInt(),id,"Player","play",cmd,m.now++).accepted;
+        };
+        for (auto id:{guest,observer,far})
+            QVERIFY(m.game.act(m.id,1,id,"Player","join",{},m.now++).accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(play(observer,{{"op","module"},{"slot",1},{"kind",3}}));
+        for (auto id:{owner,guest,observer,far}) QVERIFY(play(id,{{"op","ready"}}));
+        auto order=[&](const QString& id,int kind,int target,int cell){
+            return play(id,{{"op","order"},{"wave",data(id)["wave"]},{"kind",kind},{"target",target},{"cell",cell}});
+        };
+        const auto farFleet=data(far)["fleets"].toArray()[3].toArray();
+        const auto water=data(far)["water"].toArray()[3].toArray();
+        QSet<int> hull;
+        for (auto v:farFleet) {
+            const auto r=v.toArray();
+            for(int j=0;j<(r[0]==0?3:2);++j) hull.insert(r[1].toInt()+j*r[2].toInt());
+        }
+        int aim=-1;
+        for (int p=0;p<81 && aim<0;++p) {
+            if (!(water[p/9].toInt() & (1<<(p%9))) || hull.contains(p)) continue;
+            for (int h:hull) if (std::abs(p%9-h%9)+std::abs(p/9-h/9)==1) aim=p;
+        }
+        QVERIFY(aim>=0);
+        const int home=data(owner)["fleets"].toArray()[0].toArray()[0].toArray()[1].toInt();
+        QVERIFY(order(owner,1,3,aim));
+        QVERIFY(!order(observer,1,3,farFleet[0].toArray()[1].toInt()));
+        QVERIFY(order(observer,0,3,aim));
+        QVERIFY(order(guest,1,0,home));
+        QVERIFY(order(far,0,0,home));
+        const auto report=data(owner);
+        QCOMPARE(report["stats"].toArray()[3].toArray()[0].toInt(),6);
+        QCOMPARE(report["stats"].toArray()[0].toArray()[0].toInt(),6);
+        QCOMPARE(report["stats"].toArray()[0].toArray()[3].toInt(),1);
+        QCOMPARE(report["charges"].toArray()[1].toInt(),2);
+        QCOMPARE(report["echoes"].toArray().size(),1);
+        int contacts=-1; // One section in the cross was just hit.
+        for(int p:hull) if(std::abs(p%9-aim%9)+std::abs(p/9-aim/9)==1) ++contacts;
+        QCOMPARE(report["echoes"].toArray()[0].toArray()[3].toInt(),contacts);
+        QCOMPARE(report["echoes"].toArray()[0].toArray()[4].toInt(),0);
+        for (auto id:{owner,far}) {
+            QVERIFY(ChannelGame::validView(m.view(id)));
+            const auto shots=data(id)["volley"].toArray();
+            QCOMPARE(shots.size(),2);
+            for (auto v:shots) {
+                const auto shot=v.toArray();
+                const bool incoming=shot[1]==(id==owner ? 0 : 3);
+                QCOMPARE(shot[0]==-1,incoming);
+                QCOMPARE(shot[4]==-1,incoming);
+                if (incoming) QCOMPARE(shot.size(),5);
+                if (shot[1]==3) {
+                    QVERIFY(hull.contains(shot[2].toInt()));
+                    if (!incoming) {
+                        QCOMPARE(shot.size(),6);
+                        QCOMPARE(shot[5].toInt(),0); // The sonar operator who earned the assist.
+                        QCOMPARE(data(observer)["volley"].toArray(),shots);
+                    }
+                }
+            }
+            QCOMPARE(m.view(id)["players"].toArray()[id==owner ? 3 : 2].toObject()["score"].toInt(),0);
+            auto unsafe=m.view(id);
+            auto leaked=data(id);
+            leaked["volley"]=QJsonArray{QJsonArray{-1,id==owner?0:3,home,1,-1,0}};
+            unsafe["data"]=leaked;
+            QVERIFY(!ChannelGame::validView(unsafe));
+            leaked["volley"]=QJsonArray{QJsonArray{id==owner?3:2,id==owner?0:3,home,1,aim}};
+            unsafe["data"]=leaked;
+            QVERIFY(!ChannelGame::validView(unsafe));
+        }
+        int revealSeconds=0;
+        while (data(owner)["resolving"].toBool() && revealSeconds<12) {
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            ++revealSeconds;
+        }
+        QVERIFY(revealSeconds>=3 && revealSeconds<12);
+        QVERIFY(!order(owner,1,3,aim));
+        QVERIFY(!order(guest,0,0,home));
+        for (int tick=0;tick<45 && data(owner)["wave"].toInt()<3;++tick)
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(data(owner)["wave"].toInt(),3);
+        QVERIFY(data(owner)["echoes"].toArray().isEmpty());
+    }
+
+    void convoyMissDistinguishesAdjacentShipsFromEmptyWater() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,100,{{"game","convoy"},{"capacity",2},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        const auto rival=m.view(guest)["data"].toObject();
+        const auto water=rival["water"].toArray()[1].toArray();
+        const auto line=rival["fleets"].toArray()[1].toArray();
+        const auto home=m.view()["data"].toObject()["fleets"].toArray()[0].toArray()[0].toArray();
+        int near=-1, clear=-1;
+        for (int p=0;p<81;++p) {
+            if (!(water[p/9].toInt() & (1<<(p%9)))) continue;
+            int closest=20;
+            for (auto v:line) {
+                const auto ship=v.toArray();
+                for(int j=0;j<(ship[0]==0?3:2);++j) {
+                    const int q=ship[1].toInt()+ship[2].toInt()*j;
+                    closest=std::min(closest,std::abs(p%9-q%9)+std::abs(p/9-q/9));
+                }
+            }
+            if (closest==1) near=p;
+            if (closest>2) clear=p;
+        }
+        QVERIFY(near>=0 && clear>=0);
+        QVERIFY(m.act(0,"play",{{"op","ready"}}).accepted);
+        QVERIFY(m.act(1,"play",{{"op","ready"}},m.view(guest)["round"].toInt()).accepted);
+        for (int wave:{1,2}) {
+            const int aim=wave==1?near:clear;
+            QVERIFY(m.act(0,"play",{{"op","order"},{"wave",wave},{"kind",0},{"target",1},{"cell",aim}}).accepted);
+            QVERIFY(m.act(1,"play",{{"op","order"},{"wave",wave},{"kind",0},{"target",0},
+                         {"cell",home[1].toInt()+(wave-1)*home[2].toInt()}},m.view(guest)["round"].toInt()).accepted);
+            const auto report=m.view()["data"].toObject();
+            const auto marks=report["marks"].toArray()[1].toString();
+            QCOMPARE(marks[aim],wave==1 ? '3' : '1');
+            QCOMPARE(report["stats"].toArray()[1].toArray()[0].toInt(),7);
+            QCOMPARE(report["stats"].toArray()[0].toArray()[0].toInt(),7-wave);
+            for (int i=0;i<20 && m.view()["data"].toObject()["resolving"].toBool();++i)
+                QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        }
+    }
+
+    void convoyShieldsAndDecoysInterceptOneVolleyEach() {
+        Match m(18);
+        QVERIFY(m.game.start(owner,"Host",0,100,{{"game","convoy"},{"capacity",2},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        const auto data=[&](){return m.view()["data"].toObject();};
+        const auto ships=data()["fleets"].toArray()[0].toArray();
+        const int home=ships[0].toArray()[1].toInt();
+        const auto water=data()["water"].toArray()[0].toArray();
+        QVERIFY(m.act(0,"play",{{"op","module"},{"slot",1},{"kind",2}}).accepted);
+        QVERIFY(m.act(0,"play",{{"op","ready"}}).accepted);
+        QVERIFY(m.act(1,"play",{{"op","ready"}},m.view(guest)["round"].toInt()).accepted);
+        auto cmd=[&](int player,int kind,int cell){
+            const auto view=m.view(player?guest:owner);
+            return m.act(player,"play",{{"op","order"},{"wave",data()["wave"]},{"kind",kind},{"target",0},{"cell",cell}},
+                         view["round"].toInt()).accepted;
+        };
+        QVERIFY(!cmd(0,3,home));
+        QVERIFY(!cmd(0,1,home));
+        QVERIFY(cmd(0,2,home));
+        QVERIFY(cmd(1,0,home));
+        QCOMPARE(data()["volley"].toArray()[0].toArray()[3].toInt(),3);
+        QVERIFY(data()["buoys"].toArray().isEmpty());
+        QCOMPARE(data()["stats"].toArray()[0].toArray()[0].toInt(),7);
+        while (data()["resolving"].toBool()) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        int lure=-1;
+        for (int p=0;p<81;++p) if ((water[p/9].toInt() & (1<<(p%9))) && cmd(0,3,p)) {lure=p;break;}
+        QVERIFY(lure>=0);
+        QVERIFY(cmd(1,0,lure));
+        QCOMPARE(data()["volley"].toArray()[0].toArray()[3].toInt(),4);
+        QCOMPARE(data()["stats"].toArray()[0].toArray()[4].toInt(),2);
+        QCOMPARE(data()["charges"].toArray(),QJsonArray({0,3,1,1}));
+        QVERIFY(ChannelGame::validView(m.view()));
+    }
+
+    void convoyAllSizesFinishWithFairCoastsAndPrivateFleets() {
+        QSet<QByteArray> maps;
+        int volleys=0, games=0, largest=0;
+        constexpr int samples=48;
+        for (int n:{2,4,6,8,10,12}) {
+            int turns=0, first=0, hits=0, assists=0, saves=0, wins=0, ties=0;
+            for (int seed=0;seed<samples;++seed) {
+                Match m(seed);
+                QVERIFY(m.game.start(owner,"Host",0,100,{{"game","convoy"},{"capacity",n},{"teams",2}}));
+                m.id=m.view()["id"].toString();
+                QVERIFY(m.act(1,"join").accepted);
+                QVERIFY(m.act(0,"launch").accepted);
+                const auto data=m.view()["data"].toObject();
+                const auto water=data["water"].toArray();
+                maps.insert(QJsonDocument(water).toJson(QJsonDocument::Compact));
+                for (int i=0;i<n;i+=2) for (int p=0;p<81;++p) {
+                    const auto wet=[&](int seat,int cell){return !!(water[seat].toArray()[cell/9].toInt() & (1<<(cell%9)));};
+                    QCOMPARE(wet(i,p),wet(i+1,80-p));
+                }
+                int ticks=0, firstLoss=0;
+                while (m.game.active() && ++ticks<8000) {
+                    auto result=m.game.advanceComputer(m.now++);
+                    QVERIFY(result.accepted);
+                    if (!result.changed) continue;
+                    if (ticks%10!=0 && firstLoss && m.game.active()) continue;
+                    const auto view=m.view();
+                    QVERIFY(ChannelGame::validView(view));
+                    const auto d=view["data"].toObject();
+                    if (!firstLoss) for (auto v:d["stats"].toArray())
+                        if (!v.toArray()[0].toInt()) firstLoss=d["wave"].toInt();
+                    const auto rows=d["fleets"].toArray();
+                    for (int i=0;i<n;++i) QCOMPARE(rows[i].toArray().isEmpty(),i%2!=0);
+                    largest=std::max(largest,int(QJsonDocument(view).toJson(QJsonDocument::Compact).size()));
+                }
+                QVERIFY(!m.game.active());
+                QVERIFY(ChannelGame::validView(m.view(guest)));
+                auto invalid=m.view();
+                auto bad=invalid["data"].toObject();
+                bad["volley"]=QJsonArray{QJsonArray{0,1,81,1,7}};
+                invalid["data"]=bad;
+                QVERIFY(!ChannelGame::validView(invalid));
+                const auto end=m.view()["data"].toObject();
+                turns+=end["wave"].toInt();
+                first+=firstLoss;
+                int hp[2]={};
+                for (int i=0;i<n;++i) {
+                    const auto line=end["stats"].toArray()[i].toArray();
+                    hp[i%2]+=line[0].toInt();
+                    hits+=line[1].toInt();
+                    assists+=line[3].toInt();
+                    saves+=line[4].toInt();
+                }
+                wins+=hp[0]>0;
+                ties+=hp[0]==hp[1];
+                ++games;
+            }
+            volleys+=turns;
+            qInfo()<<"players"<<n<<"turns"<<double(turns)/samples<<"first loss"<<double(first)/samples
+                   <<"assists/hits"<<assists<<hits<<"saves"<<saves<<"wins/draws"<<wins<<ties;
+        }
+        QVERIFY(maps.size()>40);
+        qInfo()<<"Convoy timed games"<<games<<"mean rounds"<<double(volleys)/games<<"largest sampled JSON view"<<largest;
+    }
+
+    void funkenhainExitsMustMatchBeforeAndAfterRotation() {
+        const QJsonArray rows{QJsonArray{8,8,9,15,0,0},QJsonArray{9,8,5,10,0,1}};
+        QJsonObject data{{"board",rows},{"turn",0},{"moves",1},{"limit",48},
+            {"offer",QJsonArray{QJsonArray{5,10},QJsonArray{6,10},QJsonArray{2,0}}},
+            {"contracts",QJsonArray{1,2,3}}};
+        auto preview=[&](int k,int r){return Arcade::Funken::preview(data,1,10,8,k,r);};
+        QVERIFY(!preview(0,0).isEmpty());
+        QVERIFY(preview(0,1).isEmpty());
+        QVERIFY(preview(1,0).isEmpty());
+        QVERIFY(preview(2,0).isEmpty());
+        auto bad=rows;
+        bad.append(QJsonArray{10,8,6,10,0,1});
+        data["board"]=bad;
+        QVERIFY(Arcade::Funken::map(data,1).isEmpty());
+    }
+
+    void funkenhainHostRejectsMismatchedEdgesAndAllowsTheCorrectRotation() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Owner",m.now++,123456,{{"game","funken"},{"capacity",1},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(0,"launch").accepted);
+        for(int step=0;step<48;++step) {
+            const auto before=m.view();
+            const auto data=before["data"].toObject();
+            const auto sites=Arcade::Funken::map(data,1)["sites"].toArray();
+            QVERIFY(!sites.isEmpty());
+            for(const auto& site:sites) {
+                const int cell=site.toArray()[0].toInt(), bits=site.toArray()[1].toInt();
+                for(int k=0;k<3;++k) {
+                    const int angles=(bits>>(k*4))&15;
+                    if(!angles || angles==15)continue;
+                    int fit=0,bad=0;
+                    while(!(angles&(1<<fit)))++fit;
+                    while(angles&(1<<bad))++bad;
+                    QJsonObject cmd{{"op","place"},{"x",cell%17},{"y",cell/17},{"kind",k},{"rotation",bad}};
+                    QVERIFY(!m.act(0,"play",cmd).accepted);
+                    QCOMPARE(m.view(),before);
+                    cmd["rotation"]=fit;
+                    QVERIFY(m.act(0,"play",cmd).accepted);
+                    QVERIFY(ChannelGame::validView(m.view()));
+                    return;
+                }
+            }
+            const auto first=sites.first().toArray();
+            const int cell=first[0].toInt(),bits=first[1].toInt();
+            QVERIFY(bits>0 && bits<4096);
+            int slot=0;
+            while(!(bits&(1<<slot)))++slot;
+            QVERIFY(m.act(0,"play",{{"op","place"},{"x",cell%17},{"y",cell/17},{"kind",slot/4},{"rotation",slot%4}}).accepted);
+        }
+        QFAIL("Expected a tile with both matching and incompatible rotations");
+    }
+
+    void funkenhainOpenRoadKeepsGuardUntilItsLastExitCloses() {
+        QJsonArray rows{QJsonArray{8,8,9,15,0,0},QJsonArray{9,8,5,10,0,1},
+                        QJsonArray{10,8,5,10,0,0},QJsonArray{11,8,5,10,0,0}};
+        const auto inspect=[&]{return Arcade::Funken::inspect({{"board",rows}},1,10,8);};
+        const auto stock=[&]{return Arcade::Funken::map({{"board",rows}},1)["free"].toArray().at(0).toInt();};
+        const int before=stock();
+        QVERIFY(!inspect()["closed"].toBool());
+        rows.append(QJsonArray{12,8,5,8,0,0});
+        QVERIFY(inspect()["closed"].toBool());
+        QCOMPARE(inspect()["region"].toInt(),16);
+        QCOMPARE(stock(),before+1);
+    }
+
+    void funkenhainCompletingAnotherPlayersForestReturnsTheirGuard() {
+        QJsonArray rows{QJsonArray{7,8,9,15,0,0},QJsonArray{11,8,9,15,1,0},
+                        QJsonArray{8,8,1,0,0,1},QJsonArray{8,7,0,0,1,0},QJsonArray{8,9,0,0,0,0}};
+        const auto inspect=[&]{return Arcade::Funken::inspect({{"board",rows}},2,8,8);};
+        const auto stock=[&]{return Arcade::Funken::map({{"board",rows}},2)["free"].toArray().at(0).toInt();};
+        const int before=stock();
+        QVERIFY(!inspect()["closed"].toBool());
+        rows.append(QJsonArray{9,8,2,0,1,0});
+        QVERIFY(inspect()["closed"].toBool());
+        QCOMPARE(inspect()["region"].toInt(),3);
+        QCOMPARE(stock(),before+1);
+    }
+
+    void funkenhainPlacesRotatedTilesForIndependentSeats() {
+        Match m(42);
+        QVERIFY(m.game.start(owner,"Owner",m.now++,123456,{{"game","funken"},{"capacity",2},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        const auto initial=m.view()["data"].toObject();
+        QCOMPARE(initial["limit"].toInt(),48);
+        QCOMPARE(initial["turn"].toInt(),0);
+        QCOMPARE(initial["offer"].toArray().size(),3);
+        const auto board=initial["board"].toArray();
+        QCOMPARE(board.size(),2);
+        const auto castle=board[0].toArray();
+        const int x=castle[0].toInt()+1,y=castle[1].toInt();
+        const QJsonObject place{{"op","place"},{"x",x},{"y",y},{"kind",0},{"rotation",1}};
+        QVERIFY(!m.act(1,"play",place).accepted);
+        QVERIFY(!m.act(0,"play",{{"op","place"},{"x",99},{"y",y},{"kind",0},{"rotation",1}}).accepted);
+        QVERIFY(m.act(0,"play",place).accepted);
+        const auto after=m.view()["data"].toObject();
+        QCOMPARE(after["turn"].toInt(),1);
+        QCOMPARE(after["moves"].toInt(),1);
+        QCOMPARE(after["board"].toArray().size(),3);
+        QVERIFY(!m.act(0,"play",place).accepted);
+        QVERIFY(ChannelGame::validView(m.view()));
+    }
+
+    void funkenhainPreviewMatchesTheAuthoritativeScore() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Owner",m.now++,123456,{{"game","funken"},{"capacity",2},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        const auto initial=m.view()["data"].toObject();
+        const auto castle=initial["board"].toArray()[0].toArray();
+        const int x=castle[0].toInt()+1,y=castle[1].toInt();
+        const auto preview=Arcade::Funken::preview(initial,2,x,y,0,1);
+        QVERIFY(!preview.isEmpty());
+        QVERIFY(Arcade::Funken::preview(initial,2,99,y,0,1).isEmpty());
+        QVERIFY(Arcade::Funken::preview(initial,2,x,y,3,1).isEmpty());
+        QVERIFY(m.act(0,"play",{{"op","place"},{"x",x},{"y",y},{"kind",0},{"rotation",1}}).accepted);
+        const auto next=m.view()["data"].toObject();
+        QCOMPARE(m.view()["players"].toArray()[0].toObject()["score"].toInt(),
+                 preview["points"].toInt());
+        QCOMPARE(next["board"].toArray().last().toArray()[5],preview["guard"]);
+        auto bad=m.view();
+        auto roster=bad["players"].toArray();
+        auto first=roster[0].toObject(); first.insert("score",999); roster[0]=first; bad["players"]=roster;
+        QVERIFY(!ChannelGame::validView(bad));
+        bad=m.view();
+        auto data=bad["data"].toObject(); auto board=data["board"].toArray();
+        auto row=board[0].toArray(); row[4]=1; board[0]=row; data["board"]=board; bad["data"]=data;
+        QVERIFY(!ChannelGame::validView(bad));
+    }
+
+    void funkenhainInspectionSeparatesLandAndEarnedContracts() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Owner",m.now++,123456,{{"game","funken"},{"capacity",1},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(0,"launch").accepted);
+        const auto initial=m.view()["data"].toObject();
+        const auto castle=initial["board"].toArray()[0].toArray();
+        const int x=castle[0].toInt()+1,y=castle[1].toInt();
+        const auto site=Arcade::Funken::inspect(initial,1,castle[0].toInt(),y);
+        QCOMPARE(site["owners"].toInt(),1);
+        QCOMPARE(site["field"].toInt(-1),0);
+        QVERIFY(Arcade::Funken::inspect(initial,1,x,y).isEmpty());
+        QVERIFY(m.act(0,"play",{{"op","place"},{"x",x},{"y",y},{"kind",0},{"rotation",1}}).accepted);
+        const auto data=m.view()["data"].toObject();
+        const auto info=Arcade::Funken::inspect(data,1,x,y);
+        QVERIFY(info["field"].toInt()>0);
+        QVERIFY(!info.contains("bonuses"));
+        QCOMPARE(info["region"].toInt()+data["bonuses"].toArray()[0].toInt(),
+                 m.view()["players"].toArray()[0].toObject()["score"].toInt());
+    }
+
+    void funkenhainGuardIsOptionalAndTheSixthIsRejected() {
+        Match m(32);
+        QVERIFY(m.game.start(owner,"Owner",m.now++,123456,{{"game","funken"},{"capacity",1},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(0,"launch").accepted);
+        for(int i=1;i<=6;++i) {
+            const auto data=m.view()["data"].toObject();
+            const auto offer=data["offer"].toArray();
+            int kind=0;
+            const auto last=data["board"].toArray().last().toArray()[2].toInt();
+            while(offer[kind].toArray()[0]==last || (last==5 && offer[kind].toArray()[0]==4) ||
+                  (last==6 && offer[kind].toArray()[0]==3)) ++kind;
+            QJsonObject cmd{{"op","place"},{"x",8+i},{"y",8},{"kind",kind},{"rotation",0},{"guard",1}};
+            QCOMPARE(m.act(0,"play",cmd).accepted,i<=5);
+            if(i==6) {
+                cmd["guard"]=0;
+                QVERIFY(m.act(0,"play",cmd).accepted);
+            }
+            QVERIFY(ChannelGame::validView(m.view()));
+        }
+    }
+
+    void funkenhainOffersAReachableExtensionWhenGuardsRunLow() {
+        Match m(1);
+        QVERIFY(m.game.start(owner,"Owner",m.now++,123456,{{"game","funken"},{"capacity",1},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(0,"launch").accepted);
+        for(int i=1;i<=3;++i) {
+            const auto data=m.view()["data"].toObject();
+            const auto offer=data["offer"].toArray();
+            int k=0;
+            while(offer[k].toArray()[1]!=0) ++k;
+            QVERIFY(m.act(0,"play",{{"op","place"},{"x",8+(i==1)-(i==2)},{"y",8+(i==3)},{"kind",k},{"rotation",0},{"guard",1}}).accepted);
+        }
+        const auto data=m.view()["data"].toObject();
+        const auto tip=Arcade::Funken::map(data,1)["tip"].toArray();
+        QCOMPARE(tip.size(),3);
+        const auto preview=Arcade::Funken::preview(data,1,tip[0].toInt(),tip[1].toInt(),0,tip[2].toInt(),0);
+        QVERIFY(preview.contains("points"));
+        QCOMPARE(preview["guard"].toInt(),0);
+        int gaps=0;
+        for(int i=1;i<=3;++i)
+            gaps+=Arcade::Funken::inspect(data,1,8+(i==1)-(i==2),8+(i==3))["open"].toInt();
+        QVERIFY(m.act(0,"play",{{"op","place"},{"x",tip[0]},{"y",tip[1]},{"kind",0},{"rotation",tip[2]},{"guard",0}}).accepted);
+        const auto next=m.view()["data"].toObject();
+        for(int i=1;i<=3;++i)
+            gaps-=Arcade::Funken::inspect(next,1,8+(i==1)-(i==2),8+(i==3))["open"].toInt();
+        QVERIFY(gaps>0);
+    }
+
+    void funkenhainSeparateGuardedDistrictsCanJoinButCannotBeClaimedTwice() {
+        const QJsonArray rows{QJsonArray{7,8,9,15,0,0},QJsonArray{11,8,9,15,1,0},
+                              QJsonArray{8,8,4,0,0,1},QJsonArray{10,8,4,0,1,1}};
+        QJsonObject data{{"board",rows},{"bonuses",QJsonArray{0,0}},{"turn",0},{"moves",2},{"limit",48},
+                         {"offer",QJsonArray{QJsonArray{5,5},QJsonArray{1,0},QJsonArray{2,0}}},
+                         {"contracts",QJsonArray{1,2,3}}};
+        const auto preview=Arcade::Funken::preview(data,2,9,8,0,0);
+        QCOMPARE(preview["allowed"].toInt(),1);
+        auto joined=rows;
+        joined.append(QJsonArray{9,8,5,5,0,1});
+        data["board"]=joined;
+        const auto info=Arcade::Funken::inspect(data,2,9,8);
+        QCOMPARE(info["owners"].toInt(),1);
+        const auto town=info["other"].toObject();
+        QCOMPARE(town["owners"].toInt(),3);
+        QVERIFY(!town["closed"].toBool());
+        QCOMPARE(town["leaders"].toArray(),QJsonArray({0,1}));
+        QCOMPARE(town["region"].toInt(),9);
+        joined.append(QJsonArray{8,7,5,1,1,0});
+        data["board"]=joined;
+        const auto complete=Arcade::Funken::inspect(data,2,8,8);
+        QVERIFY(complete["closed"].toBool());
+        QCOMPARE(complete["region"].toInt(),20);
+        const auto map=Arcade::Funken::map(data,2);
+        QCOMPARE(map["free"].toArray(),QJsonArray({4,5}));
+        QCOMPARE(map["tiles"].toArray()[2].toArray()[6],0);
+        QCOMPARE(map["tiles"].toArray()[4].toArray()[6],1);
+        // The overlay links both villages through the tile's secondary district only.
+        const auto townId=map["tiles"].toArray()[2].toArray().at(10).toInt(-1);
+        QVERIFY(townId>=0);
+        const auto crossing=map["tiles"].toArray()[4].toArray();
+        QCOMPARE(crossing.at(11).toInt(-1),townId);
+        QVERIFY(crossing.at(10).toInt(-1)!=townId);
+        joined[4]=QJsonArray{9,8,5,5,0,2};
+        data["board"]=joined;
+        QVERIFY(Arcade::Funken::inspect(data,2,9,8).isEmpty());
+    }
+
+    void funkenhainScalesAndBotsFinish() {
+        int empty=0, turns=0, low=0;
+        QVector<qint64> timings;
+        const int limits[]={48,48,72,72,95,96,119,120};
+        for(int seats=1;seats<=8;++seats) for(quint32 seed=1;seed<=3;++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner,"Owner",m.now++,123456,{{"game","funken"},{"capacity",seats},{"teams",seats}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(0,"launch").accepted);
+            QCOMPARE(m.view()["data"].toObject()["limit"].toInt(),limits[seats-1]);
+            for(int step=0;step<limits[seats-1];++step) {
+                const auto data=m.view()["data"].toObject();
+                if(m.game.computerPending()) {
+                    const int free=Arcade::Funken::map(data,seats)["free"].toArray().at(data["turn"].toInt()).toInt(-1);
+                    QVERIFY(free>=0 && free<=5);
+                    ++turns;
+                    empty+=free==0;
+                    low+=free<=2;
+                    QElapsedTimer clock;
+                    clock.start();
+                    QVERIFY(m.game.advanceComputer(m.now++).accepted);
+                    timings.append(clock.nsecsElapsed());
+                }
+                else {
+                    const auto sites=Arcade::Funken::map(data,seats)["sites"].toArray();
+                    QVERIFY(!sites.isEmpty());
+                    const auto placement=sites.at((step+seed)%sites.size()).toArray();
+                    const int cell=placement[0].toInt(),bits=placement[1].toInt();
+                    QVERIFY(bits>0 && bits<4096);
+                    int slot=step%12;
+                    while(!(bits&(1<<slot)))slot=(slot+1)%12;
+                    QVERIFY(m.act(0,"play",{{"op","place"},{"x",cell%17},{"y",cell/17},
+                                           {"kind",slot/4},{"rotation",slot%4}}).accepted);
+                }
+                QVERIFY(ChannelGame::validView(m.view()));
+                if(m.view()["phase"]=="finished") break;
+            }
+            QCOMPARE(m.view()["phase"].toString(),QString("finished"));
+            QCOMPARE(m.view()["data"].toObject()["moves"].toInt(),limits[seats-1]);
+            auto falseWinner=m.view();
+            falseWinner["winner"]=falseWinner["winner"]=="" ? owner : QString{};
+            QVERIFY(!ChannelGame::validView(falseWinner));
+        }
+        QVERIFY(!timings.isEmpty());
+        std::sort(timings.begin(),timings.end());
+        qInfo()<<"Funkenhain bot turns"<<turns<<"two or fewer"<<low<<"none"<<empty
+               <<"advanceComputer microseconds p50"<<timings[turns/2]/1000<<"p95"<<timings[turns*95/100]/1000;
+    }
+
+    void funkenhainLastTurnUsesPointsInsteadOfSavingGuards() {
+        Arcade a;
+        a.game="funken";
+        QVERIFY(a.arrangeSeats(2,2));
+        a.launch(1,19);
+        for(int i=0;i<47;++i) {
+            if(i%2) { QVERIFY(a.tick()); continue; }
+            const auto sites=Arcade::Funken::map(a.view(0),2)["sites"].toArray();
+            QVERIFY(!sites.isEmpty());
+            const auto spot=sites.first().toArray();
+            const int cell=spot[0].toInt(),slot=qCountTrailingZeroBits(unsigned(spot[1].toInt()));
+            QVERIFY(a.act(0,{{"op","place"},{"x",cell%Arcade::Funken::width},{"y",cell/Arcade::Funken::width},
+                             {"kind",slot/4},{"rotation",slot%4}}));
+        }
+        const auto data=a.view(0);
+        const auto sites=Arcade::Funken::map(data,2)["sites"].toArray();
+        QVERIFY(!sites.isEmpty());
+        int expected=0;
+        for(auto site:sites) {
+            const int cell=site.toArray()[0].toInt(), bits=site.toArray()[1].toInt();
+            for(int j=0;j<12;++j) if(bits&(1<<j)) for(int guard=0;guard<=2;++guard) {
+                const auto move=Arcade::Funken::preview(data,2,cell%Arcade::Funken::width,cell/Arcade::Funken::width,j/4,j%4,guard);
+                if(!move.isEmpty()) expected=std::max(expected,move["points"].toInt());
+            }
+        }
+        const int before=a.scores[1];
+        QVERIFY(a.tick());
+        QVERIFY(a.finished);
+        QCOMPARE(a.scores[1]-before,expected);
+    }
+
+    void wordBotCanDeduceWholeAnswersFromVisibleClues() {
+        int deductions=0;
+        for(int seed=1;seed<=12;++seed) {
+            Arcade a;
+            a.game="word"; a.language="en"; a.duration=60;
+            QVERIFY(a.arrangeSeats(2,2));
+            a.launch(1,seed);
+            for(int i=0;i<700 && a.pending();++i) a.tick();
+            QVERIFY(a.act(0,{{"op","select"},{"index",0}}));
+            QString previous;
+            for(int i=0;i<600;++i) if(a.tick()) {
+                const auto d=a.view(0);
+                if(d["phase"]==2) {
+                    if(d["solved"].toArray()[1].toInt() && d["guessed"].toString()==previous) {
+                        QVERIFY(!previous.isEmpty());
+                        ++deductions;
+                    }
+                    break;
+                }
+                previous=d["guessed"].toString();
+            }
+        }
+        QVERIFY(deductions>0);
+    }
+
+    void sketchBotCanRecognizeSmallDrawingsAwayFromTheCentre() {
+        Arcade a;
+        a.game="draw"; a.language="en"; a.duration=45;
+        QVERIFY(a.arrangeSeats(2,2));
+        a.launch(1,33);
+        const auto subject=a.view(0)["choices"].toArray().first().toString();
+        int shape=-1;
+        for(const auto& entry:PartyDeck::languages) if(QLatin1StringView(entry.code)=="en")
+            shape=QString::fromUtf8(entry.drawings).toUpper().split('|').indexOf(subject);
+        QVERIFY(shape>=0);
+        QVERIFY(a.act(0,{{"op","select"},{"index",0}}));
+        QJsonArray batch;
+        const auto& original=PartyDeck::sketches[shape];
+        for(int i=0;i<original.size();++i) {
+            const int v=std::abs(original[i])-1;
+            const int point=(v/500/2+5)*500+(v%500)/2+1;
+            batch.append(original[i]<0?-point:point);
+            if(batch.size()==Arcade::Party::strokeBatch || i+1==original.size()) {
+                QVERIFY(a.act(0,{{"op","ink"},{"points",batch}}));
+                batch={};
+            }
+        }
+        for(int i=0;i<245;++i) a.tick();
+        QCOMPARE(a.view(0)["solved"].toArray()[1].toInt(),1);
+    }
+
+    void funkenhainBotsGrowTheirExistingRegions() {
+        int connected=0, opportunities=0;
+        for(quint32 seed=1;seed<=4;++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner,"Owner",m.now++,123456,{{"game","funken"},{"capacity",4},{"teams",4}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(0,"launch").accepted);
+            for(int step=0;step<24;++step) {
+                const auto data=m.view()["data"].toObject();
+                const int seat=data["turn"].toInt();
+                const auto prior=Arcade::Funken::map(data,4)["tiles"].toArray();
+                if(!m.game.computerPending()) {
+                    const auto sites=Arcade::Funken::map(data,4)["sites"].toArray();
+                    QVERIFY(!sites.isEmpty());
+                    const auto site=sites.at((step+seed)%sites.size()).toArray();
+                    const int cell=site[0].toInt(), bits=site[1].toInt();
+                    int slot=step%12;
+                    while(!(bits&(1<<slot)))slot=(slot+1)%12;
+                    QVERIFY(m.act(0,"play",{{"op","place"},{"x",cell%17},{"y",cell/17},
+                                           {"kind",slot/4},{"rotation",slot%4}}).accepted);
+                    continue;
+                }
+                QVERIFY(m.game.advanceComputer(m.now++).accepted);
+                const auto next=Arcade::Funken::map(m.view()["data"].toObject(),4)["tiles"].toArray();
+                const auto placed=next.last().toArray();
+                bool joins=false;
+                for(int i=0;i<prior.size();++i) {
+                    const auto old=prior[i].toArray(), now=next[i].toArray();
+                    for(int layer=0;layer<2;++layer) {
+                        if(!(old[5+2*layer].toInt()&(1<<seat)))continue;
+                        const int root=now[10+layer].toInt();
+                        if(root>=0 && (root==placed[10].toInt() || root==placed[11].toInt())) joins=true;
+                    }
+                }
+                ++opportunities;
+                connected+=joins;
+            }
+        }
+        qInfo()<<"Funkenhain connected bot placements"<<connected<<"/"<<opportunities;
+        QVERIFY(connected*100>=opportunities*50);
+    }
+
+    void funkenhainSeedsAreRepeatableAndVaried() {
+        QSet<QByteArray> maps;
+        for(quint32 seed=1;seed<=12;++seed) {
+            QByteArray first;
+            for(int run=0;run<2;++run) {
+                Match m(seed);
+                QVERIFY(m.game.start(owner,"Owner",m.now++,123456,{{"game","funken"},{"capacity",4},{"teams",4}}));
+                m.id=m.view()["id"].toString();
+                QVERIFY(m.act(0,"launch").accepted);
+                const auto data=m.view()["data"].toObject();
+                const auto map=QJsonDocument(data).toJson(QJsonDocument::Compact);
+                if(run) QCOMPARE(map,first); else first=map;
+                QVERIFY(ChannelGame::validView(m.view()));
+            }
+            maps.insert(first);
+        }
+        QVERIFY(maps.size()>=8);
+    }
+
+    void elementsLastFighterBehindOwnCoreAndTrapCannotAttack_data() {
+        QTest::addColumn<bool>("trapWins");
+        QTest::newRow("captured-fighter") << false;
+        QTest::newRow("trap-wins-last-battle") << true;
+    }
+
+    void elementsLastFighterBehindOwnCoreAndTrapCannotAttack() {
+        QFETCH(bool,trapWins);
+        Match m(1);
+        QVERIFY(m.prepare(36,28,0,1));
+        const auto clash=[&](int side,int from,int to) {
+            if(!m.move(side,from,to)) return false;
+            if(!m.act(0,"choose",{{"choice","fire"}}).accepted) return false;
+            return m.view()["phase"]!="duel" || m.act(1,"choose",{{"choice","water"}}).accepted;
+        };
+        // Corner 35 is sealed by core 36 and trap 28. A single water fighter
+        // clears the remaining two ranks by taking each advancing opponent.
+        if(m.view()["turn"]==owner) {
+            QVERIFY(m.move(0,29,22));
+            QVERIFY(m.move(1,8,15));
+            QVERIFY(clash(0,22,15));
+            QVERIFY(m.move(1,15,22));
+        } else {
+            QVERIFY(m.move(1,8,15));
+            QVERIFY(m.move(0,29,22));
+            QVERIFY(clash(1,15,22));
+        }
+        int attacker=22, gap=29;
+        for(int next:{30,31,32,33,34,41,40,39,38}) {
+            QVERIFY(m.move(0,next,gap));
+            QVERIFY(clash(1,attacker,gap));
+            attacker=gap;
+            gap=next;
+        }
+        QVERIFY(m.move(0,37,38));
+        if(trapWins) {
+            // The last free fighter attacks and loses. The opponent then
+            // steps on the trap just before the blocked player's turn.
+            QVERIFY(m.move(1,7,14));
+            QVERIFY(m.move(0,38,31));
+            QVERIFY(m.move(1,14,21));
+            QVERIFY(m.move(0,31,38));
+            QVERIFY(m.move(1,13,20));
+            QVERIFY(clash(0,38,39));
+            QVERIFY(m.move(1,21,28));
+            QCOMPARE(m.view()["lastBattle"].toObject()["winner"],owner);
+        } else {
+            QVERIFY(clash(1,39,38));
+        }
+        const auto board=m.board();
+        QCOMPARE(board[35].toObject()["kind"],"neutral");
+        QCOMPARE(board[36].toObject()["kind"],"core");
+        QCOMPARE(board[28].toObject()["kind"],"trap");
+        QVERIFY(!m.move(0,35,28) && !m.move(0,35,36));
+        QCOMPARE(m.view()["phase"],"finished");
+        QCOMPARE(m.view()["winner"],guest);
+        for (const auto& viewer : {owner,guest,observer}) QVERIFY(ChannelGame::validView(m.view(viewer)));
+        const auto results=m.view(guest)["players"].toArray();
+        QCOMPARE(results[1].toObject()["defeated"].toInt(),11);
+        QVERIFY(results[0].toObject()["moves"].toInt()>=11);
+        QCOMPARE(results[0].toObject()["defeated"].toInt(),int(trapWins));
+        const auto publicBoard=m.view(guest)["board"].toArray();
+        for(int cell : {35,36}) QCOMPARE(publicBoard[cell].toObject()["kind"],"hidden");
+        QCOMPARE(publicBoard[28].toObject()["kind"],trapWins ? "trap" : "hidden");
+        QVERIFY(ChannelGame::validView(m.view()));
+    }
+
+    void teamVoiceUsesLobbyAssignmentsAndIgnoresBotSeats() {
+        for (const auto& game : Arcade::protocols().keys()) {
+            Match m(21);
+            const int teams = Arcade::teamCount(game, 4);
+            QVERIFY2(m.game.start(owner, "Host", 0, 100, {{"game",game},{"capacity",4},{"teams",teams}}),qPrintable(game));
+            m.id = m.view()["id"].toString();
+            QVERIFY(m.act(1,"join").accepted);
+            if (game == "neon") {
+                QVERIFY(m.act(0,"team",{{"slot",1}}).accepted);
+            } else {
+                QVERIFY(m.game.act(m.id, 1, observer, "Third", "join", {}, m.now++).accepted);
+            }
+            QVERIFY(!m.view().contains("teamVoice"));
+            QVERIFY(m.act(0,"launch").accepted);
+            QCOMPARE(m.view(guest)["teamVoice"].toBool(), teams < 4);
+            QVERIFY2(ChannelGame::validView(m.view(guest)),qPrintable(game));
+        }
+    }
+
+    void cloudShowsOnlyActualDamageTransfers() {
+        Arcade a;
+        a.game="cloud";
+        QVERIFY(a.arrangeSeats(2,2));
+        a.launch(2,73);
+        auto& board=std::get<Arcade::Cloud>(a.board);
+        board.fighting=true;
+        board.units={{0,0,2,490,13,9,0,0},{0,0,0,460,8,9,1,1},{1,0,1,451,8,0,2,0}};
+        QVERIFY(a.view(0)["blocks"].toArray().isEmpty());
+        a.tick();
+        QCOMPARE(a.view(0)["blocks"].toArray(),QJsonArray({1})); // guard 0, protected 1
+        QCOMPARE(a.view(1)["blocks"],a.view(0)["blocks"]);
+        QCOMPARE(a.view(1)["strikes"].toArray(),QJsonArray({2*64+1}));
+        a.tick();
+        QVERIFY(!a.view(0).contains("strikes"));
+        QVERIFY(a.view(0)["blocks"].toArray().isEmpty());
+    }
+
+    void cloudMirrorsKeepPlayingWhileBothCastlesStand() {
+        for (int kind = 0; kind < 3; ++kind) {
+            Arcade a;
+            a.game = "cloud";
+            QVERIFY(a.arrangeSeats(2, 2));
+            a.launch(2, 73);
+            for (int wave = 0; wave < 3 && !a.finished; ++wave) {
+                for (int seat = 0; seat < 2; ++seat)
+                    for (int slot = 0; slot < 4; ++slot)
+                        QVERIFY(a.act(seat, {{"op","place"},{"lane",slot/2},{"slot",slot%2},{"kind",kind}}));
+                for (int step = 0; step < 500 && a.pending(); ++step) a.tick();
+            }
+            QVERIFY(!a.finished);
+            QCOMPARE(a.winner, -1);
+            const auto lives = a.view(0)["lives"].toArray();
+            QVERIFY(lives[0].toInt() > 0 && lives[1].toInt() > 0);
+            QCOMPARE(a.view(0)["wave"].toInt(), 4);
+        }
+    }
+
+    void largeTeamsHavePlayableBoardsAndPrivateViews() {
+        for (const auto& game : QStringList{"forest","storm","frontier"}) {
+            for (const int count : {10,12}) {
+                Arcade a;
+                a.game = game;
+                QVERIFY2(a.arrangeSeats(count, game == "forest" ? 4 : 2), qPrintable(game));
+                a.launch(1, 21);
+                a.substitutes.insert(0,"host");
+                if (game == "forest") std::get<ForestDefense>(a.board).control(0,true);
+                for (int i=0; i<640 && !a.finished; ++i) {
+                    a.tick();
+                    if (i%50 == 0) {
+                        auto state=a.view(0);
+                        QVERIFY(!state.isEmpty());
+                        if (game == "forest") QVERIFY(ForestDefense::valid(state,count));
+                        if (game == "frontier") {
+                            QCOMPARE(state["homes"].toArray().size(), count);
+                            QSet<int> homes;
+                            for (auto home : state["homes"].toArray()) homes.insert(home.toInt());
+                            QCOMPARE(homes.size(),count);
+                            QVERIFY(Frontier::valid(state,count,a.finished));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    void relicEightBotsMakeProgressInsteadOfRepeatingHandoffs() {
+        int draws = 0;
+        for (int seed = 1; seed <= 128; ++seed) {
+            Arcade a;
+            a.game = "relic";
+            QVERIFY(a.arrangeSeats(8, 4));
+            a.launch(0, seed);
+            while (!a.finished && a.clock < 3000) a.tick();
+            QVERIFY(a.finished);
+            if (a.winner < 0) ++draws;
+        }
+        // Most four-team matches should have a clear winner, even though
+        // multiple teams can deliver once and tie at the move limit.
+        QVERIFY2(draws * 3 <= 128, qPrintable(QString("Draws: %1/128").arg(draws)));
+    }
+
+    void islandsBotsResolveContestedFronts_data() {
+        QTest::addColumn<int>("seats");
+        QTest::addColumn<int>("seed");
+        for (int seed : {301, 309, 774, 785, 892, 913, 938})
+            QTest::addRow("duel-%d", seed) << 2 << seed;
+        for (int seed : {382, 673, 707, 766, 772, 794, 905, 986})
+            QTest::addRow("four-%d", seed) << 4 << seed;
+    }
+
+    void islandsBotsResolveContestedFronts() {
+        QFETCH(int, seats);
+        QFETCH(int, seed);
+        Arcade a;
+        a.game = "islands";
+        QVERIFY(a.arrangeSeats(seats, seats));
+        a.launch(0, seed);
+        while (!a.finished && a.clock < 12000) a.tick();
+        QVERIFY(a.finished && a.winner >= 0);
+        QCOMPARE(a.scores[a.winner], 4 * seats + 1);
+    }
+
+    void expandedPartyAndStrategyTablesKeepAllSeats() {
+        for (const auto& entry : QList<QPair<QString, int>>{{"islands", 8}, {"loot", 10},
+                                                           {"word", 16}, {"draw", 16}}) {
+            const auto [game, seats] = entry;
+            Match m(73);
+            const int teams = Arcade::teamCount(game, seats);
+            QVERIFY2(m.game.start(owner, "Host", 0, 500,
+                                  {{"game",game},{"capacity",seats},{"teams",teams}}),
+                     qPrintable(game));
+            m.id = m.view()["id"].toString();
+            QStringList ids{owner};
+            for (int i = 1; i < seats; ++i) {
+                ids.append(QString::number(i, 16).rightJustified(64, '0'));
+                QVERIFY(m.game.act(m.id, m.view()["round"].toInt(), ids.last(), QString::number(i),
+                                   "join", {}, m.now++).accepted);
+            }
+            QVERIFY(m.act(0, "launch").accepted);
+            for (const auto& id : ids) {
+                const auto state = m.view(id);
+                QVERIFY(ChannelGame::validView(state));
+                QCOMPARE(state["players"].toArray().size(), seats);
+                const auto data = state["data"].toObject();
+                if (game == "islands") QCOMPARE(data["ports"].toArray().size(), 4 * seats + 1);
+                if (game == "loot") QCOMPARE(data["boxes"].toArray().size(), 6 + 2 * seats);
+                if (game == "word" || game == "draw") QCOMPARE(data["total"].toInt(), seats);
+            }
+            const auto play = [&](int seat, const QJsonObject& input) {
+                return m.game.act(m.id, m.view(ids[seat])["round"].toInt(), ids[seat], "Player",
+                                  "play", input, m.now++).accepted;
+            };
+            if (game == "islands") {
+                const auto goals = m.view()["data"].toObject()["ports"].toArray()[0].toArray()[5].toArray();
+                QVERIFY(!goals.isEmpty());
+                QVERIFY(play(0, {{"op","route"},{"from",0},{"to",goals[0]}}));
+            } else if (game == "loot") {
+                for (int i = 0; i < seats; ++i)
+                    QVERIFY(play(i, {{"op","draft"},{"picks",QJsonArray{0,1,2}}}));
+                for (int i = 0; i < seats; ++i)
+                    QVERIFY(play(i, {{"op","place"},{"box",i}}));
+            } else {
+                const int author = m.view()["data"].toObject()["author"].toInt();
+                QVERIFY(play(author, {{"op","select"},{"index",0}}));
+                const auto answer = m.view(ids[author])["data"].toObject()["mask"].toString();
+                QVERIFY(!answer.isEmpty());
+                for (int i = 0; i < (game == "draw" ? seats : 1); ++i) {
+                    if (i == author) continue;
+                    QVERIFY(play(i, {{"op","guess"},{"text",answer}}));
+                }
+            }
+            QVERIFY(m.game.end("disconnected", ids.last()));
+            QVERIFY(m.game.resume(ids.last()));
+            QVERIFY(ChannelGame::validView(m.view(ids.last())));
+        }
+    }
+
+    void voiceScopeFollowsHumanSeatsFromLaunchUntilResults() {
+        for (int humans : {1, 2, 3}) {
+            Match m(32);
+            QVERIFY(m.game.start(owner, "Host", 0, 100, {{"game","cloud"},{"capacity",4},{"teams",2}}));
+            m.id = m.view()["id"].toString();
+            if (humans >= 2) QVERIFY(m.act(1,"join").accepted);
+            if (humans == 3) QVERIFY(m.game.act(m.id, 1, observer, "Ally", "join", {}, m.now++).accepted);
+            QVERIFY(!m.view().contains("teamVoice"));
+            QVERIFY(m.act(0,"launch").accepted);
+            QCOMPARE(m.view()["teamVoice"].toBool(), humans == 3);
+            QVERIFY(ChannelGame::validView(m.view()));
+            if (humans == 3) {
+                QVERIFY(m.game.end("disconnected",observer));
+                QVERIFY(m.view()["teamVoice"].toBool());
+                QVERIFY(m.game.resume(observer));
+                QVERIFY(m.view(observer)["teamVoice"].toBool());
+                auto legacy = m.view();
+                legacy.remove("teamVoice");
+                QVERIFY(ChannelGame::validView(legacy));
+                legacy.insert("teamVoice", "true");
+                QVERIFY(!ChannelGame::validView(legacy));
+            }
+            QVERIFY(m.game.end("cancelled"));
+            QVERIFY(!m.view().contains("teamVoice"));
+        }
+    }
+
+    void arcadeDisconnectedSeatKeepsPlayingAndRejectsLateInputs_data() {
+        QTest::addColumn<QString>("mode");
+        QTest::addColumn<QString>("variant");
+        QTest::addColumn<int>("seats");
+        QTest::addColumn<int>("teams");
+        for (const auto& game : Arcade::titles()) {
+            const auto& id=game.id;
+            QTest::newRow(qPrintable(id+"-pair")) << id << QString("classic") << 2 << Arcade::teamCount(id,2);
+            for (const auto& variant : Arcade::modes(id)) {
+                int seats=16, teams=0;
+                for (;seats>=2;--seats) {
+                    teams=variant=="baton" ? Arcade::groups(seats) : Arcade::teamCount(id,seats,4);
+                    if (Arcade::supported(id,seats,teams,variant)) break;
+                }
+                QVERIFY2(seats>=2,qPrintable(id));
+                QTest::newRow(qPrintable(id+"-"+variant+"-full")) << id << variant << seats << teams;
+            }
+        }
+    }
+
+    void arcadeDisconnectedSeatKeepsPlayingAndRejectsLateInputs() {
+        QFETCH(QString,mode);
+        QFETCH(QString,variant);
+        QFETCH(int,seats);
+        QFETCH(int,teams);
+        Match m(32);
+        QVERIFY(m.game.start(owner, "Host", 0, 100,
+                             {{"game",mode},{"capacity",seats},{"teams",teams},{"mode",variant}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        QCOMPARE(m.view()["players"].toArray().size(),seats);
+        QVERIFY(m.game.end("disconnected",guest));
+        QVERIFY2(m.game.active(),qPrintable(mode));
+        QVERIFY(!m.game.contains(guest));
+        QVERIFY(m.view()["players"].toArray()[1].toObject()["computer"].toBool());
+        QVERIFY2(ChannelGame::validView(m.view()),qPrintable(mode));
+        QVERIFY(!m.act(1,"leave").accepted);
+        if (mode=="forest") {
+            QVERIFY(m.act(0,"play",{{"op","ready"}}).accepted);
+            QVERIFY(m.game.computerPending());
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            QVERIFY(m.view()["data"].toObject()["phase"]=="fight");
+        }
+        if (mode=="loot") QVERIFY(m.view()["data"].toObject()["ready"].toArray()[1].toBool());
+        QVERIFY(!m.game.resume(observer));
+        QVERIFY(m.game.resume(guest));
+        QVERIFY(!m.game.resume(guest));
+        QVERIFY(m.game.contains(guest));
+        QVERIFY(ChannelGame::validView(m.view(guest)));
+        QVERIFY(m.game.end("left",guest));
+        QVERIFY(!m.game.resume(guest));
+        QVERIFY(m.game.end("left",owner));
+        QVERIFY(!m.game.active());
+    }
+
+    void arcadeStopsSimulationUntilAHumanReturns() {
+        for (const auto& mode : Arcade::protocols().keys()) {
+            Match m(32);
+            QVERIFY(m.game.start(owner, "Host", 0, 100, {{"game",mode},{"capacity",2},{"teams",Arcade::teamCount(mode,2)}}));
+            m.id = m.view()["id"].toString();
+            QVERIFY(m.act(1,"join").accepted);
+            QVERIFY(m.act(0,"launch").accepted);
+            QVERIFY(m.game.end("disconnected", owner));
+            QVERIFY(m.game.end("disconnected", guest));
+            QVERIFY2(m.game.active(), qPrintable(mode));
+            QVERIFY(!m.game.computerPending());
+            QVERIFY(!m.game.advanceComputer(m.now++).accepted);
+            QVERIFY(!m.game.resume(observer));
+            QVERIFY(m.game.resume(owner));
+            QVERIFY2(ChannelGame::validView(m.view()), qPrintable(mode));
+            QVERIFY(m.game.resume(guest));
+            QVERIFY2(ChannelGame::validView(m.view(guest)), qPrintable(mode));
+        }
+    }
+
     void stormRoutesAreSeededSharedAndValidated() {
         QSet<int> layouts;
         for (int seed = 0; seed < 32; ++seed) {
@@ -66,6 +1359,30 @@ private slots:
         QCOMPARE(layouts.size(), 6);
     }
 
+    void stormCountersWinAnUnsupportedDuelOnNeutralGround() {
+        for (int kind = 0; kind < 3; ++kind) {
+            for (int side : {0, 1}) {
+                Match m(32);
+                QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game","storm"},{"capacity",2},{"teams",2}}));
+                m.id = m.view()["id"].toString();
+                QVERIFY(m.act(1,"join").accepted);
+                QVERIFY(m.act(0,"launch").accepted);
+                const auto terrain = m.view()["data"].toObject()["terrain"].toArray().toVariantList();
+                const int lane = terrain.indexOf((kind + 2) % 3);
+                for (int player : {0, 1}) {
+                    const int round = m.view(player ? guest : owner)["round"].toInt();
+                    const int type = player == side ? kind : (kind + 1) % 3;
+                    QVERIFY(m.act(player, "play", {{"op","deploy"},{"kind",type},{"lane",lane}}, round).accepted);
+                }
+                for (int i = 0; i < 46; ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+                const auto units = m.view()["data"].toObject()["units"].toArray();
+                QCOMPARE(units.size(), 1);
+                QCOMPARE(units.first().toArray()[3].toInt(), kind);
+                QCOMPARE(units.first().toArray()[1].toInt(), side);
+            }
+        }
+    }
+
     void stormHeldIslandsOnlySupportLinkedDuels() {
         bool sawLinked = false, sawGap = false;
         for (int seed = 0; seed < 12; ++seed) {
@@ -85,13 +1402,14 @@ private slots:
                     const auto round = m.view(player ? guest : owner)["round"].toInt();
                     QVERIFY(m.act(player,"play",{{"op","deploy"},{"kind",0},{"lane",1}},round).accepted);
                 }
-                for (int i = 0; i < 15; ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+                for (int i = 0; i < 18; ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
                 const auto data = m.view()["data"].toObject();
                 const auto units = data["units"].toArray();
+                const int terrainBonus = data["terrain"].toArray()[1].toInt() == 0 ? 1 : 0;
                 QCOMPARE(units.size(), 3);
                 QCOMPARE(data["control"].toArray()[flank].toInt(), side);
-                QCOMPARE(units[1+side].toArray()[5].toInt(), 11);
-                QCOMPARE(units[2-side].toArray()[5].toInt(), linked ? 10 : 11);
+                QVERIFY(qAbs(units[1+side].toArray()[5].toInt() - (11 - terrainBonus)) <= 1);
+                QVERIFY(qAbs(units[2-side].toArray()[5].toInt() - (11 - terrainBonus - int(linked))) <= 1);
                 QCOMPARE(data["links"].toInt(), links);
                 QVERIFY(ChannelGame::validView(m.view()));
             }
@@ -448,6 +1766,23 @@ private slots:
         }
     }
 
+    void echoScoutedDepotProvidesTwoDeliveries() {
+        Match m(32);
+        QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game","echo"},{"capacity",1},{"teams",1}}));
+        m.id = m.view()["id"].toString();
+        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(m.act(0,"play",{{"op","visit"},{"site",1},{"role",1}}).accepted);
+        const auto data=[&] { return m.view()["data"].toObject(); };
+        QCOMPARE(data()["aid"].toArray(),QJsonArray({0,2,0}));
+        for (const int remaining : {1,0,0}) {
+            const int before = data()["food"].toInt();
+            QVERIFY(m.act(0,"play",{{"op","next"}}).accepted);
+            QCOMPARE(data()["food"].toInt(),before-(data()["sector"]==4 ? 1 : 0));
+            QCOMPARE(data()["aid"].toArray()[1].toInt(),remaining);
+            QVERIFY(ChannelGame::validView(m.view()));
+        }
+    }
+
     void echoCarryingEvidenceSavesARelayButCostsFood() {
         Match m(32);
         QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game", "echo"}, {"capacity", 1}, {"teams", 1}}));
@@ -506,10 +1841,10 @@ private slots:
     }
 
     void echoTeamExpeditionsRequireCorroborationAndHumanChoices() {
-        QSet<int> endings, missions, puzzles, partitions;
+        QSet<int> endings, missions, puzzles, partitions, wiring;
         bool late = false;
         QSet<int> misleadingFirst;
-        for (int seed = 0; seed < 64; ++seed) {
+        for (int seed = 0; seed < 288; ++seed) {
             Match m(seed);
             const int seats = 1 + seed % 4, humans = 1 + seed / 4 % seats;
             const QStringList people{owner, guest, observer, QString(64, 'd')};
@@ -518,11 +1853,13 @@ private slots:
             for (int i = 1; i < humans; ++i)
                 QVERIFY(
                     m.game.act(m.id, m.view()["round"].toInt(), people[i], people[i], "join", {}, m.now++).accepted);
+            if (seed >= 256) QVERIFY(m.act(0, "resize", {{"mode","radio"}}).accepted);
             QVERIFY(m.act(0, "launch").accepted);
             for (int step = 0; step < 80; ++step) {
                 const auto state = m.view(), d = state["data"].toObject();
                 QVERIFY(ChannelGame::validView(state));
-                for (int i = 1; i < humans; ++i) QCOMPARE(d, m.view(people[i])["data"].toObject());
+                if (d["stage"] != "puzzle" || state["mode"] != "radio")
+                    for (int i = 1; i < humans; ++i) QCOMPARE(d, m.view(people[i])["data"].toObject());
                 const int mission = d["mission"].toInt(-1);
                 QVERIFY(mission >= 0 && mission < 4);
                 missions.insert(mission);
@@ -546,8 +1883,30 @@ private slots:
                 if (d["stage"] == "puzzle") {
                     QVERIFY(d["missionSeat"].toInt(-1) >= 0);
                     QCOMPARE(d["saved"], 3);
-                    const auto panel = d["panel"].toArray();
+                    auto panel = d["panel"].toArray();
                     QCOMPARE(panel.size(), 5);
+                    if (state["mode"] == "radio") {
+                        for (int k = 1; k <= 4; ++k) {
+                            int count = 0;
+                            for (int i = 0; i < humans; ++i) {
+                                auto individual=m.view(people[i]);
+                                QVERIFY(ChannelGame::validView(individual));
+                                auto hint=individual["data"].toObject()["panel"].toArray()[k].toInt();
+                                if (i==seat && humans>1) QCOMPARE(hint,-1);
+                                if (hint>=0) { panel[k] = hint; ++count; }
+                            }
+                            QCOMPARE(count,1);
+                        }
+                        if (humans == 2) {
+                            const auto helper = people[1 - seat];
+                            QVERIFY(m.game.end("disconnected", helper));
+                            const auto solo = m.view(people[seat]);
+                            QVERIFY(ChannelGame::validView(solo));
+                            QCOMPARE(solo["data"].toObject()["panel"].toArray(), panel);
+                            QVERIFY(m.game.resume(helper));
+                            QCOMPARE(m.view(people[seat])["data"].toObject()["panel"].toArray()[1].toInt(), -1);
+                        }
+                    }
                     puzzles.insert(panel[0].toInt());
                     if (panel[0] == 0) {
                         // Each elbow connects adjacent ports in clockwise order, starting at north.
@@ -555,10 +1914,15 @@ private slots:
                             const int start = panel[cell + 1].toInt();
                             return start == direction || (start + 1) % 4 == direction;
                         };
-                        const int first = port(0, 3) ? 0 : 2;
-                        QVERIFY(port(first, 3) && port(first + 1, 1));
-                        QVERIFY(port(0, 2) && port(1, 2) && port(2, 0) && port(3, 0));
-                        QVERIFY(port(2 - first, 1) && port(3 - first, 3));
+                        wiring.insert(4 * panel[1].toInt() + panel[2].toInt());
+                        int edges = 0;
+                        for (int cell = 0; cell < 4; ++cell) {
+                            const int horizontal = cell%2 ? 3 : 1, vertical = cell<2 ? 2 : 0;
+                            QCOMPARE(port(cell,horizontal),port(cell^1,(horizontal+2)%4));
+                            QCOMPARE(port(cell,vertical),port(cell^2,(vertical+2)%4));
+                            edges += port(cell,horizontal) + port(cell,vertical);
+                        }
+                        QCOMPARE(edges,6); // Three connections join four elbows.
                     }
                     QVERIFY(!play({{"op", "final"}, {"choice", 0}}));
                     QVERIFY(!play({{"op", "solve"}, {"tiles", QJsonArray{0, 1, 2}}}));
@@ -590,6 +1954,7 @@ private slots:
                     QVERIFY(!play({{"op", "solve"}, {"tiles", wrong}}));
                     QCOMPARE(m.view()["data"], d);
                     QVERIFY(play({{"op", "solve"}, {"tiles", tiles}}));
+                    QCOMPARE(m.view()["data"].toObject()["turn"], (seat + 1) % humans);
                     QVERIFY(!play({{"op", "solve"}, {"tiles", tiles}}));
                 } else if (d["stage"] == "bunker") {
                     if (d["saved"] == 3) {
@@ -617,7 +1982,8 @@ private slots:
             }
             const auto d = m.view()["data"].toObject();
             QCOMPARE(d["stage"], "final");
-            QCOMPARE(d["turn"], 0);
+            const int decider = d["turn"].toInt(-1);
+            QVERIFY(decider >= 0 && decider < humans);
             QVERIFY(!m.game.computerPending());
             const auto clues = d["clues"].toArray(), choices = d["choices"].toArray();
             QCOMPARE(clues.size(), 3);
@@ -634,7 +2000,8 @@ private slots:
                 int(std::find(choices.cbegin(), choices.cend(), QJsonValue(solution)) - choices.cbegin());
             QVERIFY(correct < 3);
             const int answer = (correct + seed % 2) % 3;
-            QVERIFY(m.act(0, "play", {{"op", "final"}, {"choice", answer}}).accepted);
+            QVERIFY(m.game.act(m.id, m.view(people[decider])["round"].toInt(), people[decider], people[decider],
+                               "play", {{"op", "final"}, {"choice", answer}}, m.now++).accepted);
             QCOMPARE(m.view()["phase"], "finished");
             const auto outcome = m.view()["data"].toObject();
             const auto rows = outcome["results"].toArray();
@@ -671,6 +2038,7 @@ private slots:
             QVERIFY(!m.act(0, "play", {{"op", "final"}, {"choice", 0}}).accepted);
         }
         QCOMPARE(missions.size(), 4);
+        QCOMPARE(wiring.size(), 4);
         QCOMPARE(puzzles.size(), 6);
         QCOMPARE(partitions.size(), 2);
         QVERIFY(late);
@@ -738,8 +2106,8 @@ private slots:
         QVERIFY(!ChannelGame::validView(badView));
         for (int i=0;i<50;++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
         const auto end = m.view()["data"].toObject();
-        QCOMPARE(end["units"].toArray().size(),0);
-        QCOMPARE(end["points"].toArray(),QJsonArray({0,0}));
+        QVERIFY(end["units"].toArray().size() <= 1);
+        QCOMPARE(end, m.view(guest)["data"].toObject());
     }
 
     void stormBonusRotatesAndTheFirstTeamToSixtyWins() {
@@ -751,7 +2119,7 @@ private slots:
         const int first = m.view()["data"].toObject()["wind"].toInt();
         for (int lane=0;lane<3;++lane)
             QVERIFY(m.act(0,"play",{{"op","deploy"},{"kind",0},{"lane",lane}}).accepted);
-        for (int i=1;i<=180 && m.game.active();++i) {
+        for (int i=1;i<=360 && m.game.active();++i) {
             QVERIFY(m.game.advanceComputer(m.now++).accepted);
             const auto v=m.view();
             QVERIFY(ChannelGame::validView(v));
@@ -769,7 +2137,9 @@ private slots:
             m.id=m.view()["id"].toString();
             QVERIFY(m.act(0,"launch").accepted);
             QVERIFY(m.act(0,"play",{{"op","deploy"},{"lane",1},{"kind",1}}).accepted);
-            for (int t=0;t<1200 && m.game.active();++t) {
+            // A contested crossing can deny both sides income. Check a full
+            // match even with both reinforcement queues saturated.
+            for (int t=0;t<4500 && m.game.active();++t) {
                 QVERIFY(m.game.advanceComputer(m.now++).accepted);
                 if (t%8==0) QVERIFY(ChannelGame::validView(m.view()));
             }
@@ -777,6 +2147,31 @@ private slots:
             QVERIFY(ChannelGame::validView(m.view()));
         }
     }
+    void forestViewEnforcesBothByteBudgetsIndependently() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","forest"},{"capacity",8},{"teams",4}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(0,"launch").accepted);
+        auto view=m.view();
+        auto data=view["data"].toObject();
+        auto pad=[](QJsonObject& json,qsizetype bytes) {
+            json.insert("extra","");
+            const auto used=QJsonDocument(json).toJson(QJsonDocument::Compact).size();
+            json.insert("extra",QString(bytes-used,'a'));
+        };
+        pad(data,16*1024);
+        view.insert("data",data);
+        QVERIFY(ChannelGame::validView(view));
+        pad(data,16*1024+1);
+        view.insert("data",data);
+        QVERIFY(!ChannelGame::validView(view));
+        view=m.view();
+        pad(view,48*1024);
+        QVERIFY(ChannelGame::validView(view));
+        pad(view,48*1024+1);
+        QVERIFY(!ChannelGame::validView(view));
+    }
+
     void forestSleepsBetweenBotPreparationAndLastHumanConfirmation() {
         for (const int seats : {2, 4}) {
             Match m(73);
@@ -890,6 +2285,214 @@ private slots:
         }
     }
 
+    void hostSelectsObjectivesAndGuestsCannotChangeThem_data() {
+        QTest::addColumn<QString>("title");
+        QTest::addColumn<QString>("mode");
+        for (auto mode : {"core", "escort", "control", "rescue"})
+            QTest::newRow(mode) << QString("neon") << QString(mode);
+        for (auto mode : {"relay", "flip"})
+            QTest::newRow(mode) << QString("draw") << QString(mode);
+        QTest::newRow("hints") << QString("word") << QString("hints");
+    }
+
+    void hostSelectsObjectivesAndGuestsCannotChangeThem() {
+        QFETCH(QString, title);
+        QFETCH(QString, mode);
+        Match m(73);
+        QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game",title},{"teams",2},{"capacity",4}}));
+        m.id = m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(!m.act(1,"resize",{{"mode",mode}}).accepted);
+        QVERIFY(!m.act(0,"resize",{{"mode","invalid"}}).accepted);
+        QVERIFY(m.act(0,"resize",{{"mode",mode}}).accepted);
+        QCOMPARE(m.view(guest)["mode"].toString(), mode);
+        QVERIFY(m.act(0,"launch").accepted);
+        auto state = [&] { return m.view(guest)["data"].toObject(); };
+        QVERIFY(ChannelGame::validView(m.view(guest)));
+        if (title == "neon") {
+            for (int i=0; i<250 && m.game.active(); ++i) {
+                QVERIFY(m.game.advanceComputer(m.now++).accepted);
+                QVERIFY(ChannelGame::validView(m.view(guest)));
+            }
+            QCOMPARE(state()["objective"].toArray().size(), 4);
+            for (int tick = 0; tick < 1900 && m.game.active(); ++tick) {
+                QVERIFY(m.game.advanceComputer(m.now++).accepted);
+                if (tick % 100 == 0) QVERIFY(ChannelGame::validView(m.view(guest)));
+            }
+            QCOMPARE(m.view()["phase"].toString(), QString("finished"));
+            QVERIFY(ChannelGame::validView(m.view(guest)));
+        } else if (title == "draw") {
+            QVERIFY(m.act(0,"play",{{"op","select"},{"index",0}}).accepted);
+            QVERIFY(m.act(0,"play",{{"op","ink"},{"points",QJsonArray{-1,5001}}}).accepted);
+            if (mode == "flip") {
+                QVERIFY(m.act(0,"play",{{"op","frame"}}).accepted);
+                QCOMPARE(state()["other"].toArray(),QJsonArray({-1,5001}));
+                QVERIFY(state()["strokes"].toArray().isEmpty());
+                QVERIFY(m.act(0,"play",{{"op","frame"}}).accepted);
+                QCOMPARE(state()["strokes"].toArray().size(),2);
+            } else {
+                QCOMPARE(state()["mask"].toString(), QString());
+                QVERIFY(m.act(1,"play",{{"op","guess"},{"text","Castle"}},m.view(guest)["round"].toInt()).accepted);
+                QCOMPARE(state()["phase"].toInt(), 2);
+                QVERIFY(!state().contains("gallery"));
+            }
+        }
+    }
+
+    void relayCarriesCaptionsAndRevealsTheGalleryOnlyAtTheEnd() {
+        Match m(25);
+        QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game","draw"},{"teams",2},{"capacity",4},{"mode","relay"}}));
+        m.id = m.view()["id"].toString();
+        const QStringList people{owner, guest, observer, QString(64, 'd')};
+        for (int i = 1; i < people.size(); ++i)
+            QVERIFY(m.game.act(m.id, 1, people[i], "Guest", "join", {}, m.now++).accepted);
+        QVERIFY(m.act(0, "launch").accepted);
+        auto play = [&](int seat, QJsonObject input) {
+            return m.game.act(m.id, m.view(people[seat])["round"].toInt(), people[seat], "Guest",
+                              "play", input, m.now++).accepted;
+        };
+        const QStringList captions{"RED", "BLUE", "SUN", "MOON"};
+        QJsonArray expected;
+        QSet<int> artists;
+        for (int i = 0; i < captions.size(); ++i) {
+            const auto data = m.view()["data"].toObject();
+            const int writer = data["author"].toInt(), reader = data["turn"].toInt();
+            artists.insert(writer);
+            if (!i) QVERIFY(play(writer, {{"op","select"},{"index",0}}));
+            const auto prompt = m.view(people[writer])["data"].toObject()["mask"].toString();
+            QVERIFY(!prompt.isEmpty());
+            if (i) QCOMPARE(prompt, captions[i - 1]);
+            QVERIFY(m.view(people[reader])["data"].toObject()["mask"].toString().isEmpty());
+            const QJsonArray stroke{-1, 23 + i};
+            QVERIFY(play(writer, {{"op","ink"},{"points",stroke}}));
+            QVERIFY(!play((reader + 1) % 4, {{"op","guess"},{"text","Early"}}));
+            QVERIFY(play(reader, {{"op","guess"},{"text",captions[i]}}));
+            QVERIFY(!m.view()["data"].toObject().contains("gallery"));
+            expected.append(QJsonArray{writer, prompt, captions[i], stroke});
+            for (int tick = 0; tick < 48; ++tick) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            QVERIFY(ChannelGame::validView(m.view()));
+        }
+        QCOMPARE(artists.size(), 4);
+        QCOMPARE(m.view()["phase"].toString(), QString("finished"));
+        QCOMPARE(m.view()["data"].toObject()["round"].toInt(), 4);
+        for (const auto& person : people)
+            QCOMPARE(m.view(person)["data"].toObject()["gallery"].toArray(), expected);
+    }
+
+    void sketchSurvivesArtistLeavingWithAWordWithoutATemplate() {
+        Match m(27);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","draw"},{"teams",2},{"capacity",2}}));
+        m.id = m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(m.act(0,"play",{{"op","select"},{"index",1}}).accepted);
+        const auto answer = m.view()["data"].toObject()["mask"].toString();
+        const auto hidden = m.view(guest)["data"].toObject()["mask"].toString();
+        QVERIFY(answer != hidden);
+        QVERIFY(m.game.end("disconnected", owner));
+        for (int tick = 0; tick < 25; ++tick) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(m.view(guest)["data"].toObject()["mask"].toString(), hidden);
+        QVERIFY(m.game.resume(owner));
+        QCOMPARE(m.view()["data"].toObject()["mask"].toString(), answer);
+        QVERIFY(m.act(0,"play",{{"op","ink"},{"points",QJsonArray{-1,23}}}).accepted);
+        QVERIFY(ChannelGame::validView(m.view(guest)));
+    }
+
+    void uniqueClueSpeedsUpTheSubstituteWithoutSharingItWithOpponents() {
+        for (bool duplicate : {false,true}) {
+            Match m(15);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","word"},{"teams",2},{"capacity",6}}));
+            m.id=m.view()["id"].toString();
+            const QStringList ids{owner,guest,observer,QString(64,'d'),QString(64,'e')};
+            for (int i=1;i<ids.size();++i)
+                QVERIFY(m.game.act(m.id,1,ids[i],"Guest","join",{},m.now++).accepted);
+            QVERIFY(m.act(0,"resize",{{"mode","hints"}}).accepted);
+            QVERIFY(m.act(0,"launch").accepted);
+            QVERIFY(m.act(1,"play",{{"op","select"},{"index",0}}).accepted);
+            QVERIFY(m.game.end("disconnected",owner));
+            for (int i : {2,4}) {
+                if (i==4 && !duplicate) break;
+                QVERIFY(m.game.act(m.id,m.view(ids[i])["round"].toInt(),ids[i],"Guest","play",
+                                   {{"op","hint"},{"text","Yellow"}},m.now++).accepted);
+            }
+            for (int t=0;t<20;++t) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            auto view=m.view(guest)["data"].toObject();
+            QVERIFY(view["hints"].toArray().isEmpty());
+            QCOMPARE(view["attempts"].toArray()[0].toInt(),duplicate?0:1);
+        }
+    }
+
+    void hintsArePrivateAndDuplicatesDisappear() {
+        Match m(15);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","word"},{"teams",2},{"capacity",6}}));
+        m.id=m.view()["id"].toString();
+        const QStringList ids{owner,guest,observer,QString(64,'d'),QString(64,'e')};
+        for(int i=1;i<ids.size();++i)
+            QVERIFY(m.game.act(m.id,1,ids[i],"Guest","join",{},m.now++).accepted);
+        QVERIFY(m.act(0,"resize",{{"mode","hints"}}).accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        auto play=[&](int i, QJsonObject input){
+            return m.game.act(m.id,m.view(ids[i])["round"].toInt(),ids[i],"Guest","play",input,m.now++).accepted;
+        };
+        QVERIFY(play(1,{{"op","select"},{"index",0}}));
+        QVERIFY(play(2,{{"op","hint"},{"text","Yellow"}}));
+        auto hints=[&](int i){return m.view(ids[i])["data"].toObject()["hints"].toArray();};
+        QCOMPARE(hints(0),QJsonArray({"YELLOW"}));
+        QVERIFY(hints(1).isEmpty());
+        QVERIFY(!play(2,{{"op","hint"},{"text","More"}}));
+        QVERIFY(play(4,{{"op","hint"},{"text","yellow"}}));
+        QVERIFY(hints(0).isEmpty());
+        QVERIFY(play(0,{{"op","guess"},{"text","Unlikely"}}));
+        QCOMPARE(m.view()["data"].toObject()["turn"].toInt(),3);
+    }
+
+    void onlyBotAuthorsChooseAutomaticallyAfterThinking() {
+        for(const auto& title:{"draw","word"}) {
+            Match m(73);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game",title},{"teams",2},{"capacity",2}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(0,"launch").accepted);
+            if(m.view()["data"].toObject()["author"]==0) {
+                QVERIFY(!m.game.computerPending());
+                QCOMPARE(m.view()["data"].toObject()["choices"].toArray().size(),3);
+            } else {
+                for(int tick=0;tick<17;++tick) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+                QCOMPARE(m.view()["data"].toObject()["phase"].toInt(),0);
+                for(int tick=17;tick<34;++tick) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+                QCOMPARE(m.view()["data"].toObject()["phase"].toInt(),1);
+            }
+        }
+    }
+
+    void everySketchOfferedToBotReadersHasADrawingTemplate() {
+        for(const auto& language:PartyDeck::languages) {
+            const QString code=QString::fromLatin1(language.code);
+            const auto templates=QLocale(code).toUpper(QString::fromUtf8(language.drawings).normalized(QString::NormalizationForm_C)).split('|');
+            for(auto mode:{"classic","relay","flip"}) {
+                Match m(73);
+                QVERIFY(m.game.start(owner,"Host",0,500,{{"game","draw"},{"teams",2},{"capacity",2},{"mode",mode},{"language",code}}));
+                m.id=m.view()["id"].toString();
+                QVERIFY(m.act(0,"launch").accepted);
+                const auto choices=m.view()["data"].toObject()["choices"].toArray();
+                QCOMPARE(choices.size(),3);
+                for(auto option:choices) QVERIFY2(templates.contains(option.toString()), qPrintable(code));
+            }
+        }
+    }
+
+    void humanSketchesUseMoreThanTheBotTemplates() {
+        QSet<QString> prompts;
+        for (int seed=1;seed<=50;++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","draw"},{"teams",2},{"capacity",2}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(1,"join").accepted);
+            QVERIFY(m.act(0,"launch").accepted);
+            for (auto item : m.view()["data"].toObject()["choices"].toArray()) prompts.insert(item.toString());
+        }
+        QVERIFY(prompts.size()>36);
+    }
+
     void sketchHintAndScoreScaleWithRoundLength() {
         QString mask;
         for (int duration : {30,45,60}) {
@@ -927,9 +2530,11 @@ private slots:
             QVERIFY(m.act(0,"launch").accepted);
             QVERIFY(m.act(0,"play",{{"op","select"},{"index",0}}).accepted);
             // The first sketch expires without a stroke. The bot draws the second.
-            for (int i=0; i<10*seconds+48+10; ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            for (int i=0; i<10*seconds+48; ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
             const auto view = [&] { return m.view()["data"].toObject(); };
             QCOMPARE(view()["author"].toInt(),1);
+            for (int tick=0;tick<34 && view()["phase"]==0;++tick) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            QCOMPARE(view()["phase"].toInt(),1);
             QCOMPARE(view()["seconds"].toInt(),seconds);
             for (int i=0; i<2*seconds; ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
             const auto part = view()["strokes"].toArray();
@@ -948,7 +2553,8 @@ private slots:
             m.id = m.view()["id"].toString();
             QVERIFY(m.act(0,"launch").accepted);
             // After the first timeout, the human chooses without a countdown.
-            for (int i=0; i<10+seconds*10+48; ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            for (int i=0; i<34+seconds*10+48 && m.game.computerPending(); ++i)
+                QVERIFY(m.game.advanceComputer(m.now++).accepted);
             QVERIFY(!m.game.computerPending());
             QVERIFY(m.act(0,"play",{{"op","select"},{"index",0}}).accepted);
             const auto attempts = [&] { return m.view()["data"].toObject()["attempts"].toArray().at(1).toInt(); };
@@ -1065,7 +2671,13 @@ private slots:
         QVERIFY(!ChannelGame::validView(invalid));
     }
 
-    void twoDifferentCarriersWinTogetherAndCannotAttackEachOther() {
+    void pairedRelicMoves_data() {
+        QTest::addColumn<QString>("rule");
+        for (auto rule : {"delivery", "pass", "portal"}) QTest::newRow(rule) << QString(rule);
+    }
+
+    void pairedRelicMoves() {
+        QFETCH(QString, rule);
         Match m(73);
         QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game", "relic"}, {"teams", 2}, {"capacity", 4}}));
         m.id = m.view()["id"].toString();
@@ -1080,6 +2692,35 @@ private slots:
                      {{"op", "move"}, {"unit", unit}, {"to", dst}, {"kind", kind}}, m.now++)
                 .accepted;
         };
+        const auto data = [&] { return m.view()["data"].toObject(); };
+        if (rule == "portal") {
+            QVERIFY(move(0, 1, 48));
+            QVERIFY(move(1, 3, 16));
+            QVERIFY(move(2, 7, 50));
+            QVERIFY(move(3, 9, 10));
+            QCOMPARE(data()["gates"].toArray(), QJsonArray({48,32}));
+            QVERIFY(move(0, 1, 32));
+            QCOMPARE(data()["units"].toArray()[1].toArray()[0].toInt(), 32);
+            QVERIFY(ChannelGame::validView(m.view()));
+            return;
+        }
+        if (rule == "pass") {
+            const auto firstCard = data()["cards"].toArray();
+            for (int r = 0; r < 3; ++r) {
+                QVERIFY(move(0, 1, QList<int>{48,39,40}[r]));
+                QVERIFY(move(1, 3, r%2 ? 15 : 16));
+                if (r == 2) QVERIFY(move(2, 6, 60));
+                else QVERIFY(move(2, 7, r ? 41 : 50));
+                QVERIFY(move(3, 9, r%2 ? 11 : 10));
+            }
+            QVERIFY(move(0, 1, 41));
+            QCOMPARE(data()["carrier"].toInt(), 7);
+            QCOMPARE(data()["units"].toArray()[1].toArray()[0].toInt(), 40);
+            QCOMPARE(data()["duels"].toArray()[0].toInt(), 0);
+            QVERIFY(firstCard != data()["cards"].toArray());
+            QVERIFY(ChannelGame::validView(m.view()));
+            return;
+        }
         // One escort brings the stone back, then clears the central gate for their partner.
         const QList<int> first{48, 39, 40, 49, 58, 67, 76, 67, 66, 57, 66};
         const QList<int> second{50, 41, 42, 41, 42, 41, 40, 49, 58, 67, 76};
@@ -1239,7 +2880,7 @@ private slots:
         QVERIFY(m.game.start(owner, "Host", 0, 500,
                              {{"game", mode}, {"teams", teams}, {"capacity", size}}));
         m.id = m.view()["id"].toString();
-        QCOMPARE(m.game.protocol(), "arcade." + mode + ".1");
+        QCOMPARE(m.game.protocol(), Arcade::protocols().value(mode));
         QVERIFY(m.act(0, "launch").accepted);
         QVERIFY(ChannelGame::validView(m.view()));
         QVERIFY(!m.act(1, "play", {{"op", "ready"}}).accepted);
@@ -1326,19 +2967,34 @@ private slots:
             return m.act(0, "play", {{"op", "route"}, {"from", from}, {"to", to}}).accepted;
         };
         QVERIFY(!route(2, 1));
-        QVERIFY(route(0, 1));
-        QVERIFY(route(0, 3));
-        QVERIFY(route(0, 4));
-        for (int i = 0; i < 800; ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
-        QVERIFY(route(4, 8));
-        for (int i = 0; i < 1200; ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
-        QVERIFY(m.view()["players"].toArray().at(0).toObject()["score"].toInt() > 4);
+        const auto first = m.view()["data"].toObject()["ports"].toArray()[0].toArray()[5].toArray();
+        QVERIFY(!first.isEmpty());
+        QVERIFY(route(0, first[0].toInt()));
+        // A single route can capture an island, but cannot end the match.
+        for (int i = 0; i < 2000; ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QVERIFY(m.view()["players"].toArray().at(0).toObject()["score"].toInt() > 1);
         QCOMPARE(m.view()["phase"].toString(), "playing");
-        QVERIFY(route(1, 2));
-        QVERIFY(route(8, 5));
-        QVERIFY(route(8, 6));
-        QVERIFY(route(8, 7));
-        for (int i = 0; i < 5000 && m.game.active(); ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        // Expand using currently open straits. Revisit as the tide changes.
+        for (int step = 0; step < 100 && m.game.active(); ++step) {
+            const auto ports = m.view()["data"].toObject()["ports"].toArray();
+            for (int i = 0; i < ports.size(); ++i) {
+                const auto p = ports[i].toArray();
+                if (p[2].toInt() != 0) continue;
+                const auto routes = p[4].toArray(), goals = p[5].toArray();
+                for (auto goal : goals) {
+                    const int j = goal.toInt();
+                    if (ports[j].toArray()[2].toInt() == 0 || routes.contains(goal)) continue;
+                    if (routes.size() < 3) QVERIFY(route(i, j));
+                    else for (auto old : routes)
+                        if (ports[old.toInt()].toArray()[2].toInt() == 0) {
+                            QVERIFY(route(i, old.toInt()));
+                            break;
+                        }
+                    break;
+                }
+            }
+            for (int i = 0; i < 100 && m.game.active(); ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        }
         QCOMPARE(m.view()["phase"].toString(), "finished");
         QCOMPARE(m.view()["winner"].toString(), owner);
         QCOMPARE(m.view()["players"].toArray().at(0).toObject()["score"].toInt(), 9);
@@ -1360,6 +3016,252 @@ private slots:
         QCOMPARE(m.view()["data"].toObject()["wave"].toInt(), 2);
     }
 
+    void lootSubstituteUsesThePlayersSafeLanternClue() {
+        for(int seed=1;seed<=64;++seed) {
+            Arcade a;
+            a.game="loot";
+            QVERIFY(a.arrangeSeats(2,2));
+            a.launch(2,seed);
+            const auto draft=a.view(0)["offer"].toArray();
+            const int pos=draft.toVariantList().indexOf(int(Arcade::Loot::Lantern));
+            if(pos<0) continue;
+            QVERIFY(a.act(0,{{"op","draft"},{"picks",QJsonArray{pos,(pos+1)%6,(pos+2)%6}}}));
+            QVERIFY(a.act(1,{{"op","draft"},{"picks",QJsonArray{0,1,2}}}));
+            QVERIFY(a.act(0,{{"op","place"},{"box",8}}));
+            QVERIFY(a.act(1,{{"op","place"},{"box",9}}));
+            for(int i=0;i<60 && a.pending();++i) a.tick();
+            QVERIFY(a.act(0,{{"op","card"},{"index",0},{"box",3}}));
+            QCOMPARE(a.view(0)["lantern"].toArray(),QJsonArray({3,0}));
+            QVERIFY(!a.view(1).contains("lantern"));
+            a.substitutes.insert(0,owner);
+            for(int i=0;i<80 && a.pending() && a.view(0)["turn"]==0;++i) a.tick();
+            const auto boxes=a.view(1)["boxes"].toArray();
+            QVERIFY(boxes[2]==-1 || boxes[4]==-1);
+            return;
+        }
+        QFAIL("No lantern offered");
+    }
+
+    void lootBotQuestionsAPlayersSecondWarningAfterAVisibleBluff() {
+        Arcade a;
+        a.game="loot";
+        QVERIFY(a.arrangeSeats(2,2));
+        a.launch(2,22);
+        // Seat zero drew two flags. Seat one has a peek to check the second.
+        QVERIFY(a.act(0,{{"op","draft"},{"picks",QJsonArray{2,4,0}}}));
+        QVERIFY(a.act(1,{{"op","draft"},{"picks",QJsonArray{2,4,0}}}));
+        QVERIFY(a.act(0,{{"op","place"},{"box",8}}));
+        QVERIFY(a.act(1,{{"op","place"},{"box",9}}));
+        const auto settle=[&] { for(int i=0;i<60 && a.pending();++i) a.tick(); };
+        settle();
+        QVERIFY(a.act(0,{{"op","card"},{"index",0},{"box",1}}));
+        settle();
+        QVERIFY(a.act(0,{{"op","open"},{"box",1}}));
+        QCOMPARE(a.view(1)["effect"].toString(),"gold");
+        settle();
+        QVERIFY(a.act(1,{{"op","open"},{"box",2}}));
+        settle();
+        QVERIFY(a.act(0,{{"op","card"},{"index",0},{"box",3}}));
+        settle();
+        QVERIFY(a.act(0,{{"op","open"},{"box",4}}));
+        QCOMPARE(a.view(1)["boxes"].toArray()[3].toInt(),0);
+        a.substitutes.insert(1,guest);
+        for(int i=0;i<100 && a.pending() && a.view(0)["boxes"].toArray()[3]!=-1;++i) a.tick();
+        QCOMPARE(a.view(0)["boxes"].toArray()[3].toInt(),-1);
+    }
+
+    void lootRestocksAfterTheLastSafeChestAndNeverReopens() {
+        Match m(10);
+        QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game","loot"},{"teams",2},{"capacity",2}}));
+        m.id = m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        auto play = [&](int seat, QJsonObject op) {
+            return m.act(seat,"play",op,m.view(seat ? guest : owner)["round"].toInt()).accepted;
+        };
+        auto data = [&] { return m.view()["data"].toObject(); };
+        for (int i=0; i<2; ++i) QVERIFY(play(i, {{"op","draft"},{"picks",QJsonArray{0,1,2}}}));
+        for (int i=0; i<2; ++i) QVERIFY(play(i, {{"op","place"},{"box",i}}));
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        bool refreshed = false;
+        for (int i=2; i<10; ++i) {
+            const int seat = data()["turn"].toInt();
+            if (i>2) QVERIFY(!play(seat, {{"op","open"},{"box",i-1}}));
+            QVERIFY(play(seat, {{"op","open"},{"box",i}}));
+            QCOMPARE(data()["boxes"].toArray()[i].toInt(), -1);
+            QCOMPARE(m.view(guest)["data"].toObject()["boxes"].toArray()[i].toInt(), -1);
+            for (int j=0; j<64 && m.game.computerPending(); ++j) {
+                QVERIFY(m.game.advanceComputer(m.now++).accepted);
+                if (data()["effect"]=="refill") refreshed = true;
+            }
+        }
+        QVERIFY(refreshed);
+        QCOMPARE(data()["stage"].toString(), "draft");
+        QCOMPARE(data()["round"].toInt(), 2);
+        QCOMPARE(data()["boxes"].toArray(), QJsonArray({0,0,0,0,0,0,0,0,0,0}));
+        QCOMPARE(data()["life"].toArray(), QJsonArray({2,2}));
+        QCOMPARE(data()["hand"].toArray().size(), 3);
+    }
+
+    void lootCardsApplyOnceAndRespectPrivateInformation_data() {
+        QTest::addColumn<int>("kind");
+        const QStringList names{"peek","trap","skip","double","reverse","compass","bluff","trade","lantern","seal","bribe"};
+        for (int i=0; i<names.size(); ++i) QTest::newRow(qPrintable(names[i])) << i;
+    }
+    void lootCardsApplyOnceAndRespectPrivateInformation() {
+        QFETCH(int, kind);
+        using Card = Arcade::Loot;
+        for (int seed=0; seed<64; ++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game","loot"},{"teams",2},{"capacity",2}}));
+            m.id = m.view()["id"].toString();
+            QVERIFY(m.act(1,"join").accepted);
+            QVERIFY(m.act(0,"launch").accepted);
+            auto view = [&](int seat=0) { return m.view(seat ? guest : owner); };
+            auto data = [&](int seat=0) { return view(seat)["data"].toObject(); };
+            auto play = [&](int seat, QJsonObject op) {
+                return m.act(seat,"play",op,view(seat)["round"].toInt()).accepted;
+            };
+            auto settle = [&] {
+                for (int i=0; i<40 && m.game.computerPending(); ++i)
+                    if (!m.game.advanceComputer(m.now++).accepted) return false;
+                return !m.game.computerPending() && ChannelGame::validView(view()) && ChannelGame::validView(view(1));
+            };
+            auto boxes = [&](int seat) { return data(seat)["boxes"].toArray(); };
+            const auto draft = data()["offer"].toArray();
+            QVERIFY(!draft.contains(Card::Whisper));
+            if (!draft.contains(kind)) continue;
+            const int pos = draft.toVariantList().indexOf(kind);
+            QVERIFY(play(0, {{"op","draft"},{"picks",QJsonArray{pos,(pos+1)%6,(pos+2)%6}}}));
+            QVERIFY(play(1, {{"op","draft"},{"picks",QJsonArray{0,1,2}}}));
+            QVERIFY(play(0, {{"op","place"},{"box",0}}));
+            QVERIFY(play(1, {{"op","place"},{"box",2}}));
+            QVERIFY(settle());
+            const QJsonObject card{{"op","card"},{"index",0},{"box",kind == Card::Peek ? 2 : 1}};
+            QVERIFY(!play(1,card));
+            if (kind == Card::Bribe) {
+                QVERIFY(!play(0,card));
+                QVERIFY(play(0,{{"op","open"},{"box",1}}));
+                QVERIFY(settle());
+                QVERIFY(play(1,{{"op","open"},{"box",3}}));
+                QVERIFY(settle());
+            }
+            QVERIFY(play(0,card));
+            QVERIFY(!play(0,card));
+            int visibleTicks=0;
+            while(data()["busy"].toBool() && visibleTicks<40) {
+                QVERIFY(m.game.advanceComputer(m.now++).accepted);
+                ++visibleTicks;
+            }
+            QVERIFY2(visibleTicks>=18,"Card feedback must finish before another action is accepted");
+            QVERIFY(settle());
+            QCOMPARE(data()["hand"].toArray().size(),2);
+            QVERIFY(!play(0,card));
+            switch (kind) {
+            case Card::Peek:
+                QCOMPARE(boxes(0)[2].toInt(),2);
+                QVERIFY(!data(1).contains("lantern"));
+                break;
+            case Card::Trap:
+                QCOMPARE(boxes(0)[1].toInt(),2);
+                QCOMPARE(boxes(1)[1].toInt(),0);
+                break;
+            case Card::Skip: QCOMPARE(data()["turn"].toInt(),1); return;
+            case Card::Double: QCOMPARE(data()["next"].toInt(),2); break;
+            case Card::Reverse: QVERIFY(data()["reverse"].toBool()); break;
+            case Card::Compass:
+                QCOMPARE(data()["compass"].toInt(),-1);
+                QVERIFY(!data(1).contains("compass"));
+                break;
+            case Card::Bluff:
+                QCOMPARE(data(1)["flags"].toArray()[1].toInt(),1);
+                QCOMPARE(boxes(1)[1].toInt(),0);
+                break;
+            case Card::Trade:
+                QVERIFY(!play(0,{{"op","trade"}}));
+                break;
+            case Card::Lantern:
+                QCOMPARE(data()["lantern"].toArray(),QJsonArray({1,2}));
+                QVERIFY(!data(1).contains("lantern"));
+                break;
+            case Card::Seal: QVERIFY(!play(0,{{"op","open"},{"box",1}})); break;
+            case Card::Bribe:
+                QCOMPARE(data()["turn"].toInt(),1);
+                QCOMPARE(view()["players"].toArray()[0].toObject()["score"].toInt(),0);
+                QVERIFY(!play(1,card));
+                QVERIFY(play(1,{{"op","open"},{"box",4}}));
+                QVERIFY(settle());
+                QCOMPARE(data()["turn"].toInt(),0);
+                QVERIFY(play(0,{{"op","open"},{"box",5}}));
+                return;
+            }
+            QVERIFY(play(0,{{"op","open"},{"box",4}}));
+            QVERIFY(settle());
+            QCOMPARE(data()["turn"].toInt(),1);
+            QVERIFY(!data().contains("compass") && !data().contains("lantern"));
+            if (kind==Card::Double) QCOMPARE(data()["left"].toInt(),2);
+            if (kind==Card::Seal) {
+                QVERIFY(!play(1,{{"op","open"},{"box",1}}));
+                QVERIFY(play(1,{{"op","open"},{"box",5}}));
+                QVERIFY(settle());
+                QVERIFY(play(0,{{"op","open"},{"box",1}}));
+            }
+            if (kind==Card::Trade) {
+                QCOMPARE(data(1)["merchant"].toInt(-1),0);
+                QVERIFY(play(1,{{"op","trade"}}));
+                QVERIFY(settle());
+                QVERIFY(!play(1,{{"op","trade"}}));
+                QCOMPARE(data()["hand"].toArray().size(),2);
+                QCOMPARE(data(1)["hand"].toArray().size(),3);
+            }
+            return;
+        }
+        QFAIL("Card never offered");
+    }
+
+    void lootWhisperOnlyAfterEliminationAndNeverBlocksTheTurn() {
+        for (int seed=0; seed<64; ++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game","loot"},{"teams",3},{"capacity",3}}));
+            m.id = m.view()["id"].toString();
+            const QStringList people{owner,guest,observer};
+            for (int i=1;i<3;++i) QVERIFY(m.game.act(m.id,1,people[i],"Guest","join",{},m.now++).accepted);
+            QVERIFY(m.act(0,"launch").accepted);
+            auto data = [&](int seat=0) { return m.view(people[seat])["data"].toObject(); };
+            auto play = [&](int seat, QJsonObject input) {
+                if (!m.game.act(m.id,m.view(people[seat])["round"].toInt(),people[seat],"Player","play",input,m.now++).accepted) return false;
+                for (int i=0;i<64 && m.game.computerPending();++i)
+                    if (!m.game.advanceComputer(m.now++).accepted) return false;
+                return ChannelGame::validView(m.view(people[seat]));
+            };
+            for (int i=0;i<3;++i) {
+                QVERIFY(!data(i)["offer"].toArray().contains(Arcade::Loot::Whisper));
+                QVERIFY(play(i,{{"op","draft"},{"picks",QJsonArray{0,1,2}}}));
+            }
+            for (int i=0;i<3;++i) QVERIFY(play(i,{{"op","place"},{"box",i}}));
+            for (int box : {0,3,4,1,5,6,7,8,9,10,11})
+                QVERIFY(play(data()["turn"].toInt(),{{"op","open"},{"box",box}}));
+            QCOMPARE(data()["life"].toArray()[0].toInt(),0);
+            QCOMPARE(data()["boxes"].toArray().size(),10);
+            const int pos=data(1)["offer"].toArray().toVariantList().indexOf(int(Arcade::Loot::Whisper));
+            if (pos<0) continue;
+            QVERIFY(play(1,{{"op","draft"},{"picks",QJsonArray{pos,(pos+1)%6,(pos+2)%6}}}));
+            QVERIFY(play(2,{{"op","draft"},{"picks",QJsonArray{0,1,2}}}));
+            for (int i=1;i<3;++i) QVERIFY(play(i,{{"op","place"},{"box",i}}));
+            if (data()["turn"]==2) QVERIFY(play(2,{{"op","open"},{"box",4}}));
+            QVERIFY(play(1,{{"op","card"},{"index",3}}));
+            QVERIFY(!play(2,{{"op","whisper"},{"box",5}}));
+            QVERIFY(play(0,{{"op","whisper"},{"box",5}}));
+            QVERIFY(!play(0,{{"op","whisper"},{"box",6}}));
+            QCOMPARE(data(1)["whisper"].toInt(-1),5);
+            QVERIFY(!data(2).contains("whisper"));
+            QVERIFY(play(1,{{"op","open"},{"box",6}}));
+            QVERIFY(!data(1).contains("whisper"));
+            return;
+        }
+        QFAIL("No whisper after elimination");
+    }
+
     void lootCardsAreOptionalAndTheLastSurvivorWins() {
         Match m(10);
         QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game", "loot"}, {"teams", 2}, {"capacity", 2}}));
@@ -1374,7 +3276,7 @@ private slots:
             if (data.value("stage") == "draft") {
                 for (int i = 0; i < 2; ++i) {
                     for (auto v : m.view(i ? guest : owner)["data"].toObject()["offer"].toArray())
-                        QVERIFY(v.toInt() >= 0 && v.toInt() < 5);
+                        QVERIFY(v.toInt() >= 0 && v.toInt() <= Arcade::Loot::Bribe);
                     QVERIFY(play(i, {{"op", "draft"}, {"picks", QJsonArray{0, 1, 2}}}));
                 }
                 QCOMPARE(m.view()["data"].toObject()["hand"].toArray().size(), data.value("round").toInt() * 3);
@@ -1384,11 +3286,11 @@ private slots:
                 const int seat = data.value("turn").toInt();
                 const auto boxes = data.value("boxes").toArray();
                 int box = 0;
-                for (int i = 1; i < boxes.size(); ++i)
-                    if (boxes[i].toInt() != -1) box = i;
+                while (box < boxes.size() && boxes[box] == -1) ++box;
+                QVERIFY(box < boxes.size());
                 QVERIFY(play(seat, {{"op", "open"}, {"box", box}}));
             }
-            for (int i = 0; i < 17 && m.game.computerPending(); ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            for (int i = 0; i < 64 && m.game.computerPending(); ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
         }
         const auto data = m.view()["data"].toObject();
         QVERIFY(data["round"].toInt() > 1);

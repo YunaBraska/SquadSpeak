@@ -160,12 +160,8 @@
             <translation>आउटपुट वॉल्यूम 0 और 1 के बीच होना चाहिए</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>प्रतिभागी का प्रवर्धन 0 और 2 के बीच होना चाहिए</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>प्रतिभागी का वॉल्यूम 0 और 2 के बीच होना चाहिए</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>प्रतिभागी का वॉल्यूम 0 और 5 के बीच होना चाहिए</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>पुष्टि करें</translation>
+        </message>
+        <message>
             <source>Hosts</source>
             <translation>होस्ट</translation>
         </message>
@@ -446,8 +446,8 @@
             <translation>प्राप्त ऑडियो</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>चैनल खोजें</translation>
+            <source>Search rooms</source>
+            <translation>कमरे खोजें</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -506,8 +506,8 @@
             <translation>my-channel.duckdns.org:%1 जैसा DNS नाम साझा करें. आपका राउटर या DDNS प्रदाता उसका IP पता अपडेट करता है; SquadSpeak दोबारा जुड़ते समय नाम का पता फिर खोजता है.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>होस्ट के राउटर पर %2 पोर्ट %1 को होस्ट पर फॉरवर्ड करें और फ़ायरवॉल में इसकी अनुमति दें. चैनल का पासवर्ड सेट करें.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>होस्ट के राउटर पर %2 पोर्ट %1 को होस्ट पर फॉरवर्ड करें और फ़ायरवॉल में इसकी अनुमति दें. कमरा का पासवर्ड सेट करें.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -520,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>कम</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -606,6 +598,14 @@
             <translation>ओशन</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>पसंदीदा में जोड़ें</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>पसंदीदा से हटाएँ</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>रेडियो</translation>
         </message>
@@ -614,12 +614,12 @@
             <translation>थीम</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>सहेजा गया चैनल</translation>
+            <source>Saved room</source>
+            <translation>सहेजा गया कमरा</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>चैनल उपलब्ध नहीं है</translation>
+            <source>Room unavailable</source>
+            <translation>कमरा उपलब्ध नहीं है</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -650,20 +650,24 @@
             <translation>रिमोट कंट्रोल की अनुमति दें</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>गति कम करें</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>पोर्ट्रेट एनिमेट करें</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>अभी कोई पास का चैनल नहीं है.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>अभी कोई पास का कमरा नहीं है.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>नया चैनल पासवर्ड</translation>
+            <source>New room password</source>
+            <translation>नया कमरा पासवर्ड</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>आपके चैनल का पासवर्ड</translation>
+            <source>Your room password</source>
+            <translation>आपके कमरा का पासवर्ड</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -738,8 +742,8 @@
             <translation>हटाएं</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>चैनल हटाएं</translation>
+            <source>Remove room</source>
+            <translation>कमरा हटाएं</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -814,12 +818,12 @@
             <translation>%1 सेकंड में फिर प्रयास करें</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>चैनल जोड़ें</translation>
+            <source>Add room</source>
+            <translation>एक कमरा जोड़ें</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>चैनल</translation>
+            <source>Room</source>
+            <translation>कमरा</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -894,8 +898,8 @@
             <translation>किसी डिवाइस को नियंत्रित करें</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>चैनल पासवर्ड</translation>
+            <source>Room password</source>
+            <translation>कमरा पासवर्ड</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -906,28 +910,28 @@
             <translation>स्टेशन संपादित करें</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>चैनल विकल्प</translation>
+            <source>Room options</source>
+            <translation>कमरा विकल्प</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>नया पासवर्ड अगले जॉइन पर लागू होगा. कनेक्टेड सदस्य बने रहेंगे.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>एक चैनल जोड़ें</translation>
+            <source>Add a room</source>
+            <translation>एक कमरा जोड़ें</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>अभी कोई चैनल नहीं है</translation>
+            <source>No rooms yet</source>
+            <translation>अभी कोई कमरा नहीं है</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>एक्सेस स्वीकृत</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>आपके चैनल की प्रतीक्षा हो रही है</translation>
+            <source>Waiting for your room</source>
+            <translation>आपके कमरा की प्रतीक्षा हो रही है</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -942,12 +946,12 @@
             <translation>वॉइस से कनेक्टेड</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>चैनल की जानकारी</translation>
+            <source>Room info</source>
+            <translation>कमरा की जानकारी</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>चैनल का नाम</translation>
+            <source>Room name</source>
+            <translation>कमरा का नाम</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -962,8 +966,8 @@
             <translation>सिस्टम बॉट का नाम</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>आस-पास के चैनल खोजे जा रहे हैं...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>आस-पास के कमरा खोजे जा रहे हैं...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1102,24 +1106,24 @@
             <translation>%1, %2 से जुड़ना चाहता है</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>चैनल ID</translation>
+            <source>Room ID</source>
+            <translation>कमरा ID</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>बनाएं</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>चैनल होस्ट करें</translation>
+            <source>Host a room</source>
+            <translation>कमरा होस्ट करें</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>अपना चैनल हटाएं?</translation>
+            <source>Remove own room?</source>
+            <translation>अपना कमरा हटाएं?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>इससे इस चैनल का इतिहास, चित्र, अनुमतियां और रेडियो सेटिंग हट जाएंगी.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>इससे इस कमरे का इतिहास, चित्र, अनुमतियां और रेडियो सेटिंग हट जाएंगी.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1198,12 +1202,12 @@
             <translation>डाउनलोड</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT, चैट और चैनल नियंत्रण। नियंत्रित डिवाइस का माइक्रोफ़ोन इस्तेमाल होता है।</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT, चैट और कमरा नियंत्रण। नियंत्रित डिवाइस का माइक्रोफ़ोन इस्तेमाल होता है।</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>दूसरे डिवाइस को अपने किसी चैनल से कनेक्ट करें, फिर उसे यहाँ अनुमति दें।</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>दूसरे डिवाइस को अपने किसी कमरा से कनेक्ट करें, फिर उसे यहाँ अनुमति दें।</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1250,8 +1254,8 @@
             <translation>चैट</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>खेल</translation>
+            <source>Pin to side</source>
+            <translation>किनारे पर पिन करें</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1261,7 +1265,55 @@
             <source>Next station</source>
             <translation>अगला स्टेशन</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>सिर्फ़ टीम</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>पूरा कमरा</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>दफ़्तर</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>आमंत्रण लिंक कॉपी करें</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>केवल स्थानीय नेटवर्क</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>इंटरनेट से पहुँच की जाँच नहीं हुई</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>निमंत्रण</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>सार्वजनिक</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>पता दिखाएँ</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me आपका IP देखता है। निमंत्रण को डिकोड किया जा सकता है।</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>नया कमरा</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>स्थानांतरित करें</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1385,8 +1437,8 @@
             <translation>%1 को हटा दिया गया.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 को चैनल से बैन किया गया.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 को कमरा से बैन किया गया.</translation>
         </message>
     </context>
     <context>
@@ -1396,8 +1448,8 @@
             <translation>भेजें</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>चैनल बदल गया है. भेजने से पहले ड्राफ्ट जांचें.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>कमरा बदल गया है. भेजने से पहले ड्राफ्ट जांचें.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1770,6 +1822,10 @@
             <translation>सेटिंग निर्देशिका बनाई नहीं जा सकी.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>सर्वर की दोनों डिफ़ॉल्ट प्रोफ़ाइल मौजूद हैं। --settings-file से मूल प्रोफ़ाइल चुनें।</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>यह SquadSpeak प्रोफाइल पहले से चल रही है या लॉक नहीं की जा सकती.</translation>
         </message>
@@ -1884,8 +1940,8 @@
             <translation>रिमोट कंट्रोल बाधित हुआ. अंतिम कुंजी स्थिति सुरक्षित रखी गई है.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>चैनल बदलने के कारण चैट रद्द की गई.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>कमरा बदलने के कारण चैट रद्द की गई.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1896,16 +1952,16 @@
             <translation>कंट्रोल लक्ष्य से फिर कनेक्ट हो रहा है. अंतिम कुंजी स्थिति सुरक्षित रखी गई है.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>स्थानीय चैनलों के लिए तैयार.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>स्थानीय कमरों के लिए तैयार.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>चैनल खोलने से पहले रिमोट मोड छोड़ें.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>कमरा खोलने से पहले रिमोट मोड छोड़ें.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>चैनल का पता या डिवाइस पहचान अमान्य है.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>कमरा का पता या डिवाइस पहचान अमान्य है.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1916,16 +1972,16 @@
             <translation>स्थानीय अनुमति स्टोर भर गया है.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>चैनल अनुमतियां सहेजी नहीं जा सकीं: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>कमरा अनुमतियां सहेजी नहीं जा सकीं: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>पासवर्ड में अधिकतम 1024 UTF-8 बाइट हो सकते हैं और कोई कंट्रोल कैरेक्टर नहीं हो सकता.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>चैनल पासवर्ड हटा दिया गया. डिवाइस अनुमतियां बनी रहेंगी.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>कमरा पासवर्ड हटा दिया गया. डिवाइस अनुमतियां बनी रहेंगी.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1936,8 +1992,8 @@
             <translation>पासवर्ड सत्यापन व्यस्त है. थोड़ी देर प्रतीक्षा करें.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>चैनल पासवर्ड सहेजा जा रहा है.</translation>
+            <source>Saving room password.</source>
+            <translation>कमरा पासवर्ड सहेजा जा रहा है.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1952,8 +2008,8 @@
             <translation>पासवर्ड जांचा जा रहा है.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>कनेक्टेड है, लेकिन चैनल पासवर्ड सहेजा नहीं जा सका.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>कनेक्टेड है, लेकिन कमरा पासवर्ड सहेजा नहीं जा सका.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1964,8 +2020,8 @@
             <translation>डिवाइस पहचान अभी तैयार नहीं है.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>स्थानीय चैनल खोज उपलब्ध नहीं है: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>स्थानीय कमरा खोज उपलब्ध नहीं है: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1992,32 +2048,32 @@
             <translation>पोर्ट %1 पर डिवाइस एक्सेस उपलब्ध नहीं है: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>अपना चैनल खोला गया.</translation>
+            <source>Own room opened.</source>
+            <translation>अपना कमरा खोला गया.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>अपना चैनल बंद किया गया.</translation>
+            <source>Own room closed.</source>
+            <translation>अपना कमरा बंद किया गया.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>चैनल</translation>
+            <source>Room</source>
+            <translation>कमरा</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>ऑटो-जॉइन सक्षम करने से पहले यह चैनल जोड़ें.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>ऑटो-जॉइन सक्षम करने से पहले यह कमरा जोड़ें.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>यह चैनल सहेजा नहीं गया है.</translation>
+            <source>This room is not saved.</source>
+            <translation>यह कमरा सहेजा नहीं गया है.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>अमान्य डिवाइस पहचान.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>हेडलेस मोड में व्यक्तिगत चैनल भागीदारी नहीं होती.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>हेडलेस मोड में व्यक्तिगत कमरा भागीदारी नहीं होती.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2140,8 +2196,8 @@
             <translation>कंट्रोल लक्ष्य कनेक्टेड नहीं है. अंतिम कुंजी स्थिति सुरक्षित है.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>देखा जा रहा चैनल बदल गया है. फिर प्रयास करें.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>देखा जा रहा कमरा बदल गया है. फिर प्रयास करें.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2268,12 +2324,12 @@
             <translation>पीयर ने मान्य डिवाइस एक्सेस की सूचना नहीं दी.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>डिवाइस पहुंच योग्य है लेकिन उसने चैनल नहीं खोला.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>डिवाइस पहुंच योग्य है लेकिन उसने कमरा नहीं खोला.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 को आपके चैनल की अनुमति है.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 को आपके कमरा की अनुमति है.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2292,12 +2348,12 @@
             <translation>%1 पर डिवाइस पहचान जांची जा रही है.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>चैनल पहचान की पुष्टि नहीं हो सकी.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>कमरा पहचान की पुष्टि नहीं हो सकी.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>चैनल पहचान मेल नहीं खाती.</translation>
+            <source>The room identity does not match.</source>
+            <translation>कमरा पहचान मेल नहीं खाती.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2312,8 +2368,8 @@
             <translation>एन्क्रिप्टेड कनेक्शन बनाया जा रहा है.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>वॉइस चैनल में शामिल नहीं हैं.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>वॉइस कमरे में शामिल नहीं हैं.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2324,8 +2380,8 @@
             <translation>पासवर्ड स्वीकार नहीं किया गया. जांचकर फिर दर्ज करें.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>इस चैनल के लिए पासवर्ड आवश्यक है.</translation>
+            <source>This room requires a password.</source>
+            <translation>इस कमरे के लिए पासवर्ड आवश्यक है।</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2336,16 +2392,16 @@
             <translation>होस्ट की अनुमति की प्रतीक्षा.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>आपको इस चैनल से हटा दिया गया. आप फिर शामिल हो सकते हैं.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>आपको इस कमरे से हटा दिया गया. आप फिर शामिल हो सकते हैं.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>आपको इस चैनल से ब्लॉक किया गया है.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>आपको इस कमरे से ब्लॉक किया गया है.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>यह डिवाइस नए कनेक्शन के जरिए चैनल में है.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>यह डिवाइस नए कनेक्शन के जरिए कमरा में है.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2376,12 +2432,12 @@
             <translation>संदेश भेजा नहीं जा सका.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>स्थानीय चैनल या संदेश तैयार नहीं है.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>स्थानीय कमरा या संदेश तैयार नहीं है.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>चैनल इवेंट सहेजा नहीं जा सका: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>कमरा इवेंट सहेजा नहीं जा सका: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2396,48 +2452,48 @@
             <translation>होस्ट व्यस्त है। थोड़ी देर में फिर कोशिश करें।</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>आपके सभी चैनल डिवाइस के साझा पोर्ट का उपयोग करते हैं.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>आपके सभी कमरा डिवाइस के साझा पोर्ट का उपयोग करते हैं.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>सक्रिय Supporter पास से आप अधिकतम दस अपने चैनल चला सकते हैं.</translation>
+            <source>Room limit reached.</source>
+            <translation>कमरों की सीमा पूरी हो गई है।</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>आपके किसी चैनल की सेटिंग मौजूद नहीं है.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>आपके किसी कमरा की सेटिंग मौजूद नहीं है.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>चैनल का डेटा हटाने के लिए तैयार नहीं किया जा सका.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>कमरा का डेटा हटाने के लिए तैयार नहीं किया जा सका.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>चैनल का स्टोरेज नहीं बनाया जा सका.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>कमरा का स्टोरेज नहीं बनाया जा सका.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>चैनल उपलब्ध नहीं है</translation>
+            <source>Room unavailable</source>
+            <translation>कमरा उपलब्ध नहीं है</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>इस होस्ट का कोई चैनल चुनें.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>इस होस्ट का कोई कमरा चुनें.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>अपने चैनल की पहचान अमान्य है.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>अपने कमरा की पहचान अमान्य है.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>हटाए गए चैनल का डेटा मिटाया नहीं जा सका.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>हटाए गए कमरा का डेटा मिटाया नहीं जा सका.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>दूसरे डिवाइस ने अमान्य चैनल सूची भेजी है.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>दूसरे डिवाइस ने अमान्य कमरा सूची भेजी है.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>चैनल अनुमतियां पढ़ी नहीं जा सकीं।</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>कमरा अनुमतियां पढ़ी नहीं जा सकीं।</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2576,23 +2632,23 @@
             <translation>अमान्य संदेश अवधि।</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>अमान्य अपने चैनलों की सूची।</translation>
+            <source>Invalid owned room list.</source>
+            <translation>अमान्य अपने कमरों की सूची।</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>अमान्य अनुरोध विलंब।</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>अमान्य सहेजी गई चैनल सूची।</translation>
+            <source>Invalid saved room list.</source>
+            <translation>अमान्य सहेजी गई कमरा सूची।</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>अमान्य सहेजा गया चैनल।</translation>
+            <source>Invalid saved room.</source>
+            <translation>अमान्य सहेजा गया कमरा।</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>अमान्य सहेजे गए ब्लॉक किए गए उपकरण।</translation>
         </message>
         <message>
@@ -2612,12 +2668,12 @@
             <translation>अमान्य सहेजे गए पता बंधन।</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>अमान्य सहेजा गया चैनल पासवर्ड।</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>अमान्य सहेजा गया कमरा पासवर्ड।</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>अमान्य सहेजी गई चैनल अनुमतियां।</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>अमान्य सहेजी गई कमरा अनुमतियां।</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2660,8 +2716,8 @@
             <translation>असमर्थित ऑडियो कोडेक</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>इस चैनल में बोलने की अनुमति नहीं है।</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>इस कमरे में बोलने की अनुमति नहीं है।</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3139,8 +3195,8 @@
             <translation>सेटिंग</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>चैनल</translation>
+            <source>Rooms</source>
+            <translation>कमरे</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3865,6 +3921,66 @@
             <source>Safe</source>
             <translation>सुरक्षित</translation>
         </message>
+        <message>
+            <source>Compass</source>
+            <translation>कम्पास</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>झाँसा</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>अदला-बदली</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>लालटेन</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>मुहर</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>रिश्वत</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>फुसफुसाहट</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>कम जाल वाला आधा हिस्सा दिखाएँ। ↔ यानी बराबर।</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>किसी संदूक पर सभी को दिखने वाला प्रश्न चिह्न लगाएँ।</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>अगले खिलाड़ी को बिना देखे पत्ता बदलने का प्रस्ताव दें।</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>ठीक बाईं और दाईं ओर के जाल गिनें।</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>अपनी अगली बारी तक एक संदूक बंद करें।</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>एक खज़ाना दें। अगला खिलाड़ी पहले खोलेगा।</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>बाहर हो चुका खिलाड़ी एक संदूक सुझा सकता है।</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>सिर्फ़ जाल बचने पर नए संदूक आते हैं।</translation>
+        </message>
     </context>
     <context>
         <name>PartyBoard</name>
@@ -3893,7 +4009,78 @@
         </message>
     </context>
     <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>अपने जहाज़ तैनात करें</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>सोनार</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>ढाल</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>चारा</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>हर दौर में एक आदेश</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>दुश्मन का बेड़ा डुबोएँ</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>बगल के खाने में जहाज़ है</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>सोनार साथी के एक निशाने को दिशा देता है</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>जहाज़ों के सही-सलामत हिस्से और चारे</translation>
+        </message>
+    </context>
+    <context>
         <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>धुंध का काफ़िला</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>कोर अपने पास रखें</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>सुरक्षा दल</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>नियंत्रण बिंदु</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>टीम के संकेत</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>बारी-बारी से चित्रकारी</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>फ़्लिपबुक</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>रेडियो कोड</translation>
+        </message>
         <message>
             <source>Stormbridge</source>
             <translation>तूफ़ानी पुल</translation>
@@ -3941,6 +4128,34 @@
         <message>
             <source>Quick Sketch</source>
             <translation>झटपट चित्र</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>घेरा शिकार</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>इलाका</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>केंचुल बदलना</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>रिले</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>इनाम</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>सहजीवन</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>चिंगारी वन</translation>
         </message>
     </context>
     <context>
@@ -4232,6 +4447,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Rotate</source>
+            <translation>घुमाएँ</translation>
+        </message>
+        <message>
             <source>Place four units across two lanes</source>
             <translation>दो मार्गों पर चार दस्ते रखो</translation>
         </message>
@@ -4343,6 +4562,10 @@
             <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
             <translation>बारी-बारी से टावर बोनस चुनें। बोनस जुड़ते हैं। छोड़ने पर गेम चुनेगा।</translation>
         </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>सिरों को मिलाएँ। रास्ते पूरे करें या ज़मीन को घेरें ताकि पहरेदार वापस मिलें।</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4364,6 +4587,282 @@
         <message>
             <source>Crystal</source>
             <translation>क्रिस्टल</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>जमाव बिंदु</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>सीमांत राज्य</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>किला</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>छावनी</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>अस्तबल</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>चक्की</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>मीनार</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>मज़दूर</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>सैनिक</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>घुड़सवार</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>सेना</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>लकड़ी</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>बनाने के लिए खाली जगह पर टैप करें</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>प्रशिक्षण या शोध</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>सेना चुनें और मंज़िल पर टैप करें</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>आरा मिल</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>लोहारशाला</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>जादूगर मीनार</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>कार्यशाला</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>धनुर्धर</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>जादूगर</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>चिकित्सक</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>गुलेल</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>मूर्ति</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>और</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 सेकंड तक कोई दुश्मन नहीं</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>घेरे में एक यूनिट रखें</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Rectangle</source>
+            <translation>आयत</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>दीर्घवृत्त</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>पाठ</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>रबड़</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>गहरा नीला</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>नीला</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>लाल</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>हरा</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>बैंगनी</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>नारंगी</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>पूर्ववत करें</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>पालतू जानवर</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>वापस</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>इस कमरे के सभी लोगों के साथ यह पता साझा करें?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>प्रतिक्रियाएँ</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>वस्तुएँ</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>कमरे</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>निर्माता</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>कमरे का आकार, जगह और अनुमतियाँ जाँचें</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>मैट</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>चिकना</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>खुरदरा</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>चमकदार</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>पिछला चित्र</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>अगला चित्र</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>कोई भी चित्र</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>फिर से करें</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>जगह चुनें</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>फ़र्श</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>दीवार</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>ऊपर</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>कालीन</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>क्षेत्र चुनें</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>स्वामित्व</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>खाना</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>क्षेत्र</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>पहरेदार बचाएँ</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>पहरेदार रखें</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>खाली</translation>
         </message>
     </context>
 </TS>

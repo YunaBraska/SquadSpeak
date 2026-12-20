@@ -135,7 +135,7 @@ double AudioProfiles::output(const QByteArray& deviceId) const {
 double AudioProfiles::participant(const QByteArray& deviceId, const QString& peer) const {
     bool valid;
     const auto value = settings_.value(key(deviceId, false) + "participants/" + peer.toUtf8().toHex(), 1.0).toDouble(&valid);
-    if (!valid || !std::isfinite(value) || value < 0 || value > 2)
+    if (!valid || !VoiceMixer::validGain(value))
         throw std::runtime_error(QT_TRANSLATE_NOOP("AudioModel", "Stored participant volume is invalid"));
     return value;
 }
@@ -243,8 +243,8 @@ AudioProfiles& AudioProfiles::saveVoiceActivation(const QByteArray& deviceId, Vo
 }
 
 AudioProfiles& AudioProfiles::saveParticipant(const QByteArray& deviceId, const QString& peer, double volume) {
-    if (peer.isEmpty() || !std::isfinite(volume) || volume < 0 || volume > 2)
-        throw std::invalid_argument(QT_TRANSLATE_NOOP("AudioModel", "Participant volume must be between 0 and 2"));
+    if (peer.isEmpty() || !VoiceMixer::validGain(volume))
+        throw std::invalid_argument(QT_TRANSLATE_NOOP("AudioModel", "Participant volume must be between 0 and 5"));
     return write({{key(deviceId, false) + "participants/" + peer.toUtf8().toHex(), volume}});
 }
 

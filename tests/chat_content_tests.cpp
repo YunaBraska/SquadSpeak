@@ -44,7 +44,7 @@ private slots:
         ChatContent content;
         for (const auto& entry : std::array<std::pair<QString, QString>, 4>{{
                 {"joined", "Ari joined."}, {"left", "Ari left."},
-                {"kicked", "Ari was kicked."}, {"banned", "Ari was banned from the channel."}}}) {
+                {"kicked", "Ari was kicked."}, {"banned", "Ari was banned from the room."}}}) {
             QCOMPARE(content.plainText({{"text", "old host wording"},
                 {"event", QVariantMap{{"kind", entry.first}, {"name", "Ari"}}}}), entry.second);
         }

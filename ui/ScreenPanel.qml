@@ -9,6 +9,7 @@ Item {
     required property var share
     required property var network
     property string hostId: ""
+    property bool compact: false
     readonly property bool local: share && share.active && share.hostId === hostId
     readonly property var info: { const revision = network.screenView; return local ? {available: true, watching: true, width: preview.sourceRect.width, height: preview.sourceRect.height} : network.screenInfo(hostId) }
     property string attachedHost: ""
@@ -40,6 +41,7 @@ Item {
     VideoOutput { id: preview; objectName: "screenThumbnail"; anchors.fill: parent; anchors.margins: 4; fillMode: VideoOutput.PreserveAspectFit }
     Label {
         objectName: "screenStatus"
+        visible:!panel.compact
         width: Math.min(implicitWidth, Math.max(0, panel.width - 12))
         wrapMode: Text.WordWrap
         anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 6

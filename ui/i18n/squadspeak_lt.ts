@@ -160,12 +160,8 @@
             <translation>Išvesties garsumas turi būti nuo 0 iki 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Dalyvio stiprinimas turi būti nuo 0 iki 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Dalyvio garsumas turi būti nuo 0 iki 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Dalyvio garsumas turi būti nuo 0 iki 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Patvirtinti</translation>
+        </message>
+        <message>
             <source>Hosts</source>
             <translation>Šeimininkai</translation>
         </message>
@@ -446,8 +446,8 @@
             <translation>Gaunamas garsas</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Ieškoti kanalų</translation>
+            <source>Search rooms</source>
+            <translation>Ieškoti kambarių</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -506,8 +506,8 @@
             <translation>Bendrinkite DNS pavadinimą, pvz., my-channel.duckdns.org:%1. Jūsų maršrutizatorius arba DDNS teikėjas nuolat atnaujina savo IP adresą; SquadSpeak vėl nustato pavadinimą, kai prisijungia iš naujo.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Pagrindinio kompiuterio maršrutizatoriuje persiųskite %2 prievadą %1 į pagrindinį kompiuterį ir leiskite jį per užkardą. Nustatykite kanalo slaptažodį.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Pagrindinio kompiuterio maršrutizatoriuje persiųskite %2 prievadą %1 į pagrindinį kompiuterį ir leiskite jį per užkardą. Nustatykite kambario slaptažodį.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -520,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Žemas</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 val</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -606,6 +598,14 @@
             <translation>vandenynas</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Įtraukti į mėgstamiausius</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Pašalinti iš mėgstamiausių</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>radijas</translation>
         </message>
@@ -614,12 +614,12 @@
             <translation>tema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>išsaugotas kanalas</translation>
+            <source>Saved room</source>
+            <translation>išsaugotas kambarys</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>kanalas nepasiekiamas</translation>
+            <source>Room unavailable</source>
+            <translation>kambarys nepasiekiamas</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -650,20 +650,24 @@
             <translation>Leisti nuotolinio valdymo pultą</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Sumažinti judesį</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Animuokite portretus</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>dar nėra netoliese esančių kanalų.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>dar nėra netoliese esančių kambarių.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>naujas kanalo slaptažodis</translation>
+            <source>New room password</source>
+            <translation>naujas kambario slaptažodis</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>jūsų kanalo slaptažodis</translation>
+            <source>Your room password</source>
+            <translation>jūsų kambario slaptažodis</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -738,8 +742,8 @@
             <translation>Pašalinti</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Pašalinkite kanalą</translation>
+            <source>Remove room</source>
+            <translation>Pašalinkite kambarį</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -814,12 +818,12 @@
             <translation>Bandykite dar kartą po %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>pridėkite kanalą</translation>
+            <source>Add room</source>
+            <translation>Pridėti kambarį</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>kanalas</translation>
+            <source>Room</source>
+            <translation>Kambarys</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -894,8 +898,8 @@
             <translation>valdykite įrenginį</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>kanalo slaptažodis</translation>
+            <source>Room password</source>
+            <translation>kambario slaptažodis</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -906,28 +910,28 @@
             <translation>Redaguoti stotį</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Kanalo parinktys</translation>
+            <source>Room options</source>
+            <translation>Kambario parinktys</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Naujas slaptažodis taikomas kitą kartą prisijungus. Prisijungę nariai lieka.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>pridėkite kanalą</translation>
+            <source>Add a room</source>
+            <translation>Pridėti kambarį</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>dar nėra kanalų</translation>
+            <source>No rooms yet</source>
+            <translation>dar nėra kambarių</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Prieiga patvirtinta</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>laukiama jūsų kanalo</translation>
+            <source>Waiting for your room</source>
+            <translation>laukiama jūsų kambario</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -942,12 +946,12 @@
             <translation>prijungtas prie balso</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>kanalo informacija</translation>
+            <source>Room info</source>
+            <translation>kambario informacija</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>kanalo pavadinimas</translation>
+            <source>Room name</source>
+            <translation>kambario pavadinimas</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -962,8 +966,8 @@
             <translation>sistemos roboto pavadinimas</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Ieškoma netoliese esančių kanalų...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Ieškoma netoliese esančių kambarių...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1102,24 +1106,24 @@
             <translation>%1 nori prisijungti prie %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>kanalo ID</translation>
+            <source>Room ID</source>
+            <translation>kambario ID</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Sukurti</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>priglobkite kanalą</translation>
+            <source>Host a room</source>
+            <translation>priglobkite kambarį</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Pašalinti savo kanalą?</translation>
+            <source>Remove own room?</source>
+            <translation>Pašalinti savo kambarį?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>ištrinama šio kanalo istorija, vaizdai, leidimai ir radijo nustatymai.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>ištrinama šio kambario istorija, vaizdai, leidimai ir radijo nustatymai.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1198,12 +1202,12 @@
             <translation>Atsisiųsti</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT, pokalbių ir kanalų valdikliai. Naudojamas valdomo įrenginio mikrofonas.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT, pokalbių ir kambarių valdikliai. Naudojamas valdomo įrenginio mikrofonas.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Prijunk kitą įrenginį prie vieno iš savo kanalų, tada leisk jam prisijungti čia.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Prijunk kitą įrenginį prie vieno iš savo kambarių, tada leisk jam prisijungti čia.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1250,8 +1254,8 @@
             <translation>Pokalbis</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Žaidimas</translation>
+            <source>Pin to side</source>
+            <translation>Prisegti šone</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1261,7 +1265,55 @@
             <source>Next station</source>
             <translation>Kita stotis</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Tik komanda</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Visas kambarys</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Biuras</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Kopijuoti kvietimo nuorodą</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Tik vietiniame tinkle</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Prieiga iš interneto nepatikrinta</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Kvietimas</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Viešas</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Rodyti adresą</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me mato jūsų IP. Kvietimus galima iškoduoti.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Naujas kambarys</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Perkelti</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1385,7 +1437,7 @@
             <translation>%1 buvo išmestas.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
+            <source>%1 was banned from the room.</source>
             <translation>%1 buvo užblokuotas kanale.</translation>
         </message>
     </context>
@@ -1396,8 +1448,8 @@
             <translation>Siųsti</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>pakeistas kanalas. Prieš siųsdami patikrinkite juodraštį.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>pakeistas kambarys. Prieš siųsdami patikrinkite juodraštį.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1770,6 +1822,10 @@
             <translation>Nepavyko sukurti nustatymų katalogo.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Yra abu numatytieji serverio profiliai. Pasirinkite pradinį profilį naudodami --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Šis SquadSpeak profilis jau naudojamas arba jo nepavyksta užrakinti.</translation>
         </message>
@@ -1884,8 +1940,8 @@
             <translation>Nuotolinis valdymas nutrūko. Paskutinė tiesioginio pokalbio mygtuko būsena išsaugoma.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>pokalbis atšauktas, nes pasikeitė kanalas.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>pokalbis atšauktas, nes pasikeitė kambarys.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1896,16 +1952,16 @@
             <translation>Vėl prisijungiama prie valdymo objekto. Paskutinė rakto būsena išsaugoma.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
+            <source>Ready for local rooms.</source>
             <translation>paruošta vietiniams kanalams.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>prieš atidarydami kanalą išeikite iš nuotolinio režimo.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>prieš atidarydami kambarį išeikite iš nuotolinio režimo.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>neteisingas kanalo adresas arba įrenginio tapatybė.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>neteisingas kambario adresas arba įrenginio tapatybė.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1916,16 +1972,16 @@
             <translation>Vietinė leidimų saugykla pilna.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Kanalo leidimų išsaugoti nepavyko: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Kambario leidimų išsaugoti nepavyko: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>slaptažodyje gali būti daugiausia 1024 UTF-8 baitų ir jokių valdymo simbolių.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>pašalintas kanalo slaptažodis. Įrenginio leidimai išlieka.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>pašalintas kambario slaptažodis. Įrenginio leidimai išlieka.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1936,8 +1992,8 @@
             <translation>Slaptažodžio patvirtinimas užimtas. Trumpai palaukite.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Išsaugomas kanalo slaptažodis.</translation>
+            <source>Saving room password.</source>
+            <translation>Išsaugomas kambario slaptažodis.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1952,8 +2008,8 @@
             <translation>Tikrinamas slaptažodis.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Prisijungta, bet nepavyko išsaugoti kanalo slaptažodžio.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Prisijungta, bet nepavyko išsaugoti kambario slaptažodžio.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1964,8 +2020,8 @@
             <translation>įrenginio tapatybė dar neparengta.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Vietinio kanalo aptikimas negalimas: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Vietinio kambario aptikimas negalimas: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1992,31 +2048,31 @@
             <translation>Prieiga prie įrenginio prievado %1 nepasiekiama: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>atidarytas nuosavas kanalas.</translation>
+            <source>Own room opened.</source>
+            <translation>atidarytas nuosavas kambarys.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Nuosavas kanalas uždarytas.</translation>
+            <source>Own room closed.</source>
+            <translation>Nuosavas kambarys uždarytas.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>kanalas</translation>
+            <source>Room</source>
+            <translation>Kambarys</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Pridėkite šį kanalą prieš įjungdami automatinį prisijungimą.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Pridėkite šį kambarį prieš įjungdami automatinį prisijungimą.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>šis kanalas neišsaugotas.</translation>
+            <source>This room is not saved.</source>
+            <translation>šis kambarys neišsaugotas.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>neteisinga įrenginio tapatybė.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
+            <source>Headless mode has no personal room participation.</source>
             <translation>režimas be galvos nedalyvauja asmeniniame kanale.</translation>
         </message>
         <message>
@@ -2140,8 +2196,8 @@
             <translation>valdomas įrenginys neprijungtas. Išsaugoma paskutinė tiesioginio pokalbio mygtuko būsena.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>pasikeitė žiūrimas kanalas. Bandykite dar kartą.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>pasikeitė žiūrimas kambarys. Bandykite dar kartą.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2268,12 +2324,12 @@
             <translation>partneris nepranešė apie tinkamą įrenginio prieigą.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>įrenginys pasiekiamas, bet kanalas neatidarė.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>įrenginys pasiekiamas, bet kambarys neatidarė.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 leidžiama jūsų kanalui.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 leidžiama jūsų kambariui.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2292,12 +2348,12 @@
             <translation>Tikrinama įrenginio tapatybė %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>nepavyko patvirtinti kanalo tapatybės.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>nepavyko patvirtinti kambario tapatybės.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Kanalo tapatybė nesutampa.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Kambario tapatybė nesutampa.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2312,8 +2368,8 @@
             <translation>užmezgamas šifruotas ryšys.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>neprisijungta prie balso kanalo.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>neprisijungta prie balso kambario.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2324,8 +2380,8 @@
             <translation>slaptažodis nepriimtas. Patikrinkite ir įveskite dar kartą.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Šiam kanalui reikalingas slaptažodis.</translation>
+            <source>This room requires a password.</source>
+            <translation>Šiam kambariui reikalingas slaptažodis.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2336,15 +2392,15 @@
             <translation>laukiama pagrindinio kompiuterio patvirtinimo.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>buvote pašalintas iš šio kanalo. Galite vėl prisijungti.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>buvote pašalintas iš šio kambario. Galite vėl prisijungti.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
+            <source>You are blocked from this room.</source>
             <translation>esate užblokuotas šiame kanale.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
+            <source>This device is in the room through a newer connection.</source>
             <translation>šis įrenginys yra kanale per naujesnį ryšį.</translation>
         </message>
         <message>
@@ -2376,12 +2432,12 @@
             <translation>Pranešimo išsiųsti nepavyko.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>vietinis kanalas arba pranešimas neparengtas.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>vietinis kambarys arba pranešimas neparengtas.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Kanalo įvykio nepavyko išsaugoti: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Kambario įvykio nepavyko išsaugoti: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2396,48 +2452,48 @@
             <translation>Pagrindinis kompiuteris užimtas. Netrukus bandyk dar kartą.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>visi nuosavi kanalai naudoja įrenginio bendrinamą prievadą.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>visi nuosavi kambariai naudoja įrenginio bendrinamą prievadą.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Aktyvus Supporter leidimas leidžia iki dešimties savo kanalų.</translation>
+            <source>Room limit reached.</source>
+            <translation>Pasiekta kambarių riba.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>trūksta priklausančio kanalo nustatymų.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>trūksta priklausančio kambario nustatymų.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Kanalo duomenų nepavyko paruošti pašalinti.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Kambario duomenų nepavyko paruošti pašalinti.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>nepavyko sukurti kanalo saugyklos.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>nepavyko sukurti kambario saugyklos.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>kanalas nepasiekiamas</translation>
+            <source>Room unavailable</source>
+            <translation>kambarys nepasiekiamas</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>pasirinkite kanalą iš šio pagrindinio kompiuterio.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>pasirinkite kambarį iš šio pagrindinio kompiuterio.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>netinkama priklausančio kanalo tapatybė.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>netinkama priklausančio kambario tapatybė.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Nepavyko ištrinti pašalintų kanalo duomenų.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Nepavyko ištrinti pašalintų kambario duomenų.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>bendraamžis pranešė apie netinkamą kanalų sąrašą.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>bendraamžis pranešė apie netinkamą kambarių sąrašą.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Nepavyko perskaityti kanalo leidimų.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Nepavyko perskaityti kambario leidimų.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2576,24 +2632,24 @@
             <translation>Netinkamas pranešimo galiojimo laikas.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Netinkamas savo kanalų sąrašas.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Netinkamas savo kambarių sąrašas.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Netinkama užklausos delsa.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Netinkamas išsaugotas kanalų sąrašas.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Netinkamas išsaugotas kambarių sąrašas.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Netinkamas išsaugotas kanalas.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Netinkamas išsaugotas kambarys.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Netinkami išsaugoti kanalų blokavimai.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Netinkami išsaugoti kambarių blokavimai.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2612,12 +2668,12 @@
             <translation>Išsaugoti adresų susiejimai netinkami.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Išsaugotas kanalo slaptažodis netinkamas.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Išsaugotas kambario slaptažodis netinkamas.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Išsaugoti kanalo leidimai netinkami.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Išsaugoti kambario leidimai netinkami.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2660,7 +2716,7 @@
             <translation>Nepalaikomas garso kodekas</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
+            <source>Speaking is not allowed in this room.</source>
             <translation>Šiame kanale kalbėti neleidžiama.</translation>
         </message>
         <message>
@@ -3139,8 +3195,8 @@
             <translation>Nustatymai</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>kanalai</translation>
+            <source>Rooms</source>
+            <translation>Kambariai</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3865,6 +3921,66 @@
             <source>Safe</source>
             <translation>Saugu</translation>
         </message>
+        <message>
+            <source>Compass</source>
+            <translation>Kompasas</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Blefas</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Mainai</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Žibintas</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Antspaudas</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Kyšis</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Šnabždesys</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Rodo pusę su mažiau spąstų. ↔ reiškia po lygiai.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Pažymėk skrynią visiems matomu klaustuku.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Pasiūlyk kitam žaidėjui aklai keistis kortomis.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Suskaičiuok spąstus iškart kairėje ir dešinėje.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Užrakink skrynią iki kito savo ėjimo.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Sumokėk vieną lobį. Kitas atidarys pirmas.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Iškritęs žaidėjas gali pasiūlyti skrynią.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Kai lieka tik spąstai, atsiranda naujos skrynios.</translation>
+        </message>
     </context>
     <context>
         <name>PartyBoard</name>
@@ -3893,7 +4009,78 @@
         </message>
     </context>
     <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Išdėstyk laivus</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonaras</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Skydas</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Masalas</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Vienas įsakymas per raundą</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Paskandink priešo laivyną</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Laivas gretimame langelyje</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonaras nukreipia vieną komandos draugo šūvį</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Nepažeistos laivų dalys ir masalai</translation>
+        </message>
+    </context>
+    <context>
         <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Rūko vilkstinė</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Išlaikyk branduolį</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Palyda</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Kontrolės taškas</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Komandos užuominos</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Piešimo estafetė</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Vartoma animacija</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Radijo kodas</translation>
+        </message>
         <message>
             <source>Stormbridge</source>
             <translation>Audros tiltas</translation>
@@ -3941,6 +4128,34 @@
         <message>
             <source>Quick Sketch</source>
             <translation>Greitas eskizas</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Kilpų medžioklė</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Teritorija</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Nėrimasis</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Estafetė</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Atlygis</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Simbiozė</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Kibirkščių giraitė</translation>
         </message>
     </context>
     <context>
@@ -4232,6 +4447,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Rotate</source>
+            <translation>Pasukti</translation>
+        </message>
+        <message>
             <source>Place four units across two lanes</source>
             <translation>Išdėstyk keturis būrius dviejose linijose</translation>
         </message>
@@ -4343,6 +4562,10 @@
             <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
             <translation>Pakaitomis rinkitės bokštų priedus. Jie sumuojasi. Praleidus parenka žaidimas.</translation>
         </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Suderink išėjimus. Užbaik kelius arba apsup žemes, kad susigrąžintum sargybinius.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4364,6 +4587,282 @@
         <message>
             <source>Crystal</source>
             <translation>Kristalas</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Susirinkimo vieta</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Pasienio žemės</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Pilis</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Kareivinės</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Arklidė</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Malūnas</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Bokštas</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Darbininkas</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Karys</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Riteris</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Kariuomenė</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Mediena</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Norėdami statyti palieskite laisvą langelį</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Mokymas arba tyrimai</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Pasirinkite karius ir palieskite tikslą</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Lentpjūvė</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Kalvė</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Magų bokštas</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Dirbtuvės</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Lankininkas</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Magas</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Gydytojas</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Katapulta</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Statula</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Daugiau</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s be priešų</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Laikyk vieną dalinį apskritime</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Rectangle</source>
+            <translation>Stačiakampis</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Elipsė</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Tekstas</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Trintukas</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Tamsiai mėlyna</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Mėlyna</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Raudona</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Žalia</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Violetinė</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Oranžinė</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Anuliuoti</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Augintiniai</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Atgal</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Bendrinti šį adresą su visais šio kambario nariais?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reakcijos</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Daiktai</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Kambariai</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Statytojai</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Patikrinkite kambario dydį, vietą ir leidimus</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Matinis</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Lygus</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Šiurkštus</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Blizgus</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Ankstesnis paveikslas</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Kitas paveikslas</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Atsitiktinis paveikslas</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Grąžinti</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Pasirinkite vietą</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Grindys</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Siena</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Ant viršaus</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Kilimas</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Pasirinkti sritį</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Nuosavybė</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Langelis</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Sritis</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Pasilikti sargą</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Pastatyti sargą</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Laisva</translation>
         </message>
     </context>
 </TS>

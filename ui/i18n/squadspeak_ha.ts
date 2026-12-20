@@ -160,12 +160,8 @@
             <translation>Ƙarfin fitarwa dole ne ya kasance tsakanin 0 da 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Ƙarfafa sautin ɗan takara dole ya kasance tsakanin 0 da 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Dole ne ƙarar mahalarta ta kasance tsakanin 0 da 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Dole ne ƙarar mahalarta ta kasance tsakanin 0 da 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Tabbatar</translation>
+        </message>
+        <message>
             <source>Hosts</source>
             <translation>Masu masauki</translation>
         </message>
@@ -446,8 +446,8 @@
             <translation>Sautin da aka karɓa</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Nemo tashoshi</translation>
+            <source>Search rooms</source>
+            <translation>Nemo ɗakuna</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -506,8 +506,8 @@
             <translation>Rarraki sunan gaba, kamar 'my-channel.duckdns.org:%1'. Mai aikin ku ko mai ba da sabar DDNS ya kiyashi adiresi na gaba mai sabo; SquadSpeak zai sake warware sunan lokacin da ya sake shiga.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>A kan mai aikin kwamputa na gaba, fitar da tashar %2 %1 zuwa ga kwamputa kuma bari ta wuce ta bangaren kare. Saita kalmar shiga ga tashar.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>A kan mai aikin kwamputa na gaba, fitar da ɗakin %2 %1 zuwa ga kwamputa kuma bari ta wuce ta bangaren kare. Saita kalmar shiga ga ɗakin.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -520,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Kasa</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>Awanni 24</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -606,6 +598,14 @@
             <translation>Turu</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Ƙara zuwa waɗanda aka fi so</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Cire daga waɗanda aka fi so</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radiyo</translation>
         </message>
@@ -614,11 +614,11 @@
             <translation>Sanyi</translation>
         </message>
         <message>
-            <source>Saved channel</source>
+            <source>Saved room</source>
             <translation>Kwanar gidan shakatawa</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
+            <source>Room unavailable</source>
             <translation>Ba za a iya shiga wannan kwanar ba</translation>
         </message>
         <message>
@@ -650,20 +650,24 @@
             <translation>Bada izinin sarrafawa ta nesa</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Rage motsi</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Saurarin hotunan mutane</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Har yanzu babu channels a kusa da ku.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Har yanzu babu ɗakis a kusa da ku.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Kalmar shiga zuwa channel din</translation>
+            <source>New room password</source>
+            <translation>Kalmar shiga zuwa ɗaki din</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Kalmar shiga zuwa channel ɗin ku</translation>
+            <source>Your room password</source>
+            <translation>Kalmar shiga zuwa ɗaki ɗin ku</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -738,7 +742,7 @@
             <translation>Cire</translation>
         </message>
         <message>
-            <source>Remove channel</source>
+            <source>Remove room</source>
             <translation>Cire dangi</translation>
         </message>
         <message>
@@ -814,12 +818,12 @@
             <translation>Ɗauki ƙalubale a %1 seconds</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Ƙara tashar</translation>
+            <source>Add room</source>
+            <translation>Ƙara ɗaki</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Tashar</translation>
+            <source>Room</source>
+            <translation>Ɗaki</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -894,8 +898,8 @@
             <translation>Kwamanta na'ura</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Kalmar shiga ta channel</translation>
+            <source>Room password</source>
+            <translation>Kalmar shiga ta ɗaki</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -906,28 +910,28 @@
             <translation>Gyara shirin</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Zaɓuɓɓin tashoshi</translation>
+            <source>Room options</source>
+            <translation>Zaɓuɓɓin ɗakuna</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Sabon kalmar sirri za ta aiki da zarar kun shiga. Mambobin da ke da shiga za su ci gaba.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Ƙara tashoshi</translation>
+            <source>Add a room</source>
+            <translation>Ƙara ɗaki</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Har yanzu babu tashoshi</translation>
+            <source>No rooms yet</source>
+            <translation>Har yanzu babu ɗakuna</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>An ba da izinin shiga</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>An jira tashar ku</translation>
+            <source>Waiting for your room</source>
+            <translation>An jira ɗakin ku</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -942,12 +946,12 @@
             <translation>An haɗa da ku zuwa sauti</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Bayani kan tasha</translation>
+            <source>Room info</source>
+            <translation>Bayani kan ɗaki</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Suna na tasha</translation>
+            <source>Room name</source>
+            <translation>Suna na ɗaki</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -962,7 +966,7 @@
             <translation>Suna na robot na tsarin</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
+            <source>Searching nearby rooms...</source>
             <translation>Ana bincikar wurare da ke kusa...</translation>
         </message>
         <message>
@@ -1102,7 +1106,7 @@
             <translation>%1 yake so ya shiga %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
+            <source>Room ID</source>
             <translation>Sashi na girmama</translation>
         </message>
         <message>
@@ -1110,16 +1114,16 @@
             <translation>Ƙirƙiri</translation>
         </message>
         <message>
-            <source>Host a channel</source>
+            <source>Host a room</source>
             <translation>Bude girmama</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Ƙidacce wannan tashar?</translation>
+            <source>Remove own room?</source>
+            <translation>Ƙidacce wannan ɗakir?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Wannan zai kawanya tarihin, hotuna, izinin shiga, da saitin rediyo na wannan tashar.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Wannan zai kawanya tarihin, hotuna, izinin shiga, da saitin rediyo na wannan ɗakir.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1198,12 +1202,12 @@
             <translation>Sauke</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Sarrafa PTT, hira da tashoshi. Ana amfani da makirifon na'urar da ake sarrafawa.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Sarrafa PTT, hira da ɗakuna. Ana amfani da makirifon na'urar da ake sarrafawa.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Haɗa ɗayan na'urar zuwa ɗaya daga cikin tashoshinka, sannan ka ba ta izini a nan.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Haɗa ɗayan na'urar zuwa ɗaya daga cikin ɗakunanka, sannan ka ba ta izini a nan.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1250,8 +1254,8 @@
             <translation>Hira</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Wasa</translation>
+            <source>Pin to side</source>
+            <translation>Manna a gefe</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1261,7 +1265,55 @@
             <source>Next station</source>
             <translation>Tasha ta gaba</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Ƙungiya kaɗai</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Duk ɗakin</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Ofis</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Kwafi hanyar gayyata</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Cibiyar sadarwa ta gida kawai</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Ba a gwada shiga ta intanet ba</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Gayyata</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Na jama’a</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Nuna adireshi</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me na ganin IP ɗinka. Ana iya karanta lambar gayyata.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Sabon ɗaki</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Matsar</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1385,8 +1437,8 @@
             <translation>An fitar da %1.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>An hana %1 shiga tashar.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>An hana %1 shiga ɗakin.</translation>
         </message>
     </context>
     <context>
@@ -1396,8 +1448,8 @@
             <translation>Tura</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>An canza tashar. Duba rubutun da kuka shirya kafin a tura.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>An canza ɗakin. Duba rubutun da kuka shirya kafin a tura.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1770,6 +1822,10 @@
             <translation>An kasa ƙirƙirar kundin saituna.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Akwai bayanan martaba na asali guda biyu na sabar. Zaɓi na farko da --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Ana gudanar da wannan bayanin SquadSpeak tuni ko ba a iya kulle shi ba.</translation>
         </message>
@@ -1884,8 +1940,8 @@
             <translation>An ƙare aikin ɗaukar hankali. Aikin da ta fi so ya ajiye.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Tofaƙance ta ƙiƙaɓe saboda an canza tashar.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Tofaƙance ta ƙiƙaɓe saboda an canza ɗakin.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1896,15 +1952,15 @@
             <translation>Ana haɗawa zuwa naɗin da ke aiki. Ƙa'ida ta ƙarshe na maɓallan (key) za a kiyaye ta.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>A shirye don tashoshi na gida.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>A shirye don ɗakuna na gida.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Fita daga yanayin sarrafa nesa kafin ka bude tashar.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Fita daga yanayin sarrafa nesa kafin ka bude ɗakin.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
+            <source>The room address or device identity is invalid.</source>
             <translation>Adiresi ko mai daɗin naɗin ba daidai ba ne.</translation>
         </message>
         <message>
@@ -1916,16 +1972,16 @@
             <translation>Ajiya na izinin gida cika.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Ba za a iya adamu izinin tashar: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Ba za a iya adamu izinin ɗakin: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Kalmar shida (password) na iya zama har zuwa 1024 byte na UTF-8 kuma ba za a tura alamar sarauta ba.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>An cire kalmar shida (password) na tashar. Izinin naɗi na har yanzu yana nan.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>An cire kalmar shida (password) na ɗakin. Izinin naɗi na har yanzu yana nan.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1936,8 +1992,8 @@
             <translation>Tantance shigar kalmar sirri na ke ci gaba. Daƙo na ɗan lokaci.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>A shirye shigar kalmar sirri ta channel.</translation>
+            <source>Saving room password.</source>
+            <translation>A shirye shigar kalmar sirri ta ɗaki.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1952,8 +2008,8 @@
             <translation>Ana duba kalmar sirri.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>An haɗa, amma ba za a iya adamu kalmar sirri ta channel ba.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>An haɗa, amma ba za a iya adamu kalmar sirri ta ɗaki ba.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1964,8 +2020,8 @@
             <translation>Ba'a shirye da gano mai dace na na'urar ba har yanzu.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Ba za a iya gano channel a cikin gaba ɗaya: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Ba za a iya gano ɗaki a cikin gaba ɗaya: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1992,32 +2048,32 @@
             <translation>Bisa ga na'urar %1, babu isassu: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>An bude channel ɗinku.</translation>
+            <source>Own room opened.</source>
+            <translation>An bude ɗaki ɗinku.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>An ƙidaya channel ɗinku.</translation>
+            <source>Own room closed.</source>
+            <translation>An ƙidaya ɗaki ɗinku.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Tashar</translation>
+            <source>Room</source>
+            <translation>Ɗaki</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Ku ƙara wannan channel ɗin kafin kunna shiga ta atomatik.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Ku ƙara wannan ɗaki ɗin kafin kunna shiga ta atomatik.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Wannan channel ɗin ba a adana ba.</translation>
+            <source>This room is not saved.</source>
+            <translation>Wannan ɗaki ɗin ba a adana ba.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Mai amsa na'urar ba daidai ba.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>A yanayin 'baɗi', babu shiga cikin channel ɗin mutum.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>A yanayin 'baɗi', babu shiga cikin ɗaki ɗin mutum.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2140,8 +2196,8 @@
             <translation>Na'urar da ke aiki ba ta haɗa ba. Ƙaƙwalwar fari na baya za ta kasance.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Sashe (channel) ya canza. Dawo da shi.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Sashe (ɗaki) ya canza. Dawo da shi.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2268,11 +2324,11 @@
             <translation>Na'urar ta bayyana cewa babu damar shiga.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Za'a iya isa zuwa ga na'ura, amma har yanzu ba ta bude tasha.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Za'a iya isa zuwa ga na'ura, amma har yanzu ba ta bude ɗaki.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
+            <source>%1 is permitted for your room.</source>
             <translation>%1 ya yi izuwa ga kundin ku.</translation>
         </message>
         <message>
@@ -2292,11 +2348,11 @@
             <translation>Ana duba kimantawar kwamfuta a %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
+            <source>Room identity could not be confirmed.</source>
             <translation>Kimantawar kundin ba za'a iya tabbatar da shi ba.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
+            <source>The room identity does not match.</source>
             <translation>Kimantawar kundi bai yi daidawa ba.</translation>
         </message>
         <message>
@@ -2312,7 +2368,7 @@
             <translation>Ana ƙirƙirar haɗin sirri.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
+            <source>Not joined to a voice room.</source>
             <translation>Baka shiga kundin murya ba.</translation>
         </message>
         <message>
@@ -2324,8 +2380,8 @@
             <translation>Ba a karbi kalmar sirri ba. Duba ta kuma sake shigar da ita.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Wannan tasha ta buƙatar kalmar sirri.</translation>
+            <source>This room requires a password.</source>
+            <translation>Wannan ɗaki yana buƙatar kalmar sirri.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2336,16 +2392,16 @@
             <translation>An jira izinin mai shugabancin.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>An cire ku daga wannan tashar. Kuna iya shiga sake.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>An cire ku daga wannan ɗakir. Kuna iya shiga sake.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>An hana ka shiga wannan tashar.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>An hana ka shiga wannan ɗakir.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Wannan na'urar tana cikin tasha ta hanyar sabuwar haɗawa.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Wannan na'urar tana cikin ɗaki ta hanyar sabuwar haɗawa.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2376,11 +2432,11 @@
             <translation>Matsayin aika sakon bai yayi nasara ba.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
+            <source>The local room or message is not ready.</source>
             <translation>Sashe ko sakon da ke nan bai shirye ba.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
+            <source>Room event could not be saved: %1</source>
             <translation>Aiki na sashe bai ajiye shi ba: %1</translation>
         </message>
         <message>
@@ -2396,48 +2452,48 @@
             <translation>Mai masauki yana aiki. Sake gwadawa nan da ɗan lokaci.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Dukkan sashe na ku ke amfani da tashar sadarwa ta dace a kwamputa.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Dukkan sashe na ku ke amfani da ɗakin sadarwa ta dace a kwamputa.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Kasantuwar 'Mai Kai Amma' (Supporter) yana ba da izinin amfani da sashe goma.</translation>
+            <source>Room limit reached.</source>
+            <translation>An kai iyakar ɗakuna.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
+            <source>An owned room's settings are missing.</source>
             <translation>Saitocin sashen da ke nan sun fadi.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
+            <source>Room data could not be prepared for removal.</source>
             <translation>Ba za a shirye da bayanan sashe don a cire shi ba.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
+            <source>Room storage could not be created.</source>
             <translation>Aikin adana sashe bai yayi nasara ba.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
+            <source>Room unavailable</source>
             <translation>Ba za a iya shiga wannan kwanar ba</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Kwamancen wani tashoshi daga wannan mai aiki.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Kwamancen wani ɗakuna daga wannan mai aiki.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>An gano matsala da bayanin wannan tashoshi.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>An gano matsala da bayanin wannan ɗakuna.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Bayanan tashoshi da aka cire ba za su iya sharewa ba.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Bayanan ɗakuna da aka cire ba za su iya sharewa ba.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Mai amsa ya rahoto game da matsaloli da jerin wadannan tashoshi.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Mai amsa ya rahoto game da matsaloli da jerin wadannan ɗakuna.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Ba a iya karanta izinin tashar ba.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Ba a iya karanta izinin ɗakin ba.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2576,24 +2632,24 @@
             <translation>Tsawon rayuwar saƙo bai inganta ba.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Jerin tashoshin mallaka bai inganta ba.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Jerin ɗakunan mallaka bai inganta ba.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Lokacin jiran buƙata bai inganta ba.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Jerin tashoshin da aka adana bai inganta ba.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Jerin ɗakunan da aka adana bai inganta ba.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Tashar da aka adana ba ta inganta ba.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Ɗaki da aka adana ba ta inganta ba.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Toshewar tashoshin da aka adana ba ta inganta ba.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Toshewar ɗakunan da aka adana ba ta inganta ba.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2612,12 +2668,12 @@
             <translation>Haɗin adireshin da aka adana ba su inganta ba.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Kalmar sirrin tashar da aka adana ba ta inganta ba.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Kalmar sirrin ɗakin da aka adana ba ta inganta ba.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Izinin tashar da aka adana bai inganta ba.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Izinin ɗakin da aka adana bai inganta ba.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2660,8 +2716,8 @@
             <translation>Ba a tallafa wa tsarin sauti ba</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Ba a yarda da magana a wannan tashar ba.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Ba a yarda da magana a wannan ɗakir ba.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3139,8 +3195,8 @@
             <translation>Saita</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Channels</translation>
+            <source>Rooms</source>
+            <translation>Ɗakuna</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3865,6 +3921,66 @@
             <source>Safe</source>
             <translation>Lafiya</translation>
         </message>
+        <message>
+            <source>Compass</source>
+            <translation>Kamfas</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Yaudara</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Musaya</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Fitila</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Hatimi</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Cin hanci</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Raɗa</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Ya nuna ɓangaren da tarkuna suka fi kaɗan. ↔ na nufin daidai.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Sa alamar tambaya a kan akwati don kowa ya gani.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Ba ɗan wasa na gaba damar musayar kati ba tare da gani ba.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Ƙirga tarkunan nan kusa a hagu da dama.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Kulle akwati har zuwa lokacinka na gaba.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Biya dukiya ɗaya. Na gaba zai fara buɗewa.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Ɗan wasan da ya fita zai iya ba da shawarar akwati.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Idan tarkuna kaɗai suka rage, sabbin akwatuna za su bayyana.</translation>
+        </message>
     </context>
     <context>
         <name>PartyBoard</name>
@@ -3893,7 +4009,78 @@
         </message>
     </context>
     <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Sanya jiragenka</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Garkuwa</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Tarko</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Umarni ɗaya a kowane zagaye</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Nitse da jiragen abokan gaba</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Akwai jirgi a filin da ke kusa</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonar yana jagorantar harbi ɗaya na abokin wasa</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Sassan jirage marasa lahani da tarkuna</translation>
+        </message>
+    </context>
+    <context>
         <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Ayarin hazo</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Riƙe cibiyar</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Rakiya</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Wurin iko</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Alamomin ƙungiya</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Zane a jere</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Littafin zane mai motsi</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Lambar rediyo</translation>
+        </message>
         <message>
             <source>Stormbridge</source>
             <translation>Gadar guguwa</translation>
@@ -3941,6 +4128,34 @@
         <message>
             <source>Quick Sketch</source>
             <translation>Zane mai sauri</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Farautar da’ira</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Yanki</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Sauya fata</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Karɓa-karɓa</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Lada</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Zaman tare</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Kurmin tartsatsi</translation>
         </message>
     </context>
     <context>
@@ -4232,6 +4447,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Rotate</source>
+            <translation>Juya</translation>
+        </message>
+        <message>
             <source>Place four units across two lanes</source>
             <translation>Sanya runduna huɗu a layi biyu</translation>
         </message>
@@ -4343,6 +4562,10 @@
             <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
             <translation>Ku zaɓi ƙarin ƙarfin hasumiya bi da bi. Suna taruwa. Idan ka tsallake, wasan zai zaɓa.</translation>
         </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Haɗa hanyoyin fita. Kammala hanyoyi ko kewaye ƙasa don dawo da masu gadi.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4364,6 +4587,282 @@
         <message>
             <source>Crystal</source>
             <translation>Lu’ulu’u</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Wurin taruwa</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Masarautun iyaka</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Gidan sarauta</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Barikin soja</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Bargar doki</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Injin niƙa</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Hasumiya</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Ma'aikaci</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Soja</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Dokin yaƙi</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Runduna</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Itace</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Taɓa fili don yin gini</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Horo ko bincike</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Zaɓi sojoji sannan ka taɓa inda za su je</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Injin yankan itace</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Maƙera</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Hasumiyar matsafa</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Bita</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Maharbi</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Matsafi</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Mai warkarwa</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Majajjawa</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Mutum-mutumi</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Ƙari</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>Daƙiƙa 8 babu abokan gaba</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Bar mayaƙi a cikin da’irar</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Rectangle</source>
+            <translation>Murabba’i mai tsawo</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Siffar ƙwai</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Rubutu</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Gogewa</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Shuɗi mai duhu</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Shuɗi</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Ja</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Kore</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Shunayya</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Lemu</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Fasa mataki</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Dabbobin gida</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Koma baya</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>A raba wannan adireshin da kowa a wannan ɗakin?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Martani</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Abubuwa</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Ɗakuna</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Masu gini</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Duba girman ɗaki, wuri da izini</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Marar sheƙi</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Mai santsi</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Mai kaushi</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Mai sheƙi</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Hoton baya</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Hoto na gaba</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Hoto na bazata</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Sake yi</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Zaɓi wuri</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Ƙasa</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Bango</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>A kai</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Tabarma</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Zaɓi yanki</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Mallaka</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Fili</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Yanki</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Ajiye mai gadi</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Sanya mai gadi</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Babu mai shi</translation>
         </message>
     </context>
 </TS>

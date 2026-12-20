@@ -1,4 +1,5 @@
 #include "radio_player.hpp"
+#include "voice_mixer.hpp"
 #include "radio_station.hpp"
 #include "local_channel.hpp"
 #include "event_wait.hpp"
@@ -230,6 +231,89 @@ private slots:
         QVERIFY(restarted.stop());
     }
 
+    void favoritesPersistAndLeadSearchPagesAndAdjacentPlayback() {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("radio.json");
+        RadioPlayer radio(path);
+        const auto first = radio.searchStations("", 0, 3).value("items").toList();
+        QCOMPARE(first.size(), 3);
+        const auto firstId = first[0].toMap().value("id").toString();
+        const auto favorite = first[2].toMap();
+        const auto id = favorite.value("id").toString();
+        QVERIFY(radio.play(firstId));
+        QSignalSpy changed(&radio, &RadioPlayer::stationsChanged);
+        QVERIFY(radio.setFavorite(id, true));
+        QCOMPARE(changed.size(), 1);
+        QVERIFY(radio.active());
+        QCOMPARE(radio.selectedId(), firstId);
+        auto page = radio.searchStations("", 0, 1).value("items").toList();
+        QCOMPARE(page.first().toMap().value("id").toString(), id);
+        QVERIFY(page.first().toMap().value("favorite").toBool());
+        const auto query = favorite.value("name").toString();
+        QVERIFY(radio.searchStations(query, 0, 1).value("items").toList().first().toMap().value("favorite").toBool());
+        QVERIFY(radio.playAdjacent(-1));
+        QCOMPARE(radio.selectedId(), id);
+        RadioPlayer restored(path);
+        QCOMPARE(restored.searchStations("", 0, 1).value("items").toList().first().toMap().value("id").toString(), id);
+        QVERIFY(!restored.setFavorite("missing", true));
+        QVERIFY(restored.setFavorite(id, false));
+        QCOMPARE(restored.searchStations("", 0, 1).value("items").toList().first().toMap().value("id").toString(), firstId);
+        QVERIFY(restored.active());
+        QCOMPARE(restored.selectedId(), id);
+    }
+    void removedCatalogFavoritesDoNotBlockStartup() {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("radio.json");
+        const QString oldId = "78bc50c7-99e8-439f-8939-839ab4be0293";
+        const QJsonObject data{{"version", 1}, {"stations", QJsonArray{}}, {"favorites", QJsonArray{oldId}},
+                               {"selected", ""}, {"playing", false}};
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(QJsonDocument(data).toJson());
+        file.close();
+        RadioPlayer radio(path);
+        QVERIFY(!radio.searchStations("", 0, 1).value("items").toList().first().toMap().value("favorite").toBool());
+        QVERIFY(radio.setFavorite(oldId, false));
+        QVERIFY(!radio.setFavorite(oldId, true));
+    }
+    void favoriteSaveCannotExceedTheReadableFileLimit() {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("radio.json");
+        QJsonObject data{{"version", 1}, {"stations", QJsonArray{}}, {"selected", ""}, {"playing", false}, {"padding", ""}};
+        const auto base = QJsonDocument(data).toJson(QJsonDocument::Compact).size();
+        data.insert("padding", QString(384 * 1024 - base - 4, 'x'));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(QJsonDocument(data).toJson(QJsonDocument::Compact));
+        file.close();
+        RadioPlayer radio(path);
+        const auto id = radio.searchStations("", 0, 1).value("items").toList().first().toMap().value("id").toString();
+        QVERIFY(!radio.setFavorite(id, true));
+        QVERIFY(!radio.searchStations("", 0, 1).value("items").toList().first().toMap().value("favorite").toBool());
+        RadioPlayer restored(path);
+        QVERIFY(!restored.searchStations("", 0, 1).value("items").toList().first().toMap().value("favorite").toBool());
+    }
+    void deletingManualStationRemovesItsFavorite() {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("radio.json");
+        const QString id = "78bc50c7-99e8-439f-8939-839ab4be0293";
+        QJsonObject data{{"version", 1}, {"stations", QJsonArray{QJsonObject{
+            {"id", id}, {"name", "Local"}, {"url", "https://example.test/live"}}}},
+            {"selected", ""}, {"playing", false}};
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(QJsonDocument(data).toJson());
+        file.close();
+        RadioPlayer radio(path);
+        QVERIFY(radio.setFavorite(id, true));
+        QVERIFY(radio.stations().first().toMap().value("favorite").toBool());
+        QVERIFY(radio.removeStation(id));
+        QVERIFY(!radio.setFavorite(id, true));
+        RadioPlayer restored(path);
+        QVERIFY(restored.stations().isEmpty());
+        QVERIFY(!restored.setFavorite(id, false));
+    }
+
     void searchRanksManualStationsAndToleratesAccentsInitialsAndTypos() {
         QTemporaryDir dir; RadioStation station;
         RadioPlayer radio(dir.filePath("radio.json"));
@@ -447,6 +531,50 @@ private slots:
         QVERIFY(!QFile::exists(path));
     }
 
+    void radioPrioritizesFreshAudioOverPendingUiWorkAndCancelsOnStop() {
+        QTemporaryDir dir;
+        RadioStation station;
+        RadioPlayer radio(dir.filePath("radio.json"));
+        QSignalSpy saved(&radio, &RadioPlayer::stationSaved);
+        QSignalSpy packets(&radio, &RadioPlayer::audioPacket);
+        QVERIFY(radio.setAvailable(true));
+        QVERIFY(radio.saveStation("", "Local", station.url()));
+        QTRY_COMPARE_WITH_TIMEOUT(saved.size(), 1, 17000);
+        QVERIFY(radio.play(radio.stations().first().toMap().value("id").toString()));
+        QTRY_VERIFY(packets.size() >= 3);
+        // Keep the actual HTTP decoder fed while this thread builds a room.
+        for (auto *socket : station.sockets) {
+            if (socket->state() != QAbstractSocket::ConnectedState) continue;
+            socket->write(QByteArray(48000, '\0'));
+            socket->flush();
+        }
+        // A single slow UI frame still fits in the normal output buffer.
+        // Keep adjacent 20 ms frames intact, never replay a long backlog.
+        // The real decoder delivers bursts. Sample consecutive windows to
+        // distinguish that jitter from dropping every second UI-frame packet.
+        qsizetype shortDeliveries = 0;
+        for (int window = 0; window < 5; ++window) {
+            QVERIFY(packets.wait(2000));
+            const auto before = packets.size();
+            QTest::qSleep(54);
+            QCoreApplication::sendPostedEvents();
+            shortDeliveries += packets.size() - before;
+        }
+        QVERIFY2(shortDeliveries > 5, "A slow display must not cap the radio at its frame rate");
+        const auto count = packets.size();
+        qsizetype ahead = 0;
+        QMetaObject::invokeMethod(this, [&] { ahead = packets.size() - count; }, Qt::QueuedConnection);
+        QTest::qSleep(180);
+        QCoreApplication::sendPostedEvents();
+        QCOMPARE(ahead, 1);
+        QTRY_VERIFY(packets.size() > count + 1);
+        QTest::qSleep(60);
+        QVERIFY(radio.stop());
+        const auto stopped = packets.size();
+        QTest::qWait(100);
+        QCOMPARE(packets.size(), stopped);
+    }
+
     void checksCanBeCancelledAndRetriedWithoutInterruptingPlayback() {
         QTemporaryDir dir; RadioStation station, pending; pending.stalled = true;
         RadioPlayer radio(dir.filePath("radio.json"));
@@ -579,14 +707,6 @@ private slots:
         RadioStation station;
         VoiceSession session(dir.filePath("session.json"));
         LocalChannel host(session, dir.filePath("channel.json"), TlsIdentity::create());
-#if SQUADSPEAK_STORE_BUILD
-        QVERIFY(!session.setSupporterEnabled(true));
-        QVERIFY(host.listen(QHostAddress::LocalHost));
-        QVERIFY(host.startHost());
-        QVERIFY(host.addOwnedChannel("Restored radio").isEmpty());
-        return;
-#else
-        QVERIFY(session.setSupporterEnabled(true));
         QVERIFY(host.listen(QHostAddress::LocalHost));
         QVERIFY(host.startHost());
         const auto id = host.addOwnedChannel("Restored radio");
@@ -610,21 +730,12 @@ private slots:
         QCOMPARE(restored->selectedId(), stationId);
         QVERIFY(restored->active());
         QVERIFY(restored->state() == "playing" || restored->state() == "connecting" || restored->state() == "reconnecting");
-#endif
     }
 
     void boundPlayersUseIndependentChannelStorageAndTwoStreamLimit() {
         QTemporaryDir dir;
         VoiceSession session(dir.filePath("session.json"));
         LocalChannel host(session, dir.filePath("channel.json"), TlsIdentity::create());
-#if SQUADSPEAK_STORE_BUILD
-        QVERIFY(!session.setSupporterEnabled(true));
-        QVERIFY(host.listen(QHostAddress::LocalHost));
-        QVERIFY(host.startHost());
-        QVERIFY(host.addOwnedChannel("Second radio").isEmpty());
-        return;
-#else
-        QVERIFY(session.setSupporterEnabled(true));
         QVERIFY(host.listen(QHostAddress::LocalHost));
         QVERIFY(host.startHost());
         RadioPlayer root(dir.filePath("radio.json"));
@@ -638,6 +749,15 @@ private slots:
         QVERIFY(first && second && first != &root && second != &root && first != second);
         QCOMPARE(root.forChannel(host.channelId()), &root);
         QVERIFY(!root.forChannel("missing-channel"));
+
+        const auto catalog = root.searchStations("", 0, 3).value("items").toList();
+        const auto favoriteId = catalog[2].toMap().value("id").toString();
+        QVERIFY(root.setFavorite(favoriteId, true));
+        QCOMPARE(root.searchStations("", 0, 1).value("items").toList().first().toMap().value("id").toString(), favoriteId);
+        QVERIFY(!first->searchStations("", 0, 1).value("items").toList().first().toMap().value("favorite").toBool());
+        QVERIFY(first->setFavorite(favoriteId, true));
+        QVERIFY(root.setFavorite(favoriteId, false));
+        QVERIFY(first->searchStations("", 0, 1).value("items").toList().first().toMap().value("favorite").toBool());
 
         RadioStation station;
         for (auto* radio : {&root, first, second}) {
@@ -673,10 +793,9 @@ private slots:
         QVERIFY(host.removeOwnedChannel(secondId));
         QTRY_VERIFY(removed.isNull());
         QVERIFY(!root.forChannel(secondId));
-#endif
     }
 
-    void boundRadioStopsOnSupporterExpiryAndResumesAfterRenewal() {
+    void boundRadioKeepsPlayingWhenHostAllowanceDropsBelowExistingChannelCount() {
 #if SQUADSPEAK_STORE_BUILD
         QTemporaryDir dir;
         VoiceSession session(dir.filePath("session.json"));
@@ -688,6 +807,8 @@ private slots:
         LocalChannel host(session, dir.filePath("channel.json"), TlsIdentity::create());
         QVERIFY(session.setSupporterEnabled(true));
         QVERIFY(host.listen(QHostAddress::LocalHost)); QVERIFY(host.startHost());
+        QVERIFY(!host.addOwnedChannel("Kitchen").isEmpty());
+        QVERIFY(!host.addOwnedChannel("Garden").isEmpty());
         const auto id = host.addOwnedChannel("Expiry radio"); QVERIFY(!id.isEmpty());
         RadioPlayer root(dir.filePath("radio.json")); QVERIFY(root.bind(host));
         auto* child = root.forChannel(id); QVERIFY(child);
@@ -696,12 +817,16 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(child->stations().size(), 1, 15000);
         QVERIFY(child->play(child->stations().first().toMap().value("id").toString()));
         QTRY_COMPARE_WITH_TIMEOUT(child->state(), QString("playing"), 15000);
+        const int requests = station.requests;
         QVERIFY(session.setSupporterEnabled(false));
-        QTRY_VERIFY_WITH_TIMEOUT(child->state() == "unavailable" || child->state() == "stopped", 5000);
+        QVERIFY(host.addOwnedChannel("New channel").isEmpty());
+        QVERIFY(host.ownChannel(id)->hosting());
+        QCOMPARE(root.forChannel(id), child);
         QVERIFY(child->active());
+        QCOMPARE(child->state(), QString("playing"));
         QVERIFY(session.setSupporterEnabled(true));
-        QTRY_VERIFY_WITH_TIMEOUT(host.ownChannel(id)->hosting(), 5000);
-        QTRY_COMPARE_WITH_TIMEOUT(child->state(), QString("playing"), 15000);
+        QCOMPARE(child->state(), QString("playing"));
+        QCOMPARE(station.requests, requests);
 #endif
     }
 
@@ -750,6 +875,7 @@ private slots:
         station.drop();
         QTRY_COMPARE_WITH_TIMEOUT(restored.state(), QString("reconnecting"), 15000);
         QTRY_COMPARE_WITH_TIMEOUT(restored.state(), QString("playing"), 15000);
+        QVERIFY(restored.error().isEmpty());
         const auto count = audio.size();
         QTRY_VERIFY(audio.size() >= count + 5);
         station.drop();

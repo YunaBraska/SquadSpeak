@@ -76,7 +76,7 @@
              qobjectWrapper->mark(that->mm->markStack());
      }
      return GCState::MarkWeakValues;
-@@ -862,29 +902,60 @@ GCState initCallDestroyObjects(GCStateMachine *that, ExtraData &stateData)
+@@ -862,12 +902,39 @@ GCState callDestroyObject
      redrain(that);
      if (!that->mm->m_weakValues)
          return GCState::FreeWeakMaps; // no need to call destroy objects
@@ -118,10 +118,7 @@
      // destroyObject might call user code, which really shouldn't call back into the gc
      auto oldState = std::exchange(that->mm->gcBlocked, QV4::MemoryManager::Blockness::InCriticalSection);
      auto cleanup = qScopeGuard([&]() {
-         that->mm->gcBlocked = oldState;
-     });
-     // avoid repeatedly hitting the timer constantly by batching iterations
-     for (int i = 0; i < markLoopIterationCount; ++i) {
+@@ -878,13 +945,17 @@ GCState callDestroyObject
 -        if (!it.p)
 +        if (destroyList.next == destroyList.wrappers.size()) {
 +            stateData = std::monostate();

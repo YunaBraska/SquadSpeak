@@ -1,0 +1,164 @@
+import QtQuick
+import Squad.Scene 1.0
+
+// Fixed internal coordinates keep bevels, lighting and silhouettes consistent at any zoom.
+Canvas {
+    id: token
+    // A single, cached face for the airborne prize, prices and tiny HUD icons.
+    component Coin: SceneFigure {
+        design: "coin"
+        pixels: 64
+        implicitWidth: 17; implicitHeight: implicitWidth
+        onPaintPose: brush=>{
+            brush.oval(48,52,43,43,"#a8501e","#321b23")
+            brush.oval(48,45,41,41,"#ffbf43","#fff2ac")
+            brush.oval(48,45,33,33,"#db7d21","#fff099")
+            brush.path([48,17,66,45,48,74,30,45],"#ffe593","#6b3b20",2)
+            brush.path([48,17,48,74,30,45],"#fffad1","",0)
+            brush.path([48,74,66,45,48,45],"#f1ab34","",0)
+        }
+    }
+    component Pickup: SceneFigure {
+        id: pickup
+        required property int kind
+        pixels:64
+        design:"trail/"+kind
+        onPaintPose: c=>{
+            if(kind<3) {
+                c.oval(48,48,46,46,"#101f32","")
+                c.oval(48,48,40,40,["#ff9379","#9deca6","#ffd168"][kind],"")
+                if(!kind)c.oval(35,32,12,10,"#fff3ce","")
+                return
+            }
+            const shield=kind===3, tint=shield?"#56edff":"#dc9aff"
+            c.oval(48,48,48,48,shield?"#2256edff":"#30d27dff","")
+            c.oval(48,48,40,40,shield?"#6756edff":"#88cf76ff","")
+            c.oval(48,48,33,33,tint,"")
+            c.oval(48,48,28,28,"#182142","")
+            if(shield) {
+                c.path([48,26,68,33,65,54,58,65,48,72,38,65,31,54,28,33],"#e5ffff","",0)
+                c.path([48,33,61,37,59,53,55,60,48,65],"#41c3ed","",0)
+            } else {
+                c.path([34,33,34,52,38,60,43,64,53,64,58,60,62,52,62,33],"",tint,11)
+                for(const x of [34,62])c.path([x-6,29,x+6,29,x+6,41,x-6,41],"white","",0)
+            }
+        }
+        Text {
+            anchors.centerIn:parent
+            visible:pickup.kind===1 || pickup.kind===2
+            text:pickup.kind===1?"2":"5"
+            font.pixelSize:Math.round(pickup.width*.73);font.bold:true;color:"#112435"
+        }
+    }
+    required property string kind
+    property int level: 1
+    property bool poisoned: false
+    property bool enhanced: false
+    property bool opened: false
+    property bool damaged: false
+    property color accent: ({fire:"#ff7544",frost:"#60dfff",bolt:"#cd8cff",wind:"#6af1bc",
+                             chest:"#ffd069",relic:"#ffe596"})[kind] || "#80daff"
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
+    onKindChanged: requestPaint()
+    onLevelChanged: requestPaint()
+    onPoisonedChanged: requestPaint()
+    onEnhancedChanged: requestPaint()
+    onDamagedChanged: requestPaint()
+    onOpenedChanged: requestPaint()
+    onAccentChanged: requestPaint()
+    onPaint: {
+        const c=getContext("2d")
+        c.reset()
+        c.scale(width/100,height/100)
+        const edge="#211628", gold="#ffbb51", sun="#fff5be", a=accent
+        function face(v,fill,line,lw) {
+            c.beginPath(); c.moveTo(v[0],v[1])
+            for(let i=2;i<v.length;i+=2)c.lineTo(v[i],v[i+1])
+            c.closePath(); c.fillStyle=fill;c.fill()
+            if(line){c.lineWidth=lw||2;c.strokeStyle=line;c.stroke()}
+        }
+        function orb(x,y,r,fill,stroke,lw) {
+            c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill()
+            if(stroke){c.lineWidth=lw||2;c.strokeStyle=stroke;c.stroke()}
+        }
+        function halo(x,y,r,color) {
+            const glow=c.createRadialGradient(x,y,0,x,y,r)
+            glow.addColorStop(0,color);glow.addColorStop(1,"transparent");orb(x,y,r,glow)
+        }
+        function gem(x,y,r,col) {
+            face([x,y-r,x+r*.65,y,x,y+r,x-r*.65,y],col,edge,2)
+            face([x,y-r,x,y+r,x-r*.65,y],Qt.lighter(col,1.4))
+            face([x,y+r,x+r*.65,y,x,y],Qt.darker(col,1.65))
+            face([x,y-r,x-r*.62,y,x,y-r*.44],"#eaffff")
+        }
+        c.lineJoin="round"
+        if(kind==="relic") {
+            halo(50,47,49,"#ffb644")
+            orb(50,50,34,"#c32e3562",gold,5)
+            for(let i=0;i<4;i++){c.save();c.translate(50,50);c.rotate(i*Math.PI/2)
+                face([-8,-32,0,-49,8,-32,0,-24],sun,edge);c.restore()}
+            gem(50,49,32,"#57ffe6");return
+        }
+        c.save();c.scale(1,.24);orb(54,351,43,"#76111823");c.restore()
+        if(kind==="chest") {
+            face([10,39,89,39,87,83,12,83],"#a74425",edge,6)
+            face([14,71,87,71,87,82,14,82],"#612335")
+            for(const x of [16,74])face([x,43,x+10,43,x+10,82,x,82],gold,edge)
+            const y=opened ? -15 : 0
+            if (opened) face([10,42,90,42,82,60,18,60],"#331832",gold,4)
+            face([7,47+y,11,26+y,25,16+y,74,16+y,89,26+y,93,47+y],"#dc6030",edge,6)
+            face([11,30+y,25,18+y,72,18+y,88,30+y],"#ff9651")
+            for(const x of [15,72])face([x,45+y,x+4,18+y,x+13,18+y,x+10,45+y],gold,edge)
+            face([7,40+y,93,40+y,93,51+y,7,51+y],gold,edge)
+            if(opened) {
+                c.beginPath();c.moveTo(30,61);c.lineTo(45,76);c.lineTo(71,49)
+                c.lineWidth=10;c.strokeStyle="#fff6c1";c.stroke()
+            } else {
+                orb(50,49+y,12,sun,edge,3);orb(50,48+y,5,edge)
+            }
+            return
+        }
+        halo(48,30,34,Qt.alpha(a,.76))
+        face([11,82,16,67,84,67,91,82,52,94],"#374769",edge,4)
+        face([20,70,26,38,76,38,81,73,50,84],"#475578",edge,4)
+        face([22,69,28,40,49,44,49,81],"#8794b0")
+        face([51,45,75,38,79,71,51,81],"#292b4e")
+        for(let i=0;i<level;i++){
+            const y=76-i*8
+            face([20,y-8,50,y,80,y-8,80,y-3,50,y+5,20,y-3],i===0?gold:a,edge,1)
+        }
+        face([12,32,89,32,82,48,50,55,18,48],Qt.darker(a,1.9),edge,4)
+        face([11,32,48,23,89,32,50,43],a,edge,2)
+        // Each tier changes the silhouette. Insets and coloured glacis
+        // distinguish a bastion from a base even with the level label hidden.
+        if(level>=2) for(const side of [-1,1]) {
+            c.save();c.translate(50,0);c.scale(side,1)
+            face([20,74,24,44,37,42,45,79,34,85],"#303250",edge,2)
+            face([23,73,25,46,29,44,32,79],"#979ebb")
+            face([22,59,40,55,41,62,23,66],a,edge,1)
+            if(level>=3) {
+                face([19,40,26,23,35,13,44,31,42,46,30,50],"#42405d",edge,2)
+                gem(34,30,level===4?18:12,a)
+            }
+            if(level===4) {
+                face([21,34,31,2,37,10,47,5,45,24,33,38],gold,edge,2)
+                face([29,26,32,9,38,16,43,12,39,23],sun)
+            }
+            c.restore()
+        }
+        if(kind==="wind") {
+            for(let i=0;i<2;++i){c.save(); if(i){c.translate(100,0);c.scale(-1,1)}
+                for(let j=0;j<3;j++)face([43,26+j*6,2+j*5,6+j*11,12+j*4,24+j*9,45,39],j===0?sun:a,edge)
+                c.restore()}
+        } else if(kind==="fire") {
+            face([30,34,27,11,41,20,52,1,69,20,64,35],a,edge,3)
+        } else if(kind==="bolt") {
+            face([56,1,30,25,46,25,36,49,72,16,53,19,66,1],sun,edge,3)
+        } else for(const i of [-1,1])gem(50+i*21,25,enhanced?23:14,a)
+        if(kind!=="bolt") gem(50,23,20,kind==="fire"?gold:a)
+        gem(50,57,10,damaged?"#ff6442":a)
+        if(poisoned)for(const x of [20,80])orb(x,51,8,"#a5fa4e",edge,3)
+        if(enhanced){orb(30,8,3,sun);orb(78,17,4,sun)}
+    }
+}

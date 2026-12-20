@@ -160,12 +160,8 @@
             <translation>Głośność wyjściowa musi mieścić się w przedziale od 0 do 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Wzmocnienie uczestnika musi mieścić się w zakresie od 0 do 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Głośność uczestnika musi mieścić się w przedziale od 0 do 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Głośność uczestnika musi mieścić się w przedziale od 0 do 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Potwierdź</translation>
+        </message>
+        <message>
             <source>Hosts</source>
             <translation>Gospodarze</translation>
         </message>
@@ -446,8 +446,8 @@
             <translation>Odbierany dźwięk</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Szukaj kanałów</translation>
+            <source>Search rooms</source>
+            <translation>Szukaj pokoi</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -506,8 +506,8 @@
             <translation>Udostępnij nazwę DNS, np. my-channel.duckdns.org:%1. Router lub dostawca DDNS aktualizuje jej adres IP; SquadSpeak ponownie rozwiązuje nazwę przy ponownym łączeniu.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Na routerze hosta przekieruj port %2 %1 do hosta i zezwól na niego w zaporze. Ustaw hasło kanału.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Na routerze hosta przekieruj port %2 %1 do hosta i zezwól na niego w zaporze. Ustaw hasło pokoju.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -520,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Niski</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -606,6 +598,14 @@
             <translation>Ocean</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Dodaj do ulubionych</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Usuń z ulubionych</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radio</translation>
         </message>
@@ -614,12 +614,12 @@
             <translation>Motyw</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Zapisany kanał</translation>
+            <source>Saved room</source>
+            <translation>Zapisany pokój</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanał niedostępny</translation>
+            <source>Room unavailable</source>
+            <translation> pokój niedostępny</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -650,20 +650,24 @@
             <translation>Zezwól na zdalne sterowanie</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Ogranicz ruch</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Animuj portrety</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Brak pobliskich kanałów.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Brak pobliskich pokoi.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Nowe hasło kanału</translation>
+            <source>New room password</source>
+            <translation>Nowe hasło pokoju</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Hasło twojego kanału</translation>
+            <source>Your room password</source>
+            <translation>Hasło twojego pokoju</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -738,8 +742,8 @@
             <translation>Usuń</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Usuń kanał</translation>
+            <source>Remove room</source>
+            <translation>Usuń pokój</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -814,12 +818,12 @@
             <translation>Spróbuj ponownie za %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Dodaj kanał</translation>
+            <source>Add room</source>
+            <translation>Dodaj pokój</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanał</translation>
+            <source>Room</source>
+            <translation>Pokój</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -894,8 +898,8 @@
             <translation>Steruj urządzeniem</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Hasło kanału</translation>
+            <source>Room password</source>
+            <translation>Hasło pokoju</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -906,28 +910,28 @@
             <translation>Edytuj stację</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Opcje kanału</translation>
+            <source>Room options</source>
+            <translation>Opcje pokoju</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Nowe hasło zacznie obowiązywać przy następnym dołączeniu. Połączeni członkowie pozostaną.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Dodaj kanał</translation>
+            <source>Add a room</source>
+            <translation>Dodaj pokój</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Brak kanałów</translation>
+            <source>No rooms yet</source>
+            <translation>Brak pokoi</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Dostęp zatwierdzony</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Oczekiwanie na twój kanał</translation>
+            <source>Waiting for your room</source>
+            <translation>Oczekiwanie na twój pokój</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -942,12 +946,12 @@
             <translation>Połączono z głosem</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Informacje o kanale</translation>
+            <source>Room info</source>
+            <translation>Informacje o pokoju</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Nazwa kanału</translation>
+            <source>Room name</source>
+            <translation>Nazwa pokoju</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -962,8 +966,8 @@
             <translation>Nazwa bota systemowego</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Wyszukiwanie pobliskich kanałów...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Wyszukiwanie pobliskich pokoi...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1102,24 +1106,24 @@
             <translation>%1 chce dołączyć do %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>ID kanału</translation>
+            <source>Room ID</source>
+            <translation>ID pokoju</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Utwórz</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Hostuj kanał</translation>
+            <source>Host a room</source>
+            <translation>Hostuj pokój</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Usunąć własny kanał?</translation>
+            <source>Remove own room?</source>
+            <translation>Usunąć własny pokój?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Spowoduje to usunięcie historii, obrazów, uprawnień i ustawień radia tego kanału.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Spowoduje to usunięcie historii, obrazów, uprawnień i ustawień radia tego pokoju.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1198,12 +1202,12 @@
             <translation>Pobierz</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Sterowanie PTT, czatem i kanałami. Używany jest mikrofon sterowanego urządzenia.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Sterowanie PTT, czatem i pokójami. Używany jest mikrofon sterowanego urządzenia.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Połącz drugie urządzenie z jednym ze swoich kanałów, a potem zezwól na nie tutaj.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Połącz drugie urządzenie z jednym ze swoich pokoi, a potem zezwól na nie tutaj.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1250,8 +1254,8 @@
             <translation>Czat</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Gra</translation>
+            <source>Pin to side</source>
+            <translation>Przypnij z boku</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1261,7 +1265,55 @@
             <source>Next station</source>
             <translation>Następna stacja</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Tylko drużyna</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Cały pokój</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Biuro</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Kopiuj link do zaproszenia</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Tylko sieć lokalna</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Nie sprawdzono dostępu z internetu</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Zaproszenie</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Publiczny</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Pokaż adres</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me widzi Twój adres IP. Zaproszenia można zdekodować.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Nowy pokój</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Przenieś</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1385,8 +1437,8 @@
             <translation>%1 został wyrzucony.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 został zablokowany na kanale.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 został zablokowany na pokoju.</translation>
         </message>
     </context>
     <context>
@@ -1396,8 +1448,8 @@
             <translation>Wyślij</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Kanał się zmienił. Sprawdź szkic przed wysłaniem.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation> pokój się zmienił. Sprawdź szkic przed wysłaniem.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1770,6 +1822,10 @@
             <translation>Nie można utworzyć katalogu ustawień.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Istnieją oba domyślne profile serwera. Wybierz pierwotny profil za pomocą --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Ten profil SquadSpeak jest już uruchomiony lub nie można go zablokować.</translation>
         </message>
@@ -1884,8 +1940,8 @@
             <translation>Zdalne sterowanie przerwane. Ostatni stan klawisza został zachowany.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Czat anulowany, ponieważ kanał się zmienił.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Czat anulowany, ponieważ pokój się zmienił.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1896,16 +1952,16 @@
             <translation>Ponowne łączenie z celem sterowania. Ostatni stan klawisza został zachowany.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Gotowe dla kanałów lokalnych.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Gotowe dla pokoi lokalnych.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Opuść tryb zdalny przed otwarciem kanału.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Opuść tryb zdalny przed otwarciem pokoju.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Adres kanału lub tożsamość urządzenia jest nieprawidłowa.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Adres pokoju lub tożsamość urządzenia jest nieprawidłowa.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1916,16 +1972,16 @@
             <translation>Lokalny magazyn uprawnień jest pełny.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Nie można zapisać uprawnień kanału: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Nie można zapisać uprawnień pokoju: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Hasło może zawierać najwyżej 1024 bajty UTF-8 i nie może zawierać znaków sterujących.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Hasło kanału usunięte. Uprawnienia urządzenia pozostają.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Hasło pokoju usunięte. Uprawnienia urządzenia pozostają.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1936,8 +1992,8 @@
             <translation>Weryfikacja hasła jest zajęta. Poczekaj chwilę.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Zapisywanie hasła kanału.</translation>
+            <source>Saving room password.</source>
+            <translation>Zapisywanie hasła pokoju.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1952,8 +2008,8 @@
             <translation>Sprawdzanie hasła.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Połączono, ale nie można zapisać hasła kanału.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Połączono, ale nie można zapisać hasła pokoju.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1964,8 +2020,8 @@
             <translation>Tożsamość urządzenia nie jest jeszcze gotowa.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Wykrywanie kanałów lokalnych niedostępne: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Wykrywanie pokoi lokalnych niedostępne: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1992,32 +2048,32 @@
             <translation>Dostęp urządzenia na porcie %1 jest niedostępny: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Własny kanał otwarty.</translation>
+            <source>Own room opened.</source>
+            <translation>Własny pokój otwarty.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Własny kanał zamknięty.</translation>
+            <source>Own room closed.</source>
+            <translation>Własny pokój zamknięty.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanał</translation>
+            <source>Room</source>
+            <translation>Pokój</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Dodaj ten kanał przed włączeniem automatycznego dołączania.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Dodaj ten pokój przed włączeniem automatycznego dołączania.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Ten kanał nie jest zapisany.</translation>
+            <source>This room is not saved.</source>
+            <translation>Ten pokój nie jest zapisany.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Nieprawidłowa tożsamość urządzenia.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Tryb bez interfejsu nie uczestniczy w osobistym kanale.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Tryb bez interfejsu nie uczestniczy w osobistym pokoju.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2140,8 +2196,8 @@
             <translation>Cel sterowania nie jest połączony. Ostatni stan klawisza zachowany.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Wyświetlany kanał się zmienił. Spróbuj ponownie.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Wyświetlany pokój się zmienił. Spróbuj ponownie.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2268,12 +2324,12 @@
             <translation>Drugi koniec nie zgłosił prawidłowego dostępu urządzenia.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Urządzenie jest osiągalne, ale nie otworzyło kanału.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Urządzenie jest osiągalne, ale nie otworzyło pokoju.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 ma uprawnienia do twojego kanału.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 ma uprawnienia do twojego pokoju.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2292,12 +2348,12 @@
             <translation>Sprawdzanie tożsamości urządzenia pod %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Nie można potwierdzić tożsamości kanału.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Nie można potwierdzić tożsamości pokoju.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Tożsamość kanału nie pasuje.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Tożsamość pokoju nie pasuje.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2312,8 +2368,8 @@
             <translation>Nawiązywanie szyfrowanego połączenia.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Nie dołączono do kanału głosowego.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Nie dołączono do pokoju głosowego.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2324,8 +2380,8 @@
             <translation>Hasło nie zostało zaakceptowane. Sprawdź je i wpisz ponownie.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Ten kanał wymaga hasła.</translation>
+            <source>This room requires a password.</source>
+            <translation>Ten pokój wymaga hasła.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2336,16 +2392,16 @@
             <translation>Oczekiwanie na zatwierdzenie hosta.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Usunięto cię z tego kanału. Możesz dołączyć ponownie.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Usunięto cię z tego pokoju. Możesz dołączyć ponownie.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Jesteś zablokowany na tym kanale.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Jesteś zablokowany na tym pokoju.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>To urządzenie jest na kanale przez nowsze połączenie.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>To urządzenie jest na pokoju przez nowsze połączenie.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2376,12 +2432,12 @@
             <translation>Nie można wysłać wiadomości.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Kanał lokalny lub wiadomość nie jest gotowa.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation> pokój lokalny lub wiadomość nie jest gotowa.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Nie można zapisać zdarzenia kanału: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Nie można zapisać zdarzenia pokoju: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2396,48 +2452,48 @@
             <translation>Host jest zajęty. Spróbuj ponownie za chwilę.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Wszystkie własne kanały używają wspólnego portu urządzenia.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Wszystkie własne pokoje używają wspólnego portu urządzenia.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Aktywny pakiet Supporter pozwala utworzyć do dziesięciu własnych kanałów.</translation>
+            <source>Room limit reached.</source>
+            <translation>Osiągnięto limit pokoi.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Brakuje ustawień jednego z własnych kanałów.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Brakuje ustawień jednego z własnych pokoi.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Nie udało się przygotować danych kanału do usunięcia.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Nie udało się przygotować danych pokoju do usunięcia.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Nie udało się utworzyć magazynu danych kanału.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Nie udało się utworzyć magazynu danych pokoju.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanał niedostępny</translation>
+            <source>Room unavailable</source>
+            <translation> pokój niedostępny</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Wybierz kanał tego hosta.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Wybierz pokój tego hosta.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Nieprawidłowa tożsamość własnego kanału.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Nieprawidłowa tożsamość własnego pokoju.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Nie udało się skasować danych usuniętego kanału.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Nie udało się skasować danych usuniętego pokoju.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Zdalne urządzenie przesłało nieprawidłową listę kanałów.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Zdalne urządzenie przesłało nieprawidłową listę pokoi.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Nie można odczytać uprawnień kanału.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Nie można odczytać uprawnień pokoju.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2576,23 +2632,23 @@
             <translation>Nieprawidłowy czas życia wiadomości.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Nieprawidłowa lista własnych kanałów.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Nieprawidłowa lista własnych pokoi.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Nieprawidłowe opóźnienie żądania.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Nieprawidłowa zapisana lista kanałów.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Nieprawidłowa zapisana lista pokoi.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Nieprawidłowy zapisany kanał.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Nieprawidłowy zapisany pokój.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>Nieprawidłowe zapisane blokady urządzeń.</translation>
         </message>
         <message>
@@ -2612,12 +2668,12 @@
             <translation>Nieprawidłowe zapisane powiązania adresów.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Nieprawidłowe zapisane hasło kanału.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Nieprawidłowe zapisane hasło pokoju.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Nieprawidłowe zapisane uprawnienia kanału.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Nieprawidłowe zapisane uprawnienia pokoju.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2660,8 +2716,8 @@
             <translation>Nieobsługiwany kodek dźwięku</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Nie możesz mówić na tym kanale.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Nie możesz mówić na tym pokoju.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3139,8 +3195,8 @@
             <translation>Ustawienia</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Kanały</translation>
+            <source>Rooms</source>
+            <translation>Pokoje</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3865,6 +3921,66 @@
             <source>Safe</source>
             <translation>Bezpieczna</translation>
         </message>
+        <message>
+            <source>Compass</source>
+            <translation>Kompas</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Blef</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Wymiana</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Latarnia</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Pieczęć</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Łapówka</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Szept ducha</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Wskazuje połowę z mniejszą liczbą pułapek. ↔ to remis.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Oznacz skrzynię znakiem zapytania widocznym dla wszystkich.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Zaproponuj kolejnej osobie wymianę kart w ciemno.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Policz pułapki tuż po lewej i prawej.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Zablokuj skrzynię do swojej następnej tury.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Zapłać jeden skarb. Następna osoba otwiera pierwsza.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Wyeliminowany gracz może wskazać skrzynię.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Gdy zostaną same pułapki, pojawią się nowe skrzynie.</translation>
+        </message>
     </context>
     <context>
         <name>PartyBoard</name>
@@ -3893,7 +4009,78 @@
         </message>
     </context>
     <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Rozstaw okręty</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Tarcza</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Wabik</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Jeden rozkaz na rundę</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Zatop flotę wroga</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Statek na sąsiednim polu</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonar naprowadza jeden strzał sojusznika</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Nieuszkodzone części okrętów i wabiki</translation>
+        </message>
+    </context>
+    <context>
         <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Konwój we mgle</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Utrzymaj rdzeń</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Eskorta</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Punkt kontroli</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Podpowiedzi drużyny</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Sztafeta rysunkowa</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Kineograf</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Kod radiowy</translation>
+        </message>
         <message>
             <source>Stormbridge</source>
             <translation>Most burzy</translation>
@@ -3941,6 +4128,34 @@
         <message>
             <source>Quick Sketch</source>
             <translation>Błyskawiczny szkic</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Łowy w pętli</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Terytorium</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Linienie</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Sztafeta</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Nagroda</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Symbioza</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Gaj Iskier</translation>
         </message>
     </context>
     <context>
@@ -4232,6 +4447,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Rotate</source>
+            <translation>Obróć</translation>
+        </message>
+        <message>
             <source>Place four units across two lanes</source>
             <translation>Rozmieść cztery jednostki na dwóch trasach</translation>
         </message>
@@ -4343,6 +4562,10 @@
             <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
             <translation>Wybierajcie premie wież na zmianę. Premie się sumują. Jeśli pominiesz wybór, zdecyduje gra.</translation>
         </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Dopasuj wyjścia. Ukończ trasy lub otocz tereny, aby odzyskać strażników.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4364,6 +4587,282 @@
         <message>
             <source>Crystal</source>
             <translation>Kryształ</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Punkt zbiórki</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Pogranicze</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Zamek</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Koszary</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Stajnia</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Młyn</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Wieża</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Robotnik</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Żołnierz</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Rycerz</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Armia</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Drewno</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Dotknij wolnego pola, aby budować</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Szkolenie lub badania</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Wybierz oddziały i dotknij celu</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Tartak</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Kuźnia</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Wieża magów</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Warsztat</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Łucznik</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Mag</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Uzdrowiciel</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Katapulta</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Posąg</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Więcej</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s bez wrogów</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Zostaw jednostkę w kręgu</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Rectangle</source>
+            <translation>Prostokąt</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Elipsa</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Tekst</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Gumka</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Granatowy</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Niebieski</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Czerwony</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Zielony</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Fioletowy</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Pomarańczowy</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Cofnij</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Zwierzaki</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Wróć</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Udostępnić ten adres wszystkim osobom w tym pokoju?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reakcje</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Przedmioty</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Pokoje</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Budowniczowie</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Sprawdź rozmiar pokoju, położenie i uprawnienia</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Matowe</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Gładkie</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Szorstkie</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Błyszczące</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Poprzedni obraz</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Następny obraz</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Losowy obraz</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Ponów</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Wybierz miejsce</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Podłoga</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Ściana</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Na wierzch</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Dywan</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Zaznacz obszar</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Własność</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Pole</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Obszar</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Zachowaj strażnika</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Postaw strażnika</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Wolne</translation>
         </message>
     </context>
 </TS>

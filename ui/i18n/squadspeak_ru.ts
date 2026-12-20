@@ -160,12 +160,8 @@
             <translation>Громкость вывода должна быть между 0 и 1.</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Усиление участника должно находиться в диапазоне от 0 до 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Громкость участника должна быть от 0 до 2.</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Громкость участника должна быть от 0 до 5.</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Подтвердить</translation>
+        </message>
+        <message>
             <source>Hosts</source>
             <translation>Хосты</translation>
         </message>
@@ -446,8 +446,8 @@
             <translation>Полученный звук</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Поиск каналов</translation>
+            <source>Search rooms</source>
+            <translation>Поиск комнат</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -506,8 +506,8 @@
             <translation>Поделитесь DNS-именем, например my-channel.duckdns.org:%1. Роутер или сервис DDNS обновляет его IP-адрес; SquadSpeak заново определяет адрес при переподключении.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>На роутере хоста перенаправьте %2-порт %1 на хост и разрешите его в межсетевом экране. Установите пароль канала.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>На роутере хоста перенаправьте %2-порт %1 на хост и разрешите его в межсетевом экране. Установите пароль комнаты.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -520,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Низкий</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -606,6 +598,14 @@
             <translation>Океан</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Добавить в избранное</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Удалить из избранного</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Радио</translation>
         </message>
@@ -614,12 +614,12 @@
             <translation>Тема</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Сохраненный канал</translation>
+            <source>Saved room</source>
+            <translation>Сохраненный комната</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Канал недоступен</translation>
+            <source>Room unavailable</source>
+            <translation>Комната недоступен</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -650,20 +650,24 @@
             <translation>Разрешить удаленное управление</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Уменьшение движения</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Анимировать портреты</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Поблизости пока нет каналов.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Поблизости пока нет комнат.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Новый пароль канала</translation>
+            <source>New room password</source>
+            <translation>Новый пароль комнаты</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Пароль вашего канала</translation>
+            <source>Your room password</source>
+            <translation>Пароль вашего комнаты</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -738,8 +742,8 @@
             <translation>Удалить</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Удалить канал</translation>
+            <source>Remove room</source>
+            <translation>Удалить комната</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -814,12 +818,12 @@
             <translation>Повторите через %1 с</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Добавить канал</translation>
+            <source>Add room</source>
+            <translation>Добавить комнату</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Канал</translation>
+            <source>Room</source>
+            <translation>Комната</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -894,8 +898,8 @@
             <translation>Управлять устройством</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Пароль канала</translation>
+            <source>Room password</source>
+            <translation>Пароль комнаты</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -906,28 +910,28 @@
             <translation>Изменить станцию</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Параметры канала</translation>
+            <source>Room options</source>
+            <translation>Параметры комнаты</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Новый пароль будет применен при следующем входе. Подключенные участники останутся.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Добавить канал</translation>
+            <source>Add a room</source>
+            <translation>Добавить комнату</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Каналов пока нет</translation>
+            <source>No rooms yet</source>
+            <translation>Комнат пока нет</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Доступ одобрен</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Ожидание вашего канала</translation>
+            <source>Waiting for your room</source>
+            <translation>Ожидание вашего комнаты</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -942,12 +946,12 @@
             <translation>Подключен к голосу</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Информация о канале</translation>
+            <source>Room info</source>
+            <translation>Информация о комнате</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Название канала</translation>
+            <source>Room name</source>
+            <translation>Название комнаты</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -962,8 +966,8 @@
             <translation>Имя системного бота</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Поиск ближайших каналов...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Поиск ближайших комнат...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1102,24 +1106,24 @@
             <translation>%1 хочет присоединиться к %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>ID канала</translation>
+            <source>Room ID</source>
+            <translation>ID комнаты</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Создать</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Создать свой канал</translation>
+            <source>Host a room</source>
+            <translation>Создать свой комната</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Удалить свой канал?</translation>
+            <source>Remove own room?</source>
+            <translation>Удалить свой комната?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Это удалит историю, изображения, разрешения и настройки радио этого канала.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Это удалит историю, изображения, разрешения и настройки радио этой комнаты.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1198,12 +1202,12 @@
             <translation>Скачать</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Управление PTT, чатом и каналами. Используется микрофон управляемого устройства.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Управление PTT, чатом и комнатыми. Используется микрофон управляемого устройства.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Подключи другое устройство к одному из своих каналов, а затем разреши его здесь.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Подключи другое устройство к одному из своих комнат, а затем разреши его здесь.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1250,8 +1254,8 @@
             <translation>Чат</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Игра</translation>
+            <source>Pin to side</source>
+            <translation>Закрепить сбоку</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1261,7 +1265,55 @@
             <source>Next station</source>
             <translation>Следующая станция</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Только команда</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Весь комната</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Офис</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Копировать ссылку-приглашение</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Только локальная сеть</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Доступ из интернета не проверен</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Приглашение</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Публичный</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Показать адрес</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me видит ваш IP. Код приглашения можно расшифровать.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Новая комната</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Переместить</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1385,8 +1437,8 @@
             <translation>%1 был исключен.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 заблокирован в канале.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 заблокирован в комнате.</translation>
         </message>
     </context>
     <context>
@@ -1396,8 +1448,8 @@
             <translation>Отправить</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Канал изменен. Проверьте черновик перед отправкой.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Комната изменен. Проверьте черновик перед отправкой.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1770,6 +1822,10 @@
             <translation>Не удалось создать каталог настроек.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Обнаружены оба стандартных профиля сервера. Выберите исходный профиль с помощью --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Этот профиль SquadSpeak уже запущен или не может быть заблокирован.</translation>
         </message>
@@ -1884,8 +1940,8 @@
             <translation>Удаленное управление прервано. Последнее состояние клавиши сохранено.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Чат отменен из-за изменения канала.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Чат отменен из-за изменения комнаты.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1896,16 +1952,16 @@
             <translation>Повторное подключение к цели управления. Последнее состояние клавиши сохранено.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Готово для локальных каналов.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Готово для локальных комнат.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Выйдите из удаленного режима перед открытием канала.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Выйдите из удаленного режима перед открытием комнаты.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Адрес канала или идентификатор устройства недействителен.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Адрес комнаты или идентификатор устройства недействителен.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1916,16 +1972,16 @@
             <translation>Локальное хранилище разрешений заполнено.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Не удалось сохранить разрешения канала: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Не удалось сохранить разрешения комнаты: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Пароль может содержать не более 1024 байт UTF-8 и не должен содержать управляющих символов.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Пароль канала удален. Разрешения устройства сохранены.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Пароль комнаты удален. Разрешения устройства сохранены.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1936,8 +1992,8 @@
             <translation>Проверка пароля занята. Немного подождите.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Сохранение пароля канала.</translation>
+            <source>Saving room password.</source>
+            <translation>Сохранение пароля комнаты.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1952,8 +2008,8 @@
             <translation>Проверка пароля.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Подключено, но пароль канала сохранить не удалось.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Подключено, но пароль комнаты сохранить не удалось.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1964,8 +2020,8 @@
             <translation>Идентификатор устройства еще не готов.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Обнаружение локальных каналов недоступно: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Обнаружение локальных комнат недоступно: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1992,32 +2048,32 @@
             <translation>Доступ к устройству на порту %1 недоступен: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Свой канал открыт.</translation>
+            <source>Own room opened.</source>
+            <translation>Свой комната открыт.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Свой канал закрыт.</translation>
+            <source>Own room closed.</source>
+            <translation>Свой комната закрыт.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Канал</translation>
+            <source>Room</source>
+            <translation>Комната</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Добавьте этот канал перед включением автовхода.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Добавьте эта комната перед включением автовхода.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Этот канал не сохранен.</translation>
+            <source>This room is not saved.</source>
+            <translation>Эта комната не сохранен.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Недействительный идентификатор устройства.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>В режиме без интерфейса нет участия в личном канале.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>В режиме без интерфейса нет участия в личном комнате.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2140,8 +2196,8 @@
             <translation>Цель управления не подключена. Последнее состояние клавиши сохранено.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Просматриваемый канал изменился. Повторите попытку.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Просматриваемый комната изменился. Повторите попытку.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2268,12 +2324,12 @@
             <translation>Узел не сообщил о действительном доступе к устройству.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Устройство доступно, но канал не открыт.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Устройство доступно, но комната не открыт.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 разрешен для вашего канала.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 разрешен для вашего комнаты.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2292,12 +2348,12 @@
             <translation>Проверка идентификатора устройства на %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Не удалось подтвердить идентификатор канала.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Не удалось подтвердить идентификатор комнаты.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Идентификатор канала не совпадает.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Идентификатор комнаты не совпадает.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2312,8 +2368,8 @@
             <translation>Установка зашифрованного соединения.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Вы не вошли в голосовой канал.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Вы не вошли в голосовой комната.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2324,8 +2380,8 @@
             <translation>Пароль не принят. Проверьте его и введите снова.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Для этого канала требуется пароль.</translation>
+            <source>This room requires a password.</source>
+            <translation>Для этой комнаты требуется пароль.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2336,16 +2392,16 @@
             <translation>Ожидание одобрения хоста.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Вы удалены из этого канала. Можно войти снова.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Вы удалены из этой комнаты. Можно войти снова.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Вы заблокированы в этом канале.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Вы заблокированы в этой комнате.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Это устройство находится в канале через более новое соединение.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Это устройство находится в комнате через более новое соединение.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2376,12 +2432,12 @@
             <translation>Не удалось отправить сообщение.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Локальный канал или сообщение не готовы.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Локальный комната или сообщение не готовы.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Не удалось сохранить событие канала: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Не удалось сохранить событие комнаты: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2396,48 +2452,48 @@
             <translation>Хост занят. Попробуй ещё раз чуть позже.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Все ваши каналы используют общий порт устройства.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Все ваши комнаты используют общий порт устройства.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Активный пропуск Supporter позволяет создать до десяти собственных каналов.</translation>
+            <source>Room limit reached.</source>
+            <translation>Достигнут предел числа комнат.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Отсутствуют настройки одного из ваших каналов.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Отсутствуют настройки одного из ваших комнат.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Не удалось подготовить данные канала к удалению.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Не удалось подготовить данные комнаты к удалению.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Не удалось создать хранилище канала.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Не удалось создать хранилище комнаты.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Канал недоступен</translation>
+            <source>Room unavailable</source>
+            <translation>Комната недоступен</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Выберите канал этого хоста.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Выберите комната этого хоста.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Недопустимый идентификатор собственного канала.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Недопустимый идентификатор собственного комнаты.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Не удалось стереть данные удаленного канала.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Не удалось стереть данные удаленного комнаты.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Удаленное устройство передало недопустимый список каналов.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Удаленное устройство передало недопустимый список комнат.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Не удалось прочитать разрешения канала.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Не удалось прочитать разрешения комнаты.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2576,23 +2632,23 @@
             <translation>Недопустимый срок действия сообщения.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Недопустимый список собственных каналов.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Недопустимый список собственных комнат.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Недопустимая задержка запроса.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Недопустимый список сохраненных каналов.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Недопустимый список сохраненных комнат.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Недопустимый сохраненный канал.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Недопустимый сохраненный комната.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>Недопустимые сохраненные блокировки устройств.</translation>
         </message>
         <message>
@@ -2612,12 +2668,12 @@
             <translation>Недопустимые сохраненные привязки адресов.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Недопустимый сохраненный пароль канала.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Недопустимый сохраненный пароль комнаты.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Недопустимые сохраненные разрешения канала.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Недопустимые сохраненные разрешения комнаты.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2660,8 +2716,8 @@
             <translation>Неподдерживаемый аудиокодек</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>В этом канале нельзя говорить.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>В этой комнате нельзя говорить.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3139,8 +3195,8 @@
             <translation>Настройки</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Каналы</translation>
+            <source>Rooms</source>
+            <translation>Комнаты</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3865,6 +3921,66 @@
             <source>Safe</source>
             <translation>Безопасно</translation>
         </message>
+        <message>
+            <source>Compass</source>
+            <translation>Компас</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Блеф</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Обмен</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Фонарь</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Печать</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Подкуп</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Шёпот духа</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Покажет сторону с меньшим числом ловушек. ↔ значит поровну.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Пометь любой сундук знаком вопроса для всех.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Предложи следующему игроку обмен картами вслепую.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Узнай число ловушек сразу слева и справа.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Запри сундук до своего следующего хода.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Отдай одно сокровище. Следующий игрок открывает первым.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Выбывший игрок может подсказать сундук.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Когда остаются лишь ловушки, появляются новые сундуки.</translation>
+        </message>
     </context>
     <context>
         <name>PartyBoard</name>
@@ -3893,7 +4009,78 @@
         </message>
     </context>
     <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Расставь корабли</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Сонар</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Щит</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Приманка</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Один приказ за раунд</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Потопи вражеский флот</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Корабль на соседней клетке</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Сонар наводит один выстрел союзника</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Целые отсеки кораблей и приманки</translation>
+        </message>
+    </context>
+    <context>
         <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Конвой в тумане</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Удержание ядра</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Сопровождение</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Контрольная точка</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Подсказки команды</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Эстафета рисунков</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Блокнот с анимацией</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Радиокод</translation>
+        </message>
         <message>
             <source>Stormbridge</source>
             <translation>Грозовой мост</translation>
@@ -3941,6 +4128,34 @@
         <message>
             <source>Quick Sketch</source>
             <translation>Блиц-рисунок</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Охота петлёй</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Территория</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Линька</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Эстафета</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Награда</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Симбиоз</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Искристая роща</translation>
         </message>
     </context>
     <context>
@@ -4232,6 +4447,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Rotate</source>
+            <translation>Повернуть</translation>
+        </message>
+        <message>
             <source>Place four units across two lanes</source>
             <translation>Размести четыре отряда на двух линиях</translation>
         </message>
@@ -4343,6 +4562,10 @@
             <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
             <translation>Выбирайте бонусы башен по очереди. Они суммируются. Если пропустить ход, выберет игра.</translation>
         </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Совмещай выходы. Заверши пути или окружи земли, чтобы вернуть стражей.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4364,6 +4587,282 @@
         <message>
             <source>Crystal</source>
             <translation>Кристалл</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Точка сбора</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Пограничье</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Замок</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Казарма</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Конюшня</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Мельница</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Башня</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Рабочий</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Солдат</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Рыцарь</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Армия</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Дерево</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Нажмите на свободную клетку для стройки</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Обучение или исследование</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Выберите отряд и нажмите на цель</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Лесопилка</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Кузница</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Башня магов</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Мастерская</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Лучник</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Маг</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Целитель</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Катапульта</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Статуя</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Ещё</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 с без врагов</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Оставьте бойца в круге</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Rectangle</source>
+            <translation>Прямоугольник</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Эллипс</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Текст</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Ластик</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Тёмно-синий</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Синий</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Красный</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Зелёный</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Фиолетовый</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Оранжевый</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Отменить</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Питомцы</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Назад</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Поделиться этим адресом со всеми участниками комнаты?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Реакции</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Предметы</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Комнаты</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Строители</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Проверьте размер комнаты, расположение и права доступа</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Матовая</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Гладкая</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Шершавая</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Глянцевая</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Предыдущая картина</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Следующая картина</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Случайная картина</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Повторить</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Выберите место</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Пол</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Стена</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Сверху</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Ковёр</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Выделить область</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Владения</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Клетка</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Область</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Оставить стража</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Поставить стража</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Свободно</translation>
         </message>
     </context>
 </TS>

@@ -12,15 +12,45 @@ ArcadeBoard {
     readonly property int rows: paired ? 9 : 6
     readonly property int perSeat: paired ? 3 : 6
     readonly property int side: game.sides?.[seat] ?? 0
+    readonly property int bonus: d.cards?.[side] ?? -1
+    readonly property int price: bonus===1 ? 1 : 2
     readonly property int moves: d.moves || 0
     readonly property bool myTurn: d.turn===seat
     readonly property real edge: field.width/columns
+    // Predict the full-height board before allocating a bottom legend. Using
+    // the already shortened viewport would make this decision oscillate.
+    readonly property bool flanks: height>300 && !map.enlarged &&
+        width-(height-status.height)*map.across/map.down>=2*192
+    readonly property real flank: Math.max(0,(width-map.mapWidth)/2)
+    readonly property int carrierSeat: d.carrier>=0 ? Math.floor(d.carrier/perSeat) : -1
     readonly property var camera: map
+    readonly property bool effectRunning: flash.running || pass.running
     property int picked: -1
     property int element: -1
+    property int previousCarrier: -1
+    property int observedMoves: -1
+    property var lastPositions: []
+    onDChanged: {
+        const next=d.carrier ?? -1, prev=previousCarrier
+        if(observedMoves>=0 && observedMoves!==d.moves) {
+            const portalUsed=(d.units||[]).some((u,i)=>u[0]!==lastPositions[i] &&
+                d.gates?.includes(u[0]) && d.gates.includes(lastPositions[i]))
+            cue(portalUsed?"game-phase":prev!==next?"piece-core":"game-move")
+            flash.restart()
+        }
+        observedMoves=d.moves??-1
+        lastPositions=(d.units||[]).map(u=>u[0])
+        previousCarrier=next
+        if (prev<0 || next<0 || prev===next || !d.units?.[prev] || !d.units[next]) return
+        const a=Math.floor(prev/perSeat), b=Math.floor(next/perSeat)
+        if (a===b || game.sides[a]!==game.sides[b] || d.units[prev][0]<0) return
+        pass.sourceCell=d.units[prev][0]
+        pass.goalCell=d.units[next][0]
+        pass.launch()
+    }
     onMovesChanged: {
         picked=-1; element=-1
-        if(moves>0) { cue(d.carrier>=0?"piece-core":"game-move");flash.restart() }
+
     }
 
     // Orient every seat with its own team's camp at the bottom.
@@ -49,11 +79,19 @@ ArcadeBoard {
         if(x && y && !(hex && x+y===0))return 0
         return Math.max(Math.abs(x),Math.abs(y))
     }
+    function portal(dst) {
+        const pos=units[picked]?.[0]
+        return dst!==pos && d.gates?.includes(pos) && d.gates.includes(dst)
+    }
     function allowed(dst,steps,target) {
-        if(!myTurn || steps<1 || steps>2)return false
-        const u=units[picked],cost=steps-1+(element>=0?2:0)
-        if(cost>d.mana[seat] || (cost && d.carrier===picked))return false
+        if(!myTurn || picked<0)return false
+        if(portal(dst))return target<0 && element<0 && picked!==d.carrier
+        if(steps<1 || steps>2)return false
+        const u=units[picked],cost=(bonus===0?0:steps-1)+(element>=0?price:0)
+        if(cost>d.mana[seat] || (d.carrier===picked && (steps>1 || element>=0)))return false
         if(steps===2 && units.some(v=>v[0]===(u[0]+dst)/2))return false
+        if(target>=0 && picked===d.carrier && Math.floor(target/perSeat)!==seat &&
+           game.sides[Math.floor(target/perSeat)]===side)return true
         return target<0 || (game.sides[Math.floor(target/perSeat)]!==side &&
                              ((element<0?u[1]:element)+1)%3===units[target][1])
     }
@@ -69,12 +107,6 @@ ArcadeBoard {
             color: "#68e5ff"; font.bold: true
         }
         Text {
-            width: parent.width-130; anchors.centerIn: parent; horizontalAlignment: Text.AlignHCenter
-            text: Info.turnLabel(root.pane.players,root.seat,root.d.turn)
-            color: root.myTurn ? "#ffe49a" : "#f2f7ff"; font.bold: true; textFormat: Text.PlainText
-            elide: Text.ElideRight; font.pixelSize: Theme.fontSize(15)
-        }
-        Text {
             anchors.right: parent.right; anchors.rightMargin: 9; anchors.verticalCenter: parent.verticalCenter
             text: root.moves+"/"+Math.max(120,root.game.capacity*30)
             color: "#c5d5e9"; font.bold: true; font.pixelSize: Theme.fontSize(12)
@@ -83,14 +115,11 @@ ArcadeBoard {
     Row {
         id: goal
         objectName: "relicGoal"
-        visible: root.height>385
-        anchors.horizontalCenter: parent.horizontalCenter; y: status.height+3; spacing: 5
+        anchors.horizontalCenter:status.horizontalCenter;anchors.verticalCenter:status.verticalCenter
+        spacing:5
         Accessible.role: Accessible.Graphic
         Accessible.name: qsTr("Bring two relics home")
-        ToolTip.visible: goalHover.hovered
-        ToolTip.text: Accessible.name
-        HoverHandler { id: goalHover }
-        Image { source: Info.art(15); width: 23; height: width; fillMode: Image.PreserveAspectFit }
+        ArcadeToken { kind:"relic"; width:23; height:width }
         Text { anchors.verticalCenter: parent.verticalCenter; text: "×2  →"; color: "#ffedb9"; font.bold: true }
         Glyph { anchors.verticalCenter: parent.verticalCenter; symbol: "home"; color: Info.color(root.side); description: goal.Accessible.name }
     }
@@ -98,8 +127,8 @@ ArcadeBoard {
         id: map
         gameId: "relic"
         anchors.fill: parent
-        anchors.topMargin: goal.visible ? goal.y+goal.height+3 : status.height
-        anchors.bottomMargin: 45
+        anchors.topMargin:status.height
+        anchors.bottomMargin: root.flanks ? 2 : 45
         readonly property real across: root.game.teams===4 ? 11.4 : root.columns
         readonly property real down: root.rows+(root.hex ? 1.1 : 2.7)
         mapWidth: Math.max(0,Math.min(width,height*across/down))
@@ -117,7 +146,18 @@ ArcadeBoard {
             x: (map.contentWidth-width)/2; y: (map.contentHeight-height)/2
             function cx(pos) {return root.center(pos).x*root.edge}
             function cy(pos) {return root.center(pos).y*root.edge}
+            SceneMotion.Handoff {
+                id: pass
+                property int sourceCell: 0
+                property int goalCell: 0
+                from: Qt.point(field.cx(sourceCell)+width/2,field.cy(sourceCell)+height/2)
+                to: Qt.point(field.cx(goalCell)+width/2,field.cy(goalCell)+height/2)
+                lift: root.edge*.58; width:root.edge*.6; height:width; z:8
+                Rectangle { anchors.fill:parent; radius:width/2; color:"#64ffdf6f"; scale:1+Math.sin(pass.progress*Math.PI) }
+                ArcadeToken { anchors.fill:parent; kind:"relic" }
+            }
             Repeater {
+                id: squares
                 model: root.columns*root.rows
                 Button {
                     id: tile
@@ -128,6 +168,7 @@ ArcadeBoard {
                     readonly property color ink: Info.color(base)
                     readonly property int steps: root.distance(index)
                     readonly property bool moveHere: visible && root.allowed(index,steps,unit)
+                    readonly property bool passing: unit>=0 && root.game.sides?.[Math.floor(unit/root.perSeat)]===root.side
                     readonly property bool mine: unit>=0 && Math.floor(unit/root.perSeat)===root.seat
                     visible: !root.hex || Math.abs(index%9+Math.floor(index/9)-8)<=4
                     x: field.cx(index); y: field.cy(index); width: root.edge; height: width
@@ -138,14 +179,40 @@ ArcadeBoard {
                         color: tile.moveHere ? "#866d5328" : tile.base>=0 ? Qt.tint("#dd142238",Qt.alpha(tile.ink,.38)) :
                                tile.index%2 ? "#c1234052" : "#c4315962"
                         border.color: tile.activeFocus || (tile.mine && tile.unit===root.picked) ? "white" :
-                                      tile.moveHere ? "#ffdb76" : tile.base>=0 ? Qt.alpha(tile.ink,.8) : "#aa102436"
+                                      tile.moveHere ? (tile.unit<0 ? "#ffdb76" : tile.passing ? "#61ffd5" : "#ff746e") : tile.base>=0 ? Qt.alpha(tile.ink,.8) : "#aa102436"
                         border.width: tile.moveHere || (tile.mine && tile.unit===root.picked) ? 2 : 1
-                        Image { anchors.fill: parent; source: tile.index===root.d.stone?Info.art(15):""; fillMode: Image.PreserveAspectFit }
-                        Text {
-                            anchors.centerIn: parent; font.bold: true; color: "#ffe672"; style: Text.Outline; styleColor: "#111527"
-                            visible: tile.moveHere && tile.unit<0 && tile.index!==root.d.stone
-                            text: tile.steps===2 ? "2 ◆" : "1"
-                            font.pixelSize: Math.min(16,root.edge*.36)
+                        Rectangle {
+                            anchors.centerIn:parent; width:parent.width*.87;height:width;radius:width/2
+                            visible: !!root.d.gates?.includes(tile.index)
+                            readonly property bool paired:!!root.d.gates?.includes(root.units[root.picked]?.[0])
+                            color:paired?"#a07650da":"#664e2397";border.color:paired?"#fbefac":"#d2adff";border.width:paired?3:2
+                            Rectangle { anchors.centerIn:parent;width:parent.width*.68;height:width;radius:width/2
+                                color:"#533d4a9e";border.color:"#91f9ff";border.width:2 }
+                        }
+                        Loader { anchors.fill:parent; active:tile.index===root.d.stone; sourceComponent: ArcadeToken { kind:"relic" } }
+                        Loader {
+                            active: tile.moveHere && tile.unit<0 && tile.index!==root.d.stone
+                            anchors.centerIn:parent
+                            sourceComponent: Row {
+                                objectName:"relicStep_"+tile.steps
+                                readonly property bool jump:root.portal(tile.index)
+                                spacing:2
+                                Repeater {
+                                    model:parent.jump ? 0 : tile.steps
+                                    Item {
+                                        required property int index
+                                        width:Math.min(9,root.edge*.19); height:width*1.9
+                                        y:index?-2:2; rotation:index?-15:15
+                                        Rectangle { width:parent.width;height:width*1.18;radius:width*.48;color:"#ffefb6" }
+                                        Rectangle { width:parent.width*.76;height:width*.72;radius:width*.27;color:"#ffefb6";anchors.bottom:parent.bottom;anchors.horizontalCenter:parent.horizontalCenter }
+                                    }
+                                }
+                                Text {
+                                    visible:parent.jump || (tile.steps===2 && root.bonus!==0)
+                                    text:parent.jump ? "↯" : "◆"; color:"#ffe672";font.bold:true
+                                    font.pixelSize: Math.min(16,root.edge*.32)
+                                }
+                            }
                         }
                     }
                     onClicked: {
@@ -159,6 +226,7 @@ ArcadeBoard {
                 model: root.units.length
                 Item {
                     id: token
+                    opacity:root.emphasis(player)
                     required property int index
                     readonly property int player: Math.floor(index/root.perSeat)
                     readonly property var row: root.units[index]||[0,0]
@@ -170,14 +238,29 @@ ArcadeBoard {
                     property real rank: cell.y
                     objectName: "relicPiece_"+index
                     width: root.edge; height: width; x: column*width; y: rank*height
-                    Behavior on column { NumberAnimation { duration: Theme.reducedMotion ? 0 : 360 } }
-                    Behavior on rank { NumberAnimation { duration: Theme.reducedMotion ? 0 : 360 } }
+                    Behavior on column { NumberAnimation { duration: 360 } }
+                    Behavior on rank { NumberAnimation { duration: 360 } }
                     Image {
                         anchors.fill: parent; anchors.margins: Math.max(2,width*.07)
-                        source: "games/elements/"+["water","fire","ice"][token.index===root.picked&&root.element>=0?root.element:token.row[1]]+".png"
+                        rotation:token.index===root.d.carrier ? -9 : 0
+                        Behavior on rotation {NumberAnimation{duration:Theme.reducedMotion?0:180}}
+                        sourceSize: Qt.size(128,128); source: "games/elements/"+["water","fire","ice"][token.index===root.picked&&root.element>=0?root.element:token.row[1]]+".png"
                         fillMode: Image.PreserveAspectFit
                     }
-                    Image { visible: token.index===root.d.carrier; width: parent.width*.6; height: width; source: Info.art(15) }
+                    Text {
+                        visible: root.picked===root.d.carrier && root.picked>=0 && token.side===root.side && !token.own
+                            && !!squares.itemAt(token.row[0])?.moveHere
+                        anchors.centerIn: parent; text:"⇄"; color:"#87ffdf"; style:Text.Outline; styleColor:"#102434"
+                        font.bold:true; font.pixelSize:root.edge*.6
+                    }
+                    Row {
+                        anchors.horizontalCenter:parent.horizontalCenter;anchors.bottom:parent.bottom;spacing:3;z:4
+                        Repeater {
+                            model:root.picked===token.index ? (root.d.carrier!==token.index && (root.bonus===0 || root.d.mana[root.seat]>(root.element>=0?root.price:0))?2:1):0
+                            Rectangle {width:parent.parent.width*.17;height:width*.56;radius:2;color:"#fff7af";border.color:"#372847"}
+                        }
+                    }
+                    Loader { active: token.index===root.d.carrier && !pass.running; width: parent.width*.6; height: width; sourceComponent: ArcadeToken {kind:"relic"} }
                     Rectangle {
                         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
                         width: parent.width*.76; height: Math.max(5,root.edge*.14); radius: height/2
@@ -191,6 +274,13 @@ ArcadeBoard {
                         }
                     }
                     Text {
+                        visible: token.side!==root.side && !!squares.itemAt(token.row[0])?.moveHere
+                        anchors.centerIn:parent
+                        text:"⚔"
+                        color:"#ff746e"; style:Text.Outline;styleColor:"#07112e"
+                        font.bold:true;font.pixelSize:Math.min(26,root.edge*.5)
+                    }
+                    Text {
                         visible: token.own && root.myTurn && root.picked<0
                         color: "#ffffff"; style: Text.Outline; styleColor: "#102434"; font.pixelSize: Math.max(9,root.edge*.29)
                         anchors.horizontalCenter: parent.horizontalCenter; y: -height*.52
@@ -198,10 +288,26 @@ ArcadeBoard {
                     }
                 }
             }
-            Rectangle {
-                width: root.edge; height: width; x: field.cx(root.d.to||0); y: field.cy(root.d.to||0)
-                color: "#fff299"; opacity: 0; radius: root.hex ? width/2 : width*.16
-                NumberAnimation on opacity { id: flash; from:.65;to:0;running:false;duration:Theme.reducedMotion ? 0 : 680 }
+            // Keep the footprint of the preceding move until the next one.
+            Item {
+                visible: root.moves>0 && root.d.from>=0 && root.d.to>=0 && root.d.from!==root.d.to
+                readonly property real dx:field.cx(root.d.to??0)-field.cx(root.d.from??0)
+                readonly property real dy:field.cy(root.d.to??0)-field.cy(root.d.from??0)
+                x:field.cx(root.d.from??0)+root.edge/2
+                y:field.cy(root.d.from??0)+root.edge/2
+                rotation:Math.atan2(dy,dx)*180/Math.PI
+                opacity:flash.running ? 1 : .72
+                Text {
+                    x:Math.hypot(parent.dx,parent.dy)*.5-width/2; y:-height/2
+                    text:root.d.gates?.includes(root.d.to) ? "✦" : "➤"
+                    font.pixelSize:Math.min(24,root.edge*.32)
+                    color:"#ffecac";style:Text.Outline;styleColor:"#172846"
+                }
+            }
+            ArcadeBurst {
+                id:flash; width:root.edge*1.95; height:width
+                x:field.cx(root.d.to??0)+(root.edge-width)/2; y:field.cy(root.d.to??0)+(root.edge-height)/2
+                ink:root.d.gates?.includes(root.d.to) ? "#c39aff" : "#ffdb80"
             }
             Repeater {
                 model: root.game.teams||0
@@ -224,39 +330,75 @@ ArcadeBoard {
                         ArcadeAvatar {
                             required property int index
                             readonly property bool reversePair: root.game.teams===4 ? team.side>=2 : team.side!==0
-                            pane: root.pane
+                            focusBoard:root; pane: root.pane
                             seat: team.index+(root.paired && reversePair ? 1-index : index)*root.game.teams
                             width: team.size*.94; height: width
                             x: (team.vertical || !index ? .03*team.size : team.width-width-.03*team.size)
                             y: (!team.vertical || !index ? .03*team.size : team.height-height-.03*team.size)
-                            Rectangle {
-                                visible: root.d.turn===parent.seat
-                                anchors.fill: parent; anchors.margins: -2
-                                color: "transparent"; border.width: 2; border.color: "#ffe283"; radius: width/2
-                            }
+                            turnMarker: root.d.turn===seat
                         }
                     }
                     Text {
                         x: (root.paired ? (parent.width-width)/2 : parent.width-width-4)
                         anchors.verticalCenter: parent.verticalCenter
-                        color: "#ffe4a0"; font.bold: true; font.pixelSize: Math.min(15,team.size*.43)
-                        text: "✦"+team.score
-                        ToolTip.visible: teamHover.hovered
-                        ToolTip.text: Info.teamName(root.game.id,team.index)
-                        HoverHandler { id: teamHover }
+                        readonly property int card:root.d.cards?.[team.index]??-1
+                        property bool dealt:false
+                        Component.onCompleted:dealt=true
+                        onCardChanged:if(dealt && root.paired)changedCard.restart()
+                        Timer { id:changedCard;interval:1200 }
+                        color: changedCard.running ? "#80ffdb" : "#ffe4a0"; font.bold: true
+                        font.underline:changedCard.running
+                        text: "✦"+team.score+(root.paired ? "\n"+(["2⇢","↻1◆","1+◆","⚔3◆"][card]||"") : "")
+                        horizontalAlignment:Text.AlignHCenter; font.pixelSize:Math.min(13,team.size*.38)
                     }
                 }
             }
         }
     }
+    Column {
+        id: options
+        objectName: "relicOptions"
+        visible: root.flanks && root.d.turn>=0
+        x: (root.flank-width)/2; y: (root.height-height)/2
+        spacing: 10
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter; spacing: 6
+            visible: root.picked>=0 || root.carrierSeat>=0
+            Image {
+                visible: root.picked>=0
+                width: 44; height: width; sourceSize: Qt.size(96,96)
+                source: !visible ? "" : "games/elements/"+["water","fire","ice"][root.element>=0 ? root.element : root.units[root.picked]?.[1]??0]+".png"
+            }
+            ArcadeToken { visible: root.carrierSeat>=0 && root.picked<0; kind:"relic"; width:38; height:width }
+            ArcadeAvatar {
+                visible: root.carrierSeat>=0 && root.picked<0
+                pane:root.pane; seat:Math.max(0,root.carrierSeat); width:38; height:width
+            }
+            Text {
+                visible: root.picked>=0
+                anchors.verticalCenter: parent.verticalCenter
+                text: {
+                    if(!visible || !options.visible)return ""
+                    let steps=0, passes=0
+                    for(let i=0;i<squares.count;i++) {
+                        const t=squares.itemAt(i)
+                        if(!t?.moveHere)continue
+                        if(t.passing)passes++;else steps++
+                    }
+                    return "➜ "+steps+(passes ? "   ⇄ "+passes : "")
+                }
+                font.bold:true; color:"#ffde83"; style:Text.Outline;styleColor:"#122230"
+            }
+        }
+    }
     Row {
         id: legend
-        anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottomMargin: (45-height)/2
+        x: (root.flanks ? root.width-root.flank/2 : root.width/2)-width/2
+        y: root.flanks ? root.height*.5 : parent.height-(45+height)/2
         spacing: 6
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: "↻  2 ◆"
+            text: "↻  "+root.price+" ◆"
             visible: choices.visible; color: "#68e5ff"; font.bold: true
         }
         Row {
@@ -270,13 +412,13 @@ ArcadeBoard {
                     required property int index
                     spacing: 5
                     Text { visible: parent.index>0; anchors.verticalCenter: parent.verticalCenter; text: "›"; color: "#ffe59d"; font.bold: true; font.pixelSize: 20 }
-                    Image { source: "games/elements/"+parent.modelData+".png"; width: 29; height: width; fillMode: Image.PreserveAspectFit }
+                    Image { sourceSize: Qt.size(128,128); source: "games/elements/"+parent.modelData+".png"; width: 29; height: width; fillMode: Image.PreserveAspectFit }
                 }
             }
         }
         Row {
             id: choices
-            visible: root.picked>=0 && root.d.carrier!==root.picked && root.d.mana?.[root.seat]>=2
+            visible: root.picked>=0 && root.d.carrier!==root.picked && root.d.mana?.[root.seat]>=root.price
             spacing: 5
             Repeater {
                 model:["water","fire","ice"]
@@ -285,9 +427,9 @@ ArcadeBoard {
                     required property int index
                     required property string modelData
                     Accessible.name: [qsTranslate("GamePane","Water"),qsTranslate("GamePane","Fire"),qsTranslate("GamePane","Ice")][index]
-                    width: Math.min(58,root.width/5); height: 40; padding: 2
+                    width: Math.min(58,root.flanks ? (root.flank-86)/3 : root.width/5); height: 40; padding: 2
                     background: Rectangle { radius: 8; color: "#e71c2e45"; border.color: root.element===elementButton.index?"#ffe283":"#608698" }
-                    contentItem: Image { source: "games/elements/"+elementButton.modelData+".png"; fillMode: Image.PreserveAspectFit }
+                    contentItem: Image { sourceSize: Qt.size(128,128); source: "games/elements/"+elementButton.modelData+".png"; fillMode: Image.PreserveAspectFit }
                     onClicked: {root.element=root.element===index?-1:index;root.cue("piece-"+modelData)}
                 }
             }

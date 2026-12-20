@@ -160,12 +160,8 @@
             <translation>Izlazna jačina zvuka mora biti između 0 i 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Pojačanje učesnika mora biti između 0 i 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Jačina zvuka učesnika mora biti između 0 i 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Jačina zvuka učesnika mora biti između 0 i 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Potvrdi</translation>
+        </message>
+        <message>
             <source>Hosts</source>
             <translation>Domaćini</translation>
         </message>
@@ -446,8 +446,8 @@
             <translation>Primljeni zvuk</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Pretraži kanale</translation>
+            <source>Search rooms</source>
+            <translation>Pretraži sobe</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -506,8 +506,8 @@
             <translation>Podijelite DNS ime kao što je my-channel.duckdns.org:%1. Vaš ruter ili DDNS provajder održava svoju IP adresu ažuriranom; SquadSpeak ponovo rješava ime prilikom ponovnog povezivanja.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Na ruteru domaćina, proslijedite %2 port %1 na host i omogućite ga kroz zaštitni zid. Postavite lozinku kanala.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Na ruteru domaćina, proslijedite %2 port %1 na host i omogućite ga kroz zaštitni zid. Postavite lozinku sobe.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +516,6 @@
         <message>
             <source>Low</source>
             <translation>Nisko</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +594,14 @@
             <translation>Ocean</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Dodaj u omiljene</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Ukloni iz omiljenih</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radio</translation>
         </message>
@@ -610,12 +610,12 @@
             <translation>Tema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Sačuvani kanal</translation>
+            <source>Saved room</source>
+            <translation>Sačuvani soba</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanal nedostupan</translation>
+            <source>Room unavailable</source>
+            <translation>Soba nedostupan</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +646,24 @@
             <translation>Dozvoli daljinsko upravljanje</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Smanji kretanje</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Animirajte portrete</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Još nema kanala u blizini.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Još nema sobe u blizini.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Nova lozinka kanala</translation>
+            <source>New room password</source>
+            <translation>Nova lozinka sobe</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Lozinka vašeg kanala</translation>
+            <source>Your room password</source>
+            <translation>Lozinka vašeg sobe</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +738,8 @@
             <translation>Ukloni</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Ukloni kanal</translation>
+            <source>Remove room</source>
+            <translation>Ukloni soba</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +814,12 @@
             <translation>Pokušajte ponovo za %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Dodaj kanal</translation>
+            <source>Add room</source>
+            <translation>Dodaj sobu</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanal</translation>
+            <source>Room</source>
+            <translation>Soba</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +894,8 @@
             <translation>Kontrolirajte uređaj</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Lozinka kanala</translation>
+            <source>Room password</source>
+            <translation>Lozinka sobe</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +906,28 @@
             <translation>Uredi stanicu</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Opcije kanala</translation>
+            <source>Room options</source>
+            <translation>Opcije sobe</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Nova lozinka se primjenjuje na sljedeće povezivanje. Povezani članovi ostaju.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Dodajte kanal</translation>
+            <source>Add a room</source>
+            <translation>Dodaj sobu</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Još nema kanala</translation>
+            <source>No rooms yet</source>
+            <translation>Još nema sobe</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Pristup odobren</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Čekam vaš kanal</translation>
+            <source>Waiting for your room</source>
+            <translation>Čekam vaš soba</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +942,12 @@
             <translation>Povezano na glas</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Podaci o kanalu</translation>
+            <source>Room info</source>
+            <translation>Podaci o sobi</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Naziv kanala</translation>
+            <source>Room name</source>
+            <translation>Naziv sobe</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +962,8 @@
             <translation>Ime sistemskog bota</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Pretraživanje obližnjih kanala...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Pretraživanje obližnjih sobe...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1102,24 @@
             <translation>%1 želi da se pridruži %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>ID kanala</translation>
+            <source>Room ID</source>
+            <translation>ID sobe</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Kreiraj</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Hostujte kanal</translation>
+            <source>Host a room</source>
+            <translation>Hostujte soba</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Ukloniti vlastiti kanal?</translation>
+            <source>Remove own room?</source>
+            <translation>Ukloniti vlastiti soba?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Ovo briše historiju ovog kanala, slike, dozvole i postavke radija.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Ovo briše historiju ovog sobe, slike, dozvole i postavke radija.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1198,12 @@
             <translation>Preuzmi</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT, čet i kontrole kanala. Koristi se mikrofon kontrolisanog uređaja.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT, čet i kontrole sobe. Koristi se mikrofon kontrolisanog uređaja.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Poveži drugi uređaj sa jednim od svojih kanala, pa mu ovdje dozvoli pristup.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Poveži drugi uređaj sa jednim od svojih sobe, pa mu ovdje dozvoli pristup.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1250,8 +1254,8 @@
             <translation>Razgovor</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Igra</translation>
+            <source>Pin to side</source>
+            <translation>Zakači sa strane</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1261,7 +1265,55 @@
             <source>Next station</source>
             <translation>Sljedeća stanica</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Samo tim</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Cijeli soba</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Kancelarija</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Kopiraj link za poziv</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Samo lokalna mreža</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Pristup preko interneta nije provjeren</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Pozivnica</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Javno</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Prikaži adresu</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me vidi vašu IP adresu. Pozivnice se mogu dekodirati.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Nova soba</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Premjesti</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1385,8 +1437,8 @@
             <translation>%1 je izbačen.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 je blokiran na kanalu.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 je blokiran na sobi.</translation>
         </message>
     </context>
     <context>
@@ -1396,8 +1448,8 @@
             <translation>Pošalji</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Kanal promijenjen. Provjerite nacrt prije slanja.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Soba promijenjen. Provjerite nacrt prije slanja.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1499,8 +1551,8 @@
             <translation>Daljinsko upravljanje je prekinuto. Posljednje stanje dugmeta za pritisni za govor se zadržava.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Chat je otkazan jer se kanal promijenio.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Chat je otkazan jer se soba promijenio.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1511,16 +1563,16 @@
             <translation>Ponovno povezivanje s ciljem upravljanja. Posljednje stanje dugmeta za pritisni za govor se zadržava.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Spreman za lokalne kanale.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Spreman za lokalne sobe.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Napustite daljinski način rada prije otvaranja kanala.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Napustite daljinski način rada prije otvaranja sobe.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Adresa kanala ili identitet uređaja je nevažeći.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Adresa sobe ili identitet uređaja je nevažeći.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1531,16 +1583,16 @@
             <translation>Lokalno skladište dozvola je puno.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Dozvole kanala nisu mogle biti sačuvane: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Dozvole sobe nisu mogle biti sačuvane: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Lozinka može sadržavati najviše 1024 UTF-8 bajta i bez kontrolnih znakova.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Lozinka kanala je uklonjena. Odobrenja uređaja ostaju.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Lozinka sobe je uklonjena. Odobrenja uređaja ostaju.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1551,8 +1603,8 @@
             <translation>Provjera lozinke je zauzeta. Pričekajte kratko.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Čuvanje lozinke kanala.</translation>
+            <source>Saving room password.</source>
+            <translation>Čuvanje lozinke sobe.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1567,8 +1619,8 @@
             <translation>Provjera lozinke.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Povezano, ali lozinka kanala nije mogla biti sačuvana.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Povezano, ali lozinka sobe nije mogla biti sačuvana.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1579,8 +1631,8 @@
             <translation>Identitet uređaja još nije spreman.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Otkrivanje lokalnog kanala nije dostupno: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Otkrivanje lokalnog sobe nije dostupno: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1607,32 +1659,32 @@
             <translation>Pristup uređaju na portu %1 nije dostupan: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Otvoren vlastiti kanal.</translation>
+            <source>Own room opened.</source>
+            <translation>Otvoren vlastiti soba.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Vlastiti kanal zatvoren.</translation>
+            <source>Own room closed.</source>
+            <translation>Vlastiti soba zatvoren.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanal</translation>
+            <source>Room</source>
+            <translation>Soba</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Dodajte ovaj kanal prije omogućavanja automatskog pridruživanja.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Dodajte ovaj soba prije omogućavanja automatskog pridruživanja.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Ovaj kanal nije sačuvan.</translation>
+            <source>This room is not saved.</source>
+            <translation>Ova soba nije sačuvan.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Nevažeći identitet uređaja.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Headless mod nema lično učešće kanala.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Headless mod nema lično učešće sobe.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -1755,8 +1807,8 @@
             <translation>Kontrolirani uređaj nije povezan. Zadržano je stanje zadnjeg dugmeta Pritisni za razgovor.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Gledani kanal je promijenjen. Pokušajte ponovo.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Gledani soba je promijenjen. Pokušajte ponovo.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -1883,12 +1935,12 @@
             <translation>Peer nije prijavio važeći pristup uređaju.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Uređaj je dostupan, ali nije otvorio kanal.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Uređaj je dostupan, ali nije otvorio soba.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 je dozvoljen za vaš kanal.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 je dozvoljen za vaš soba.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -1907,12 +1959,12 @@
             <translation>Provjera identiteta uređaja na %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Identitet kanala nije mogao biti potvrđen.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Identitet sobe nije mogao biti potvrđen.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Identitet kanala se ne poklapa.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Identitet sobe se ne poklapa.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -1927,8 +1979,8 @@
             <translation>Uspostavljanje šifrirane veze.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Nije povezan na glasovni kanal.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Nije povezan na glasovni soba.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -1939,8 +1991,8 @@
             <translation>Lozinka nije prihvaćena. Provjerite i unesite ponovo.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Ovaj kanal zahtijeva lozinku.</translation>
+            <source>This room requires a password.</source>
+            <translation>Ova soba zahtijeva lozinku.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -1951,16 +2003,16 @@
             <translation>Čeka se odobrenje domaćina.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Uklonjeni ste sa ovog kanala. Možete se ponovo pridružiti.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Uklonjeni ste sa ovog sobe. Možete se ponovo pridružiti.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Blokirani ste na ovom kanalu.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Blokirani ste na ovoj sobi.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Ovaj uređaj je u kanalu preko novije veze.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Ovaj uređaj je u sobi preko novije veze.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -1991,12 +2043,12 @@
             <translation>Poruka nije mogla biti poslana.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Lokalni kanal ili poruka nisu spremni.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Lokalni soba ili poruka nisu spremni.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Događaj kanala nije mogao biti sačuvan: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Događaj sobe nije mogao biti sačuvan: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2011,48 +2063,48 @@
             <translation>Host je zauzet. Pokušaj ponovo uskoro.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Svi vlastiti kanali koriste zajednički port uređaja.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Svi vlastiti sobai koriste zajednički port uređaja.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Aktivna propusnica Supporter dozvoljava do deset vlastitih kanala.</translation>
+            <source>Room limit reached.</source>
+            <translation>Dostignuto je ograničenje sobe.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Nedostaju postavke kanala u vlasništvu.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Nedostaju postavke sobe u vlasništvu.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Podaci o kanalu nisu mogli biti pripremljeni za uklanjanje.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Podaci o sobi nisu mogli biti pripremljeni za uklanjanje.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Pohrana kanala nije mogla biti kreirana.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Pohrana sobe nije mogla biti kreirana.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanal nedostupan</translation>
+            <source>Room unavailable</source>
+            <translation>Soba nedostupan</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Odaberite kanal sa ovog domaćina.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Odaberite soba sa ovog domaćina.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Nevažeći identitet kanala u vlasništvu.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Nevažeći identitet sobe u vlasništvu.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Podaci o uklonjenim kanalima se ne mogu izbrisati.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Podaci o uklonjenim sobama se ne mogu izbrisati.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Peer je prijavio nevažeću listu kanala.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Peer je prijavio nevažeću listu sobe.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Nije moguće pročitati dozvole kanala.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Nije moguće pročitati dozvole sobe.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2191,24 +2243,24 @@
             <translation>Neispravno trajanje poruke.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Neispravan spisak vlastitih kanala.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Neispravan spisak vlastitih sobe.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Neispravno vrijeme čekanja zahtjeva.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Neispravan sačuvani spisak kanala.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Neispravan sačuvani spisak sobe.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Neispravan sačuvani kanal.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Neispravan sačuvani soba.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Neispravne sačuvane blokade kanala.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Neispravne sačuvane blokade sobe.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2227,12 +2279,12 @@
             <translation>Sačuvane veze adresa su neispravne.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Sačuvana lozinka kanala je neispravna.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Sačuvana lozinka sobe je neispravna.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Sačuvane dozvole kanala su neispravne.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Sačuvane dozvole sobe su neispravne.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2275,8 +2327,8 @@
             <translation>Nepodržan audio kodek</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Govor u ovom kanalu nije dozvoljen.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Govor u ovoj sobi nije dozvoljen.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -2542,8 +2594,8 @@
             <translation>Postavke</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Kanali</translation>
+            <source>Rooms</source>
+            <translation>Sobe</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3200,6 +3252,10 @@
         <message>
             <source>The settings directory could not be created.</source>
             <translation>Direktorij postavki se ne može napraviti.</translation>
+        </message>
+        <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Postoje oba podrazumijevana profila servera. Izaberite izvorni profil pomoću --settings-file.</translation>
         </message>
         <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
@@ -3865,6 +3921,66 @@
             <source>Safe</source>
             <translation>Bezbjedno</translation>
         </message>
+        <message>
+            <source>Compass</source>
+            <translation>Kompas</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Blef</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Razmjena</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Fenjer</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Pečat</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Mito</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Šapat duha</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Pokazuje polovinu s manje zamki. ↔ znači jednako.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Označi kovčeg upitnikom vidljivim svima.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Ponudi sljedećem igraču razmjenu karata naslijepo.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Prebroj zamke odmah lijevo i desno.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Zaključaj kovčeg do sljedećeg poteza.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Plati jedno blago. Sljedeći igrač otvara prvi.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Igrač koji je ispao može predložiti kovčeg.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Kad ostanu samo zamke, pojavljuju se novi kovčezi.</translation>
+        </message>
     </context>
     <context>
         <name>PartyBoard</name>
@@ -3893,7 +4009,78 @@
         </message>
     </context>
     <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Rasporedi brodove</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Štit</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Mamac</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Jedna naredba po rundi</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Potopi neprijateljsku flotu</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Brod u susjednom polju</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonar navodi jedan hitac saigrača</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Neoštećeni djelovi brodova i mamci</translation>
+        </message>
+    </context>
+    <context>
         <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Konvoj u magli</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Zadrži jezgro</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Pratnja</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Kontrolna tačka</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Timske smjernice</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Štafetno crtanje</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Animirana knjižica</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Radio kod</translation>
+        </message>
         <message>
             <source>Stormbridge</source>
             <translation>Most oluje</translation>
@@ -3941,6 +4128,34 @@
         <message>
             <source>Quick Sketch</source>
             <translation>Brza skica</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Lov petljom</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Teritorija</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Presvlačenje</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Štafeta</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Nagrada</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Simbioza</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Gaj iskri</translation>
         </message>
     </context>
     <context>
@@ -4232,6 +4447,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Rotate</source>
+            <translation>Okreni</translation>
+        </message>
+        <message>
             <source>Place four units across two lanes</source>
             <translation>Postavi četiri jedinice na dvije rute</translation>
         </message>
@@ -4343,6 +4562,10 @@
             <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
             <translation>Naizmjenično birajte bonuse za kule. Bonusi se sabiraju. Ako preskočite, igra bira.</translation>
         </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Spoji izlaze. Završi puteve ili okruži zemljište da vratiš čuvare.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4364,6 +4587,282 @@
         <message>
             <source>Crystal</source>
             <translation>Kristal</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Mjesto okupljanja</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Pogranične zemlje</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Dvorac</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Kasarna</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Štala</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Mlin</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Kula</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Radnik</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Vojnik</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Vitez</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Vojska</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Drvo</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Dodirni prazno polje za gradnju</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Obuka ili istraživanje</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Izaberi trupe pa dodirni odredište</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Pilana</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Kovačnica</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Kula magova</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Radionica</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Strijelac</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Mag</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Iscjelitelj</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Katapult</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Kip</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Još</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s bez neprijatelja</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Zadrži jedinicu u krugu</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Rectangle</source>
+            <translation>Pravougaonik</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Elipsa</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Tekst</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Gumica</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Tamnoplava</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Plava</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Crvena</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Zelena</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Ljubičasta</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Narandžasta</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Poništi</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Ljubimci</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Nazad</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Podijeliti ovu adresu sa svima u ovoj sobi?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reakcije</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Predmeti</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Sobe</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Graditelji</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Provjeri veličinu sobe, položaj i dozvole</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Mat</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Glatko</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Hrapavo</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Sjajno</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Prethodna slika</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Sljedeća slika</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Nasumična slika</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Ponovi</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Izaberi mjesto</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Pod</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Zid</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Na vrh</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Tepih</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Odaberi oblast</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Vlasništvo</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Polje</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Oblast</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Zadrži čuvara</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Postavi čuvara</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Slobodno</translation>
         </message>
     </context>
 </TS>

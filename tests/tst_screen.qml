@@ -27,12 +27,6 @@ TestCase {
         session.setAvatarAnimation("off")
     }
     function cleanupTestCase() {
-        const viewer = findChild(view, "screenViewer")
-        if (viewer) viewer.close()
-        channel.leave()
-        remoteChannel.leave()
-        channel.stopHost()
-        remoteChannel.stopHost()
         view.close()
         scene.active = false
         wait(0)
@@ -47,6 +41,14 @@ TestCase {
                 || Math.abs(color.b * 255 - sample[4]) > 25) return false
         }
         return true
+    }
+    function cleanup() {
+        const viewer = findChild(view, "screenViewer")
+        if (viewer) viewer.close()
+        channel.leave()
+        remoteChannel.leave()
+        channel.stopHost()
+        remoteChannel.stopHost()
     }
     function test_screenPreviewAndSeparateResizableViewer() {
         verify(fixtures.startHost())
@@ -97,5 +99,63 @@ TestCase {
         verify(fixtures.shareTestImage(false))
         tryCompare(preview, "visible", false)
         verify(channel.chatReady)
+    }
+
+    function test_studioTelevisionShowsDecodedVideoUntilSharingStops() {
+        view.width=1180; view.height=820
+        verify(fixtures.startRemoteHost())
+        verify(remoteChannel.decide(channel.ownId,true))
+        verify(channel.join(remoteChannel.ownId,"127.0.0.1",remoteChannel.servicePort))
+        tryVerify(()=>channel.chatReady && channel.joined)
+        view.chatExpanded=true
+        tryVerify(()=>view.studioSelected && !!findChild(view,"studio"))
+        const office=findChild(view,"studio")
+        verify(fixtures.pressAccessible(findChild(office,"studioZoom")))
+        tryVerify(()=>office.overview && Math.abs(findChild(office,"studioScene").scale-office.zoom)<.01)
+        // Change the real host's existing TV, preserving a single video subscriber.
+        verify(remoteChannel.joinSaved(remoteChannel.ownId))
+        tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined && remoteChannel.office.rooms?.length>0)
+        const tv=office.room.items.find(it=>it[2]===7)
+        verify(!!tv)
+        const rescale=size=>remoteChannel.officeAction(remoteChannel.ownId,{op:"place",room:0,item:[tv[0],tv[1],size,tv[3],0]})
+        verify(rescale(77))
+        tryVerify(()=>office.room.items.some(it=>it[2]===77))
+        verify(fixtures.shareTestImage())
+        tryVerify(()=>!!findChild(office,"screenThumbnail"))
+        tryVerify(()=>channel.screenView.tier===3)
+        tryVerify(()=>{verify(fixtures.shareTestImage());return channel.screenView.width>0})
+        tryVerify(()=>screenImageVisible(findChild(office,"screenThumbnail")),5000,"Office TV shows decoded preview pixels")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-tv.png"))
+        const display=findChild(office,"studioUse_"+office.room.items.findIndex(it=>it[2]===77))
+        verify(display.enabled)
+        mouseClick(display)
+        const viewer=findChild(findChild(view,"channelScreen"),"screenViewer")
+        tryCompare(viewer,"visible",true)
+        viewer.width=648;viewer.height=400
+        waitForRendering(viewer.contentItem)
+        compare(viewer.width,648)
+        tryVerify(()=>screenImageVisible(findChild(viewer,"screenFullSize")))
+        if(imageDirectory.length)verify(fixtures.saveWindow(viewer,imageDirectory+"/studio-viewer.png"))
+        viewer.close()
+        tryCompare(viewer,"visible",false)
+        for(const size of [76,7]) {
+            verify(rescale(size))
+            tryVerify(()=>office.room.items.some(it=>it[2]===size))
+            tryVerify(()=>!!findChild(office,"screenThumbnail") && screenImageVisible(findChild(office,"screenThumbnail")))
+        }
+        verify(rescale(65))
+        tryVerify(()=>office.room.items.some(it=>it[2]===65))
+        tryVerify(()=>!findChild(office,"screenThumbnail"))
+        const monitor=findChild(office,"studioUse_"+office.room.items.findIndex(it=>it[2]===65))
+        verify(monitor.enabled)
+        mouseClick(monitor)
+        tryCompare(viewer,"visible",true)
+        compare(viewer.width,648)
+        viewer.close()
+        verify(rescale(7))
+        tryVerify(()=>!!findChild(office,"screenThumbnail"))
+        remoteChannel.leave()
+        verify(fixtures.shareTestImage(false))
+        tryVerify(()=>!findChild(office,"screenThumbnail"))
     }
 }

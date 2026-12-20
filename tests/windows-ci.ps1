@@ -107,7 +107,7 @@ if ($DependenciesOnly) {
 $appBuild = "$BuildRoot/app"
 $env:PATH = "$appBuild/qt-qml/bin;$QtRoot/bin;$prefix/bin;$appBuild/audio-processing/bin;$env:PATH"
 if ($Phase -in @("all", "build")) {
-$ffmpeg = Get-Source "FFmpeg-n7.1.5.tar.gz" "https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.5.tar.gz" "e3963a50831c985933e1a625ed566ec4c7adb5c012c34fa9f84438e1d61bdacc"
+$ffmpeg = Get-Source "FFmpeg-n9.0.2.tar.gz" "https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n9.0.2.tar.gz" "6e374ed621e48faa40639307dff48ba6fe574a509977956d2cce9669b7cc27e9"
 
 # The Qt kit supplies the runtime DLLs. Generate only matching MSVC import
 # libraries from their exports, then compile against official FFmpeg headers.
@@ -119,13 +119,13 @@ $ffmpegStage = New-Item -ItemType Directory -Force "$BuildRoot/ffmpeg-sdk"
 New-Item -ItemType Directory -Force "$ffmpegStage/include", "$ffmpegStage/lib" | Out-Null
 # Keep the vcvars environment; FFmpeg's mslink wrapper locates link beside cl.
 Write-Host "Configuring FFmpeg headers"
-& "$env:ProgramFiles/Git/bin/bash.exe" --noprofile --norc -c "cd '$($ffmpeg -replace '\\','/')' && ./configure --toolchain=msvc --disable-programs --disable-doc --disable-autodetect --disable-everything --disable-network --disable-x86asm --disable-debug --disable-postproc --disable-avdevice --disable-avfilter --disable-swresample --disable-avformat --disable-encoders --disable-decoders --disable-muxers --disable-demuxers --disable-parsers --disable-bsfs --disable-protocols --disable-filters --disable-indevs --disable-outdevs --disable-hwaccels"
+& "$env:ProgramFiles/Git/bin/bash.exe" --noprofile --norc -c "cd '$($ffmpeg -replace '\\','/')' && ./configure --toolchain=msvc --disable-programs --disable-doc --disable-autodetect --disable-everything --disable-network --disable-x86asm --disable-debug --disable-avdevice --disable-avfilter --disable-swresample --disable-avformat --disable-encoders --disable-decoders --disable-muxers --disable-demuxers --disable-parsers --disable-bsfs --disable-protocols --disable-filters --disable-indevs --disable-outdevs --disable-hwaccels"
 if ($LASTEXITCODE -ne 0) { throw "FFmpeg header configuration failed" }
 foreach ($component in @("libavcodec", "libavutil", "libswscale")) {
     $include = New-Item -ItemType Directory -Force "$ffmpegStage/include/$component"
     Copy-Item "$ffmpeg/$component/*.h" $include -Force
 }
-foreach ($library in @(@("avcodec-61.dll", "avcodec"), @("avutil-59.dll", "avutil"), @("swscale-8.dll", "swscale"))) {
+foreach ($library in @(@("avcodec-63.dll", "avcodec"), @("avutil-61.dll", "avutil"), @("swscale-10.dll", "swscale"))) {
     $dll = "$ffmpegBin/$($library[0])"; $def = "$BuildRoot/$($library[1]).def"; $lib = "$ffmpegStage/lib/$($library[1]).lib"
     $exports = & dumpbin /exports $dll | Select-String '^\s+\d+\s+[0-9A-Fa-f]+\s+[0-9A-Fa-f]+\s+(\S+)$' | ForEach-Object { $_.Matches[0].Groups[1].Value }
     if (-not $exports) { throw "No exports found in $dll" }
@@ -190,11 +190,11 @@ foreach ($directory in @("$prefix/bin", "$appBuild/audio-processing/bin")) {
         throw "Required dependency directory is missing: $directory"
     }
 }
-foreach ($name in @("avcodec-61.dll", "avformat-61.dll", "avutil-59.dll", "swresample-5.dll", "swscale-8.dll")) {
+foreach ($name in @("avcodec-63.dll", "avformat-63.dll", "avutil-61.dll", "swresample-7.dll", "swscale-10.dll")) {
     if (-not (Test-Path "$QtRoot/bin/$name")) { throw "Qt FFmpeg runtime is missing: $name" }
     Copy-Item "$QtRoot/bin/$name" "$package/bin" -Force
 }
-foreach ($name in @("squadspeak.exe", "squad_image_worker.exe", "vc_redist.x64.exe", "avcodec-61.dll", "avformat-61.dll", "avutil-59.dll", "swresample-5.dll", "swscale-8.dll")) {
+foreach ($name in @("squadspeak.exe", "squad_image_worker.exe", "vc_redist.x64.exe", "avcodec-63.dll", "avformat-63.dll", "avutil-61.dll", "swresample-7.dll", "swscale-10.dll")) {
     if (-not (Test-Path "$package/bin/$name")) { throw "Packaged file is missing: $name" }
 }
 $redistSignature = Get-AuthenticodeSignature "$package/bin/vc_redist.x64.exe"

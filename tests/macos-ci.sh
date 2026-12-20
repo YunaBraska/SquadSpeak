@@ -58,7 +58,7 @@ if test "$phase" = tools || test "$phase" = prepare; then
     if test ! -x "$qt_prefix/bin/qmake"; then
         python3 -m venv "$build_root/toolchain/aqt"
         "$build_root/toolchain/aqt/bin/pip" install --disable-pip-version-check \
-            'git+https://github.com/miurahr/aqtinstall.git@8c3695d4a4e1ceabf6a74dc6c79681656dc6b74b'
+            'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
         "$build_root/toolchain/aqt/bin/aqt" install-qt mac desktop "$qt_version" clang_64 --base https://master.qt.io \
             --outputdir "$build_root/toolchain/Qt" --modules qtmultimedia qtimageformats
     fi
@@ -72,7 +72,7 @@ case "$architecture" in
     x86_64) openssl_target=darwin64-x86_64-cc ;;
     *) printf 'Unsupported macOS architecture: %s\n' "$architecture" >&2; exit 2 ;;
 esac
-export MACOSX_DEPLOYMENT_TARGET=13.0
+export MACOSX_DEPLOYMENT_TARGET=14.4
 mkdir -p "$build_root/dependencies" "$build_root/artifacts"
 
 fetch() {
@@ -103,19 +103,19 @@ else
 fetch openssl-3.6.5.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.6.5/openssl-3.6.5.tar.gz a2157c2830efdec3788939b00c9b0638306d3f0bbb76dc4832ee503bb397df98
 fetch opus-1.6.1.tar.gz https://distfiles.macports.org/libopus/opus-1.6.1.tar.gz 6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1
 fetch libsamplerate-0.2.2.tar.xz https://github.com/libsndfile/libsamplerate/releases/download/0.2.2/libsamplerate-0.2.2.tar.xz 3258da280511d24b49d6b08615bbe824d0cacc9842b0e4caf11c52cf2b043893
-fetch FFmpeg-n7.1.5.tar.gz https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.5.tar.gz e3963a50831c985933e1a625ed566ec4c7adb5c012c34fa9f84438e1d61bdacc
+fetch FFmpeg-n9.0.2.tar.gz https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n9.0.2.tar.gz 6e374ed621e48faa40639307dff48ba6fe574a509977956d2cce9669b7cc27e9
 
 (
     cd "$build_root/dependencies/openssl-3.6.5"
     ./Configure "$openssl_target" shared no-tests --prefix="$prefix" --libdir=lib \
-        "-O3" "-mmacosx-version-min=13.0"
+        "-O3" "-mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET"
     make -j 3
     make install_sw
 )
 for dependency in opus-1.6.1 libsamplerate-0.2.2; do
     cmake -S "$build_root/dependencies/$dependency" -B "$build_root/dependencies/$dependency-build" -G Ninja \
         -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="$architecture" \
-        -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 -DCMAKE_INSTALL_PREFIX="$prefix" \
+        -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" -DCMAKE_INSTALL_PREFIX="$prefix" \
         -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
         -DBUILD_SHARED_LIBS=ON -DBUILD_TESTING=OFF -DLIBSAMPLERATE_EXAMPLES=OFF -DOPUS_BUILD_PROGRAMS=OFF
     cmake --build "$build_root/dependencies/$dependency-build" --parallel 3
@@ -141,9 +141,9 @@ if test "${SQUADSPEAK_STORE_BUILD:-OFF}" = ON; then
 fi
 cmake -S "$source_root" -B "$build_root/app" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_PREFIX_PATH="$qt_prefix;$prefix" \
-    -DCMAKE_OSX_ARCHITECTURES="$architecture" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+    -DCMAKE_OSX_ARCHITECTURES="$architecture" -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" \
     -DOPENSSL_ROOT_DIR="$prefix" \
-    -DFETCHCONTENT_SOURCE_DIR_FFMPEG="$build_root/dependencies/FFmpeg-n7.1.5" "$@"
+    -DFETCHCONTENT_SOURCE_DIR_FFMPEG="$build_root/dependencies/FFmpeg-n9.0.2" "$@"
 cmake --build "$build_root/app" --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-3}"
 if command -v ccache >/dev/null 2>&1; then ccache --show-stats; fi
 fi
@@ -153,6 +153,8 @@ run_ctest() {
     if test -n "${SQUADSPEAK_CTEST_EXCLUDE:-}"; then
         set -- -E "$SQUADSPEAK_CTEST_EXCLUDE"
     fi
+    # Hosted runners own their audio session. Local test runs stay device-free.
+    if test "${GITHUB_ACTIONS:-}" = true; then export SQUADSPEAK_TEST_AUDIO_IO=1; fi
     QT_LOGGING_RULES='squadspeak.discovery.debug=true' ctest --parallel "${CTEST_PARALLEL_LEVEL:-4}" --test-dir "$build_root/app" --output-on-failure --no-tests=error \
         --output-junit "$build_root/artifacts/ctest.xml" --output-log "$build_root/artifacts/ctest.log" "$@"
 }
@@ -228,7 +230,7 @@ if test "${MACOS_SIGNING_IDENTITY:--}" != -; then
     # macdeployqt can replace the patched FFmpeg ABI libraries with the Qt SDK
     # copies while scanning multimedia plugins. Restore the tested runtime and
     # sign the final bundle after that mutation.
-    for library in avcodec.61 avutil.59 swscale.8 avformat.61 swresample.5; do
+    for library in avcodec.63 avutil.61 swscale.10 avformat.63 swresample.7; do
         source="$build_root/app/ffmpeg/lib/lib$library.dylib"
         target="$app/Contents/Frameworks/lib$library.dylib"
         test -s "$source"
@@ -246,7 +248,7 @@ if test "${MACOS_SIGNING_IDENTITY:--}" != -; then
 fi
 codesign "$@" "$app"
 python3 "$source_root/tests/check_macos_bundle.py" "$app" \
-    --minimum-system 13.0 --architecture "$architecture" --report "$build_root/artifacts/permissions.json" \
+    --minimum-system "$MACOSX_DEPLOYMENT_TARGET" --architecture "$architecture" --report "$build_root/artifacts/permissions.json" \
     --permissions-only
 if test -n "${MACOS_NOTARY_PROFILE:-}"; then
     ditto -c -k --sequesterRsrc --keepParent "$app" "$stage_root/notarization.zip"
@@ -267,14 +269,14 @@ PYNOTARY
     xcrun stapler validate "$app"
 fi
 python3 "$source_root/tests/check_macos_bundle.py" "$stage_root/install/squadspeak.app" \
-    --minimum-system 13.0 --architecture "$architecture" --report "$build_root/artifacts/bundle.json" \
+    --minimum-system "$MACOSX_DEPLOYMENT_TARGET" --architecture "$architecture" --report "$build_root/artifacts/bundle.json" \
     --qml-reference "$build_root/app/qt-qml/lib/QtQml.framework/Versions/A/QtQml"
 ditto -c -k --sequesterRsrc --keepParent "$stage_root/install/squadspeak.app" \
     "$build_root/artifacts/squadspeak-macos-$architecture.zip"
 mkdir -p "$stage_root/unpacked"
 ditto -x -k "$build_root/artifacts/squadspeak-macos-$architecture.zip" "$stage_root/unpacked"
 python3 "$source_root/tests/check_macos_bundle.py" "$stage_root/unpacked/squadspeak.app" \
-    --minimum-system 13.0 --architecture "$architecture" --report "$build_root/artifacts/archive.json" \
+    --minimum-system "$MACOSX_DEPLOYMENT_TARGET" --architecture "$architecture" --report "$build_root/artifacts/archive.json" \
     --qml-reference "$build_root/app/qt-qml/lib/QtQml.framework/Versions/A/QtQml"
 if test "${SIGN_UPDATES:-false}" = true; then
     test -n "${UPDATE_PRIVATE_KEY:-}" && test -n "${SQUADSPEAK_UPDATE_PUBLIC_KEY:-}"

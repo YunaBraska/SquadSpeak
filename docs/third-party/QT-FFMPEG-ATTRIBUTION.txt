@@ -1,8 +1,8 @@
 Qt and FFmpeg runtime attribution
 
-The macOS and Windows application packages use Qt 6.11.3 and its multimedia
-plugin. Windows uses the FFmpeg runtime supplied by that SDK. macOS builds
-ABI-compatible FFmpeg 7.1.5 from the pinned source with the upstream
+The desktop application packages use Qt 6.12.1 and its multimedia
+plugin. Windows and Linux use the FFmpeg runtime supplied by that SDK. macOS builds
+ABI-compatible FFmpeg 9.0.2 from the pinned source with the upstream
 VideoToolbox dropped-frame allocation fix:
 https://github.com/FFmpeg/FFmpeg/commit/04ff86d0355a58c3d02dbf562ccb708942a29435
 The extradata initializer also releases its locally owned queue node when
@@ -10,33 +10,22 @@ hardware encoder creation fails, before the software encoder is selected.
 The build options and exact patch are in cmake/Dependencies.cmake at the application's
 source revision. That shared runtime is used by both SquadSpeak and Qt.
 
-Linux Qt 6.10.2 builds bundle the ABI-matching Qt Multimedia shared library,
-rebuilt from the checksum-pinned source with cmake/qt-wayland.patch. The patch
-adapts upstream portal request routing and session cleanup, cancels pending
-requests on stop, resets capture state on restart and avoids the portal probe's
-dynamic D-Bus introspection allocation. When instrumented against a regular
-Qt SDK, the module retains Qt's Clang sanitizer link policy (ASan is supplied
-by the test executable):
-https://github.com/qt/qtmultimedia/commit/d2ae2aa07b40
-https://github.com/qt/qtmultimedia/commit/2ccfc1fcb857
-Build options and source checksum are recorded in cmake/Dependencies.cmake. The source
-archive is included in the release dependency sources. This library also
-contains dr_wav (Copyright 2023 David Reid), under MIT-0; its license text is
-in QT-SBOM/licenses/MIT-0.txt. The Qt sources retain their LGPL/GPL notices.
+Linux bundles the ABI-matching Qt Multimedia shared library rebuilt from the
+checksum-pinned Qt Multimedia 6.12.1 source with cmake/qt-wayland.patch.
+The patch scopes D-Bus portal responses to their unique request paths, cancels
+pending requests, closes sessions and avoids dynamic portal introspection.
+The module retains Qt's Clang sanitizer link policy when instrumented.
+Build options and source checksums are recorded in cmake/Dependencies.cmake
+and cmake/source_archives.json. The Qt 6.12.1 source already includes the
+original PipeWire listener lifetime fixes. The official SDK provides FFmpeg
+9.0.2 libraries. tests/linux-qt.sh generates the corresponding public headers
+from the pinned FFmpeg source. The same runtime is used by SquadSpeak and Qt.
+Linux includes ICU 73.2 from the Qt SDK. QT-ICU-LICENSE.txt contains its
+upstream license and copyright notice.
 
-The same Linux build bundles an ABI-matching Qt Qml shared library rebuilt
-from the checksum-pinned Qt Declarative 6.10.2 source. cmake/qt-qml-gc.patch
-backports the upstream QML garbage-collector transition correction so a
-deadline-expired incremental collection still initializes its mark stack:
-https://github.com/qt/qtdeclarative/commit/cdbacb7ba78779fc1eecc05afae3a3a874623e6e
-The sweep correction preserves allocator free lists when destruction allocates
-new objects and fixes partitioning of growing chunk lists:
-https://github.com/qt/qtdeclarative/commit/f2e838e86cefd91577345e093edbbc0bbd1fd6cd
-It also retains the distribution's property-cache lifetime correction:
-https://github.com/qt/qtdeclarative/commit/1327fce7e500e3ae2e96ab89eaad7f1727ea77b1
-All desktop builds additionally apply cmake/qt-qml-runtime.patch to the exact
-Qt Qml source (6.10.2 on Linux, 6.11.3 SDK on macOS/Windows). The JIT correction
-preserves its accumulator across property-setter calls that return no value:
+All desktop builds apply cmake/qt-qml-runtime.patch to the Qt Qml 6.12.1 source.
+Qt 6.12.1 includes the upstream JIT accumulator and allocation fixes.
+The JIT preserves its accumulator across property-setter calls that return no value:
 https://github.com/qt/qtdeclarative/commit/4c1054b0f997f2977a54d42523856805b309db9a
 The collector also retains the slots of objects created during destruction:
 https://github.com/qt/qtdeclarative/commit/059ee9db91507b8b86cdf4bf033985c9ea41e0d4
@@ -60,13 +49,15 @@ https://www.qt.io/terms-conditions/
 https://code.qt.io/cgit/qt/qtmultimedia.git/tree/
 
 The macOS SDK provides these unmodified records, installed under QT-SBOM/.
-They describe the original SDK, not the rebuilt macOS FFmpeg or Linux library:
-- qtbase-6.11.3.spdx
-- qtmultimedia-6.11.3.spdx
-- qtdeclarative-6.11.3.spdx
-- qtimageformats-6.11.3.spdx
-- qtsvg-6.11.3.spdx
-- qttranslations-6.11.3.spdx
+They describe the original SDK; Linux and Windows packages install the records
+from their corresponding kits. Linux includes QtWayland and QtShaderTools.
+The records cover these original runtime modules:
+- qtbase-6.12.1.spdx
+- qtmultimedia-6.12.1.spdx
+- qtdeclarative-6.12.1.spdx
+- qtimageformats-6.12.1.spdx
+- qtsvg-6.12.1.spdx
+- qttranslations-6.12.1.spdx
 
 The qtmultimedia SBOM identifies the bundled FFmpeg component with this
 license expression:

@@ -3,10 +3,15 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import "ArcadeInfo.js" as Info
+import "ArcadeFigures.js" as Figures
+import "ArcadeScenery.js" as Scenery
+import "StudioArt.js" as Interiors
 
 ArcadeBoard {
     id: root
+    readonly property real speakerTop: scene.y + scene.parent.y
 
+    readonly property bool effectRunning: impact.running || echoes.running
     readonly property var sites: d.sites || []
     readonly property var roles: [qsTr("Guard"), qsTr("Scout"), qsTr("Medic"), qsTr("Technician")]
     readonly property var marks: ["◇ −3", "↪", "✚ +4", "⌕ → ▣"]
@@ -17,8 +22,8 @@ ArcadeBoard {
     readonly property string depotBonus: medical?"♥ +3":"▣ +3"
     readonly property bool pack: d.gear?.[d.turn]===0
     function findsFood(site) { return (site===1 && pack) || (site===2 && assisted(3)) }
-    function visitCost(cost) {
-        const gain=findsFood(meeting) ? Math.min(2,10-d.food+cost) : 0
+    function visitCost(cost,site=meeting) {
+        const gain=findsFood(site) ? Math.min(2,10-d.food+cost) : 0
         return gain===cost ? "±0 ▣" : gain>cost ? "+1 ▣" : "−"+cost+" ▣"
     }
     readonly property string power: qsTr("Power the archive")
@@ -37,7 +42,7 @@ ArcadeBoard {
     readonly property bool finale: d.stage==="final"
     readonly property bool hasCrate: (d.items||[]).some(item=>item>0)
     readonly property bool returningCrew: !!sites[3]?.used && !sites[3]?.lost
-    readonly property bool firstStep: field && count===0 && !sites[0]?.used && d.food>0
+    readonly property bool firstStep: field && count===0 && lastSite<0 && !sites[0]?.used && d.food>0
     readonly property int taskSite: !missionDone && !firstStep && !(d.mission===2 && hasCrate) ?
         ([3,2,1,-1][d.mission] ?? -1) : -1
     readonly property bool canFinishTask: field && taskSite>=0 && !sites[taskSite]?.used &&
@@ -79,6 +84,7 @@ ArcadeBoard {
     property int selectedRole: 1
     property bool ready: false
     property string eventKey: ""
+    property int visitedSector: -1
     readonly property int themeIndex: (d.seed || 0) % 4
     readonly property int lastSite: field ? (d.last?.site ?? -1) : -1
     readonly property point party: !field ? Qt.point(550,313) : lastSite >= 0 && sites[lastSite] ?
@@ -106,11 +112,19 @@ ArcadeBoard {
         meeting = -1
         if (!ready) return
         terrain.requestPaint()
+        if (d.stage==="field" && d.sector!==visitedSector) {
+            if(visitedSector>=0 && d.support?.some(t=>t===1 || t===2)) {
+                shelter.restart()
+                cue("rescue")
+            }
+            visitedSector=d.sector
+        }
         const last=d.last || {}, key=[d.sector,last.site,last.role,d.used?.join(""),d.stage].join(":")
         if (d.stage!=="field" || last.site<0) { impact.stop(); flash.opacity=0; return }
         if (key!==eventKey) {
             eventKey=key
             impact.restart()
+            echoes.restart()
             cue(d.encounter?.site===last.site && d.support?.[visitor]===3 ? "rescue" : last.damage>0 ? "game-trap" : last.site===0 ? "piece-core" : last.site===3 ? "rescue" : "game-move")
         }
     }
@@ -124,10 +138,6 @@ ArcadeBoard {
         readonly property bool acting: index===root.d.turn
         pane: root.pane; seat: index
         Accessible.description: acting ? Info.turnLabel(root.game.players,root.seat,index) : ""
-        ToolTip.visible: acting && hover.hovered
-        ToolTip.delay: 400
-        ToolTip.text: Accessible.description
-        HoverHandler { id: hover }
         Rectangle {
             visible: explorer.acting
             anchors.fill: parent; radius: width/2; color:"transparent"
@@ -184,14 +194,11 @@ ArcadeBoard {
                 readonly property string description: label+" · "+(strip.rooms ? qsTr("Sector %1").arg(root.d.sector+1) :
                     index===3 ? root.power : root.labels[[1,3,0][index]])+"  "+effect
                 Accessible.name: description
-                ToolTip.visible: hovered || down || visualFocus
-                ToolTip.delay: 450; ToolTip.text:description
                 Accessible.checked: chosen
                 padding: 2
-                background: Rectangle {
-                    radius: 8
-                    color: card.chosen?"#245044":card.down || card.hovered?"#375662":"#1d353e"
-                    border.color: card.visualFocus?"white":card.chosen?"#96f1c0":strip.rooms && card.enabled?"#f6c574":"#44646d"
+                background: CardFrame {
+                    marked: card.chosen; lit: card.hovered || card.visualFocus; down: card.down
+                    ink: card.chosen ? "#245044" : "#1d353e"; rim: strip.rooms && card.enabled ? "#f6c574" : "#638690"
                 }
                 contentItem: Column {
                     spacing: root.compact?1:3
@@ -301,17 +308,13 @@ ArcadeBoard {
             tile(x,y-z,a,b,top)
         }
         function tree(x,y,k) {
-            oval(x+3,y+1,13*k,5*k,"#90152b31")
-            block(x,y,3*k,2*k,12*k,"#8c7354","#695342","#493e32")
-            for(let n=0;n<3;n++) {
-                const a=(15-n*3)*k, b=y-(9+n*7)*k, top=y-(29+n*8)*k
-                poly([[x-a,b],[x,top],[x+2*k,b+5*k]],themeIndex===3?"#dcebed":"#76ad68")
-                poly([[x+2*k,b+5*k],[x,top],[x+a,b]],themeIndex===3?"#497380":"#234f44")
-            }
+            const draw=themeIndex!==3 && k<1 ? Scenery.broadleaf : Scenery.pine
+            draw(ctx,x,y,k*46,Scenery.foliage[themeIndex])
         }
         function house(x,y,k) {
             const z=34*k
-            poly([[x-22,y],[x+23,y+5],[x+42+k*7,y-14],[x+8,y-18]],"#60243234")
+            const shadow=terrain.shadowStep*k*4
+            poly([[x-22,y],[x+23,y+5],[x+23+shadow,y-12],[x-22+shadow,y-16]],"#60243234")
             block(x,y,29,14,z,pal[5],"#896754","#523f3c")
             for(let n=0;n<Math.ceil(k);n++) for(let j=0;j<3;j++) {
                 const u=x-25+j*8, v=y-z+9+j*4+n*24
@@ -325,19 +328,56 @@ ArcadeBoard {
                 poly([[dx,dy],[dx+3,dy-1],[dx+3,dy+5],[dx,dy+6]],"#273438")
             }
         }
+        // A cutaway room uses the same household pieces as the studio. The
+        // broken walls, floor and furnishings are stable for this sector.
+        function furniture(x,y,id,scale) {
+            ctx.save();ctx.translate(x,y);ctx.scale(scale,scale)
+            Interiors.household(ctx,id,"#758178","#39484c");ctx.restore()
+        }
+        function ruin(x,y,r,broken) {
+            block(x,y+4,37,18,6,"#657669","#40574f","#304747")
+            tile(x,y+1,32,15,"#777e69")
+            line(x-21,y+2,x+10,y-12,"#535f51",2)
+            line(x-6,y+11,x+20,y-2,"#535f51",2)
+            const a=broken?24:36
+            poly([[x-36,y+3],[x,y-15],[x,y-15-a],[x-8,y-10-a],
+                  [x-13,y-8-a*.62],[x-23,y-3-a*.78],[x-36,y+3-a*.7]],"#596b65")
+            poly([[x,y-15],[x+36,y+3],[x+36,y-14],[x+25,y-21],
+                  [x+17,y-18-a*.37],[x,y-15-a]],"#425a57")
+            line(x-29,y-8,x-22,y-12,"#a4a88b",2)
+            ctx.save();ctx.translate(x+7,y-42);ctx.transform(1,.5,0,1,0,0)
+            Scenery.glassPane(ctx,0,0,12,11,"#293e3d","#39605d")
+            ctx.restore()
+            line(x+6,y-30,x+20,y-23,"#8a9580",2)
+            line(x-30,y-18,x-22,y-22,"#758477",2)
+            line(x-20,y-31,x-12,y-35,"#758477",2)
+            furniture(x-9,y-4,r<.5?Interiors.fixtures.wardrobe:Interiors.fixtures.bed,r<.5 ? .34 : .32)
+            ctx.save();ctx.translate(x-27,y-7);ctx.scale(.18,.18)
+            Scenery.lantern(ctx,"#43566c",.45);ctx.restore()
+            for(let j=0;j<4;++j) {
+                const u=x-23+j*14,v=y+6+(j%2)*4
+                block(u,v,5,3,3+j%2*3,"#8d9179","#52635c","#394b48")
+            }
+            if(broken) {
+                for(let j=0;j<3;++j) {
+                    const u=x-24+j*11
+                    line(u,y+4,u-3,y-9-j*3,"#637c55",3)
+                    oval(u-3,y-9-j*3,5,3,"#829c68")
+                }
+            }
+        }
         function hash(x,y) {
             let n=Math.imul(x+13,73856093)^Math.imul(y+7,19349663)^(d.seed || 0)
             n=Math.imul(n^(n>>>16),0x45d9f3b)
             return ((n^(n>>>16))>>>0)/4294967296
         }
         function person(x,y) {
-            oval(x+3,y,9,4,"#6b11232d")
-            block(x,y,5,3,11,"#efb94d","#fead4a","#bc6440")
-            oval(x,y-15,5,6,"#ffddb1")
-            oval(x,y-18,5,3,"#335160")
+            ctx.save();ctx.translate(x-12,y-23);ctx.scale(.25,.25)
+            Figures.paint(ctx,0,"#efb94d","echo",false,false)
+            ctx.restore()
         }
         function beacon(x,y,r,color) {
-            for(let k=3;k>0;k--) oval(x,y,r*k,r*k*.55,"#29"+color.slice(1))
+            Scenery.glow(ctx,x,y,r*3.4,r*1.9,color,.76)
             oval(x,y,r*.58,r*.42,color)
         }
         function line(x,y,u,v,col,size) {
@@ -394,6 +434,11 @@ ArcadeBoard {
             const door=point(2,7)
             block(door.x,door.y,24,12,63,"#a2b3a5","#233a39","#314e4a")
             for(let j=0;j<3;j++) tile(door.x,door.y-56+j*12,18,5,"#7ab69b")
+            // The bunker is occupied, but its old workstations remain visible.
+            const desk=point(8,5),locker=point(4,6)
+            block(desk.x,desk.y,22,10,12,"#887d65","#625647","#404a49")
+            furniture(desk.x,desk.y-10,Interiors.fixtures.fridge,.32)
+            furniture(locker.x,locker.y,Interiors.fixtures.wardrobe,.43)
             for(let n=0;n<Math.min(8,(d.supplies||0)+(d.saved||0));n++) {
                 const p=point(4+n%4,8+Math.floor(n/4))
                 block(p.x,p.y,22,11,25,"#daa366","#9d754a","#68513c")
@@ -465,10 +510,9 @@ ArcadeBoard {
             const site=sites.find(s=>s.x===x && s.y===y)
             const near=sites.some(s=>Math.abs(s.x-x)+Math.abs(s.y-y)<2)
             if(site && site.lost) {
-                oval(p.x,p.y,34,15,"#8d261a27")
-                for(let j=0;j<4;j++) block(p.x-20+11*j,p.y+5*(j%2),9,5,7+5*(j%2),"#ad5840","#4a3339","#43292b")
-                line(p.x-12,p.y-34,p.x+12,p.y-10,"#ff9273",5)
-                line(p.x-12,p.y-10,p.x+12,p.y-34,"#ff9273",5)
+                ruin(p.x,p.y, r, true)
+                line(p.x-12,p.y-34,p.x+12,p.y-10,"#ff9273",4)
+                line(p.x-12,p.y-10,p.x+12,p.y-34,"#ff9273",4)
             } else if(site && !site.used) {
                 const kind=sites.indexOf(site)
                 oval(p.x,p.y,41,20,site.relay&&d.need?"#90ffcd56":"#6c70dfc7")
@@ -518,11 +562,22 @@ ArcadeBoard {
                         beacon(p.x,p.y+3,16,"#ff87af")
                     }
                 }
+                if(kind===d.encounter?.site) {
+                    const x0=p.x-11,y0=p.y-23
+                    Scenery.glow(ctx,x0,y0,48,38,"#ffbf57",.74)
+                    poly([[x0-6,y0-7],[x0+6,y0-7],[x0+6,y0+7],[x0-6,y0+7]],"#ffec96")
+                    line(x0,y0-7,x0,y0+7,"#754327",2)
+                    line(x0-6,y0,x0+6,y0,"#754327",2)
+                    poly([[x0-6,y0+7],[x0+6,y0+7],[x0+28,y0+32],[x0-8,y0+38]],"rgba(255,201,97,.32)")
+                }
             } else if(!near && x!==6 && y!==6 && x!==2 && x!==9 && y!==2 && y!==9 &&
                       !(x<2&&y>3&&y<9) && !(themeIndex===2&&(x>=10||y<=1||y>=10)) &&
                       Math.abs(x-6)+Math.abs(y-6)>2) {
                 if(r<(themeIndex===0 ? .62 : themeIndex===1 ? .15 : .40)) {tree(p.x+5,p.y-3,.65+r*2);tree(p.x-12,p.y+6,.55)}
-                else if(r<(themeIndex===1 ? .91 : .57)) house(p.x,p.y,1+Math.floor(r*7)%2)
+                else if(r<(themeIndex===1 ? .91 : .57)) {
+                    if(hash(x+17,y+23)<.62) ruin(p.x,p.y,r,true)
+                    else house(p.x,p.y,1+Math.floor(r*7)%2)
+                }
                 else if(r<.62) block(p.x,p.y,11,6,6,"#a7ac90","#737962","#515c55")
             }
         }
@@ -563,19 +618,27 @@ ArcadeBoard {
     }
 
     Rectangle { anchors.fill: parent; color: "#102029" }
-    ColumnLayout {
+    GridLayout {
+        id: expedition
         anchors.fill: parent
+        readonly property bool split: root.lowLandscape
+        readonly property bool sideHud: split && root.field
+        readonly property real sideWidth: Math.max(164,Math.min(360,width*.46))
+        columns: split ? 2 : 1
         visible: root.field || root.bunker
         enabled: root.meeting<0
-        spacing: 3
+        rowSpacing:split ? 2 : 3
+        columnSpacing:2
         RowLayout {
+            Layout.row:0; Layout.column:expedition.sideHud ? 1 : 0
+            Layout.minimumWidth:0
             Layout.fillWidth: true
-            Layout.preferredHeight: 34
+            Layout.preferredHeight: expedition.split ? 24 : 34
             Layout.leftMargin: 7; Layout.rightMargin: 7
             Text { text: root.field ? "◆ "+(root.d.sector||1) : "⌂"; color: "#a9efad"; font.bold: true }
             Text {
                 Layout.fillWidth: true
-                text: "♥ "+(root.d.hp??0)+"/8   ▣ "+(root.d.food??0)+
+                text: "♥ "+(root.d.hp??0)+"/8   ▣ "+(root.d.food??0)+(root.d.lit?"   ϟ ◇":"")+
                     (root.field && root.themeIndex===2?"   ☂ ↯"+(root.built(2)?2:3):"")+
                     (root.d.rescued?"   SOS "+root.d.rescued:"")
                 font.pixelSize:root.width<400 ? 12 : 14; fontSizeMode:Text.Fit; minimumPixelSize:9; elide:Text.ElideRight
@@ -585,19 +648,16 @@ ArcadeBoard {
             Text {
                 objectName: "echoGoal"
                 Layout.maximumWidth: root.width*.43
-                Layout.preferredHeight: 34; verticalAlignment: Text.AlignVCenter
+                Layout.preferredHeight: expedition.split ? 24 : 34; verticalAlignment: Text.AlignVCenter
                 font.pixelSize:root.width<400 ? 12 : 14; fontSizeMode:Text.Fit; minimumPixelSize:10
-                text: "⌕ "+root.count+"/3  →  ⌂  →  ϟ"
+                text: "⌕ "+root.count+"/3"+(expedition.split && expedition.sideWidth<240 ? "" : "  →  ⌂  →  ϟ")
                 font.bold: true; color:root.count===3 ? "#ffda77" : "#b6ecd5"
                 Accessible.name: root.labels[0]+" "+root.count+"/3 → "+qsTr("Bunker")+" · "+qsTr("Choose the last use of power")
-                ToolTip.visible: goalHover.hovered || goalTap.pressed
-                ToolTip.text: Accessible.name
-                HoverHandler { id: goalHover }
-                TapHandler { id: goalTap }
             }
         }
         Rectangle {
             visible: root.field || root.bunker
+            Layout.row:1; Layout.column:expedition.sideHud ? 1 : 0
             Layout.fillWidth:true; Layout.preferredHeight:root.compact?36:44
             Layout.leftMargin:5; Layout.rightMargin:5
             color:root.missionDone?"#1c4139":"#193441"; radius:8
@@ -627,14 +687,21 @@ ArcadeBoard {
                 objectName:"echoNextAction"
                 anchors.top:missionTitle.bottom; anchors.horizontalCenter:parent.horizontalCenter
                 width:parent.width-12; horizontalAlignment:Text.AlignHCenter
-                text:root.instruction
+                text:root.instruction; elide:Text.ElideRight
                 font.pixelSize:root.compact?12:13; fontSizeMode:Text.Fit; minimumPixelSize:9
                 color:"#daf2f4"
             }
         }
-        Loadout { rooms: true }
+        Loadout {
+            rooms:true
+            Layout.row:expedition.split ? 0 : 2; Layout.column:expedition.split ? 1 : 0
+        }
         Item {
             id: scene
+            Layout.column:0; Layout.row:expedition.split ? (root.bunker ? 2 : 0) : 3
+            Layout.rowSpan:expedition.sideHud ? 4 : 1
+            Layout.minimumWidth:expedition.sideHud ? Math.min(196,root.width*.5) : 0
+            Layout.preferredWidth:expedition.split ? root.width-expedition.sideWidth : root.width
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 60
             clip: true
             Rectangle {
@@ -668,20 +735,7 @@ ArcadeBoard {
                         c.fillStyle=k===1?(t<2?"#ffedab":"#dcf7ff"):"#26ffecc3"
                         c.beginPath(); c.arc(cx,cy,r*(.62+k*.38),0,Math.PI*2); c.fill()
                     }
-                    for(let layer=0;layer<3;layer++) {
-                        c.fillStyle=["#70546770","#ad1f3a4b","#e2142e37"][layer]
-                        for(let i=0;i<48;i++) {
-                            const a=(Math.imul(i+layer*55,187157)^(key>>>6))>>>0
-                            const x=i*w/47,y=h*(.24+.055*layer+(a%19)*.004), roof=y-h*(a%13)*.009
-                            c.fillRect(x,roof,w/47+1,h*.17)
-                            if(a%4===0) c.fillRect(x+w/94,roof-h*.05,1,h*.05)
-                            if(a%3===0) {
-                                c.fillStyle="#ebc28b"
-                                c.fillRect(x+2,roof+4,2,2)
-                                c.fillStyle=["#70546770","#ad1f3a4b","#e2142e37"][layer]
-                            }
-                        }
-                    }
+                    Scenery.skyline(c,w,h,key,["#70546770","#ad1f3a4b","#e2142e37"],true)
                     const fog=c.createLinearGradient(0,h*.27,0,h*.49)
                     fog.addColorStop(0,"#00152d35");fog.addColorStop(1,"#152d35")
                     c.fillStyle=fog;c.fillRect(0,h*.27,w,h*.73)
@@ -701,6 +755,12 @@ ArcadeBoard {
                     color:"#ffe5ac"; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter
                 }
             }
+            Rectangle {
+                id: shelterLight
+                anchors.fill:parent; color:"transparent";opacity:0
+                border.width:4; border.color:"#88ebba";radius:12;z:2
+                NumberAnimation on opacity { id:shelter;running:false;from:.82;to:0;duration:1350 }
+            }
             Repeater {
                 model: root.d.support || []
                 Button {
@@ -709,13 +769,25 @@ ArcadeBoard {
                     required property int modelData
                     visible: modelData>0
                     objectName: "echoSupport_"+index
+                    Text {
+                        objectName: "echoArrival_"+companion.index
+                        anchors.left: parent.right; anchors.leftMargin: 3
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: shelter.running && companion.modelData===2
+                        text: "→ "+root.perks[companion.index]
+                        Accessible.name:root.effects[companion.index]
+                        font.bold:true; font.pixelSize:12; color:"#b3ffdb"
+                        style: Text.Outline; styleColor:"#142934"
+                    }
                     z: 3
                     x: 5; y: scene.height-(root.compact?5:43)-(4-modelData)*(height+2)
                     width: 52; height: root.compact?24:29
                     Accessible.name: root.effects[index]+" · "+timeLeft.text
-                    ToolTip.visible: hovered || down || visualFocus
-                    ToolTip.text: root.effects[index]
-                    background: Rectangle { radius: 15; color: "#e610222b"; border.color: "#77958c" }
+                    background: Rectangle {
+                        radius: 15; color: "#e610222b"
+                        border.color: shelter.running && companion.modelData<3 ? "#96ffd2" : "#77958c"
+                        border.width: shelter.running && companion.modelData<3 ? 2 : 1
+                    }
                     contentItem: Item {
                         Portrait { width:companion.height-2; x:1; anchors.verticalCenter:parent.verticalCenter; kind:companion.index }
                         Text {
@@ -732,11 +804,16 @@ ArcadeBoard {
                 id: map
                 readonly property real avatarSize: Math.max(18,Math.min(33,width*.073))
                 width: Math.min(scene.width*1.02, (scene.height-(root.compact?0:46))*1.76)
-                height: Math.min(scene.height-(root.compact?0:46),width*.96)
+                height: Math.min(scene.height-(root.compact?0:46),width*(expedition.sideHud ? 1.24 : .96))
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: root.compact?0:Math.min(16,(scene.height-height)/2-43)
                 Canvas {
                     id: terrain
+                    readonly property int shadowStep: {
+                        const sun=atmosphere.sunlight
+                        return root.field ? Math.round(-5*(sun.light>.5 ? sun.x : sun.moonX)) : 0
+                    }
+                    onShadowStepChanged: if (visible) requestPaint()
                     anchors.fill: parent
                     onWidthChanged: requestPaint()
                     onHeightChanged: requestPaint()
@@ -759,10 +836,27 @@ ArcadeBoard {
                     readonly property point start: root.point(7,5)
                     readonly property point end: diverted || !site ? root.point(11,6) : root.point(site.x,site.y)
                     visible: root.field && !!site
-                    property real progress: 0
-                    NumberAnimation on progress {
-                        running: pulse.visible && atmosphere.activeScene
-                        from:0; to:1; loops: Animation.Infinite; duration:1500
+                    readonly property real progress:visible ? atmosphere.phase(1500) : 0
+                    // A fixed-size light stays on the actual destination even
+                    // when decorative movement is disabled. Only tint repaints it.
+                    Canvas {
+                        objectName:"echoThreat"
+                        x:pulse.end.x*map.width/1100-width/2
+                        y:pulse.end.y*map.height/680-height/2
+                        width:96;height:48
+                        scale:Math.max(.5,map.width/650)
+                        opacity:atmosphere.activeScene ? .55+.45*pulse.progress : .8
+                        readonly property bool safe:pulse.diverted
+                        onSafeChanged: requestPaint()
+                        onPaint:{
+                            const c=getContext("2d")
+                            c.reset();c.scale(1,.5)
+                            const light=c.createRadialGradient(48,48,0,48,48,48)
+                            light.addColorStop(0,"transparent")
+                            light.addColorStop(.48,safe?"#bb66ffce":"#dfff6031")
+                            light.addColorStop(1,"transparent")
+                            c.fillStyle=light;c.fillRect(0,0,96,96)
+                        }
                     }
                     Rectangle {
                         x:(pulse.start.x+(pulse.end.x-pulse.start.x)*pulse.progress)*map.width/1100-width/2
@@ -794,19 +888,42 @@ ArcadeBoard {
                         id: avatar
                         lowerRow: index>=2
                         width: map.avatarSize; height: width
-                        Text {
+                        Canvas {
+                            id: gearBadge
+                            readonly property int gearKind: root.d.gear?.[avatar.index] ?? 0
+                            onGearKindChanged: requestPaint()
                             visible: root.game.capacity<=2 || !root.field || avatar.index===root.d.turn
-                            x: avatar.index%2===0 ? -6 : parent.width-width+6
-                            y: parent.height-height+4
-                            font.pixelSize: 11; font.bold:true
-                            color:"#ffde94"; style: Text.Outline; styleColor:"#0b1922"
-                            text: ["▣","✚","⌕","ϟ"][root.d.gear?.[avatar.index]] || ""
+                            width:Math.max(13,avatar.width*.52); height:width
+                            x:avatar.index%2===0 ? -4 : avatar.width-width+4
+                            y:avatar.height-height+4
+                            onVisibleChanged: if(visible) requestPaint()
+                            onPaint: {
+                                const c=getContext("2d");c.reset();c.scale(width/96,height/96)
+                                Figures.equipment(c,gearBadge.gearKind)
+                            }
                         }
                         x: root.party.x/1100*map.width + (index%2-(root.game.capacity===1?0:.5))*width*.95-width/2
-                        y: root.party.y/680*map.height + Math.floor(index/2)*height*.86-height*.87
-                        Behavior on x { enabled: root.lastSite>=0; NumberAnimation { duration: atmosphere.activeScene ? 520 : 0; easing.type: Easing.InOutQuad } }
-                        Behavior on y { enabled: root.lastSite>=0; NumberAnimation { duration: atmosphere.activeScene ? 520 : 0; easing.type: Easing.InOutQuad } }
+                        y: root.party.y/680*map.height + Math.floor(index/2)*height*.86-height*(acting?1.02:.87)
+                        z: acting ? 1 : 0
+                        Rectangle {
+                            z:-1; x:-width*.4; y:parent.height*.69; radius:width/2
+                            width:parent.width*.66; height:width*.33; color:"#80203439"
+                            visible: avatar.acting && root.field && (root.d.support||[]).some(t=>t>0)
+                            Rectangle {
+                                width:parent.width*.53; height:width*1.25;radius:width*.3
+                                anchors.horizontalCenter:parent.horizontalCenter
+                                y:-height*.8; color:"#293e49";border.color:"#eebd6a"
+                                Rectangle { width:parent.width*.86;height:width;radius:width/2;y:-height*.64;
+                                    anchors.horizontalCenter:parent.horizontalCenter;color:"#97794f";border.color:"#ffe4a0" }
+                            }
+                        }
+                        Behavior on x { enabled: root.lastSite>=0; NumberAnimation { duration: 520; easing.type: Easing.InOutQuad } }
+                        Behavior on y { enabled: root.lastSite>=0; NumberAnimation { duration: 520; easing.type: Easing.InOutQuad } }
                     }
+                }
+                ArcadeBurst {
+                    id: echoes; anchors.centerIn:flash; width:Math.min(map.width*.26,155);height:width
+                    ink: flash.border.color
                 }
                 Rectangle {
                     id: flash
@@ -821,16 +938,24 @@ ArcadeBoard {
                     SequentialAnimation {
                         id: impact
                         NumberAnimation { target: flash; property: "opacity"; from: 0; to: 1; duration: atmosphere.activeScene ? 325 : 0 }
-                        NumberAnimation { target: flash; property: "opacity"; to: 0; duration: atmosphere.activeScene ? 820 : 250 }
+                        PauseAnimation { duration: atmosphere.activeScene ? 400 : 1000 }
+                        NumberAnimation { target: flash; property: "opacity"; to: 0; duration: atmosphere.activeScene ? 700 : 250 }
                     }
                 }
                 Text {
                     id: feedback; z:4
-                    visible: flash.visible
+                    objectName:"echoOutcome"
+                    visible: flash.visible && !!text
                     readonly property int change: -(root.d.last?.damage||0)
                     readonly property int lost: root.d.last?.lost ?? -1
                     x: Math.max(0,Math.min(map.width-width,flash.x+(flash.width-width)/2))
-                    y: Math.max(0,flash.y+flash.height/2-map.avatarSize-16-height-(atmosphere.activeScene ? 14*(1-opacity) : 0))
+                    width:Math.min(implicitWidth,map.width)
+                    fontSizeMode:Text.HorizontalFit;minimumPixelSize:11
+                    // Reserve the people’s row. A party against the upper edge
+                    // needs the outcome below the last explorer instead.
+                    readonly property real above:flash.y-map.avatarSize-height-12
+                    y:above>=0 ? above : Math.min(map.height-height,flash.y+flash.height+12+
+                        Math.floor((root.game.capacity-1)/2)*map.avatarSize*.86)
                     opacity:flash.opacity
                     font.pixelSize:17; font.bold:true; style:Text.Outline; styleColor:"#142024"
                     color:change<0?"#ffab93":"#d4ffad"
@@ -851,15 +976,27 @@ ArcadeBoard {
                             (root.canFinishTask && index===root.taskSite && !root.d.need))
                         readonly property bool target: root.d.target===index
                         readonly property bool danger: target && root.selectedRole!==1 && !(site.relay && root.assisted(5))
+                        readonly property string bonus: charging && root.selectedRole===3 ? "ϟ" :
+                            index===1 && root.selectedRole===1 ? "▣" : index===3 && root.selectedRole===2 ? "♥" : ""
                         readonly property string effect: locked ? "ϟ ×"+root.d.need :
                             (target && !danger ? "↪ " : danger ? "! " : "")+root.healthChange(index)+
-                            (index===3 ? "  ◇−2" : index===1 ? "  "+root.depotBonus : "")
-                        readonly property string label: (charging?"ϟ ":index===1 && root.d.escort<0?"⚠ ":root.siteMarks[index]+" ")+root.labels[index]+
-                            (root.findsFood(index) && root.d.food<10 ? " +1 ▣" : index===0 && root.assisted(4) ? " ▣ 0" : "")
+                            (index===3 ? "  ◇−2" : index===1 ? "  "+root.depotBonus : "")+(pin.bonus ? " →"+pin.bonus+"×2" : "")
+                        readonly property string label: (charging?"ϟ ":index===1 && root.d.escort<0?"⚠ ":root.siteMarks[index]+" ")+root.labels[index]
+                        readonly property string cost: enabled ? root.visitCost(1,index) : ""
                         readonly property bool forfeits: enabled && !target && root.d.target>=0 &&
                             root.selectedRole!==1 && !root.assisted(1)
+                        // Show the helper where its benefit applies, even after the
+                        // arrival cue has faded. The forecast remains authoritative.
+                        readonly property var helpers: [0,1,2,3,4,5].filter(k=>{
+                            if(!root.assisted(k))return false
+                            if(k===0)return root.lastSite<0 && index===root.d.focus
+                            if(k===1)return target
+                            if(k===3)return index===2
+                            if(k===5)return !!site.relay
+                            return index===0
+                        })
                         objectName: "echoSite_"+index
-                        width: Math.min(128,Math.max(62,map.width*.273))
+                        width: Math.min(128,Math.max(62,map.width*.273),(map.width-18)/2)
                         height: Math.max(36,Math.min(44,map.height*.135))
                         x: Math.max(6,Math.min(map.width-width-6,pos.x/1100*map.width-width/2))
                         y: site.x===site.y ? (site.x<6 ? 4 : map.height-height-5) :
@@ -867,13 +1004,24 @@ ArcadeBoard {
                         visible: !site.used && !(index===0 && (root.d.clues||[]).length>=3)
                         enabled: root.canVisit(index)
                         padding: 2
-                        Accessible.name: label+" · "+effect+(locked||charging?" · "+root.power:"")+
+                        Accessible.name: label+" "+cost+" · "+effect+(locked||charging?" · "+root.power:"")+
                             (forfeits?" · × "+root.labels[root.d.target]:"")+
-                            (root.canHelp(index)?" · "+root.effects[root.visitor]:"")
-                        ToolTip.visible: (hovered || down) && (root.canHelp(index) || charging || locked || danger)
-                        ToolTip.delay: 450
-                        ToolTip.text: root.canHelp(index) ? root.effects[root.visitor] :
-                            locked || charging ? root.power : qsTranslate("ArcadePane","Damage")+"  "+root.d.strength
+                            (root.canHelp(index)?" · "+root.effects[root.visitor]:"")+
+                            helpers.map(k=>" · "+root.effects[k]).join("")
+                        Row {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 2
+                            y: pin.y<10 ? pin.height-7 : -9
+                            spacing: -2
+                            Repeater {
+                                model: pin.helpers
+                                Portrait {
+                                    required property int modelData
+                                    kind: modelData
+                                    width: root.compact?16:21
+                                }
+                            }
+                        }
                         scale: down ? .94 : 1
                         background: Rectangle {
                             radius: 9; color: pin.primary ? "#ffdb86" : pin.locked ? "#ec263443" : "#f5112a33"
@@ -882,24 +1030,20 @@ ArcadeBoard {
                             Rectangle {
                                 anchors.fill:parent; anchors.margins:-4; radius:12; color:"transparent"
                                 border.width:2; border.color:"#ffdb96"; visible:pin.primary
-                                SequentialAnimation on opacity {
-                                    running: atmosphere.activeScene && pin.primary; loops: Animation.Infinite
-                                    NumberAnimation { from:.25;to:.85;duration:650 }
-                                    NumberAnimation { from:.85;to:.25;duration:650 }
-                                }
+                                opacity: visible && atmosphere.activeScene ? .25+.60*atmosphere.pulse(1300) : 1
                             }
                         }
                         contentItem: Column {
                             spacing: 0
                             Text {
                                 width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                text: pin.label
+                                text: pin.primary || map.width>=400 && !root.compact ? pin.label : pin.label.split(" ")[0]
                                 font.pixelSize: Math.max(11,Math.min(14,map.width*.032)); font.bold: true
                                 color: pin.primary ? "#302116" : "#fff0ce"; fontSizeMode:Text.Fit; minimumPixelSize:9; elide:Text.ElideRight
                             }
                             Text {
                                 width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                text: pin.effect
+                                text: pin.effect+(pin.cost ? "   "+pin.cost : "")
                                 color: pin.primary ? "#50271a" : pin.locked ? "#ffda79" : text.includes("−") ? "#ffad88" : "#b5f7bc"
                                 font.pixelSize: Math.max(11,Math.min(12,map.width*.025)); font.bold: true
                                 fontSizeMode:Text.Fit; minimumPixelSize:9; elide:Text.ElideRight
@@ -924,24 +1068,21 @@ ArcadeBoard {
                             x: pin.site.x===pin.site.y ? pin.width+4 : -4
                             y: pin.site.x===pin.site.y ? (pin.height-height)/2 : pin.height-3
                             TapHandler { onTapped:root.visit(pin.index) }
-                            SequentialAnimation on scale {
-                                running: marker.visible && atmosphere.activeScene
-                                loops: Animation.Infinite
-                                NumberAnimation { from:.94;to:1.08;duration:720;easing.type:Easing.InOutSine }
-                                NumberAnimation { from:1.08;to:.94;duration:720;easing.type:Easing.InOutSine }
-                            }
+                            scale: visible && atmosphere.activeScene ? .94+.14*atmosphere.pulse(1440) : 1
                         }
                         onClicked: root.visit(index)
                     }
                 }
             }
         }
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: 6; Layout.rightMargin: 6
-            visible: root.field
-            uniformCellSizes: true
-            spacing: 4
+        GridLayout {
+            Layout.row:expedition.split ? 2 : 4; Layout.column:expedition.split ? 1 : 0
+            Layout.fillWidth:true; Layout.minimumWidth:0
+            Layout.preferredWidth:expedition.split ? expedition.sideWidth-12 : root.width-12
+            Layout.leftMargin:6; Layout.rightMargin:6
+            visible:root.field
+            columns:expedition.split && expedition.sideWidth<230 ? 2 : 4
+            rowSpacing:3; columnSpacing:4
             Repeater {
                 model: 4
                 Button {
@@ -951,7 +1092,7 @@ ArcadeBoard {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     Layout.preferredWidth: 80
-                    Layout.preferredHeight: root.compact?40:58
+                    Layout.preferredHeight: expedition.split ? 36 : root.compact?40:58
                     padding: 2
                     enabled: root.field && root.mine && !root.d.used?.[index]
                     Accessible.name: root.roles[index]+"  "+root.marks[index]
@@ -971,8 +1112,15 @@ ArcadeBoard {
                 }
             }
         }
-        Loadout { rooms: false }
+        Loadout {
+            rooms:false
+            Layout.row:expedition.split ? 1 : 5; Layout.column:expedition.split ? 1 : 0
+        }
         RowLayout {
+            Layout.row:expedition.split ? (root.bunker ? 2 : 3) : 6
+            Layout.column:expedition.split ? 1 : 0
+            Layout.minimumWidth:0
+            Layout.preferredWidth:expedition.split ? expedition.sideWidth-10 : root.width-10
             Layout.fillWidth: true
             Layout.leftMargin: 5; Layout.rightMargin: 5
             Layout.bottomMargin: 6
@@ -987,7 +1135,7 @@ ArcadeBoard {
                         required property int index
                         readonly property int code: root.d.items?.[index] ?? -1
                         objectName: "echoItem_"+index
-                        width: Math.min(42,root.width*.09); height: 39; padding: 1
+                        width: Math.min(42,(expedition.split ? expedition.sideWidth*.115 : root.width*.09)); height: 39; padding: 1
                         enabled: root.mine && code>=0
                         Accessible.name: code<0 ? qsTranslate("ArcadePane","Open") :
                             qsTranslate("CloudBoard","Remove")+" · "+root.labels[code===0?0:1]
@@ -1016,11 +1164,8 @@ ArcadeBoard {
                     readonly property int region: root.d.routes?.[index] ?? 0
                     readonly property int contact: root.d.contacts?.[index] ?? -1
                     Accessible.name: text+(contact<0?"":" · "+root.effects[contact])
-                    ToolTip.visible: contact>=0 && (hovered || down || visualFocus)
-                    ToolTip.text: root.effects[contact] || ""
-                    ToolTip.delay: 350
-                    readonly property int rations: Math.min(10-(root.d.food||0),(root.bunker ? (index===0?2:0) : -1)+(root.built(0)?1:0))
-                    readonly property int healing: Math.min(8-(root.d.hp||0),(root.bunker && index===1?2:0)+(root.built(1)?1:0)+(root.returningCrew?1:0))
+                    readonly property int rations: Math.min(10-(root.d.food||0),(root.bunker ? (index===0?2:0) : -1)+(root.built(0)?1:0)+(root.d.aid?.[1]?1:0))
+                    readonly property int healing: Math.min(8-(root.d.hp||0),(root.bunker && index===1?2:0)+(root.built(1)?1:0)+(root.returningCrew?1:0)+(root.d.aid?.[2]?1:0))
                     readonly property string gain: (rations>0?"  ▣ +"+rations:rations<0?"  −1 ▣":"")+
                         (healing>0?"  ♥ +"+healing:"")
                     objectName: root.bunker?"echoRoute_"+index:index===0?"echoHome":"echoNext"
@@ -1090,7 +1235,7 @@ ArcadeBoard {
                         topPadding: root.bunker ? Math.max(0,route.height-31) : 0
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                         font.bold:true; font.pixelSize:13; fontSizeMode:Text.Fit; minimumPixelSize:9
-                        text:route.text; color:route.primary?"#332718":"#c5dad6"
+                        text:expedition.sideHud && expedition.sideWidth<255 ? (route.index ? "→" : "⌂") : route.text; color:route.primary?"#332718":"#c5dad6"
                     }
                 }
             }
@@ -1198,6 +1343,7 @@ ArcadeBoard {
                     visible:root.panelOpen; active:visible
                     sourceComponent: EchoPuzzle {
                         panel: root.d.panel || []
+                        radio: root.game.mode==="radio"
                         seed: root.d.seed||0
                         mine: root.mine
                         motion: !Theme.reducedMotion

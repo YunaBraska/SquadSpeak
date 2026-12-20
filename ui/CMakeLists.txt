@@ -1,12 +1,12 @@
 set_source_files_properties(../src/main.cpp ../src/headless.cpp PROPERTIES
     COMPILE_DEFINITIONS "SQUADSPEAK_VERSION=\"${SQUADSPEAK_VERSION}\"")
-qt_add_executable(squadspeak MACOSX_BUNDLE ../src/main.cpp ../src/headless.cpp ../src/headless.hpp ../src/audio_model.cpp ../src/audio_model.hpp ../src/app_feedback.hpp ../src/ptt_key.cpp ../src/ptt_key.hpp ../src/tray_menu.cpp ../src/tray_menu.hpp)
+qt_add_executable(squadspeak MACOSX_BUNDLE ../src/main.cpp ../src/scene_batch.cpp ../src/headless.cpp ../src/headless.hpp ../src/audio_model.cpp ../src/audio_model.hpp ../src/app_feedback.hpp ../src/ptt_key.cpp ../src/ptt_key.hpp ../src/tray_menu.cpp ../src/tray_menu.hpp)
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     set_source_files_properties(../src/main.cpp PROPERTIES LANGUAGE OBJCXX)
     target_link_libraries(squadspeak PRIVATE "-framework AppKit")
 endif()
 set_target_properties(squadspeak PROPERTIES LINKER_LANGUAGE CXX)
-set(squad_qml_files Theme.qml PanelWindow.qml PanelDialog.qml TextToolTip.qml ActionButton.qml MenuAction.qml EntryField.qml ChoiceBox.qml OptionCheck.qml Glyph.qml ProviderIcon.qml AudioSettings.qml Channels.qml ChatPanel.qml GameCard.qml GamePane.qml GameHelp.qml GameExample.qml GameBoard.qml ArcadeInfo.js ArcadeScenery.js ArcadeAvatar.qml ArcadeBoard.qml ElementsBoard.qml ArcadeViewport.qml ArcadeLandscape.qml TreasureTable.qml ArcadePane.qml ArcadePicker.qml ArcadeBanner.qml CloudBoard.qml StormBoard.qml StormScenery.js EchoBoard.qml EchoPuzzle.qml IslandBoard.qml ForestBoard.qml CrystalHealth.qml LootBoard.qml LootCard.qml TrailBoard.qml NeonBoard.qml RelicBoard.qml PartyBoard.qml ElementsIcon.qml VoiceAvatar.qml AvatarAtlas.js SettingSlider.qml SettingToggle.qml SpectrumView.qml ScreenPanel.qml)
+set(squad_qml_files Theme.qml PanelWindow.qml PanelDialog.qml TextToolTip.qml ActionButton.qml MenuAction.qml EntryField.qml ChoiceBox.qml OptionCheck.qml Glyph.qml ProviderIcon.qml AudioSettings.qml Channels.qml Studio.qml StudioButton.qml StudioBuilder.qml StudioPets.qml StudioArt.js SceneMotion.qml ChatPanel.qml GameCard.qml GamePane.qml GameHelp.qml GameExample.qml GameBoard.qml ArcadeInfo.js ArcadeFunkenArt.js ArcadeScenery.js ArcadeAvatar.qml ArcadeBoard.qml CardFrame.qml ArcadeToken.qml ArcadeBurst.qml StrategyUnit.qml ArcadeFigure.qml ArcadeFigures.js UnitHealth.qml ElementsBoard.qml ArcadeViewport.qml ArcadeLandscape.qml TreasureTable.qml ArcadePane.qml ArcadeResults.qml ArcadePicker.qml ArcadeBanner.qml ArcadeCorners.qml CloudBoard.qml FrontierBoard.qml FrontierArt.js FrontierTerrain.js StormBoard.qml StormScenery.js EchoBoard.qml FunkenBoard.qml ConvoyBoard.qml ConvoyArt.js EchoPuzzle.qml IslandScenery.js IslandBoard.qml ForestBoard.qml CrystalHealth.qml LootBoard.qml LootCard.qml TrailBoard.qml NeonBoard.qml RelicBoard.qml SketchPaper.qml PartyBoard.qml ElementsIcon.qml VoiceAvatar.qml AvatarAtlas.js SettingSlider.qml SettingToggle.qml SpectrumView.qml ScreenPanel.qml)
 set(squad_resource_files icons/app.png icons/teamspeak.png icons/mumble.png avatars/mossling.png avatars/courier.png avatars/mechanic.png avatars/system.png avatars/system-animated.png
     avatars/ember-dragon.png
     avatars/moon-owl.png
@@ -31,18 +31,8 @@ set(squad_resource_files icons/app.png icons/teamspeak.png icons/mumble.png avat
     games/elements/core.png
     games/elements/trap.png
     games/elements/hidden.png
-    games/arcade/10.png
-    games/arcade/11.png
     games/arcade/12.png
     games/arcade/13.png
-    games/arcade/14.png
-    games/arcade/15.png
-    games/arcade/4.png
-    games/arcade/5.png
-    games/arcade/6.png
-    games/arcade/7.png
-    games/arcade/8.png
-    games/arcade/9.png
     games/arcade/banner-cloud.png
     games/arcade/banner-draw.png
     games/arcade/banner-elements.png
@@ -76,6 +66,10 @@ endif()
 if(TARGET squad_updater)
     target_sources(squadspeak PRIVATE ../src/app_updates.mm ../src/app_updates.hpp)
     target_link_libraries(squadspeak PRIVATE squad_updater)
+endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_sources(squadspeak PRIVATE ../src/system_appearance_linux.cpp ../src/system_appearance.hpp)
+    target_link_libraries(squadspeak PRIVATE Qt6::DBus)
 endif()
 if(APPLE)
     set(squad_bundle_localizations "")
@@ -176,7 +170,7 @@ endif()
 if(IOS)
     set(squad_platform_plist "<key>CFBundleDisplayName</key><string>SquadSpeak</string>
         <key>LSRequiresIPhoneOS</key><true/>
-        <key>NSMotionUsageDescription</key><string>SquadSpeak uses tilt locally to move light and scenery in games.</string>
+        <key>NSMotionUsageDescription</key><string>SquadSpeak uses tilt locally to move light and scenery in games and the office.</string>
         <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
         <key>UILaunchScreen</key><dict/>
         <key>UISupportedInterfaceOrientations</key><array>

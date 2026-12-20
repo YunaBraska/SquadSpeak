@@ -160,12 +160,8 @@
             <translation>Η ένταση εξόδου πρέπει να είναι μεταξύ 0 και 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Η ενίσχυση του συμμετέχοντα πρέπει να είναι μεταξύ 0 και 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Η ένταση ήχου του συμμετέχοντα πρέπει να είναι μεταξύ 0 και 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Η ένταση ήχου του συμμετέχοντα πρέπει να είναι μεταξύ 0 και 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Επιβεβαίωση</translation>
+        </message>
+        <message>
             <source>Hosts</source>
             <translation>Οικοδεσπότες</translation>
         </message>
@@ -446,8 +446,8 @@
             <translation>Λαμβανόμενος ήχος</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Αναζήτηση καναλιών</translation>
+            <source>Search rooms</source>
+            <translation>Αναζήτηση δωματίων</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -506,8 +506,8 @@
             <translation>Μοιραστείτε ένα όνομα DNS όπως my-channel.duckdns.org:%1. Ο δρομολογητής ή ο πάροχος DDNS διατηρεί ενημερωμένη τη διεύθυνση IP του. Το SquadSpeak επιλύει ξανά το όνομα κατά την επανασύνδεση.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Στο δρομολογητή του κεντρικού υπολογιστή, προωθήστε τη θύρα %2 %1 στον κεντρικό υπολογιστή και αφήστε το να περάσει από το τείχος προστασίας. Ορίστε έναν κωδικό πρόσβασης καναλιού.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Στο δρομολογητή του κεντρικού υπολογιστή, προωθήστε τη θύρα %2 %1 στον κεντρικό υπολογιστή και αφήστε το να περάσει από το τείχος προστασίας. Ορίστε έναν κωδικό πρόσβασης δωματίου.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -520,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Χαμηλό</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -606,6 +598,14 @@
             <translation>Ωκεανός</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Προσθήκη στα αγαπημένα</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Αφαίρεση από τα αγαπημένα</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Ραδιόφωνο</translation>
         </message>
@@ -614,12 +614,12 @@
             <translation>Θέμα</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Αποθηκευμένο κανάλι</translation>
+            <source>Saved room</source>
+            <translation>Αποθηκευμένο δωμάτιο</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Το κανάλι δεν είναι διαθέσιμο</translation>
+            <source>Room unavailable</source>
+            <translation>Το δωμάτιο δεν είναι διαθέσιμο</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -650,20 +650,24 @@
             <translation>Επιτρέψτε το τηλεχειριστήριο</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Μείωση κίνησης</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Κινούμενα πορτρέτα</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Δεν υπάρχουν ακόμη κοντινά κανάλια.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Δεν υπάρχουν ακόμη κοντινά δωμάτια.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Νέος κωδικός καναλιού</translation>
+            <source>New room password</source>
+            <translation>Νέος κωδικός δωματίου</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Ο κωδικός πρόσβασης του καναλιού σας</translation>
+            <source>Your room password</source>
+            <translation>Ο κωδικός πρόσβασης του δωματίου σας</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -738,8 +742,8 @@
             <translation>Αφαιρέστε</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Κατάργηση καναλιού</translation>
+            <source>Remove room</source>
+            <translation>Κατάργηση δωματίου</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -814,12 +818,12 @@
             <translation>Δοκιμάστε ξανά σε %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Προσθήκη καναλιού</translation>
+            <source>Add room</source>
+            <translation>Προσθήκη δωματίου</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Κανάλι</translation>
+            <source>Room</source>
+            <translation>Δωμάτιο</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -894,8 +898,8 @@
             <translation>Έλεγχος συσκευής</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Κωδικός πρόσβασης καναλιού</translation>
+            <source>Room password</source>
+            <translation>Κωδικός πρόσβασης δωματίου</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -906,28 +910,28 @@
             <translation>Σταθμός επεξεργασίας</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Επιλογές καναλιού</translation>
+            <source>Room options</source>
+            <translation>Επιλογές δωματίου</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Ισχύει νέος κωδικός πρόσβασης στην επόμενη σύνδεση. Τα συνδεδεμένα μέλη παραμένουν.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Προσθήκη καναλιού</translation>
+            <source>Add a room</source>
+            <translation>Προσθήκη δωματίου</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Δεν υπάρχουν ακόμα κανάλια</translation>
+            <source>No rooms yet</source>
+            <translation>Δεν υπάρχουν ακόμα δωμάτια</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Εγκρίθηκε η πρόσβαση</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Περιμένω το κανάλι σας</translation>
+            <source>Waiting for your room</source>
+            <translation>Περιμένω το δωμάτιο σας</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -942,12 +946,12 @@
             <translation>Συνδέεται με φωνή</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Πληροφορίες καναλιού</translation>
+            <source>Room info</source>
+            <translation>Πληροφορίες δωματίου</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Όνομα καναλιού</translation>
+            <source>Room name</source>
+            <translation>Όνομα δωματίου</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -962,8 +966,8 @@
             <translation>Όνομα bot συστήματος</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Αναζήτηση κοντινών καναλιών...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Αναζήτηση κοντινών δωματίων...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1102,24 +1106,24 @@
             <translation>Το %1 θέλει να συμμετάσχει στο %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>Αναγνωριστικό καναλιού</translation>
+            <source>Room ID</source>
+            <translation>Αναγνωριστικό δωματίου</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Δημιουργία</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Φιλοξενήστε ένα κανάλι</translation>
+            <source>Host a room</source>
+            <translation>Φιλοξενήστε ένα δωμάτιο</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Να καταργηθεί το δικό του κανάλι;</translation>
+            <source>Remove own room?</source>
+            <translation>Να καταργηθεί το δικό του δωμάτιο;</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Διαγράφει το ιστορικό, τις εικόνες, τις άδειες και τις ρυθμίσεις ραδιοφώνου αυτού του καναλιού.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Διαγράφει το ιστορικό, τις εικόνες, τις άδειες και τις ρυθμίσεις ραδιοφώνου αυτού του δωματίου.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1198,12 +1202,12 @@
             <translation>Λήψη</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Χειρισμός PTT, συνομιλίας και καναλιών. Χρησιμοποιείται το μικρόφωνο της ελεγχόμενης συσκευής.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Χειρισμός PTT, συνομιλίας και δωματίων. Χρησιμοποιείται το μικρόφωνο της ελεγχόμενης συσκευής.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Σύνδεσε την άλλη συσκευή σε ένα από τα κανάλια σου και μετά επίτρεψέ την εδώ.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Σύνδεσε την άλλη συσκευή σε ένα από τα δωμάτια σου και μετά επίτρεψέ την εδώ.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1250,8 +1254,8 @@
             <translation>Συνομιλία</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Παιχνίδι</translation>
+            <source>Pin to side</source>
+            <translation>Καρφίτσωμα στο πλάι</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1261,7 +1265,55 @@
             <source>Next station</source>
             <translation>Επόμενος σταθμός</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Μόνο η ομάδα</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Όλο το δωμάτιο</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Γραφείο</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Αντιγραφή συνδέσμου πρόσκλησης</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Μόνο τοπικό δίκτυο</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Δεν ελέγχθηκε η πρόσβαση μέσω διαδικτύου</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Πρόσκληση</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Δημόσια</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Εμφάνιση διεύθυνσης</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>Το ifconfig.me βλέπει την IP σου. Οι προσκλήσεις αποκωδικοποιούνται.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Νέο δωμάτιο</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Μετακίνηση</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1385,8 +1437,8 @@
             <translation>Ο %1 αποβλήθηκε.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>Το %1 αποκλείστηκε από το κανάλι.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>Το %1 αποκλείστηκε από το δωμάτιο.</translation>
         </message>
     </context>
     <context>
@@ -1396,8 +1448,8 @@
             <translation>Αποστολή</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Το κανάλι άλλαξε. Ελέγξτε το προσχέδιο πριν το στείλετε.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Το δωμάτιο άλλαξε. Ελέγξτε το προσχέδιο πριν το στείλετε.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1770,6 +1822,10 @@
             <translation>Δεν ήταν δυνατή η δημιουργία του καταλόγου ρυθμίσεων.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Υπάρχουν και τα δύο προεπιλεγμένα προφίλ διακομιστή. Επιλέξτε το αρχικό προφίλ με --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Αυτό το προφίλ SquadSpeak εκτελείται ήδη ή δεν μπορεί να κλειδωθεί.</translation>
         </message>
@@ -1884,8 +1940,8 @@
             <translation>Το τηλεχειριστήριο διακόπηκε. Η τελευταία κατάσταση του κουμπιού push-to-talk διατηρείται.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Η συνομιλία ακυρώθηκε επειδή άλλαξε το κανάλι.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Η συνομιλία ακυρώθηκε επειδή άλλαξε το δωμάτιο.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1896,16 +1952,16 @@
             <translation>Επανασύνδεση στον στόχο ελέγχου. Η τελευταία κατάσταση κλειδιού διατηρείται.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Έτοιμο για τοπικά κανάλια.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Έτοιμο για τοπικά δωμάτια.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Αφήστε την απομακρυσμένη λειτουργία πριν ανοίξετε ένα κανάλι.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Αφήστε την απομακρυσμένη λειτουργία πριν ανοίξετε ένα δωμάτιο.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Η διεύθυνση καναλιού ή η ταυτότητα της συσκευής δεν είναι έγκυρη.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Η διεύθυνση δωματίου ή η ταυτότητα της συσκευής δεν είναι έγκυρη.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1916,16 +1972,16 @@
             <translation>Το τοπικό κατάστημα αδειών είναι γεμάτο.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Δεν ήταν δυνατή η αποθήκευση των δικαιωμάτων καναλιού: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Δεν ήταν δυνατή η αποθήκευση των δικαιωμάτων δωματίου: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Ο κωδικός πρόσβασης μπορεί να περιέχει το πολύ 1024 UTF-8 byte και καθόλου χαρακτήρες ελέγχου.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Καταργήθηκε ο κωδικός πρόσβασης καναλιού. Τα δικαιώματα συσκευής παραμένουν.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Καταργήθηκε ο κωδικός πρόσβασης δωματίου. Τα δικαιώματα συσκευής παραμένουν.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1936,8 +1992,8 @@
             <translation>Η επαλήθευση κωδικού πρόσβασης είναι απασχολημένη. Περιμένετε σύντομα.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Αποθήκευση κωδικού πρόσβασης καναλιού.</translation>
+            <source>Saving room password.</source>
+            <translation>Αποθήκευση κωδικού πρόσβασης δωματίου.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1952,8 +2008,8 @@
             <translation>Έλεγχος κωδικού πρόσβασης.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Συνδέθηκε, αλλά δεν ήταν δυνατή η αποθήκευση του κωδικού πρόσβασης του καναλιού.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Συνδέθηκε, αλλά δεν ήταν δυνατή η αποθήκευση του κωδικού πρόσβασης του δωματίου.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1964,8 +2020,8 @@
             <translation>Η ταυτότητα της συσκευής δεν είναι ακόμη έτοιμη.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Μη διαθέσιμος εντοπισμός τοπικού καναλιού: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Μη διαθέσιμος εντοπισμός τοπικού δωματίου: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1992,32 +2048,32 @@
             <translation>Η πρόσβαση στη συσκευή στη θύρα %1 δεν είναι διαθέσιμη: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Άνοιξε το δικό του κανάλι.</translation>
+            <source>Own room opened.</source>
+            <translation>Άνοιξε το δικό του δωμάτιο.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Το δικό του κανάλι έκλεισε.</translation>
+            <source>Own room closed.</source>
+            <translation>Το δικό του δωμάτιο έκλεισε.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Κανάλι</translation>
+            <source>Room</source>
+            <translation>Δωμάτιο</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Προσθέστε αυτό το κανάλι πριν ενεργοποιήσετε την αυτόματη σύνδεση.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Προσθέστε αυτό το δωμάτιο πριν ενεργοποιήσετε την αυτόματη σύνδεση.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Αυτό το κανάλι δεν έχει αποθηκευτεί.</translation>
+            <source>This room is not saved.</source>
+            <translation>Αυτό το δωμάτιο δεν έχει αποθηκευτεί.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Μη έγκυρη ταυτότητα συσκευής.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Η λειτουργία χωρίς κεφαλή δεν έχει προσωπική συμμετοχή καναλιού.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Η λειτουργία χωρίς κεφαλή δεν έχει προσωπική συμμετοχή δωματίου.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2140,8 +2196,8 @@
             <translation>Η ελεγχόμενη συσκευή δεν είναι συνδεδεμένη. Η τελευταία κατάσταση του κουμπιού push-to-talk διατηρείται.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Το κανάλι που προβλήθηκε άλλαξε. Προσπαθήστε ξανά.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Το δωμάτιο που προβλήθηκε άλλαξε. Προσπαθήστε ξανά.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2268,12 +2324,12 @@
             <translation>Ο ομότιμος δεν ανέφερε έγκυρη πρόσβαση στη συσκευή.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Η συσκευή είναι προσβάσιμη αλλά δεν έχει ανοίξει κανάλι.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Η συσκευή είναι προσβάσιμη αλλά δεν έχει ανοίξει δωμάτιο.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>Το %1 επιτρέπεται για το κανάλι σας.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>Το %1 επιτρέπεται για το δωμάτιο σας.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2292,12 +2348,12 @@
             <translation>Έλεγχος ταυτότητας συσκευής στο %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Δεν ήταν δυνατή η επιβεβαίωση της ταυτότητας του καναλιού.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Δεν ήταν δυνατή η επιβεβαίωση της ταυτότητας του δωματίου.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Η ταυτότητα του καναλιού δεν ταιριάζει.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Η ταυτότητα του δωματίου δεν ταιριάζει.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2312,8 +2368,8 @@
             <translation>Δημιουργία κρυπτογραφημένης σύνδεσης.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Δεν έχει συνδεθεί σε κανάλι φωνής.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Δεν έχει συνδεθεί σε δωμάτιο φωνής.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2324,8 +2380,8 @@
             <translation>Ο κωδικός δεν είναι αποδεκτός. Ελέγξτε το και εισάγετέ το ξανά.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Αυτό το κανάλι απαιτεί κωδικό πρόσβασης.</translation>
+            <source>This room requires a password.</source>
+            <translation>Αυτό το δωμάτιο απαιτεί κωδικό πρόσβασης.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2336,16 +2392,16 @@
             <translation>Αναμονή για έγκριση κεντρικού υπολογιστή.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Καταργηθήκατε από αυτό το κανάλι. Μπορείτε να εγγραφείτε ξανά.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Καταργηθήκατε από αυτό το δωμάτιο. Μπορείτε να εγγραφείτε ξανά.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Είστε αποκλεισμένοι από αυτό το κανάλι.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Είστε αποκλεισμένοι από αυτό το δωμάτιο.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Αυτή η συσκευή βρίσκεται στο κανάλι μέσω νεότερης σύνδεσης.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Αυτή η συσκευή βρίσκεται στο δωμάτιο μέσω νεότερης σύνδεσης.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2376,12 +2432,12 @@
             <translation>Δεν ήταν δυνατή η αποστολή του μηνύματος.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Το τοπικό κανάλι ή το μήνυμα δεν είναι έτοιμο.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Το τοπικό δωμάτιο ή το μήνυμα δεν είναι έτοιμο.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Δεν ήταν δυνατή η αποθήκευση του συμβάντος καναλιού: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Δεν ήταν δυνατή η αποθήκευση του συμβάντος δωματίου: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2396,48 +2452,48 @@
             <translation>Ο κεντρικός υπολογιστής είναι απασχολημένος. Δοκίμασε ξανά σε λίγο.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Όλα τα δικά τους κανάλια χρησιμοποιούν την κοινόχρηστη θύρα της συσκευής.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Όλα τα δικά τους δωμάτια χρησιμοποιούν την κοινόχρηστη θύρα της συσκευής.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Ένα ενεργό πάσο Supporter επιτρέπει έως και δέκα δικά του κανάλια.</translation>
+            <source>Room limit reached.</source>
+            <translation>Συμπληρώθηκε το όριο δωματίων.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Λείπουν οι ρυθμίσεις ενός ιδιόκτητου καναλιού.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Λείπουν οι ρυθμίσεις ενός ιδιόκτητου δωματίου.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Δεν ήταν δυνατή η προετοιμασία των δεδομένων καναλιού για κατάργηση.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Δεν ήταν δυνατή η προετοιμασία των δεδομένων δωματίου για κατάργηση.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Δεν ήταν δυνατή η δημιουργία χώρου αποθήκευσης καναλιών.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Δεν ήταν δυνατή η δημιουργία χώρου αποθήκευσης δωματίων.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Το κανάλι δεν είναι διαθέσιμο</translation>
+            <source>Room unavailable</source>
+            <translation>Το δωμάτιο δεν είναι διαθέσιμο</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Επιλέξτε ένα κανάλι από αυτόν τον κεντρικό υπολογιστή.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Επιλέξτε ένα δωμάτιο από αυτόν τον κεντρικό υπολογιστή.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Μη έγκυρη ταυτότητα καναλιού που ανήκει.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Μη έγκυρη ταυτότητα δωματίου που ανήκει.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Δεν ήταν δυνατή η διαγραφή των δεδομένων καναλιού που αφαιρέθηκαν.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Δεν ήταν δυνατή η διαγραφή των δεδομένων δωματίου που αφαιρέθηκαν.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Ο ομότιμος ανέφερε μια μη έγκυρη λίστα καναλιών.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Ο ομότιμος ανέφερε μια μη έγκυρη λίστα δωματίων.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Δεν ήταν δυνατή η ανάγνωση των αδειών του καναλιού.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Δεν ήταν δυνατή η ανάγνωση των αδειών του δωματίου.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2576,24 +2632,24 @@
             <translation>Μη έγκυρη διάρκεια ισχύος μηνύματος.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Μη έγκυρη λίστα ιδιόκτητων καναλιών.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Μη έγκυρη λίστα ιδιόκτητων δωματίων.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Μη έγκυρος χρόνος αναμονής αιτημάτων.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Μη έγκυρη αποθηκευμένη λίστα καναλιών.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Μη έγκυρη αποθηκευμένη λίστα δωματίων.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Μη έγκυρο αποθηκευμένο κανάλι.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Μη έγκυρο αποθηκευμένο δωμάτιο.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Μη έγκυροι αποθηκευμένοι αποκλεισμοί καναλιών.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Μη έγκυροι αποθηκευμένοι αποκλεισμοί δωματίων.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2612,12 +2668,12 @@
             <translation>Οι αποθηκευμένες αντιστοιχίσεις διευθύνσεων δεν είναι έγκυρες.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Ο αποθηκευμένος κωδικός καναλιού δεν είναι έγκυρος.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Ο αποθηκευμένος κωδικός δωματίου δεν είναι έγκυρος.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Οι αποθηκευμένες άδειες καναλιού δεν είναι έγκυρες.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Οι αποθηκευμένες άδειες δωματίου δεν είναι έγκυρες.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2660,8 +2716,8 @@
             <translation>Μη υποστηριζόμενος κωδικοποιητής ήχου</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Δεν επιτρέπεται η ομιλία σε αυτό το κανάλι.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Δεν επιτρέπεται η ομιλία σε αυτό το δωμάτιο.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3139,8 +3195,8 @@
             <translation>Ρυθμίσεις</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Κανάλια</translation>
+            <source>Rooms</source>
+            <translation>Δωμάτια</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3865,6 +3921,66 @@
             <source>Safe</source>
             <translation>Ασφαλές</translation>
         </message>
+        <message>
+            <source>Compass</source>
+            <translation>Πυξίδα</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Μπλόφα</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Ανταλλαγή</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Φανάρι</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Σφραγίδα</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Δωροδοκία</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Ψίθυρος</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Δείχνει το μισό με λιγότερες παγίδες. ↔ σημαίνει ισοπαλία.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Βάλε ένα ? σε όποιο σεντούκι θες για να το δουν όλοι.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Πρότεινε στον επόμενο τυφλή ανταλλαγή καρτών.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Μέτρα τις παγίδες ακριβώς δεξιά και αριστερά.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Κλείδωσε ένα σεντούκι ως την επόμενη σειρά σου.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Δώσε έναν θησαυρό. Ο επόμενος ανοίγει πρώτος.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Ένας αποκλεισμένος παίκτης μπορεί να προτείνει σεντούκι.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Όταν μένουν μόνο παγίδες, εμφανίζονται νέα σεντούκια.</translation>
+        </message>
     </context>
     <context>
         <name>PartyBoard</name>
@@ -3893,7 +4009,78 @@
         </message>
     </context>
     <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Τοποθέτησε τα πλοία σου</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Σόναρ</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Ασπίδα</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Δόλωμα</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Μία εντολή ανά γύρο</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Βύθισε τον εχθρικό στόλο</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Πλοίο σε διπλανό τετράγωνο</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Το σόναρ καθοδηγεί μία βολή συμπαίκτη</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Άθικτα τμήματα πλοίων και δολώματα</translation>
+        </message>
+    </context>
+    <context>
         <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Νηοπομπή στην ομίχλη</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Κράτησε τον πυρήνα</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Συνοδεία</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Σημείο ελέγχου</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Στοιχεία ομάδας</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Σκυταλοδρομία σκίτσου</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Κινούμενο σχέδιο</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Κωδικός ασυρμάτου</translation>
+        </message>
         <message>
             <source>Stormbridge</source>
             <translation>Γέφυρα της καταιγίδας</translation>
@@ -3941,6 +4128,34 @@
         <message>
             <source>Quick Sketch</source>
             <translation>Γρήγορο σκίτσο</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Κυνήγι με θηλιά</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Επικράτεια</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Αλλαγή δέρματος</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Σκυταλοδρομία</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Επικήρυξη</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Συμβίωση</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Άλσος των σπινθήρων</translation>
         </message>
     </context>
     <context>
@@ -4232,6 +4447,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Rotate</source>
+            <translation>Περιστροφή</translation>
+        </message>
+        <message>
             <source>Place four units across two lanes</source>
             <translation>Τοποθέτησε τέσσερις μονάδες σε δύο γραμμές</translation>
         </message>
@@ -4343,6 +4562,10 @@
             <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
             <translation>Επιλέξτε με τη σειρά μπόνους πύργων. Αθροίζονται. Αν παραλείψετε, επιλέγει το παιχνίδι.</translation>
         </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Ταίριαξε τις εξόδους. Ολοκλήρωσε διαδρομές ή περικύκλωσε περιοχές για να πάρεις πίσω τους φύλακες.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4364,6 +4587,282 @@
         <message>
             <source>Crystal</source>
             <translation>Κρύσταλλος</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Σημείο συγκέντρωσης</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Ακριτικά βασίλεια</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Κάστρο</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Στρατώνας</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Στάβλος</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Μύλος</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Πύργος</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Εργάτης</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Στρατιώτης</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Ιππότης</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Στρατός</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Ξύλο</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Πάτησε σε κενό πεδίο για να χτίσεις</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Εκπαίδευση ή έρευνα</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Επίλεξε στρατεύματα και πάτησε στον προορισμό</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Πριονιστήριο</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Σιδηρουργείο</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Πύργος μάγων</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Εργαστήριο</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Τοξότης</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Μάγος</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Θεραπευτής</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Καταπέλτης</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Άγαλμα</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Περισσότερα</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 δ. χωρίς εχθρούς</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Κράτησε μια μονάδα στον κύκλο</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Rectangle</source>
+            <translation>Ορθογώνιο</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Έλλειψη</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Κείμενο</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Γόμα</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Σκούρο μπλε</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Μπλε</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Κόκκινο</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Πράσινο</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Μωβ</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Πορτοκαλί</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Αναίρεση</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Κατοικίδια</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Πίσω</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Κοινοποίηση αυτής της διεύθυνσης σε όλους στο δωμάτιο;</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Αντιδράσεις</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Αντικείμενα</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Δωμάτια</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Κατασκευαστές</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Έλεγξε το μέγεθος του δωματίου, τη θέση και τα δικαιώματα</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Ματ</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Λείο</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Τραχύ</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Γυαλιστερό</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Προηγούμενη εικόνα</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Επόμενη εικόνα</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Τυχαία εικόνα</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Επανάληψη</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Διάλεξε θέση</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Δάπεδο</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Τοίχος</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Πάνω</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Χαλί</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Επιλογή περιοχής</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Ιδιοκτησία</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Πλακίδιο</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Περιοχή</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Κράτησε τον φύλακα</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Τοποθέτησε φύλακα</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Ελεύθερο</translation>
         </message>
     </context>
 </TS>

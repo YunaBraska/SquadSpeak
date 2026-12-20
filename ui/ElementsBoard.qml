@@ -5,10 +5,21 @@ ArcadeBoard {
     id: root
     readonly property alias camera: viewport
     readonly property alias effectRunning: board.effectRunning
+    // Reserve the excess space around a square map independently of zoom.
+    // Zooming must not resize the viewport and reset a manual camera.
+    readonly property real portraitSize: Math.min(56,height/8,width/10)
+    readonly property bool sideRanks: width>=height*.95
+    readonly property real gutter: board.columnsCount===23 ? portraitSize+8 : 0
+    ArcadeLandscape { scene:"forest"; match:root.game.id || ""; visible:viewport.visible }
+    Rectangle { anchors.fill:parent; color:"#4207132a" }
     ArcadeViewport {
         id: viewport
         gameId: "elements"
         anchors.fill: parent
+        anchors.leftMargin:root.sideRanks ? root.gutter : 0
+        anchors.rightMargin:anchors.leftMargin
+        anchors.topMargin:root.sideRanks ? 0 : root.gutter
+        anchors.bottomMargin:anchors.topMargin
         mapWidth: Math.max(0,Math.min(width,height/board.ratio))
         mapHeight: mapWidth*board.ratio
         detailZoom: board.columnsCount===7 ? 1.65 : Math.min(board.columnsCount/8,
@@ -31,49 +42,64 @@ ArcadeBoard {
             }
             return Qt.point((left+right)/2,(top+bottom)/2)
         }
-        onVisibleChanged: if(visible) frame(false)
-        ArcadeLandscape { parent: viewport; z: -1; scene: "forest"; match: root.game.id || ""; visible: viewport.visible }
-        Rectangle { anchors.fill: parent; color: "#4207132a" }
-        Repeater {
-            model: viewport.visible ? root.pane.players.length : 0
-            ArcadeAvatar {
-                required property int index
-                pane: root.pane; seat: index
-                z: 2
-                // In the overview each pair fits the empty corner beside its two camps.
-                readonly property bool byCamp: board.columnsCount===23 && !viewport.enlarged
-                readonly property point corner: {
-                    const horizontal=index%4<2
-                    const dx=(horizontal ? 2.1 : .86)*board.tileSize
-                    const dy=(horizontal ? .86 : 2.1)*board.tileSize
-                    return Qt.point(index===0 || index>=5 ? board.width-dx : dx,
-                                    index<3 || index===7 ? board.height-dy : dy)
-                }
-                width: Math.min(34,byCamp ? board.tileSize*1.6 : viewport.width/9); height: width
-                x: byCamp ? board.x+corner.x-width/2 : viewport.contentX+(index%2 ? viewport.width-width-3 : 3)
-                y: {
-                    if (byCamp) return board.y+corner.y-height/2
-                    const offset=Math.floor(index/2)*(height+2)+3
-                    const below=board.columnsCount===23 && board.settingUp && viewport.home.y<.5
-                    return viewport.contentY+(below ? viewport.height-offset-height : offset)
-                }
-                opacity: speaking || root.game.turn===identity ? 1 : .79
-            }
-        }
+        startClose: board.settingUp && board.columnsCount>7 && mapWidth/board.columnsCount<32
+        onStartCloseChanged: if (visible && !manualView) frame(startClose)
+        onVisibleChanged: if (visible && !manualView) frame(startClose)
         GameBoard {
             id: board
             objectName: viewport.visible ? "board_elements":""
             readonly property real ratio: columnsCount===7 ? 6/7 : 1
             width: viewport.mapWidth*viewport.zoom; height: width*ratio
             x: viewport.insetX; y: viewport.insetY
+            highlightedSeat:root.highlightedSeat
             game: root.game; identity: root.pane.identity
             core: root.pane.core; trap: root.pane.trap
             settingUp: root.pane.settingUp; selected: root.pane.selected; myTurn: root.pane.myTurn; choosing: root.pane.choosing
             onCellPicked: cell=>root.pane.pick(cell,board)
             onElementPicked: kind=>root.pane.act("choose",{choice:kind})
             onPieceHeard: kind=>root.pane.feedbackRequested("piece-"+kind)
-            onChoosingChanged: if (choosing && viewport.enlarged)
-                Qt.callLater(function() { if (board.choosing) viewport.centerAt(viewport.tileCenter(board.fighter)) })
+            onChoosingChanged: if (choosing) Qt.callLater(function() {
+                if (!board.choosing || !board.visible) return
+                if (!viewport.enlarged && board.tileSize<31) viewport.frame(true)
+                if (viewport.enlarged) viewport.centerAt(viewport.tileCenter(board.fighter))
+            })
+            onSelectedChanged: if (selected>=0 && tileSize<26 && !viewport.manualView)
+                Qt.callLater(function() { if (board.selected>=0 && board.visible) viewport.frame(true) })
+        }
+    }
+    Repeater {
+        model: viewport.visible ? root.pane.players.length : 0
+        ArcadeAvatar {
+            required property int index
+            focusBoard:root; pane: root.pane; seat: index
+            z:2
+            readonly property bool inMargin:root.gutter>0 && !byCamp
+            // In the overview each pair fits the empty corner beside its two camps.
+            readonly property bool byCamp: board.columnsCount===23 && !viewport.enlarged
+            readonly property point corner: {
+                const horizontal=index%4<2
+                const dx=(horizontal ? 2.1 : .86)*board.tileSize
+                const dy=(horizontal ? .86 : 2.1)*board.tileSize
+                return Qt.point(index===0 || index>=5 ? board.width-dx : dx,
+                                index<3 || index===7 ? board.height-dy : dy)
+            }
+            // The host can already have advanced the turn while a move is still travelling.
+            turnMarker:root.game.phase==="playing" &&
+                (board.effectRunning ? board.motion.attacker : root.game.turn)===identity
+            width:byCamp ? Math.min(66,board.tileSize*1.6) : root.portraitSize
+            height:width
+            readonly property real slot: (Math.floor(index/2)-1.5)*(width+6)-width/2
+            x: {
+                if(byCamp) return viewport.x+board.x-viewport.contentX+corner.x-width/2
+                if(inMargin) return root.sideRanks ? (index%2 ? root.width-width-4 : 4) : root.width/2+slot
+                return index%2 ? root.width-width-3 : 3
+            }
+            y: {
+                if (byCamp) return viewport.y+board.y-viewport.contentY+corner.y-height/2
+                if(inMargin) return root.sideRanks ? root.height/2+slot : (index%2 ? root.height-height-4 : 4)
+                return Math.floor(index/2)*(height+2)+3
+            }
+            opacity: mine || highlighted || speaking || turnMarker ? 1 : .79
         }
     }
 }

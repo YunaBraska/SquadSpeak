@@ -160,12 +160,8 @@
             <translation>Ելքի ծավալը պետք է լինի 0-ից 1-ի միջև</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Ուժեղացումը մասնակցի համար պետք է լինի 0-ից 2-ի միջև</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Մասնակիցների ծավալը պետք է լինի 0-ից 2-ի սահմաններում</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Մասնակիցների ծավալը պետք է լինի 0-ից 5-ի սահմաններում</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Հաստատել</translation>
+        </message>
+        <message>
             <source>Hosts</source>
             <translation>Հյուրընկալներ</translation>
         </message>
@@ -446,8 +446,8 @@
             <translation>Ստացված ձայն</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Որոնել ալիքներ</translation>
+            <source>Search rooms</source>
+            <translation>Որոնել սենյակներ</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -506,8 +506,8 @@
             <translation>Կիսվեք DNS անունով, ինչպիսին է my-channel.duckdns.org:%1: Ձեր երթուղիչը կամ DDNS մատակարարը թարմացնում է իր IP հասցեն. SquadSpeak-ը նորից միանում է անունը:</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Հյուրընկալողի երթուղիչում փոխանցեք %2 %1 պորտը հոսթին և թույլ տվեք այն firewall-ի միջով: Սահմանեք ալիքի գաղտնաբառը:</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Հյուրընկալողի երթուղիչում փոխանցեք %2 %1 պորտը հոսթին և թույլ տվեք այն firewall-ի միջով: Սահմանեք սենյակի գաղտնաբառը:</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -520,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Ցածր</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 դ</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 ժ</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -606,6 +598,14 @@
             <translation>Օվկիանոս</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Ավելացնել ընտրյալներին</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Հեռացնել ընտրյալներից</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>ռադիո</translation>
         </message>
@@ -614,12 +614,12 @@
             <translation>Թեմա</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Պահված ալիք</translation>
+            <source>Saved room</source>
+            <translation>Պահված սենյակ</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Ալիքն անհասանելի է</translation>
+            <source>Room unavailable</source>
+            <translation>Սենյակն անհասանելի է</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -650,20 +650,24 @@
             <translation>Թույլատրել հեռակառավարումը</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Նվազեցնել շարժումը</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Անիմացե՛ք դիմանկարները</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Մոտակա ալիքներ դեռ չկան:</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Մոտակա սենյակներ դեռ չկան:</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Նոր ալիքի գաղտնաբառը</translation>
+            <source>New room password</source>
+            <translation>Նոր սենյակի գաղտնաբառը</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Ձեր ալիքի գաղտնաբառը</translation>
+            <source>Your room password</source>
+            <translation>Ձեր սենյակի գաղտնաբառը</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -738,8 +742,8 @@
             <translation>Հեռացնել</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Հեռացնել ալիքը</translation>
+            <source>Remove room</source>
+            <translation>Հեռացնել սենյակը</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -814,12 +818,12 @@
             <translation>Նորից փորձեք %1 վրկ-ից</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Ավելացնել ալիք</translation>
+            <source>Add room</source>
+            <translation>Ավելացնել սենյակ</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>ալիք</translation>
+            <source>Room</source>
+            <translation>Սենյակ</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -894,8 +898,8 @@
             <translation>Կառավարեք սարքը</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>ալիքի գաղտնաբառը</translation>
+            <source>Room password</source>
+            <translation>սենյակի գաղտնաբառը</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -906,28 +910,28 @@
             <translation>խմբագրման կայան</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>ալիքի ընտրանքներ</translation>
+            <source>Room options</source>
+            <translation>սենյակի ընտրանքներ</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Նոր գաղտնաբառ կկիրառվի հաջորդ միանալու ժամանակ: Կապակցված անդամները մնում են:</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Ավելացնել ալիք</translation>
+            <source>Add a room</source>
+            <translation>Ավելացնել սենյակ</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>ալիքներ դեռ չկան</translation>
+            <source>No rooms yet</source>
+            <translation>սենյակներ դեռ չկան</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Մուտքը հաստատված է</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Սպասում եմ ձեր ալիքին</translation>
+            <source>Waiting for your room</source>
+            <translation>Սպասում եմ ձեր սենյակին</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -942,12 +946,12 @@
             <translation>Միացված է ձայնին</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>ալիքի տվյալներ</translation>
+            <source>Room info</source>
+            <translation>սենյակի տվյալներ</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Ալիքի անվանումը</translation>
+            <source>Room name</source>
+            <translation>Սենյակի անվանումը</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -962,8 +966,8 @@
             <translation>Համակարգի բոտի անունը</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Մոտակա ալիքների որոնում...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Մոտակա սենյակների որոնում...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1102,24 +1106,24 @@
             <translation>%1 ցանկանում է միանալ %2-ին</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>ալիքի ID</translation>
+            <source>Room ID</source>
+            <translation>սենյակի ID</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Ստեղծել</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Հյուրընկալել ալիք</translation>
+            <source>Host a room</source>
+            <translation>Հյուրընկալել սենյակ</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Հեռացնե՞լ սեփական ալիքը:</translation>
+            <source>Remove own room?</source>
+            <translation>Հեռացնե՞լ սեփական սենյակը:</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Սա կջնջի այս ալիքի պատմությունը, պատկերները, թույլտվությունները և ռադիոյի կարգավորումները:</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Սա կջնջի այս սենյակի պատմությունը, պատկերները, թույլտվությունները և ռադիոյի կարգավորումները:</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1198,12 +1202,12 @@
             <translation>Ներբեռնել</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT-ի, զրույցի և ալիքների կառավարում։ Օգտագործվում է կառավարվող սարքի խոսափողը։</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT-ի, զրույցի և սենյակների կառավարում։ Օգտագործվում է կառավարվող սարքի խոսափողը։</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Միացրու մյուս սարքը քո ալիքներից մեկին, ապա թույլատրի՛ր այն այստեղ։</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Միացրու մյուս սարքը քո սենյակներից մեկին, ապա թույլատրի՛ր այն այստեղ։</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1250,8 +1254,8 @@
             <translation>Զրույց</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Խաղ</translation>
+            <source>Pin to side</source>
+            <translation>Ամրացնել կողքին</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1261,7 +1265,55 @@
             <source>Next station</source>
             <translation>Հաջորդ կայանը</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Միայն թիմը</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Ամբողջ սենյակը</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Գրասենյակ</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Պատճենել հրավերի հղումը</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Միայն տեղական ցանց</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Ինտերնետից մուտքը չի ստուգվել</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Հրավեր</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Հանրային</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Ցույց տալ հասցեն</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me-ն տեսնում է ձեր IP-ն։ Հրավերների կոդը կարելի է վերծանել։</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Նոր սենյակ</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Տեղափոխել</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1385,8 +1437,8 @@
             <translation>%1-ը դուրս է հանվել:</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1-ը արգելափակվել է ալիքից:</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1-ը արգելափակվել է սենյակից:</translation>
         </message>
     </context>
     <context>
@@ -1396,8 +1448,8 @@
             <translation>ուղարկել</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Ալիքը փոխվեց։ Ստուգեք նախագիծը ուղարկելուց առաջ:</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Սենյակը փոխվեց։ Ստուգեք նախագիծը ուղարկելուց առաջ:</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1770,6 +1822,10 @@
             <translation>Չհաջողվեց ստեղծել կարգավորումների պանակը.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Սերվերի երկու լռելյայն պրոֆիլներն էլ առկա են։ Ընտրեք սկզբնական պրոֆիլը --settings-file պարամետրով։</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Այս SquadSpeak պրոֆիլն արդեն գործարկված է կամ չի կարող կողպվել.</translation>
         </message>
@@ -1884,8 +1940,8 @@
             <translation>Հեռակառավարումն ընդհատվեց: "Սեղմել՝ խոսելու համար" կոճակի վերջին վիճակը պահպանվում է:</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Զրույցը չեղարկվել է, քանի որ փոխվել է ալիքը:</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Զրույցը չեղարկվել է, քանի որ փոխվել է սենյակը:</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1896,16 +1952,16 @@
             <translation>Վերամիացում կառավարման թիրախին: Վերջին առանցքային վիճակը պահպանվում է:</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Պատրաստ է տեղական ալիքների համար:</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Պատրաստ է տեղական սենյակների համար:</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Հեռակառավարման ռեժիմը թողեք ալիք բացելուց առաջ:</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Հեռակառավարման ռեժիմը թողեք սենյակ բացելուց առաջ:</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Ալիքի հասցեն կամ սարքի ինքնությունը անվավեր է:</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Սենյակի հասցեն կամ սարքի ինքնությունը անվավեր է:</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1916,16 +1972,16 @@
             <translation>Տեղական թույլտվությունների խանութը լիքն է:</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Ալիքի թույլտվությունները չհաջողվեց պահպանել՝ %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Սենյակի թույլտվությունները չհաջողվեց պահպանել՝ %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Գաղտնաբառը կարող է պարունակել առավելագույնը 1024 UTF-8 բայթ և առանց կառավարման նիշերի:</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Ալիքի գաղտնաբառը հեռացվել է: Սարքի թույլտվությունները մնում են:</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Սենյակի գաղտնաբառը հեռացվել է: Սարքի թույլտվությունները մնում են:</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1936,8 +1992,8 @@
             <translation>Գաղտնաբառի ստուգումը զբաղված է: Խնդրում ենք համառոտ սպասել:</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Պահպանում է ալիքի գաղտնաբառը:</translation>
+            <source>Saving room password.</source>
+            <translation>Պահպանում է սենյակի գաղտնաբառը:</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1952,8 +2008,8 @@
             <translation>Գաղտնաբառի ստուգում:</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Միացված է, բայց ալիքի գաղտնաբառը չհաջողվեց պահել:</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Միացված է, բայց սենյակի գաղտնաբառը չհաջողվեց պահել:</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1964,8 +2020,8 @@
             <translation>Սարքի ինքնությունը դեռ պատրաստ չէ:</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Տեղական ալիքի հայտնաբերումն անհասանելի է՝ %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Տեղական սենյակի հայտնաբերումն անհասանելի է՝ %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1992,32 +2048,32 @@
             <translation>Սարքի մուտքը %1 նավահանգստում անհասանելի է՝ %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Բացվեց սեփական ալիքը:</translation>
+            <source>Own room opened.</source>
+            <translation>Բացվեց սեփական սենյակը:</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>փակվեց սեփական ալիքը։</translation>
+            <source>Own room closed.</source>
+            <translation>փակվեց սեփական սենյակը։</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>ալիք</translation>
+            <source>Room</source>
+            <translation>Սենյակ</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Ավելացրեք այս ալիքը՝ նախքան ավտոմատ միացումը միացնելը:</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Ավելացրեք այս սենյակը՝ նախքան ավտոմատ միացումը միացնելը:</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Այս ալիքը չի պահպանվել:</translation>
+            <source>This room is not saved.</source>
+            <translation>Այս սենյակը չի պահպանվել:</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Սարքի անվավեր ինքնությունը:</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Անգլուխ ռեժիմը չունի անձնական ալիքի մասնակցություն:</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Անգլուխ ռեժիմը չունի անձնական սենյակի մասնակցություն:</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2140,8 +2196,8 @@
             <translation>Կառավարվող սարքը միացված չէ: Վերջին սեղմման կոճակի վիճակը պահպանվում է:</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Դիտված ալիքը փոխվեց: Նորից փորձեք:</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Դիտված սենյակը փոխվեց: Նորից փորձեք:</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2268,12 +2324,12 @@
             <translation>Գործընկերը չի հաղորդել սարքի վավեր մուտքի մասին:</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Սարքը հասանելի է, բայց ալիք չի բացել:</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Սարքը հասանելի է, բայց սենյակ չի բացել:</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 թույլատրված է ձեր ալիքի համար:</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 թույլատրված է ձեր սենյակի համար:</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2292,12 +2348,12 @@
             <translation>Սարքի ինքնության ստուգում %1-ում:</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Ալիքի ինքնությունը չհաջողվեց հաստատել:</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Սենյակի ինքնությունը չհաջողվեց հաստատել:</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Ալիքի ինքնությունը չի համընկնում:</translation>
+            <source>The room identity does not match.</source>
+            <translation>Սենյակի ինքնությունը չի համընկնում:</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2312,8 +2368,8 @@
             <translation>գաղտնագրված կապի ստեղծում:</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Միացված չէ ձայնային ալիքին:</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Միացված չէ ձայնային սենյակին:</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2324,8 +2380,8 @@
             <translation>Գաղտնաբառն ընդունված չէ: Ստուգեք այն և նորից մուտքագրեք այն:</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Այս ալիքը պահանջում է գաղտնաբառ:</translation>
+            <source>This room requires a password.</source>
+            <translation>Այս սենյակը պահանջում է գաղտնաբառ:</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2336,16 +2392,16 @@
             <translation>Սպասում է հյուրընկալողի հաստատմանը:</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Դուք հեռացվել եք այս ալիքից: Դուք կարող եք կրկին միանալ:</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Դուք հեռացվել եք այս սենյակից: Դուք կարող եք կրկին միանալ:</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Դուք արգելափակված եք այս ալիքից:</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Դուք արգելափակված եք այս սենյակից:</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Այս սարքը ալիքում է ավելի նոր կապի միջոցով:</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Այս սարքը սենյակում է ավելի նոր կապի միջոցով:</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2376,12 +2432,12 @@
             <translation>Հաղորդագրությունը չհաջողվեց ուղարկել:</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Տեղական ալիքը կամ հաղորդագրությունը պատրաստ չէ:</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Տեղական սենյակը կամ հաղորդագրությունը պատրաստ չէ:</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Ալիքի իրադարձությունը չի կարող պահպանվել՝ %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Սենյակի իրադարձությունը չի կարող պահպանվել՝ %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2396,48 +2452,48 @@
             <translation>Հոսթը զբաղված է։ Մի փոքր անց նորից փորձիր։</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Բոլոր սեփական ալիքներն օգտագործում են սարքի ընդհանուր պորտը:</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Բոլոր սեփական սենյակներն օգտագործում են սարքի ընդհանուր պորտը:</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Supporter-ի ակտիվ անցաթուղթը թույլ է տալիս մինչև տասը սեփական ալիք:</translation>
+            <source>Room limit reached.</source>
+            <translation>Սենյակների սահմանաչափը լրացել է։</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Սեփական ալիքի կարգավորումները բացակայում են:</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Սեփական սենյակի կարգավորումները բացակայում են:</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Ալիքի տվյալները չհաջողվեց պատրաստել հեռացնելու համար:</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Սենյակի տվյալները չհաջողվեց պատրաստել հեռացնելու համար:</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Չհաջողվեց ստեղծել ալիքի պահեստ:</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Չհաջողվեց ստեղծել սենյակի պահեստ:</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Ալիքն անհասանելի է</translation>
+            <source>Room unavailable</source>
+            <translation>Սենյակն անհասանելի է</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Ընտրեք ալիք այս հաղորդավարից:</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Ընտրեք սենյակ այս հաղորդավարից:</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Անվավեր պատկանող ալիքի ինքնությունը:</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Անվավեր պատկանող սենյակի ինքնությունը:</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Հեռացված ալիքի տվյալները չհաջողվեց ջնջել:</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Հեռացված սենյակի տվյալները չհաջողվեց ջնջել:</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Գործընկերը հաղորդում է ալիքների անվավեր ցուցակի մասին:</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Գործընկերը հաղորդում է սենյակների անվավեր ցուցակի մասին:</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Չհաջողվեց կարդալ ալիքի թույլտվությունները։</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Չհաջողվեց կարդալ սենյակի թույլտվությունները։</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2576,23 +2632,23 @@
             <translation>Անվավեր հաղորդագրության տևողություն։</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Սեփական ալիքների անվավեր ցանկ։</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Սեփական սենյակների անվավեր ցանկ։</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Հարցման անվավեր ուշացում։</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Պահված ալիքների անվավեր ցանկ։</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Պահված սենյակների անվավեր ցանկ։</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Պահված ալիքն անվավեր է։</translation>
+            <source>Invalid saved room.</source>
+            <translation>Պահված սենյակն անվավեր է։</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>Պահված արգելափակված սարքերի բլոկներն անվավեր են։</translation>
         </message>
         <message>
@@ -2612,12 +2668,12 @@
             <translation>Պահված հասցեների անվավեր կապակցումներ։</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Պահված ալիքի անվավեր գաղտնաբառ։</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Պահված սենյակի անվավեր գաղտնաբառ։</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Պահված ալիքի անվավեր թույլտվություններ։</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Պահված սենյակի անվավեր թույլտվություններ։</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2660,8 +2716,8 @@
             <translation>Չաջակցվող ձայնային կոդեկ</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Այս ալիքում խոսել չի թույլատրվում։</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Այս սենյակում խոսել չի թույլատրվում։</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3139,8 +3195,8 @@
             <translation>Կարգավորումներ</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>ալիքներ</translation>
+            <source>Rooms</source>
+            <translation>Սենյակներ</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3865,6 +3921,66 @@
             <source>Safe</source>
             <translation>Անվտանգ</translation>
         </message>
+        <message>
+            <source>Compass</source>
+            <translation>Կողմնացույց</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Բլեֆ</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Փոխանակում</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Լապտեր</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Կնիք</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Կաշառք</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Շշուկ</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Ցույց է տալիս քիչ թակարդներով կեսը։ ↔ նշանակում է հավասար։</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Ցանկացած սնդուկ նշիր բոլորին տեսանելի հարցականով։</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Հաջորդ խաղացողին առաջարկիր փակ քարտերի փոխանակում։</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Հաշվիր անմիջապես ձախ և աջ թակարդները։</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Փակիր սնդուկը մինչև քո հաջորդ քայլը։</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Տուր մեկ գանձ։ Հաջորդ խաղացողն առաջինը կբացի։</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Դուրս մնացած խաղացողը կարող է սնդուկ առաջարկել։</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Երբ միայն թակարդներ են մնում, նոր սնդուկներ են հայտնվում։</translation>
+        </message>
     </context>
     <context>
         <name>PartyBoard</name>
@@ -3893,7 +4009,78 @@
         </message>
     </context>
     <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Տեղադրիր նավերդ</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Սոնար</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Վահան</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Խայծ</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Մեկ հրաման ամեն փուլում</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Խորտակիր թշնամու նավատորմը</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Նավը հարևան վանդակում է</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Սոնարն ուղղորդում է թիմակցի մեկ կրակոցը</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Նավերի անվնաս մասերն ու խայծերը</translation>
+        </message>
+    </context>
+    <context>
         <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Շարասյուն մառախուղում</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Պահիր միջուկը</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Ուղեկցում</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Վերահսկման կետ</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Թիմի հուշումներ</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Նկարչական փոխանցում</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Շարժուն գրքույկ</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Ռադիոկոդ</translation>
+        </message>
         <message>
             <source>Stormbridge</source>
             <translation>Փոթորկի կամուրջ</translation>
@@ -3941,6 +4128,34 @@
         <message>
             <source>Quick Sketch</source>
             <translation>Արագ ուրվագիծ</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Օղակով որս</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Տարածք</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Մաշկափոխում</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Էստաֆետ</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Պարգև</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Սիմբիոզ</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Կայծերի պուրակ</translation>
         </message>
     </context>
     <context>
@@ -4232,6 +4447,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Rotate</source>
+            <translation>Պտտել</translation>
+        </message>
+        <message>
             <source>Place four units across two lanes</source>
             <translation>Տեղադրիր չորս միավոր երկու գծի վրա</translation>
         </message>
@@ -4343,6 +4562,10 @@
             <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
             <translation>Հերթով ընտրեք աշտարակի բոնուսները։ Դրանք գումարվում են։ Բաց թողնելու դեպքում ընտրում է խաղը։</translation>
         </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Համադրիր ելքերը։ Ավարտիր ուղիները կամ շրջապատիր տարածքը՝ պահապաններին վերադարձնելու համար։</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4364,6 +4587,282 @@
         <message>
             <source>Crystal</source>
             <translation>Բյուրեղ</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Հավաքի կետ</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Սահմանային հողեր</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Ամրոց</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Զորանոց</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Ախոռ</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Ջրաղաց</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Աշտարակ</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Բանվոր</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Զինվոր</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Ասպետ</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Բանակ</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Փայտ</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Կառուցելու համար հպեք ազատ վանդակին</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Ուսուցում կամ հետազոտություն</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Ընտրեք զորքը և հպեք նպատակակետին</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Սղոցարան</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Դարբնոց</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Մոգերի աշտարակ</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Արհեստանոց</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Աղեղնավոր</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Մոգ</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Բուժակ</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Քարաձիգ</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Արձան</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Ավելին</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 վ առանց թշնամիների</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Մի զորամիավոր պահիր շրջանի մեջ</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Rectangle</source>
+            <translation>Ուղղանկյուն</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Էլիպս</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Տեքստ</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Ռետին</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Մուգ կապույտ</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Կապույտ</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Կարմիր</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Կանաչ</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Մանուշակագույն</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Նարնջագույն</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Հետարկել</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Ընտանի կենդանիներ</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Հետ</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Կիսվե՞լ այս հասցեով այս սենյակի բոլոր մասնակիցների հետ։</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Արձագանքներ</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Առարկաներ</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Սենյակներ</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Կառուցողներ</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Ստուգեք սենյակի չափը, դիրքը և թույլտվությունները</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Անփայլ</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Հարթ</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Կոպիտ</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Փայլուն</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Նախորդ նկար</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Հաջորդ նկար</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Պատահական նկար</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Կրկնել</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Ընտրեք տեղը</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Հատակ</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Պատ</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Վրան</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Գորգ</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Ընտրել տարածքը</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Սեփականություն</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Վանդակ</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Տարածք</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Պահել պահակին</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Դնել պահակ</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Ազատ է</translation>
         </message>
     </context>
 </TS>

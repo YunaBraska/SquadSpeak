@@ -404,16 +404,36 @@ private slots:
         }
     }
 
+    void datagramHandshakeCanPrecedeReliableAnswer_data() {
+        QTest::addColumn<bool>("crossRestart");
+        QTest::newRow("prompt") << false;
+        QTest::newRow("restart-after-binding") << true;
+    }
     void datagramHandshakeCanPrecedeReliableAnswer() {
+        QFETCH(bool, crossRestart);
         const auto port = availableUdpPort(); QVERIFY(port);
         DatagramLink link(port);
         squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0, squad::MediaTransport::Medium::Data);
         squad::MediaTransport client(false, 0, QHostAddress::LocalHost, link.port(), squad::MediaTransport::Medium::Data);
         QJsonObject answer;
-        connect(&host, &squad::MediaTransport::signaling, &client, [&](const auto& message) { QVERIFY(client.receive(message)); });
-        connect(&client, &squad::MediaTransport::signaling, &host, [&](const auto& message) { answer = message; });
+        bool restarted = false;
+        connect(&host, &squad::MediaTransport::signaling, &client, [&](const auto& message) {
+            if (message.value("kind") == "restart") {
+                restarted = true;
+                link.blocked = false;
+            }
+            QVERIFY(client.receive(message));
+        });
+        // Only delay the initial answer. Later epochs travel over the reliable
+        // signaling path even if ICE has to restart after packet loss.
+        connect(&client, &squad::MediaTransport::signaling, &host, [&](const auto& message) {
+            if (message.value("epoch").toInt() == 0 && answer.isEmpty()) answer = message;
+            else QVERIFY(host.receive(message));
+        });
         QVERIFY(waitForEvents([&] { return !answer.isEmpty() && link.bindingAnswered; }, 5000));
+        link.blocked = crossRestart;
         QVERIFY(host.receive(answer));
+        if (crossRestart) QTRY_VERIFY_WITH_TIMEOUT(restarted, 7000);
         QTRY_VERIFY_WITH_TIMEOUT(host.udpActive() && client.udpActive(), 10000);
         QSignalSpy received(&client, &squad::MediaTransport::datagramReceived);
         QVERIFY(host.sendDatagram("ready"));

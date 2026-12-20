@@ -14,8 +14,16 @@ if(ANDROID)
 endif()
 
 find_package(Qt6 6.10 REQUIRED COMPONENTS Core Gui Widgets Quick QuickControls2 Multimedia Network Sql LinguistTools)
-if(ANDROID AND NOT Qt6_VERSION VERSION_EQUAL "6.11.3")
-    message(FATAL_ERROR "The Android FFmpeg headers require the verified Qt 6.11.3 runtime.")
+if(ANDROID)
+    if(NOT Qt6_VERSION VERSION_EQUAL "6.12.1")
+        message(FATAL_ERROR "The Android FFmpeg headers require the verified Qt 6.12.1 runtime.")
+    endif()
+    # Older libc++ can link successfully, then fail loading Qt Multimedia on the device.
+    file(READ "${QT6_INSTALL_PREFIX}/modules/Core.json" qt_core_metadata)
+    string(JSON qt_ndk GET "${qt_core_metadata}" platforms 0 targets 0 ndk_version)
+    if(NOT ANDROID_NDK_REVISION STREQUAL qt_ndk)
+        message(FATAL_ERROR "Qt ${Qt6_VERSION} requires Android NDK ${qt_ndk}, got ${ANDROID_NDK_REVISION}.")
+    endif()
 endif()
 if(SQUADSPEAK_IOS)
     find_package(Qt6 6.10 REQUIRED COMPONENTS Concurrent)
@@ -75,42 +83,24 @@ include(cmake/Media.cmake)
 # Rebuild only the affected modules against the exact installed Qt ABI.
 # Shared SDK libraries remain the owners of all other Qt functionality.
 set(qt_runtime_modules)
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    if(NOT Qt6_VERSION VERSION_EQUAL "6.10.2")
-        message(FATAL_ERROR "The verified Linux runtime requires Qt 6.10.2 with the bundled fixes.")
-    endif()
-    FetchContent_Declare(qt_capture
-        URL https://download.qt.io/archive/qt/6.10/6.10.2/submodules/qtmultimedia-everywhere-src-6.10.2.tar.xz
-        URL_HASH SHA256=93f7ef0106fbd731165a2723f3e436c911fc5e6880f5bc987b55516c20833e2b
-        SOURCE_SUBDIR unused DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-    list(APPEND qt_runtime_modules capture)
-    # Includes upstream PipeWire listener lifetime fixes 1c6fb56 and 5a0d4a1:
-    # unregister under the event-loop lock and consume callbacks before invoking.
-    set(qt_capture_patches qt-wayland.patch)
-    FetchContent_Declare(qt_network
-        URL https://download.qt.io/archive/qt/6.10/6.10.2/submodules/qtbase-everywhere-src-6.10.2.tar.xz
-        URL_HASH SHA256=aeb78d29291a2b5fd53cb55950f8f5065b4978c25fb1d77f627d695ab9adf21e
-        SOURCE_SUBDIR unused DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-    set(qt_network_patches qt-network-security.patch)
-    list(APPEND qt_runtime_modules network)
-endif()
 if(CMAKE_SYSTEM_NAME MATCHES "^(Darwin|Linux|Windows)$")
-    if(Qt6_VERSION VERSION_EQUAL "6.10.2")
-        FetchContent_Declare(qt_qml
-            URL https://download.qt.io/archive/qt/6.10/6.10.2/submodules/qtdeclarative-everywhere-src-6.10.2.tar.xz
-            URL_HASH SHA256=a249914ff66cdcdbf0df8b5ffad997a2ee6dce01cc17d43c6cc56fdc1d0f4b0f
-            SOURCE_SUBDIR unused DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-        set(qt_qml_patches qt-qml-gc.patch)
-    elseif(Qt6_VERSION VERSION_EQUAL "6.11.3")
-        FetchContent_Declare(qt_qml
-            URL https://master.qt.io/online/qtsdkrepository/all_os/qt/qt6_6113_unix_line_endings_src/qt.qt6.6113.src/6.11.3-0-202610220312qtdeclarative-everywhere-src-6.11.3.tar.xz
-            URL_HASH SHA256=90e941624ac1e99c376f9c32ef7a580519915d8d42adf4ad160142918f935ae2
-            SOURCE_SUBDIR unused DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-    else()
-        message(FATAL_ERROR "The verified Qt Qml runtime requires Qt 6.10.2 or 6.11.3.")
+    if(NOT Qt6_VERSION VERSION_EQUAL "6.12.1")
+        message(FATAL_ERROR "The verified desktop runtime requires Qt 6.12.1 with the bundled fixes.")
     endif()
-    list(APPEND qt_qml_patches qt-qml-runtime.patch qt-qml-reparent.patch)
+    FetchContent_Declare(qt_qml
+        URL https://master.qt.io/online/qtsdkrepository/all_os/qt/qt6_6121_unix_line_endings_src/qt.qt6.6121.src/6.12.1-0-202611180426qtdeclarative-everywhere-src-6.12.1.tar.xz
+        URL_HASH SHA256=ab5ba4e72463af4ee2fdd5974f363c23011589c44481f2328bc44d2105d0aba6
+        SOURCE_SUBDIR unused DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+    set(qt_qml_patches qt-qml-runtime.patch qt-qml-reparent.patch)
     list(APPEND qt_runtime_modules qml)
+endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    FetchContent_Declare(qt_capture
+        URL https://master.qt.io/online/qtsdkrepository/all_os/qt/qt6_6121_unix_line_endings_src/qt.qt6.6121.src/6.12.1-0-202611180426qtmultimedia-everywhere-src-6.12.1.tar.xz
+        URL_HASH SHA256=a42b5f4d45cec1d8722fcba08eae663fedd07a22a513bfc90c29f13181fb490e
+        SOURCE_SUBDIR unused DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+    set(qt_capture_patches qt-wayland.patch)
+    list(APPEND qt_runtime_modules capture)
 endif()
 if(qt_runtime_modules)
     find_package(Git REQUIRED)
@@ -124,8 +114,6 @@ if(qt_runtime_modules)
         FetchContent_MakeAvailable(qt_${module})
         if(module STREQUAL "capture")
             set(component Multimedia)
-        elseif(module STREQUAL "network")
-            set(component Network)
         else()
             set(component Qml)
         endif()
@@ -143,28 +131,12 @@ if(qt_runtime_modules)
             endif()
         endforeach()
         set(module_cmake_args)
-        if(module STREQUAL "network")
-            # Build only Network against the installed Core/CorePrivate. A full
-            # QtBase build would produce another Core beside Network and put it
-            # on the application's runtime path.
-            # Preserve every exported Network feature. Missing development
-            # dependencies must fail configuration instead of removing proxy,
-            # authentication, compression or socket functionality silently.
-            foreach(visibility IN ITEMS PUBLIC PRIVATE)
-                foreach(state IN ITEMS ENABLED DISABLED)
-                    get_target_property(features Qt6::Network QT_${state}_${visibility}_FEATURES)
-                    if(features)
-                        foreach(feature IN LISTS features)
-                            if(state STREQUAL "ENABLED")
-                                list(APPEND module_cmake_args "-DFEATURE_${feature}=ON")
-                            else()
-                                list(APPEND module_cmake_args "-DFEATURE_${feature}=OFF")
-                            endif()
-                        endforeach()
-                    endif()
-                endforeach()
-            endforeach()
-            list(APPEND module_cmake_args -DSQUADSPEAK_NETWORK_ONLY=ON -DCMAKE_SKIP_RPATH=ON)
+        if(module STREQUAL "capture")
+            # Keep PipeWire capture and the official SDK's FFmpeg ABI enabled.
+            # The FFmpeg media plugin comes from the same Qt kit.
+            list(APPEND module_cmake_args "-DFFMPEG_DIR=${qt_prefix}"
+                -DFEATURE_pipewire=ON -DFEATURE_pipewire_screencapture=ON
+                -DFEATURE_pulseaudio=ON -DFEATURE_ffmpeg=ON)
         endif()
         set(module_build "${CMAKE_CURRENT_BINARY_DIR}/qt-${module}")
         set(libdir "${module_build}/${qt_runtime_libdir}")
@@ -201,10 +173,6 @@ if(qt_runtime_modules)
             ExternalProject_Add(squad_qt_capture_build
                 SOURCE_DIR "${qt_capture_SOURCE_DIR}" DOWNLOAD_COMMAND "" UPDATE_COMMAND ""
                 INSTALL_COMMAND "" ${module_build_options})
-        elseif(module STREQUAL "network")
-            ExternalProject_Add(squad_qt_network_build
-                SOURCE_DIR "${qt_network_SOURCE_DIR}" DOWNLOAD_COMMAND "" UPDATE_COMMAND ""
-                INSTALL_COMMAND "" ${module_build_options})
         else()
             ExternalProject_Add(squad_qt_qml_build
                 SOURCE_DIR "${qt_qml_SOURCE_DIR}" DOWNLOAD_COMMAND "" UPDATE_COMMAND ""
@@ -228,12 +196,12 @@ endif()
 
 # Qt Multimedia and the app must resolve one FFmpeg ABI. macOS builds the
 # matching version with VideoToolbox lifetime fixes; Windows uses its
-# staged Qt SDK and Linux uses the distribution packages.
+# staged Qt SDK; Linux uses the official kit with matching FFmpeg headers.
 add_library(squad_ffmpeg INTERFACE)
 if(APPLE AND NOT SQUADSPEAK_IOS)
     FetchContent_Declare(ffmpeg
-        URL https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.5.tar.gz
-        URL_HASH SHA256=e3963a50831c985933e1a625ed566ec4c7adb5c012c34fa9f84438e1d61bdacc
+        URL https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n9.0.2.tar.gz
+        URL_HASH SHA256=6e374ed621e48faa40639307dff48ba6fe574a509977956d2cce9669b7cc27e9
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
     FetchContent_MakeAvailable(ffmpeg)
     # FFmpeg 04ff86d0355a58c3d02dbf562ccb708942a29435: a dropped
@@ -275,7 +243,7 @@ if(APPLE AND NOT SQUADSPEAK_IOS)
     endif()
     file(MAKE_DIRECTORY "${ffmpeg_prefix}/include")
     set(ffmpeg_libraries)
-    foreach(library IN ITEMS avcodec.61 avutil.59 swscale.8 avformat.61 swresample.5)
+    foreach(library IN ITEMS avcodec.63 avutil.61 swscale.10 avformat.63 swresample.7)
         string(REPLACE "." "_" library_target "squad_${library}")
         set(library_path "${squad_ffmpeg_library_dir}/lib${library}.dylib")
         add_library(${library_target} SHARED IMPORTED)
@@ -333,15 +301,24 @@ elseif(SQUADSPEAK_IOS OR ANDROID)
         list(APPEND squad_android_libraries "${OPENSSL_CRYPTO_LIBRARY}" "${OPENSSL_SSL_LIBRARY}")
     endif()
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    # Use the same distro development packages that own Qt's FFmpeg plugin.
-    # This keeps headers and ABI libraries in one package-manager namespace.
-    pkg_check_modules(SQUAD_FFMPEG_AVCODEC REQUIRED IMPORTED_TARGET libavcodec)
-    pkg_check_modules(SQUAD_FFMPEG_AVUTIL REQUIRED IMPORTED_TARGET libavutil)
-    pkg_check_modules(SQUAD_FFMPEG_SWSCALE REQUIRED IMPORTED_TARGET libswscale)
-    target_link_libraries(squad_ffmpeg INTERFACE
-        PkgConfig::SQUAD_FFMPEG_AVCODEC
-        PkgConfig::SQUAD_FFMPEG_AVUTIL
-        PkgConfig::SQUAD_FFMPEG_SWSCALE)
+    # The official Qt Multimedia plugin and our codec must resolve the same
+    # FFmpeg ABI, including when a distro FFmpeg installation is also present.
+    if(NOT EXISTS "${qt_prefix}/include/libavcodec/avcodec.h"
+            OR NOT EXISTS "${qt_prefix}/include/libavutil/ffversion.h")
+        message(FATAL_ERROR "Linux requires Qt 6.12.1 with matching FFmpeg 9.0.2 headers. Use tests/linux-qt.sh.")
+    endif()
+    file(STRINGS "${qt_prefix}/include/libavutil/ffversion.h" ffmpeg_version REGEX "^#define FFMPEG_VERSION ")
+    if(NOT ffmpeg_version STREQUAL "#define FFMPEG_VERSION \"9.0.2\"")
+        message(FATAL_ERROR "FFmpeg header version does not match the Qt 6.12.1 SDK: ${ffmpeg_version}")
+    endif()
+    target_include_directories(squad_ffmpeg INTERFACE "${qt_prefix}/include")
+    foreach(library IN ITEMS avcodec.so.63 avutil.so.61 swscale.so.10)
+        set(library_path "${qt_libs}/lib${library}")
+        if(NOT EXISTS "${library_path}")
+            message(FATAL_ERROR "Missing Qt FFmpeg library ${library_path}")
+        endif()
+        target_link_libraries(squad_ffmpeg INTERFACE "${library_path}")
+    endforeach()
 elseif(WIN32)
     set(SQUADSPEAK_FFMPEG_ROOT "" CACHE PATH
         "Staged FFmpeg headers and import libraries matching the Qt Multimedia DLLs")

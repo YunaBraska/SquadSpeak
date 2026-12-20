@@ -21,6 +21,7 @@ Pane {
     property var cancelledDeparture: null
     property bool departureHasOpponent: false
     property bool dismissOnFinish: false
+    property string pendingResultId: ""
     property var gameMembers: ({})
     property bool animatedAvatars: true
     property double animationTime: 0
@@ -28,6 +29,9 @@ Pane {
     signal activated()
     signal closed()
     signal feedbackRequested(string kind)
+    readonly property alias speakerSlot: speakerSlot
+    property bool canControlRadio: false
+    signal radioRequested(string channelId)
     readonly property bool shortWide: width > height * 1.5 && height < 430
     readonly property bool canAddComputer: !game.arcade && game.phase === "waiting" && players.length === 1 && game.owner === identity
     component PlayerAvatar: VoiceAvatar {
@@ -90,7 +94,7 @@ Pane {
         if (!gameId) return
         const previous = game
         game = network.gameView(hostId, gameId, identity)
-        if (previous.arcade && previous.phase === "waiting" && !participant) { clearView(); closed(); return }
+        if (previous.arcade && !participant) { clearView(); closed(); return }
         if (game.arcade && previous.phase === "playing" && game.phase === "playing" && game.game !== "elements") return
         const known = Object.assign({}, gameMembers)
         // Qt's list-backed maps can refer to another row after a participant leaves.
@@ -102,24 +106,27 @@ Pane {
         const battle = game.lastBattle || ({})
         const outcome = JSON.stringify(battle), newBattle = battle.number && outcome !== JSON.stringify(previous.lastBattle || ({}))
         if (visible && participant && previous.id === game.id) {
+            if (game.arcade && previous.phase === "waiting" && game.phase !== "waiting" && playing)
+                feedbackRequested("game-start")
             if (newBattle) {
                 if (["tie", "choose"].includes(battle.effect)) { if (choosing) feedbackRequested("game-choose") }
                 else feedbackRequested(battle.effect === "capture" ? "piece-core" : "game-" + battle.effect)
             }
-            if (game.phase !== previous.phase && ["finished", "cancelled"].includes(game.phase))
-                feedbackRequested(game.phase === "finished" && (game.winner === identity ||
-                    (game.arcade && game.winner && players.some(p=>p.id===game.winner && p.team===me.team))) ? "game-win" : "game-end")
-            else if (game.game === "elements" && !newBattle && game.phase === "playing" && (previous.phase !== "playing" || game.round !== previous.round))
+            if (game.phase !== previous.phase && game.phase === "finished") {
+                if (game.arcade) pendingResultId = game.id
+                else feedbackRequested(!game.winner ? "game-draw" : game.winner === identity ? "game-win" : "game-end")
+            } else if (game.game === "elements" && !newBattle && game.phase === "playing" && (previous.phase !== "playing" || game.round !== previous.round))
                 feedbackRequested("game-move")
         }
         if (dismissOnFinish && !playing) finishClose()
     }
     onVisibleChanged: {
-        if (!visible) help.close()
+        if (!visible) { pendingResultId = ""; help.close() }
         else if (game.arcade) Qt.callLater(refresh)
     }
     onPlayingChanged: if (!playing) help.close()
     function clearView() {
+        pendingResultId = ""
         if (computerConfirmation.opened) computerConfirmation.reject()
         if (departure.opened) departure.reject()
         help.close()
@@ -188,23 +195,101 @@ Pane {
         }
     }
     Item {
-        anchors.fill: parent; anchors.margins: 8
+        anchors.fill: parent
+        readonly property bool inPlay: !!root.game.arcade && root.playing && root.game.phase!=="waiting"
+        readonly property color ink: inPlay ? "#f0f7fa" : Theme.text
+        Rectangle {
+            visible: parent.inPlay
+            width: parent.width; height: gameHeader.height
+            color: Theme.gameBar
+        }
+        component GameAction: StudioButton {
+            id: button
+            implicitHeight: root.height<410 ? 34 : 40
+            implicitWidth: implicitHeight
+            quiet: true
+            contentItem: Glyph {
+                symbol: button.glyph
+                color: gameHeader.parent.inPlay ? (button.destructive ? "#ffacac" : gameHeader.parent.ink)
+                    : button.destructive ? Theme.danger : Theme.text
+            }
+            padding: (implicitHeight-18)/2
+            background: Rectangle {
+                radius:Theme.controlRadius
+                color:button.down || button.hovered ? Qt.alpha(gameHeader.parent.ink,.14) : "transparent"
+                border.width:button.visualFocus?2:0; border.color:gameHeader.parent.ink
+            }
+        }
         RowLayout {
             id: gameHeader
+            spacing: 2
             width: parent.width
             z: 2
-            ActionButton {
+            GameAction {
                 objectName: "gameInfo"
-                visible: Info.games.includes(root.game.game)
+                visible: !!root.network.arcadeRules[root.game.game]?.board
                 text: qsTranslate("GamePane", "Information")
                 glyph: "info"; iconOnly: true; flat: true
                 focusPolicy: Qt.TabFocus
                 onClicked: help.open()
             }
-            Label { visible: !!root.game.arcade; color: Theme.text; font.bold: true; Layout.maximumWidth: Math.max(50, root.width * .55); elide: Text.ElideRight; text: Info.title(root.game.game) }
-            Label { visible: !!root.game.arcade && root.game.game === "elements" && root.game.phase !== "waiting"; Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.text; textFormat: Text.PlainText; text: root.statusText }
-            Item { Layout.fillWidth: true }
-            ActionButton {
+            readonly property int actor: {
+                if (!root.game.arcade || root.game.phase!=="playing") return -1
+                const d=root.game.data || {}
+                switch (root.game.game) {
+                case "elements": return root.players.findIndex(p=>p.id===root.game.turn)
+                case "loot": return d.stage!=="open" || d.busy ? -1 :
+                    d.ghost!==undefined && d.whisper===undefined ? d.ghost : d.turn
+                case "forest": {
+                    const offer=d.offers?.[root.me.team]
+                    return d.phase==="build" && offer?.[3]<0 ? offer[0] : -1
+                }
+                case "echo": case "funken": case "relic": return d.turn ?? -1
+                default: return -1 // Simultaneous play or roles shown together above the board.
+                }
+            }
+            Label {
+                visible: !!root.game.arcade && (!actorRow.visible || root.width>=625)
+                color: gameHeader.parent.ink; font.bold: true
+                Layout.maximumWidth: Math.max(50,root.width*(actorRow.visible ? .33 : .55))
+                elide:Text.ElideRight; text: Info.title(root.game.game)
+            }
+            RowLayout {
+                id: actorRow
+                visible:gameHeader.actor>=0 && gameHeader.actor<root.players.length
+                Layout.fillWidth:true; Layout.minimumWidth:36
+                Layout.leftMargin:5; spacing:9
+                ArcadeAvatar {
+                    id: actorIcon
+                    objectName:"arcadeTurnAvatar"
+                    pane:root; seat:gameHeader.actor
+                    turnMarker:actorRow.visible
+                    Accessible.name:Info.turnLabel(root.players,root.players.indexOf(root.me),seat)
+                    Layout.preferredWidth:root.height<410 ? 22 : 26
+                    Layout.preferredHeight:Layout.preferredWidth
+                    onSeatChanged: if(seat>=0 && !Theme.reducedMotion) handover.restart()
+                    NumberAnimation {id:handover; target:actorIcon; property:"scale"; from:.72; to:1; duration:320; easing.type:Easing.OutBack}
+                }
+                Label {
+                    color:actorIcon.mine ? "#ffdc76" : gameHeader.parent.ink
+                    text:actorIcon.name; font.bold:true; textFormat:Text.PlainText
+                    Layout.fillWidth:true; Layout.minimumWidth:0; elide:Text.ElideRight
+                }
+            }
+            Label {
+                visible: !!root.game.arcade && root.game.game==="elements" && (root.game.phase==="duel" || root.game.phase==="preparing")
+                Layout.fillWidth:true; elide:Text.ElideRight; color:gameHeader.parent.ink
+                textFormat:Text.PlainText; text:root.statusText
+            }
+            Item { visible:!actorRow.visible; Layout.fillWidth: true }
+            GameAction {
+                objectName: "gameRadio"
+                visible: root.canControlRadio
+                text: qsTranslate("Channels","Radio")
+                glyph: "music"; iconOnly: true; flat: true
+                onClicked: root.radioRequested(root.hostId)
+            }
+            GameAction {
                 objectName: "arcadeZoom"
                 readonly property var camera: (arcade.item as ArcadePane)?.camera
                 visible: !!camera
@@ -213,13 +298,23 @@ Pane {
                 text: camera?.enlarged ? qsTr("Fit to screen") : qsTr("Zoom in")
                 onClicked: camera.toggle()
             }
-            ActionButton { objectName: "gameLeave"; destructive: root.playing; text: root.playing ? qsTranslate("GameCard", "Leave") : qsTranslate("Channels", "Close"); glyph: "leave"; iconOnly: true; flat: true; onClicked: root.close() }
+            GameAction { objectName: "gameLeave"; destructive: root.playing; text: root.playing ? qsTranslate("GameCard", "Leave") : qsTranslate("Channels", "Close"); glyph: "leave"; iconOnly: true; flat: true; onClicked: root.close() }
         }
         Loader {
             id: arcade
             active: !!root.game.arcade
-            anchors { top: gameHeader.bottom; topMargin: 4; left: parent.left; right: parent.right; bottom: gameError.visible ? gameError.top : parent.bottom }
+            anchors { top: gameHeader.bottom; topMargin: 0; left: parent.left; right: parent.right; bottom: gameError.visible ? gameError.top : parent.bottom }
             sourceComponent: ArcadePane { pane: root }
+        }
+        Item {
+            id: speakerSlot
+            // Overlay the playfield without stealing taps, camera gestures or keyboard focus.
+            z: 10
+            enabled: false
+            x: 8
+            y: arcade.y + 4 + ((arcade.item as ArcadePane)?.speakerTop ?? 40)
+            width: Math.max(0, parent.width - 16)
+            height: Math.max(0, parent.height - y)
         }
         RowLayout {
             id: gamePlayers
@@ -248,7 +343,7 @@ Pane {
                             border.color: playerHud.player.id ? team : Theme.border; border.width: playerHud.highlighted ? 3 : 1
                         }
                         PlayerAvatar { objectName: "gameAvatar_" + playerHud.index; anchors.fill: parent; anchors.margins: 5; visible: !!playerHud.player.id; identity: playerHud.player.id || "" }
-                        ActionButton {
+                        ActionButton { hints:false
                             objectName: visible ? "gameAddComputer" : ""
                             anchors.fill: parent; visible: !playerHud.player.id && root.canAddComputer
                             text: qsTranslate("GamePane", "Computer"); glyph: "plus"; iconOnly: true; flat: true
@@ -311,26 +406,15 @@ Pane {
                     anchors.centerIn: parent; width: parent.width - 24; spacing: 12
                     Glyph { Layout.alignment: Qt.AlignHCenter; implicitWidth: 42; implicitHeight: 42; symbol: root.game.winner ? "trophy" : "close"; color: Theme.warning }
                     Label { text: root.game.winner ? (root.game.winner === root.identity ? qsTranslate("GamePane", "Victory") : qsTranslate("GamePane", "Defeat")) : qsTranslate("GameCard", "Game ended"); color: Theme.text; font.pixelSize: Theme.fontSize(26); font.weight: Font.Bold; Layout.alignment: Qt.AlignHCenter }
-                    Item {
-                        Layout.fillWidth: true; implicitHeight: resultsRow.implicitHeight
-                    Row {
-                        id: resultsRow
-                        anchors.left: parent.left; anchors.right: parent.right; spacing: 16
-                        Repeater {
-                            model: root.players
-                            Column {
-                                id: resultPlayer
-                                required property var modelData
-                                width: Math.max(0, (resultsRow.width - resultsRow.spacing) / 2); spacing: 6
-                                PlayerAvatar { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(90, root.height / 5); height: width; identity: resultPlayer.modelData.id; opacity: root.game.winner && root.game.winner !== identity ? 0.55 : 1 }
-                                Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: root.name(resultPlayer.modelData.id); textFormat: Text.PlainText; color: Theme.text; font.weight: resultPlayer.modelData.id === root.game.winner ? Font.Bold : Font.Normal }
-                                Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.remaining(resultPlayer.modelData.id) + " / 14"; color: Theme.muted }
-                                Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: qsTranslate("GamePane", "Remaining"); font.pixelSize: Theme.fontSize(11); color: Theme.muted }
-                                Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "✦ " + root.captured(resultPlayer.modelData.id); color: Theme.accent }
-                                Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: qsTranslate("GamePane", "Captured"); font.pixelSize: Theme.fontSize(11); color: Theme.muted }
-                            }
-                        }
-                    }
+                    ArcadeResults {
+                        pane: root
+                        Layout.fillWidth: true
+                        definitions: [{label:qsTranslate("GamePane","Remaining")+" / 14",direction:1},
+                                      {label:qsTranslate("GamePane","Captured"),direction:1}]
+                        rows: !visible ? [] : root.players.map((p,i)=>({
+                            player:{name:root.name(p.id)},pos:i,won:p.id===root.game.winner,
+                            stats:[root.remaining(p.id),root.captured(p.id)]
+                        })).sort((a,b)=>Number(b.won)-Number(a.won))
                     }
                 }
             }
@@ -351,13 +435,14 @@ Pane {
         contentWidth: width - leftPadding - rightPadding
         title: qsTranslate("GamePane", "Leave game?")
         standardButtons: Dialog.Ok | Dialog.Cancel
-        contentItem: Label { text: root.game.arcade && (root.game.phase === "waiting" || root.players.length !== 2) ? qsTranslate("GamePane", "Leave game?") : root.departureHasOpponent ? qsTranslate("GamePane", "Leaving gives the other player the win.") : qsTranslate("GamePane", "Cancel this invitation?"); color: Theme.text; wrapMode: Text.Wrap }
+        contentItem: Label { visible: !root.game.arcade; text: root.departureHasOpponent ? qsTranslate("GamePane", "Leaving gives the other player the win.") : qsTranslate("GamePane", "Cancel this invitation?"); color: Theme.text; wrapMode: Text.Wrap }
         onAccepted: { const action = root.pendingDeparture; root.pendingDeparture = null; root.cancelledDeparture = null; if (action) action() }
         onRejected: { const action = root.cancelledDeparture; root.pendingDeparture = null; root.cancelledDeparture = null; if (action) action() }
     }
     GameHelp {
         id: help
         gameId: root.game.game || ""
+        variant: root.game.mode || ""
         duration: root.game.duration || 0
         elements: board
         onPieceHeard: kind => root.feedbackRequested("piece-" + kind)

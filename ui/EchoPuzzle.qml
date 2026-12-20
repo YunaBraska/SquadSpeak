@@ -14,6 +14,8 @@ Item {
     readonly property int mode: panel[0] ?? 0
     readonly property bool crossing: mode===2
     readonly property bool memory: mode===3
+    property bool radio: false
+    readonly property bool vertical: mode===0 && (panel[1]===0 || panel[2]===3)
     readonly property bool lamps: mode===4
     readonly property bool scaleMode: mode===5
     readonly property bool square: mode===0 || memory || lamps
@@ -40,7 +42,7 @@ Item {
         for(let i=0;i<4;i++)
             tiles.push(crossing || memory ? -1 : lamps || scaleMode ? 0 : (panel[i+1]+1+((seed>>>(3*i))&7)%3)%4)
         values=tiles
-        if(memory && motion) replay()
+        if(memory && motion && !radio) replay()
     }
     function replay() {
         flash=0
@@ -63,7 +65,7 @@ Item {
         if(!mine || completed || flash>=0) return
         const tiles=values.slice()
         if(memory) {
-            if(i!==panel[step+1]) {
+            if(!radio && i!==panel[step+1]) {
                 feedback("game-trap")
                 if(motion) replay()
                 else values=[-1,-1,-1,-1]
@@ -83,20 +85,23 @@ Item {
             tiles[i]=v
         } else tiles[i]=(tiles[i]+1)%4
         values=tiles
-        completed=scaleMode ? leftWeight===rightWeight : crossing ? step<0 : tiles.every((v,k)=>v===panel[k+1])
-        feedback(completed ? "piece-core" : "game-choose")
+        completed=radio ? step<0 : scaleMode ? leftWeight===rightWeight : crossing ? step<0 : tiles.every((v,k)=>v===panel[k+1])
+        feedback(completed && !radio ? "piece-core" : "game-choose")
         if(completed) finish.start()
     }
     Timer {
         id: finish
         interval: puzzle.motion ? 420 : 1
-        onTriggered: if(puzzle.mine) puzzle.solved(puzzle.values)
+        onTriggered: {
+            if(puzzle.mine) puzzle.solved(puzzle.values)
+            if(puzzle.radio) { puzzle.completed=false; puzzle.values=[-1,-1,-1,-1] }
+        }
     }
     Text {
         id: instruction
         objectName:"echoInstruction"
         width:parent.width; height:puzzle.lamps?56:40
-        text:puzzle.prompt; color:"#ffde95"; font.bold:true; font.pixelSize:17
+        text:(puzzle.radio ? (puzzle.mine?"◖ ◗ → ":"◆ → ◖ ◗  ") : "")+puzzle.prompt; color:"#ffde95"; font.bold:true; font.pixelSize:17
         horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter
         fontSizeMode:Text.Fit; minimumPixelSize:11; wrapMode:Text.Wrap
     }
@@ -110,14 +115,15 @@ Item {
                 id: slot
                 required property int index
                 readonly property bool hit:puzzle.values[index]>=0
-                readonly property bool revealed:hit || !puzzle.motion || index===puzzle.flash
+                readonly property bool revealed:puzzle.radio || hit || !puzzle.motion || index===puzzle.flash
+                readonly property int symbol:puzzle.radio && hit ? puzzle.values[index] : puzzle.panel[index+1]
                 width:36; height:38; radius:9
                 color:hit?"#225447":"#1d3943"
                 border.color:hit?"#87f7c8":index===puzzle.step && puzzle.flash<0?"#ffe597":"#47717a"
                 Text {
                     anchors.centerIn:parent; font.pixelSize:21; font.bold:true
-                    text:slot.revealed?puzzle.signs[puzzle.panel[slot.index+1]]:"·"
-                    color:slot.revealed?puzzle.tones[puzzle.panel[slot.index+1]]:"#84a4b7"
+                    text:slot.revealed && slot.symbol>=0?puzzle.signs[slot.symbol]:(puzzle.radio ? String(slot.index+1) : "·")
+                    color:slot.revealed && slot.symbol>=0?puzzle.tones[slot.symbol]:"#84a4b7"
                 }
             }
         }
@@ -126,7 +132,7 @@ Item {
             objectName:"echoRepeat"
             width:42; height:38
             enabled:puzzle.mine && puzzle.flash<0 && !puzzle.completed
-            visible:puzzle.motion
+            visible:puzzle.motion && !puzzle.radio
             Accessible.name:puzzle.prompt+" · "+puzzle.panel.slice(1).map(i=>i+1).join(" ")
             onClicked:puzzle.replay()
             background:Rectangle { radius:9; color:"#375465"; border.color:repeatKey.visualFocus?"white":"#7598a4" }
@@ -317,8 +323,8 @@ Item {
             Rectangle {
                 id: terminal
                 required property int index
-                x:index===0?-21:panelArea.width-3
-                y:panelArea.height*(puzzle.panel[1]===2?.25:.75)-height/2
+                x:puzzle.vertical ? panelArea.width*(puzzle.panel[1]===0?.25:.75)-width/2 : index===0?-21:panelArea.width-3
+                y:puzzle.vertical ? (index===0?-14:panelArea.height-10) : panelArea.height*(puzzle.panel[1]===2?.25:.75)-height/2
                 width:24; height:24; radius:12; color:index===0?"#ffe086":"#8cffe1"
                 Text { text:terminal.index===0?"ϟ":"⌂"; anchors.centerIn:parent; color:"#152630"; font.bold:true; font.pixelSize:17 }
             }

@@ -1,9 +1,13 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls.Basic
 import "ArcadeInfo.js" as Info
 
 ArcadeBoard {
     id: root
+    readonly property var objective: d.objective || []
+    readonly property string symbol: Info.variant(game.mode)
+    readonly property bool effectRunning: confirmHit.running || hurt.running || flash.running
     property real angle: 0
     property int watch: -1
     property var pressed: ({})
@@ -13,16 +17,30 @@ ArcadeBoard {
     property real forward: 0
     property int previousHits: 0
     property int previousLives: 0
+    property real hitBearing: 0
+    readonly property real hitDirection: hitBearing-(hitStrength===3 ? 0 : angle)
+    property int hitStrength: 0
+    property bool brokenShield: false
     property int previousCharge: 8
     property int previousShield: 0
     property var visiblePilots: []
-    property real cameraX: 0
-    property real cameraY: 0
-    onCameraXChanged: field.requestPaint()
-    onCameraYChanged: field.requestPaint()
-    Behavior on cameraX { enabled: root.visible && !Theme.reducedMotion && Math.abs(root.cameraX-(root.eye[0]||0))<.6; NumberAnimation { duration: 96 } }
-    Behavior on cameraY { enabled: root.visible && !Theme.reducedMotion && Math.abs(root.cameraY-(root.eye[1]||0))<.6; NumberAnimation { duration: 96 } }
-    onEyeChanged: { cameraX=eye[0]||0; cameraY=eye[1]||0 }
+    property int previousSaves:0
+    property int recovery:0
+    property bool fireHeld:false
+    property double lastPulse:0
+    // Aim and firing stay immediate. Sample only translation between host updates.
+    SceneMotion {
+        id:motion; enabled:false
+        onExposedChanged:if(!exposed)root.releaseControls()
+    }
+    SceneMotion.Travel {
+        id:camera
+        clock:motion; duration:96
+        destination:Qt.point(root.eye[0]||0,root.eye[1]||0)
+        animate:Math.abs(cx-destination.x)<.6 && Math.abs(cy-destination.y)<.6
+        onCxChanged:if(motion.exposed)field.requestPaint()
+        onCyChanged:if(motion.exposed)field.requestPaint()
+    }
     readonly property var pilots: d.pilots||[]
     readonly property var me: pilots[seat]||[]
     readonly property bool alive: me[4]>0
@@ -38,63 +56,218 @@ ArcadeBoard {
         watch=-1
     }
     function rotate(dx) {
-        if(!alive)return
+        if(!alive || !dx)return
         angle=(angle+dx+Math.PI*4)%(2*Math.PI)
         dirty=true
         field.requestPaint()
     }
     function pulse() {
-        if(!alive || me[6] || !me[5])return
-        play({op:"pulse",angle:angle});cue("piece-ice");flash.restart()
+        const now=Date.now()
+        if(!alive || me[6] || !me[5] || now-lastPulse<450)return
+        if(play({op:"pulse",angle:angle})) {
+            lastPulse=now
+            cue("piece-ice");flash.restart()
+        }
     }
-    function key(k,down){
+    function sendWalk() {
+        if(!alive)return
+        const k=pressed
+        const x=strafe+(k[Qt.Key_D]||0)-(k[Qt.Key_A]||0)
+        const y=forward+(k[Qt.Key_W]||k[Qt.Key_Up]||0)-(k[Qt.Key_S]||k[Qt.Key_Down]||0)
+        if(play({op:"walk",angle:angle,x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))})) {
+            refreshMove=3;dirty=false
+        }
+    }
+    function releaseControls() {
+        const wasMoving=strafe||forward||Object.values(pressed).some(Boolean)
+        pressed={};strafe=0;forward=0;fireHeld=false
+        if(wasMoving && alive)sendWalk()
+    }
+    function key(k,down) {
+        if(![Qt.Key_W,Qt.Key_A,Qt.Key_S,Qt.Key_D,Qt.Key_Up,Qt.Key_Down,Qt.Key_Left,Qt.Key_Right,Qt.Key_Space].includes(k))return false
         pressed[k]=down?1:0;dirty=true
+        if(down && k===Qt.Key_Space)pulse()
+        else if(down && (k===Qt.Key_Left||k===Qt.Key_Right))rotate(k===Qt.Key_Left?-.21:.21)
+        else if(k!==Qt.Key_Space)sendWalk()
+        return true
     }
     Keys.onPressed: event=>{
         if(event.isAutoRepeat)return
         if(event.key===Qt.Key_Escape) { focus=false; event.accepted=true; return }
-        if(event.key===Qt.Key_Space) pulse()
-        else if(event.key===Qt.Key_E && !alive)spectate()
-        else key(event.key,true)
-        event.accepted=true
+        if(event.key===Qt.Key_E && !alive){spectate();event.accepted=true}
+        else event.accepted=key(event.key,true)
     }
-    Keys.onReleased: event=>{ if(!event.isAutoRepeat)key(event.key,false) }
+    Keys.onReleased: event=>{ if(!event.isAutoRepeat)event.accepted=key(event.key,false) }
     onActiveFocusChanged: if(!activeFocus){pressed={};dirty=true}
     Timer {
-        interval:100;repeat:true;running:root.visible&&root.alive
+        interval:100;repeat:true;running:motion.exposed&&root.alive
         onTriggered: {
             const k=root.pressed
-            if(k[Qt.Key_Left]||k[Qt.Key_Right])root.rotate(k[Qt.Key_Left]?-.115:.115)
-            const x=root.strafe+(k[Qt.Key_D]||0)-(k[Qt.Key_A]||0)
-            const y=root.forward+(k[Qt.Key_W]||k[Qt.Key_Up]||0)-(k[Qt.Key_S]||k[Qt.Key_Down]||0)
+            if(k[Qt.Key_Left]||k[Qt.Key_Right])root.rotate(k[Qt.Key_Left]?-.21:.21)
+            const moving=root.strafe||root.forward||k[Qt.Key_W]||k[Qt.Key_A]||k[Qt.Key_S]||k[Qt.Key_D]||k[Qt.Key_Up]||k[Qt.Key_Down]
             // The host expires movement after four ticks. Renew a held direction
-            // every third tick, sending changes and releases immediately.
-            if (root.dirty || ((x || y) && --root.refreshMove <= 0)) {
-                root.play({op:"walk",angle:root.angle,x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))})
-                root.refreshMove=3; root.dirty=false
-            }
+            // every third tick; pointer changes are coalesced to this same cadence.
+            if(root.dirty || (moving && --root.refreshMove<=0))root.sendWalk()
+            if(root.fireHeld || k[Qt.Key_Space])root.pulse()
         }
+    }
+    ArcadeBurst {
+        id:sparks; anchors.centerIn:parent; width:Math.min(124,root.width*.34); height:width
+        z:5; ink:"#5effea"
     }
     Component.onCompleted: angle=me[2]||0
     onDChanged: {
         const p=d.pilots?.[seat]
         if(!p)return
         if(!p[4] && (watch<0||!d.pilots[watch]?.[4]))spectate()
-        if(previousShield>p[3] || previousLives>p[4]) hurt.restart()
-        if(p[10]>previousHits) confirmHit.restart()
-        previousShield=p[3]
-        if(previousLives && p[4]<previousLives) {cue("game-trap");angle=p[2]}
-        else if(p[10]>previousHits)cue("game-melt")
+        if(previousShield>p[3] || previousLives>p[4]) {
+            // The sector is in world space. Keep tracking a turn, but freeze the
+            // fatal direction before the camera switches to a teammate.
+            hitStrength=d.incoming===undefined ? 0 : previousLives>p[4] ? 3 : previousShield-p[3]
+            brokenShield=previousShield>0 && (!p[3] || previousLives>p[4])
+            hitBearing=(d.incoming||0)*Math.PI/4-(hitStrength===3 ? angle : 0)
+            hurt.restart()
+        }
+        if(previousLives && p[4]===previousLives && (p[3]>previousShield || p[13]>previousSaves)) {
+            recovery=p[13]>previousSaves?2:1
+            recovered.restart()
+            cue("piece-core")
+        }
+        previousSaves=p[13]
+        if(p[10]>previousHits && previousLives) { confirmHit.restart(); sparks.restart() }
+        if(p[4] && !previousLives) {watch=-1;angle=p[2];lastPulse=0}
+        if(previousLives && p[4]<previousLives) {
+            cue("game-trap");angle=p[2];lastPulse=0
+            if(!p[4])releaseControls()
+        }
+        else if(previousShield>p[3])cue(brokenShield ? "game-ward" : "game-mist")
+        else if(p[10]>previousHits)cue("game-bolt")
         else if(p[5]>previousCharge)cue("piece-core")
+        previousShield=p[3]
         previousHits=p[10];previousLives=p[4];previousCharge=p[5]
-        if(visible)field.requestPaint()
+    }
+    readonly property var nearestEnergy: {
+        if(!alive || me[5]>2)return null
+        let nearest=null,best=Infinity
+        for(const cell of d.gems||[]) {
+            if(cell[2]!==0)continue
+            const distance=(cell[0]-me[0])**2+(cell[1]-me[1])**2
+            if(distance<best){best=distance;nearest=cell}
+        }
+        return nearest
+    }
+    // The maze never moves. Repaint contacts on a report or turn, independently of camera interpolation.
+    readonly property real radarSize: Math.min(142, width*.34, height*.35)
+    Button {
+        id: radar
+        objectName: "neonRadar"
+        x: 8; y: x+width+4>vitals.x ? vitals.y+vitals.height+8 : 8
+        z: 2; checkable: true
+        // A wide map fits beside the crosshair, a tall one above it.
+        readonly property real clearance: Math.max(root.width*.5-24,root.height*.51-148-(root.objective.length?25:0))
+        width: checked ? Math.min(root.radarSize*1.72,clearance) : root.radarSize
+        height: width; padding: 0
+        Accessible.name: checked ? qsTranslate("GamePane","Fit to screen") : qsTranslate("GamePane","Zoom in")
+        background: Canvas {
+            readonly property string arena: (root.d.map || []).join("")
+            onArenaChanged: requestPaint()
+            onPaint: {
+                const c=getContext("2d"), rows=root.d.map||[]
+                c.reset()
+                c.fillStyle="#ce061126";c.fillRect(0,0,width,height)
+                c.fillStyle="#796699"
+                const unit=width/rows.length
+                for(let y=0;y<rows.length;y++) {
+                    const row=rows[y]
+                    for(let x=0;x<row.length;) {
+                        if(row[x]==="."){++x;continue}
+                        const start=x
+                        while(x<row.length && row[x]!==".") ++x
+                        c.fillRect(start*unit,y*unit,(x-start)*unit,unit)
+                    }
+                }
+            }
+        }
+        Rectangle {
+            anchors.fill:parent;color:"transparent"
+            border.color:radar.checked || radar.visualFocus ? "#b3fcff" : "#7768dfe8"
+        }
+        Canvas {
+            width:parent.width; height:width+(root.objective.length?25:0)
+            readonly property var blips:root.d.radar||[]
+            readonly property var pickups:root.d.gems||[]
+            readonly property string contactsKey:blips.join(";")+"/"+pickups.join(";")+"/"+root.objective.join(",")
+            readonly property real heading:root.alive?root.angle:(root.eye[2]||0)
+            onContactsKeyChanged:if(motion.exposed)requestPaint()
+            onHeadingChanged:if(motion.exposed)requestPaint()
+            readonly property string chargeKey:[root.me[5],root.nearestEnergy].join("/")
+            onChargeKeyChanged:if(motion.exposed)requestPaint()
+            onVisibleChanged:if(visible)requestPaint()
+            onPaint: {
+                const c=getContext("2d"), m=width, markGoal=root.objective
+                c.reset()
+                if (!root.d.map?.length) return
+                const scale=m/root.d.map.length
+                // Pickups are already public arena data. Show the resources on the map
+                // so a depleted pilot can deliberately find a refill.
+                for(const pickup of pickups) {
+                    const x=pickup[0]*scale,y=pickup[1]*scale
+                    const radius=Math.max(2,scale*.34)
+                    c.fillStyle=["#63f2ff","#88ff94","#ffba69"][pickup[2]]
+                    if(pickup[2]===0) {
+                        c.beginPath();c.moveTo(x,y-radius);c.lineTo(x+radius,y)
+                        c.lineTo(x,y+radius);c.lineTo(x-radius,y);c.closePath();c.fill()
+                    } else {c.fillRect(x-radius*.65,y-radius*.65,radius*1.3,radius*1.3)}
+                }
+                const target=root.nearestEnergy
+                if(root.alive && root.me[5]<=2 && target) {
+                    c.strokeStyle="#a8ffff";c.lineWidth=1.5;c.beginPath()
+                    c.arc(target[0]*scale,target[1]*scale,Math.max(4,scale*.8),0,Math.PI*2);c.stroke()
+                }
+                for(let i=0;i<blips.length;++i) {
+                    const mark=blips[i]
+                    if(!mark.length)continue
+                    c.globalAlpha=mark[3]?1:Math.max(.22,1-mark[2]/50)
+                    c.save()
+                    c.translate(mark[0]*scale,mark[1]*scale)
+                    c.fillStyle=Info.color(root.game.sides[i])
+                    c.strokeStyle="#071124";c.lineWidth=2
+                    if (i===root.viewer && !mark[3]) {
+                        c.rotate(heading); c.beginPath(); c.moveTo(8,0);c.lineTo(-5,5);c.lineTo(-3,0);c.lineTo(-5,-5);c.closePath()
+                        c.fillStyle="white";c.stroke();c.fill()
+                    } else {
+                        c.font="bold "+(radar.checked?18:14)+"px sans-serif";c.textAlign="center"
+                        c.strokeText(mark[3]?"×":"●",0,4);c.fillText(mark[3]?"×":"●",0,4)
+                    }
+                    c.restore()
+                }
+                c.globalAlpha=1
+                if(markGoal.length) {
+                    const team=markGoal[2]>=0?Info.color(root.game.sides[markGoal[2]]):"#ffda78"
+                    if(markGoal[0]>=0) {
+                        c.lineWidth=2;c.strokeStyle=team;c.beginPath()
+                        c.arc(markGoal[0]*scale,markGoal[1]*scale,Math.max(4,scale*1.4),0,Math.PI*2);c.stroke()
+                    }
+                    c.fillStyle="#de061126";c.fillRect(0,m,m,25)
+                    c.fillStyle=team;c.font="bold 14px sans-serif"
+                    c.fillText(root.symbol+"  "+(markGoal[2]===root.seat?"✓":"★ "+(root.game.players[root.seat]?.score||0)),5,m+17)
+                    c.fillRect(0,m+22,m*Math.max(0,markGoal[3])/(root.game.mode==="core"?35:30),3)
+                }
+            }
+        }
     }
     Canvas {
         id: field; objectName: "neonField"
+        readonly property bool exposed:motion.exposed
+        readonly property string visualKey:[root.game.id,root.viewer,root.d.theme,
+            root.pilots.map(p=>p[0]>=0 && p[4]>0 ? p.slice(0,10).join(",") : "").join(";"),
+            (root.d.gems||[]).join(";"),root.objective.slice(0,2).join(",")].join("/")
+        onVisualKeyChanged:if(exposed)requestPaint()
+        onExposedChanged:if(exposed)requestPaint()
         anchors.fill: parent
         onPaint: {
             const c=getContext("2d");c.reset()
-            const p=[root.cameraX,root.cameraY,root.eye[2]],map=root.d.map||[], n=map.length
+            const p=[camera.cx,camera.cy,root.eye[2]],map=root.d.map||[], n=map.length
             if(!root.eye.length||!n||width<1||height<1 || p[0]<=0 || p[1]<=0)return
             const a=root.alive?root.angle:p[2],cos=Math.cos(a),sin=Math.sin(a)
             const horizon=height*.51,focal=Math.min(width*.88,Math.max(height*.65,width*.62))
@@ -119,7 +292,9 @@ ArcadeBoard {
             c.strokeStyle=root.tint[2]; c.fillStyle=root.tint[2]; c.globalAlpha=.27; c.lineWidth=1
             for(let i=0;i<14;++i){c.beginPath();c.moveTo(width*.5,horizon);c.lineTo(width*(i/6-0.6),height);c.stroke()}
             for(let i=1;i<13;++i)c.fillRect(0,horizon+horizon/(i+((p[0]+p[1])%1)),width,1)
-            const step=Math.max(2,Math.ceil(width/370)),depth=[]
+            // Reduce only wall samples under sustained load. Aim, hit testing,
+            // players and the HUD stay in the original coordinate system.
+            const step=Math.max(2,Math.ceil(width/(motion.busy?210:370))),depth=[]
             for(let x=0;x<width;x+=step) {
                 const f=(x-width*.5)/focal,dx=cos-f*sin,dy=sin+f*cos
                 let ix=Math.floor(p[0]),iy=Math.floor(p[1])
@@ -137,14 +312,25 @@ ArcadeBoard {
                 const h=Math.min(height*4,focal/Math.max(.1,dist)),top=horizon-h/2,edge=Math.max(1,h*.018)
                 c.globalAlpha=1;c.fillStyle=side?"#142038":"#263057";c.fillRect(x,top,step+1,h)
                 c.fillStyle=wall==="3"?"#fe81be":wall==="2"?"#81aeff":root.tint[2]
-                c.globalAlpha=Math.max(.12,.95-dist*.057);c.fillRect(x,top,step,edge);c.fillRect(x,top+h-edge,step,edge)
+                c.globalAlpha=Math.max(.12,.95-dist*.057)
+                c.fillRect(x,top,step,edge);c.fillRect(x,top+h-edge,step,edge)
+                // A wall emblem should recede when the player is pressed against it.
+                c.globalAlpha*=Math.min(1,.12+dist*1.6)
                 const tex=side?p[0]+dist*dx:p[1]+dist*dy
                 const offset=tex%1
                 if(offset<.024)c.fillRect(x,top,step,h)
+                if(h>40 && offset>.055 && offset<.95) {
+                    c.globalAlpha=.16
+                    c.fillRect(x,top+edge,step,edge*2)
+                    c.fillRect(x,top+h-edge*3,step,edge*2)
+                    c.globalAlpha=Math.max(.12,.95-dist*.057)
+                }
                 c.fillRect(x,top+h*.065,step,edge*.65)
                 c.fillRect(x,top+h*.865,step,edge*.65)
                 if(h>26 && offset>.24 && offset<.78) {
-                    const d=Math.abs(((offset-.24)*2/.54)%1-.5)
+                    const section=(ix>=n/2?1:0)+(iy>=n/2?2:0)
+                    const d=[Math.abs(offset-.51)*1.8,Math.abs(((offset-.24)*2/.54)%1-.5),
+                             Math.floor((offset-.24)*6)*.16,.5*Math.sin((offset-.24)*5.82)][section]
                     c.fillRect(x,top+h*(.37+d*.23),step,h*.05)
                     c.fillRect(x,top+h*(.61-d*.23),step,h*.05)
                 }
@@ -163,54 +349,142 @@ ArcadeBoard {
             }
             root.pilots.forEach((v,i)=>{if(i!==root.viewer&&v[4]&&v[0]>=0)project(v,i)})
             for(const gem of root.d.gems||[])project(gem,-1)
-            sprites.sort((b,a)=>a.z-b.z)
+            const markGoal=root.objective
+            if(markGoal[0]>=0)project([markGoal[0],markGoal[1],3],-1)
+            sprites.sort((a,b)=>b.z-a.z)
+            // Reserve nameplates from near to far. Portraits are QML items above
+            // the canvas, so the painter's order alone cannot hide a distant one.
+            for(let i=sprites.length-1;i>=0;--i) {
+                const t=sprites[i]
+                t.size=Math.min(height*.48,focal/t.z*.69)
+                if(t.idx<0)continue
+                t.label=true
+                for(let j=i+1;j<sprites.length;++j) {
+                    const nearer=sprites[j]
+                    if(nearer.idx<0)continue
+                    const gap=Math.abs(t.x-nearer.x)
+                    if(gap<nearer.size*.39+15 || (nearer.label && gap<116 && (nearer.size-t.size)*.46<46)) {
+                        t.label=false
+                        break
+                    }
+                }
+            }
             for(const t of sprites){
-                const s=Math.min(height*.48,focal/t.z*.69)
+                const s=t.size
                 c.save();c.translate(t.x,horizon);c.textAlign="center"
                 if(t.idx<0){
-                    c.fillStyle=["#63f2ff","#88ff94","#ffba69"][t.v[2]]
+                    c.fillStyle=["#63f2ff","#88ff94","#ffba69","#ffdf7b"][t.v[2]]
                     c.globalAlpha=.27;c.beginPath();c.arc(0,s*.32,Math.max(8,s*.37),0,Math.PI*2);c.fill();c.globalAlpha=1
-                    c.font="bold "+Math.max(14,s*.48)+"px sans-serif";c.fillText(["◆","+","⚡"][t.v[2]],0,s*.47)
+                    c.font="bold "+Math.max(14,s*.48)+"px sans-serif";c.fillText(["◆","+","⚡",root.symbol][t.v[2]],0,s*.47)
                 }else {
                     const color=Info.color(root.game.sides[t.idx])
-                    c.fillStyle=t.v[9]?"white":color
-                    c.beginPath();c.arc(0,0,s*.34,0,Math.PI*2);c.fill()
-                    const turn=t.v[2]-a
-                    c.fillStyle="#10172c";c.fillRect(-s*.27,-s*.10,s*.54,s*.2)
-                    c.fillStyle=Math.cos(turn)<0?"#ffffff":"#73859a";c.fillRect(-s*.13+Math.sin(turn)*s*.13,-s*.06,s*.26,s*.12)
-                    c.fillStyle=color;c.fillRect(-s*.3,-s*.46,s*.6*t.v[3]/3,4)
-                    c.fillStyle=Info.playerColor(t.idx);c.font="bold 13px sans-serif";c.fillText(root.game.players[t.idx].name,0,-s*.46-5)
-                    badges[t.idx]=[Math.round(t.x),Math.round(horizon-s*.46-21)]
+                    // A loaded opponent looking straight at the viewer. Use only visible poses.
+                    if (root.game.sides[t.idx]!==root.game.sides[root.viewer] && t.v[5] && !t.v[6]
+                            && Math.cos(t.v[2]-Math.atan2(p[1]-t.v[1],p[0]-t.v[0]))>.973) {
+                        c.strokeStyle="#ffab61"; c.lineWidth=2
+                        c.beginPath(); c.arc(0,0,s*.41,-.8,.8); c.stroke()
+                        c.beginPath(); c.arc(0,0,s*.41,Math.PI-.8,Math.PI+.8); c.stroke()
+                    }
+                    // Faceted visor, shoulder plates and directed thruster pods.
+                    // Pose comes from visible heading and reload, never hidden input.
+                    const turn=t.v[2]-a, front=Math.cos(turn)<0, yaw=Math.sin(turn)
+                    const lit=t.v[9]?"#fff6ca":color, fire=t.v[6]>=4
+                    const size=Math.max(15,s)
+                    c.save();c.scale(size/100,size/100)
+                    c.fillStyle="#77061120";c.beginPath();c.ellipse(-31,36,62,12);c.fill()
+                    const stride=Theme.reducedMotion ? 0 : Math.sin((t.v[0]+t.v[1])*7)*6
+                    for(const side of [-1,1]) {
+                        const x=side*18
+                        c.fillStyle="#131d39";c.fillRect(x-7,8,14,22+stride*side)
+                        c.fillStyle=lit;c.fillRect(x-7,21+stride*side,14,7)
+                        c.fillStyle="#ddffff";c.fillRect(x-4,28+stride*side,8,5)
+                        c.fillStyle="#101329";c.fillRect(x*1.52-9,-16,18,29)
+                        c.fillStyle=lit;c.fillRect(x*1.52-7,-14,14,12)
+                    }
+                    c.fillStyle="#131831";c.beginPath();c.moveTo(-26,-14);c.lineTo(26,-14)
+                    c.lineTo(16,18);c.lineTo(0,24);c.lineTo(-16,18);c.closePath();c.fill()
+                    c.fillStyle=lit;c.beginPath();c.moveTo(-19,0);c.lineTo(0,6);c.lineTo(19,0)
+                    c.lineTo(11,11);c.lineTo(0,16);c.lineTo(-11,11);c.closePath();c.fill()
+                    c.translate(yaw*8,fire?-4:0)
+                    c.fillStyle=lit;c.strokeStyle="#141936";c.lineWidth=3
+                    c.beginPath();c.moveTo(-24,-27);c.lineTo(-15,-39);c.lineTo(12,-39)
+                    c.lineTo(24,-28);c.lineTo(21,-10);c.lineTo(0,-2);c.lineTo(-21,-10)
+                    c.closePath();c.fill();c.stroke()
+                    c.fillStyle="#ffffff";c.fillRect(-13,-36,23,3)
+                    c.fillStyle="#142241";c.fillRect(-19+yaw*5,-28,38,13)
+                    c.fillStyle=front?"#dbffff":"#536289"
+                    c.fillRect(-12+yaw*11,-25,front?22:14,6)
+                    if(fire) {
+                        c.fillStyle="#fff6ac";c.beginPath();c.arc(yaw*30+15,2,9,0,Math.PI*2);c.fill()
+                    }
+                    c.restore()
+                    if(t.v[3]<3) {
+                        c.fillStyle="#14233c";c.fillRect(-size*.3,-size*.46,size*.6,4)
+                        c.fillStyle=color;c.fillRect(-size*.3,-size*.46,size*.6*t.v[3]/3,4)
+                    }
+                    if(t.label) {
+                        const name=root.game.players[t.idx].name
+                        c.fillStyle=Info.playerColor(t.idx);c.font="bold 13px sans-serif"
+                        c.lineWidth=3;c.strokeStyle="#14162e";c.strokeText(name,0,-s*.46-5)
+                        c.fillText(name,0,-s*.46-5)
+                        badges[t.idx]=[Math.round(t.x),Math.round(horizon-s*.46-21)]
+                    }
                 }
                 c.restore()
             }
-            root.visiblePilots=badges
-            const m=Math.min(118,width*.31,height*.32),scale=m/n
-            c.fillStyle="#ce061126";c.fillRect(8,8,m,m)
-            c.fillStyle="#796699"
-            for(let y=0;y<n;y++) for(let x=0;x<n;x++) if(map[y][x]!==".")c.fillRect(8+x*scale,8+y*scale,scale,scale)
-            for(let i=0;i<(root.d.radar||[]).length;++i) {
-                const mark=root.d.radar[i]
-                if(!mark.length)continue
-                c.globalAlpha=mark[3]?1:Math.max(.22,1-mark[2]/50)
-                c.fillStyle=Info.color(root.game.sides[i]);c.font="bold 14px sans-serif"
-                c.fillText(mark[3]?"×":i===root.viewer?"▲":"●",8+mark[0]*scale-5,8+mark[1]*scale+4)
+            const prior=root.visiblePilots
+            if(badges.length!==prior.length || badges.some((b,i)=>prior[i]?.[0]!==b[0] || prior[i]?.[1]!==b[1])
+                || prior.some((b,i)=>!badges[i])) root.visiblePilots=badges
+            const empty=!root.eye[5], ready=!root.eye[6]
+            c.save();c.translate(width*.5,horizon)
+            c.strokeStyle=empty?"#ff8b89":ready?"white":"#ffcb71";c.lineWidth=2
+            c.beginPath()
+            for(let i=0;i<4;i++){
+                c.rotate(Math.PI*.5)
+                if(empty){c.moveTo(4,4);c.lineTo(10,10)}
+                else {const r=ready?9:13;c.moveTo(r*Math.cos(.28),r*Math.sin(.28));c.arc(0,0,r,.28,1.29)}
             }
-            c.globalAlpha=1
-            c.strokeStyle="white";c.lineWidth=2;c.beginPath();c.arc(width/2,horizon,7,0,Math.PI*2);c.stroke()
+            c.stroke()
+            if(!empty){c.fillStyle="white";c.fillRect(-1.5,-1.5,3,3)}
+            c.restore()
         }
         MouseArea {
-            anchors.fill: parent; hoverEnabled: true
+            id:mouseAim;anchors.fill: parent
             cursorShape: root.alive && root.activeFocus ? Qt.BlankCursor : Qt.ArrowCursor
             property real last: -1
             property real dragged: 0
-            onExited: last=-1
             onPressed: mouse=>{root.forceActiveFocus();last=mouse.x;dragged=0}
             onPositionChanged: mouse=>{
-                if(last>=0 && root.activeFocus){root.rotate((mouse.x-last)*.0053);dragged+=Math.abs(mouse.x-last)}
+                if(pressed && last>=0 && root.activeFocus){root.rotate((mouse.x-last)*.0053);dragged+=Math.abs(mouse.x-last)}
                 last=mouse.x
             }
             onReleased: if(dragged<7)root.pulse()
+        }
+        MultiPointTouchArea {
+            anchors.fill:parent;mouseEnabled:false;maximumTouchPoints:1
+            property real previousX:0
+            property real travel:0
+            onPressed: points=>{
+                root.forceActiveFocus();previousX=points[0].x;travel=0
+            }
+            onUpdated: points=>{
+                const dx=points[0].x-previousX
+                root.rotate(dx*Math.PI*1.6/Math.max(220,field.width))
+                travel+=Math.abs(dx);previousX=points[0].x
+            }
+            onReleased:if(travel<7)root.pulse()
+        }
+        HoverHandler {
+            acceptedDevices:PointerDevice.Mouse | PointerDevice.TouchPad
+            blocking:false
+            cursorShape:root.alive && root.activeFocus ? Qt.BlankCursor : Qt.ArrowCursor
+            property real last: -1
+            onHoveredChanged: last=hovered?point.position.x:-1
+            onPointChanged: {
+                const x=point.position.x
+                if(hovered && last>=0 && root.activeFocus && !mouseAim.pressed)root.rotate((x-last)*.0053)
+                last=hovered?x:-1
+            }
         }
     }
     Repeater {
@@ -224,19 +498,114 @@ ArcadeBoard {
             width: 25; height: width
         }
     }
-    Rectangle {
-        anchors.fill: parent; color:"transparent"; border.width: root.me[9]?10:0; border.color:"#fa587b"
-        Rectangle { anchors.fill: parent; color:"#78e7ffff"; opacity:0; NumberAnimation on opacity { id:flash;running:false;from:.34;to:0;duration:365 } }
+    // Independent of the ray caster: the flash and kick do not redraw the world.
+    Item {
+        id:weapon
+        visible:root.alive
+        width:Math.min(180,root.width*.34,root.height*.43);height:width*.56
+        x:(root.width-width)*.5
+        y:root.height-height+(Theme.reducedMotion?0:discharge.opacity*height*.11)
+        Canvas {
+            anchors.fill:parent
+            property color ink:!root.me[5]?"#ff7768":root.me[8]?"#ffbe61":root.tint[2]||"cyan"
+            onInkChanged:requestPaint()
+            onPaint:{
+                const c=getContext("2d"); c.reset();c.scale(width/160,height/90)
+                c.fillStyle="#0d1225";c.beginPath();c.moveTo(6,90);c.lineTo(32,44);c.lineTo(51,32)
+                c.lineTo(64,5);c.lineTo(96,5);c.lineTo(109,32);c.lineTo(128,44);c.lineTo(154,90);c.closePath();c.fill()
+                for(let i=0;i<2;i++) {
+                    c.save();if(i){c.translate(160,0);c.scale(-1,1)}
+                    c.fillStyle="#454b75";c.beginPath();c.moveTo(17,89);c.lineTo(37,49);c.lineTo(51,40)
+                    c.lineTo(39,87);c.closePath();c.fill()
+                    c.fillStyle=ink;c.beginPath();c.moveTo(21,83);c.lineTo(39,48);c.lineTo(48,43)
+                    c.lineTo(30,83);c.fill()
+                    c.fillStyle="#212b49";c.fillRect(56,32,24,58)
+                    c.fillStyle="#7085a8";c.fillRect(61,23,19,12)
+                    c.fillStyle=ink;c.fillRect(65,13,15,6)
+                    for(let n=0;n<3;n++)c.fillRect(61,53+n*11,9,4)
+                    c.restore()
+                }
+                c.fillStyle="#121734";c.fillRect(72,38,16,52)
+                c.fillStyle=ink;c.fillRect(77,42,6,36)
+                c.fillStyle="white";c.fillRect(79,44,2,27)
+            }
+        }
     }
-    Rectangle {
-        anchors.fill: parent; color: "#50d61642"; border.width: 9; border.color: "#ff8089"; opacity: 0
-        NumberAnimation on opacity { id: hurt; running: false; from: .8; to: 0; duration: 745 }
+    Item {
+        id:discharge;objectName:"neonDischarge"
+        visible:opacity>0 && root.alive
+        opacity:0
+        width:weapon.width
+        x:weapon.x; y:root.height*.51+12
+        height:Math.max(1,weapon.y-y+weapon.height*.14)
+        Rectangle {
+            visible:!Theme.reducedMotion
+            anchors.centerIn:parent
+            width:9;height:parent.height;radius:5;color:"#6a56faff"
+            Rectangle {anchors.centerIn:parent;width:3;height:parent.height;color:"#e9ffff"}
+        }
+        Rectangle {
+            anchors.horizontalCenter:parent.horizontalCenter
+            y:parent.height-height*.5
+            width:weapon.width*.36;height:width
+            scale:Theme.reducedMotion?1:.6+discharge.opacity*.55
+            radius:width*.5;color:"#7355fffe";border.color:"#ccaeffff";border.width:2
+            Rectangle {anchors.centerIn:parent;width:parent.width*.46;height:width;radius:width*.5;color:"white"}
+        }
+        NumberAnimation on opacity {id:flash;running:false;from:1;to:0;duration:310;easing.type:Easing.OutQuad}
     }
     Text {
-        anchors.centerIn: parent; anchors.verticalCenterOffset: -27; color: "#baffbc"; text: "✧ +1"; font.pixelSize: 24; font.bold: true; opacity: 0
+        anchors.centerIn:parent;anchors.verticalCenterOffset:48
+        text:root.recovery===2?"✚  ➜":"✚  +1"
+        color:"#a8ffc5";style:Text.Outline;styleColor:"#122436";font.pixelSize:20;font.bold:true
+        opacity:0
+        NumberAnimation on opacity {id:recovered;running:false;from:1;to:0;duration:940;easing.type:Easing.InQuad}
+    }
+    Rectangle {
+        anchors.fill: parent; color: "#18d61642"; border.width: 5; border.color: "#ff8089"; opacity: 0
+        NumberAnimation on opacity { id: hurt; running: false; from: .9; to: 0; duration: 1050; easing.type:Easing.InQuad }
+        Canvas {
+            visible:root.brokenShield && root.hitStrength>0 && hurt.running
+            width:Math.min(124,parent.width*.26);height:width*.62
+            x:parent.width*(.5+.39*Math.sin(root.hitDirection))-width/2
+            y:parent.height*(.5-.39*Math.cos(root.hitDirection))-height/2
+            rotation:root.hitDirection*180/Math.PI
+            onVisibleChanged:if(visible)requestPaint()
+            onPaint:{
+                const c=getContext("2d");c.reset();c.scale(width/100,height/62)
+                c.beginPath();c.moveTo(6,5);c.lineTo(39,20);c.lineTo(31,27);c.lineTo(58,34);c.lineTo(51,47);c.lineTo(78,61)
+                c.moveTo(58,34);c.lineTo(82,20);c.lineTo(96,22)
+                c.lineWidth=6;c.strokeStyle="#151c39";c.stroke();c.lineWidth=3;c.strokeStyle="#b7f7ff";c.stroke()
+            }
+        }
+        Rectangle {
+            visible:root.hitStrength>0 && !root.brokenShield
+            width:Math.min(parent.width,parent.height)*.14; height:5; radius:3
+            color:"#fff1bb"; border.color:"#e7443b"; border.width:1
+            rotation:root.hitDirection*180/Math.PI
+            x:parent.width*(.5+.39*Math.sin(root.hitDirection))-width/2
+            y:parent.height*(.5-.39*Math.cos(root.hitDirection))-height/2
+        }
+        Text {
+            visible:root.hitStrength>0
+            text:"❯"
+            color:root.brokenShield ? "#a8f4ff" : "#ff795e"; style:Text.Outline;styleColor:"#381d39";font.bold:true;font.pixelSize:28
+            rotation:root.hitDirection*180/Math.PI-90
+            x:parent.width*(.5+.32*Math.sin(root.hitDirection))-width/2
+            y:parent.height*(.5-.32*Math.cos(root.hitDirection))-height/2
+        }
+    }
+    Text {
+        visible:root.alive && root.me[5]<=1; anchors.centerIn:parent;anchors.verticalCenterOffset:26
+        text:root.me[5] ? "ϟ 1" : "ϟ ×";color:root.me[5]?"#ffda79":"#ff8b89"
+        style:Text.Outline;styleColor:"#161430";font.pixelSize:17;font.bold:true
+    }
+    Text {
+        anchors.centerIn: parent; anchors.verticalCenterOffset: -27; color: "#baffbc"; text: root.game.mode==="classic"?"✧ +1":"✧"; font.pixelSize: 24; font.bold: true; opacity: 0
         NumberAnimation on opacity { id: confirmHit; running: false; from: 1; to: 0; duration: 820 }
     }
     Rectangle {
+        id: vitals; objectName: "neonVitals"
         anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 8
         radius: 11; color: "#dc0f1026"; border.color: root.tint[2]||"white"
         width: Math.min(196,root.width*.57); height: 96
@@ -271,7 +640,7 @@ ArcadeBoard {
         }
     }
     Row {
-        x: 8; y: Math.min(118,root.width*.31,root.height*.32)+12; spacing: 2
+        x: radar.x; y: radar.y+radar.height+4+(root.objective.length?25:0); spacing: 2
         Repeater {
             model: root.game.capacity||0
             ArcadeAvatar {
@@ -283,22 +652,96 @@ ArcadeBoard {
         }
     }
     Rectangle {
+        id:movePad;objectName:"neonMovePad"
         visible: root.alive; anchors.left: parent.left;anchors.bottom:parent.bottom;anchors.margins:10
-        width: Math.min(96,root.width*.25);height:width;radius:width/2;color:"#80162747";border.color:"#d2dffc"
-        Text {anchors.centerIn:parent;color:"white";text:"▲\n◀    ▶\n▼";horizontalAlignment:Text.AlignHCenter}
+        z:3;width: Math.min(104,root.width*.27);height:width;radius:width/2
+        color:"#b0162747";border.color:"#d2dffc"
+        Accessible.name:qsTranslate("Channels","Move")
+        function steer(x,y,immediate) {
+            const dx=x*2/width-1,dy=1-y*2/height
+            const length=Math.hypot(dx,dy),factor=length<.12?0:Math.min(1,length)/length
+            const sx=dx*factor,sy=dy*factor
+            if(root.strafe===sx && root.forward===sy)return
+            root.strafe=sx;root.forward=sy;root.dirty=true
+            if(immediate)root.sendWalk()
+        }
+        function stop(){root.strafe=0;root.forward=0;root.dirty=true;root.sendWalk()}
+        Repeater {
+            model:["▲","▶","▼","◀"]
+            Text {
+                required property int index
+                required property string modelData
+                color:"#d9faff";text:modelData;font.pixelSize:13
+                x:movePad.width*(.5+.34*Math.sin(index*Math.PI/2))-width/2
+                y:movePad.height*(.5-.34*Math.cos(index*Math.PI/2))-height/2
+            }
+        }
+        Rectangle {
+            width:parent.width*.32;height:width;radius:width/2
+            x:(parent.width-width)/2+root.strafe*(parent.width-width)/2
+            y:(parent.height-height)/2-root.forward*(parent.height-height)/2
+            color:root.strafe||root.forward?"#a0f4ff":"#62748e";border.color:"white"
+            opacity:.84
+        }
         MouseArea {
             anchors.fill:parent
-            function steer(x,y){root.strafe=x*2/width-1;root.forward=1-y*2/height;root.dirty=true}
-            onPressed: mouse=>steer(mouse.x,mouse.y)
-            onPositionChanged: mouse=>{if(pressed)steer(mouse.x,mouse.y)}
-            onReleased: {root.strafe=0;root.forward=0;root.dirty=true}
-            onCanceled: {root.strafe=0;root.forward=0;root.dirty=true}
+            onPressed: mouse=>{root.forceActiveFocus();movePad.steer(mouse.x,mouse.y,true)}
+            onPositionChanged: mouse=>{if(pressed)movePad.steer(mouse.x,mouse.y,false)}
+            onReleased: movePad.stop()
+            onCanceled: movePad.stop()
+        }
+        MultiPointTouchArea {
+            anchors.fill:parent;mouseEnabled:false;maximumTouchPoints:1
+            onPressed: points=>{root.forceActiveFocus();movePad.steer(points[0].x,points[0].y,true)}
+            onUpdated: points=>movePad.steer(points[0].x,points[0].y,false)
+            onReleased: movePad.stop()
+            onCanceled: movePad.stop()
+        }
+    }
+    component PadButton: Button {
+        id:pad
+        required property color ink
+        padding:0
+        implicitWidth:50;implicitHeight:implicitWidth
+        opacity:enabled?1:.72
+        background:Rectangle {
+            radius:width/2
+            color:pad.down?"#374966":"#dc101933"
+            border.width:pad.visualFocus || pad.down?3:1.5
+            border.color:pad.enabled?pad.ink:"#9baabd"
+        }
+        contentItem:Text {
+            text:pad.text;font:pad.font;color:pad.enabled?pad.ink:"#e0edff"
+            horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
         }
     }
     Row {
-        anchors.right:parent.right;anchors.bottom:parent.bottom;anchors.margins:10;spacing:5
-        ActionButton { visible:root.alive;text:root.me[7]?Math.ceil(root.me[7]/10)+" s":"♥ +";enabled:root.me[7]===0;onClicked:{root.play({op:"repair"});root.forceActiveFocus()} }
-        ActionButton { visible:root.alive;primary:true;text:"◎";enabled:root.me[6]===0&&root.me[5]>0;onClicked:{root.pulse();root.forceActiveFocus()} }
-        ActionButton { visible:!root.alive;text:"▶ "+(root.game.players?.[root.viewer]?.name||"");onClicked:root.spectate() }
+        anchors.right:parent.right;anchors.bottom:parent.bottom;anchors.margins:10;spacing:9;z:3
+        PadButton {
+            id:repair;ink:"#92ffd0";visible:root.alive;text:root.me[7]?Math.ceil(root.me[7]/10)+" s":"♥ +"
+            Accessible.name:qsTranslate("GameHelp","Collect energy and heal allies")
+            enabled:root.me[7]===0;font.pixelSize:15;anchors.bottom:parent.bottom
+            onClicked:{root.play({op:"repair"});root.forceActiveFocus()}
+        }
+        PadButton {
+            id:fire;objectName:"neonFire";ink:root.me[5]?"#8aefff":"#ffd875";visible:root.alive
+            text:root.me[5]?"◎":"ϟ ×";font.pixelSize:root.me[5]?32:21
+            implicitWidth:58;implicitHeight:58
+            Accessible.name:qsTranslate("ArcadePane","Pulses")
+            enabled:root.alive
+            opacity:root.me[5]?1:.64
+            onPressed:{root.fireHeld=true;root.pulse()}
+            onReleased:root.fireHeld=false
+            onCanceled:root.fireHeld=false
+            onClicked:{root.pulse();root.forceActiveFocus()}
+            Rectangle {
+                visible:root.me[6]>0 && root.me[5]>0
+                anchors.left:parent.left;anchors.right:parent.right;anchors.bottom:parent.bottom
+                anchors.leftMargin:14;anchors.rightMargin:14;anchors.bottomMargin:9
+                height:3;radius:1.5;color:"#504264"
+                Rectangle {width:parent.width*(1-root.me[6]/5);height:parent.height;radius:parent.radius;color:"#fff4c2"}
+            }
+        }
+        ActionButton { hints:false; visible:!root.alive;text:"▶ "+(root.game.players?.[root.viewer]?.name||"");onClicked:root.spectate() }
     }
 }

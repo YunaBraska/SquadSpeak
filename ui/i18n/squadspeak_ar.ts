@@ -160,12 +160,8 @@
             <translation>يجب أن يكون حجم الإخراج بين 0 و 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>يجب أن يكون تضخيم المشارك بين 0 و2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>يجب أن يكون حجم المشاركين بين 0 و 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>يجب أن يكون حجم المشاركين بين 0 و 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,10 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>تأكيد</translation>
+        </message>
+        <message>
             <source>Hosts</source>
             <translation>المضيفون</translation>
         </message>
@@ -446,8 +446,8 @@
             <translation>الصوت المستلَم</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>البحث عن القنوات</translation>
+            <source>Search rooms</source>
+            <translation>البحث عن غرف</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -498,8 +498,8 @@
             <translation>شارك اسم DNS مثل my-channel.duckdns.org:%1. يحدّث جهاز التوجيه أو مزود DDNS عنوان IP الخاص به; ويبحث SquadSpeak عن عنوان الاسم مجددا عند إعادة الاتصال.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>في جهاز توجيه المضيف, أعد توجيه منفذ %2 %1 إلى المضيف واسمح به عبر جدار الحماية. عيّن كلمة مرور للقناة.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>في جهاز توجيه المضيف, أعد توجيه منفذ %2 %1 إلى المضيف واسمح به عبر جدار الحماية. عيّن كلمة مرور للغرفة.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -512,14 +512,6 @@
         <message>
             <source>Low</source>
             <translation>منخفض</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -598,6 +590,14 @@
             <translation>محيط</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>إضافة إلى المفضلة</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>إزالة من المفضلة</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>راديو</translation>
         </message>
@@ -606,12 +606,12 @@
             <translation>السمة</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>قناة محفوظة</translation>
+            <source>Saved room</source>
+            <translation>غرفة محفوظة</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>القناة غير متاحة</translation>
+            <source>Room unavailable</source>
+            <translation>الغرفة غير متاحة</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -642,20 +642,24 @@
             <translation>السماح بالتحكم عن بعد</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>تقليل الحركة</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>تحريك الصور الشخصية</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>لا توجد قنوات قريبة بعد.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>لا توجد غرف قريبة بعد.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>كلمة مرور القناة الجديدة</translation>
+            <source>New room password</source>
+            <translation>كلمة مرور الغرفة الجديدة</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>كلمة مرور قناتك</translation>
+            <source>Your room password</source>
+            <translation>كلمة مرور غرفتك</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -730,8 +734,8 @@
             <translation>إزالة</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>إزالة القناة</translation>
+            <source>Remove room</source>
+            <translation>إزالة الغرفة</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -806,12 +810,12 @@
             <translation>حاول مجددًا خلال %1 ث</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>إضافة قناة</translation>
+            <source>Add room</source>
+            <translation>إضافة غرفة</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>قناة</translation>
+            <source>Room</source>
+            <translation>غرفة</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -886,8 +890,8 @@
             <translation>التحكم في جهاز</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>كلمة مرور القناة</translation>
+            <source>Room password</source>
+            <translation>كلمة مرور الغرفة</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -898,28 +902,28 @@
             <translation>تحرير المحطة</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>خيارات القناة</translation>
+            <source>Room options</source>
+            <translation>خيارات الغرفة</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>تطبق كلمة المرور الجديدة عند الانضمام التالي. ويبقى الأعضاء المتصلون.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>إضافة قناة</translation>
+            <source>Add a room</source>
+            <translation>إضافة غرفة</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>لا توجد قنوات بعد</translation>
+            <source>No rooms yet</source>
+            <translation>لا توجد غرف بعد</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>تمت الموافقة على الوصول</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>بانتظار قناتك</translation>
+            <source>Waiting for your room</source>
+            <translation>بانتظار غرفتك</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -934,12 +938,12 @@
             <translation>متصل بالصوت</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>معلومات القناة</translation>
+            <source>Room info</source>
+            <translation>معلومات الغرفة</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>اسم القناة</translation>
+            <source>Room name</source>
+            <translation>اسم الغرفة</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -954,8 +958,8 @@
             <translation>اسم روبوت النظام</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>جار البحث عن القنوات القريبة...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>جار البحث عن الغرف القريبة...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1094,24 +1098,24 @@
             <translation>يريد %1 الانضمام إلى %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>معرف القناة</translation>
+            <source>Room ID</source>
+            <translation>معرف الغرفة</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>إنشاء</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>استضافة قناة</translation>
+            <source>Host a room</source>
+            <translation>استضافة غرفة</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>إزالة قناتك؟</translation>
+            <source>Remove own room?</source>
+            <translation>إزالة غرفتك؟</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>سيؤدي هذا إلى حذف سجل هذه القناة وصورها وأذوناتها وإعدادات الراديو.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>سيؤدي هذا إلى حذف سجل هذه الغرفة وصورها وأذوناتها وإعدادات الراديو.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1198,12 +1202,12 @@
             <translation>إظهار في Dock</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>عناصر التحكم في الضغط للتحدث والدردشة والقنوات. يُستخدم ميكروفون الجهاز المتحكَّم به.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>عناصر التحكم في الضغط للتحدث والدردشة والغرف. يُستخدم ميكروفون الجهاز المتحكَّم به.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>صِل الجهاز الآخر بإحدى قنواتك، ثم اسمح له هنا.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>صِل الجهاز الآخر بإحدى غرفك، ثم اسمح له هنا.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1250,8 +1254,8 @@
             <translation>الدردشة</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>اللعبة</translation>
+            <source>Pin to side</source>
+            <translation>تثبيت على الجانب</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1261,7 +1265,55 @@
             <source>Next station</source>
             <translation>المحطة التالية</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>الفريق فقط</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>كل الغرفة</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>المكتب</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>نسخ رابط الدعوة</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>الشبكة المحلية فقط</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>لم يُختبر الوصول عبر الإنترنت</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>دعوة</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>عام</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>إظهار العنوان</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>يرى ifconfig.me عنوان IP الخاص بك. يمكن فك ترميز الدعوات.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>غرفة جديدة</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>انتقل</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1385,8 +1437,8 @@
             <translation>%1 طُرد.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>تم حظر %1 من القناة.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>تم حظر %1 من الغرفة.</translation>
         </message>
     </context>
     <context>
@@ -1396,8 +1448,8 @@
             <translation>إرسال</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>تغيرت القناة. تحقق من المسودة قبل الإرسال.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>تغيرت الغرفة. تحقق من المسودة قبل الإرسال.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1818,10 @@
             <translation>تعذر إنشاء مجلد الإعدادات.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>يوجد ملفا تعريف افتراضيان للخادم. اختر الملف الأصلي باستخدام --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>ملف تعريف SquadSpeak هذا قيد التشغيل بالفعل أو يتعذر قفله.</translation>
         </message>
@@ -1884,8 +1940,8 @@
             <translation>توقف التحكم عن بعد. تم الاحتفاظ بآخر حالة للمفتاح.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>أُلغيت الدردشة لأن القناة تغيرت.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>أُلغيت الدردشة لأن الغرفة تغيرت.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1896,16 +1952,16 @@
             <translation>جار إعادة الاتصال بهدف التحكم. تم الاحتفاظ بآخر حالة للمفتاح.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>جاهز للقنوات المحلية.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>جاهز للغرف المحلية.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>غادر الوضع البعيد قبل فتح قناة.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>غادر الوضع البعيد قبل فتح غرفة.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>عنوان القناة أو هوية الجهاز غير صالحة.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>عنوان الغرفة أو هوية الجهاز غير صالحة.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1916,16 +1972,16 @@
             <translation>مخزن الأذونات المحلي ممتلئ.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>تعذر حفظ أذونات القناة: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>تعذر حفظ أذونات الغرفة: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>قد تحتوي كلمة المرور على 1024 بايت UTF-8 كحد أقصى ولا يجوز أن تحتوي على محارف تحكم.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>تمت إزالة كلمة مرور القناة. تبقى أذونات الجهاز.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>تمت إزالة كلمة مرور الغرفة. تبقى أذونات الجهاز.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1936,8 +1992,8 @@
             <translation>التحقق من كلمة المرور مشغول. انتظر قليلًا.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>جار حفظ كلمة مرور القناة.</translation>
+            <source>Saving room password.</source>
+            <translation>جار حفظ كلمة مرور الغرفة.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1952,8 +2008,8 @@
             <translation>جار التحقق من كلمة المرور.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>تم الاتصال, لكن تعذر حفظ كلمة مرور القناة.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>تم الاتصال, لكن تعذر حفظ كلمة مرور الغرفة.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1964,8 +2020,8 @@
             <translation>هوية الجهاز غير جاهزة بعد.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>اكتشاف القنوات المحلية غير متاح: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>اكتشاف الغرف المحلية غير متاح: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1992,32 +2048,32 @@
             <translation>الوصول إلى الجهاز على المنفذ %1 غير متاح: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>تم فتح قناتك.</translation>
+            <source>Own room opened.</source>
+            <translation>تم فتح غرفتك.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>تم إغلاق قناتك.</translation>
+            <source>Own room closed.</source>
+            <translation>تم إغلاق غرفتك.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>قناة</translation>
+            <source>Room</source>
+            <translation>غرفة</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>أضف هذه القناة قبل تفعيل الانضمام التلقائي.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>أضف هذه الغرفة قبل تفعيل الانضمام التلقائي.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>هذه القناة غير محفوظة.</translation>
+            <source>This room is not saved.</source>
+            <translation>هذه الغرفة غير محفوظة.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>هوية الجهاز غير صالحة.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>الوضع بلا واجهة لا يشارك في قناة شخصية.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>الوضع بلا واجهة لا يشارك في غرفة شخصية.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2140,8 +2196,8 @@
             <translation>هدف التحكم غير متصل. تم الاحتفاظ بآخر حالة للمفتاح.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>تغيرت القناة المعروضة. حاول مجددًا.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>تغيرت الغرفة المعروضة. حاول مجددًا.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2268,12 +2324,12 @@
             <translation>لم يبلغ الطرف الآخر عن وصول صالح إلى الجهاز.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>الجهاز قابل للوصول لكنه لم يفتح قناة.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>الجهاز قابل للوصول لكنه لم يفتح غرفة.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 مسموح لقناتك.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 مسموح لغرفتك.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2292,12 +2348,12 @@
             <translation>جار التحقق من هوية الجهاز في %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>تعذر تأكيد هوية القناة.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>تعذر تأكيد هوية الغرفة.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>هوية القناة غير مطابقة.</translation>
+            <source>The room identity does not match.</source>
+            <translation>هوية الغرفة غير مطابقة.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2312,8 +2368,8 @@
             <translation>جار إنشاء اتصال مشفر.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>لم تنضم إلى قناة صوت.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>لم تنضم إلى غرفة صوت.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2324,8 +2380,8 @@
             <translation>لم تُقبل كلمة المرور. تحقق منها وأدخلها مجددًا.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>تتطلب هذه القناة كلمة مرور.</translation>
+            <source>This room requires a password.</source>
+            <translation>تتطلب هذه الغرفة كلمة مرور.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2336,16 +2392,16 @@
             <translation>بانتظار موافقة المضيف.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>أزيلت من هذه القناة. يمكنك الانضمام مجددًا.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>أزيلت من هذه الغرفة. يمكنك الانضمام مجددًا.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>تم حظرك من هذه القناة.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>تم حظرك من هذه الغرفة.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>هذا الجهاز في القناة عبر اتصال أحدث.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>هذا الجهاز في الغرفة عبر اتصال أحدث.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2376,12 +2432,12 @@
             <translation>تعذر إرسال الرسالة.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>القناة المحلية أو الرسالة غير جاهزة.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>الغرفة المحلية أو الرسالة غير جاهزة.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>تعذر حفظ حدث القناة: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>تعذر حفظ حدث الغرفة: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2396,48 +2452,48 @@
             <translation>المضيف مشغول. حاول مجددا بعد قليل.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>تستخدم جميع قنواتك المنفذ المشترك للجهاز.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>تستخدم جميع غرفك المنفذ المشترك للجهاز.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>تسمح بطاقة Supporter النشطة بما يصل إلى عشر قنوات خاصة بك.</translation>
+            <source>Room limit reached.</source>
+            <translation>تم بلوغ الحد الأقصى للغرف.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>إعدادات إحدى قنواتك مفقودة.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>إعدادات إحدى غرفك مفقودة.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>تعذر تجهيز بيانات القناة للحذف.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>تعذر تجهيز بيانات الغرفة للحذف.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>تعذر إنشاء مساحة تخزين القناة.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>تعذر إنشاء مساحة تخزين الغرفة.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>القناة غير متاحة</translation>
+            <source>Room unavailable</source>
+            <translation>الغرفة غير متاحة</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>اختر قناة من هذا المضيف.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>اختر غرفة من هذا المضيف.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>هوية القناة الخاصة بك غير صالحة.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>هوية الغرفة الخاصة بك غير صالحة.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>تعذر حذف بيانات القناة التي تمت إزالتها.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>تعذر حذف بيانات الغرفة التي تمت إزالتها.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>أرسل الجهاز الآخر قائمة قنوات غير صالحة.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>أرسل الجهاز الآخر قائمة غرف غير صالحة.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>تعذر قراءة أذونات القناة.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>تعذر قراءة أذونات الغرفة.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2576,23 +2632,23 @@
             <translation>مدة صلاحية الرسالة غير صالحة.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>قائمة القنوات المملوكة غير صالحة.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>قائمة الغرف المملوكة غير صالحة.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>مهلة الطلب غير صالحة.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>قائمة القنوات المحفوظة غير صالحة.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>قائمة الغرف المحفوظة غير صالحة.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>القناة المحفوظة غير صالحة.</translation>
+            <source>Invalid saved room.</source>
+            <translation>الغرفة المحفوظة غير صالحة.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>كتل الأجهزة المحظورة المحفوظة غير صالحة.</translation>
         </message>
         <message>
@@ -2612,12 +2668,12 @@
             <translation>روابط العناوين المحفوظة غير صالحة.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>كلمة مرور القناة المحفوظة غير صالحة.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>كلمة مرور الغرفة المحفوظة غير صالحة.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>أذونات القناة المحفوظة غير صالحة.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>أذونات الغرفة المحفوظة غير صالحة.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2660,8 +2716,8 @@
             <translation>ترميز الصوت غير مدعوم</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>التحدث غير مسموح في هذه القناة.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>التحدث غير مسموح في هذه الغرفة.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3139,8 +3195,8 @@
             <translation>الإعدادات</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>القنوات</translation>
+            <source>Rooms</source>
+            <translation>الغرف</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3865,6 +3921,66 @@
             <source>Safe</source>
             <translation>آمن</translation>
         </message>
+        <message>
+            <source>Compass</source>
+            <translation>بوصلة</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>خدعة</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>مبادلة</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>فانوس</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>ختم</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>رشوة</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>همس شبح</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>يكشف النصف الأقل فخاخًا. ↔ تعني التساوي.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>ضع علامة استفهام يراها الجميع على أي صندوق.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>اعرض على اللاعب التالي تبادل بطاقة دون كشفها.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>احسب الفخاخ الملاصقة يمينًا ويسارًا.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>أغلق صندوقًا حتى دورك القادم.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>ادفع كنزًا واحدًا ليفتح اللاعب التالي قبلك.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>يمكن للاعب خرج من اللعبة اقتراح صندوق.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>تظهر صناديق جديدة عندما لا يتبقى سوى الفخاخ.</translation>
+        </message>
     </context>
     <context>
         <name>PartyBoard</name>
@@ -3893,7 +4009,78 @@
         </message>
     </context>
     <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>وزّع سفنك</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>سونار</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>درع</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>طُعم</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>أمر واحد في كل جولة</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>أغرق أسطول العدو</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>سفينة في خانة مجاورة</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>يوجّه السونار طلقة واحدة لزميل</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>أجزاء السفن السليمة والطُعوم</translation>
+        </message>
+    </context>
+    <context>
         <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>قافلة الضباب</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>احتفظ بالنواة</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>مرافقة</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>نقطة سيطرة</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>تلميحات الفريق</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>تتابع الرسم</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>دفتر متحرك</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>شفرة الراديو</translation>
+        </message>
         <message>
             <source>Stormbridge</source>
             <translation>جسر العاصفة</translation>
@@ -3941,6 +4128,34 @@
         <message>
             <source>Quick Sketch</source>
             <translation>رسم سريع</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>صيد بالحلقات</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>السيطرة</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>تبديل الجلد</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>تتابع</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>مكافأة</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>تكافل</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>بستان الشرر</translation>
         </message>
     </context>
     <context>
@@ -4232,6 +4447,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Rotate</source>
+            <translation>تدوير</translation>
+        </message>
+        <message>
             <source>Place four units across two lanes</source>
             <translation>ضع أربع وحدات على خطين</translation>
         </message>
@@ -4343,6 +4562,10 @@
             <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
             <translation>تناوبوا على اختيار تعزيزات الأبراج. تتراكم التعزيزات ويُختار أحدها تلقائيًا عند التخطي.</translation>
         </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>طابق المخارج. أكمل المسارات أو أحط الأراضي لاستعادة الحراس.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4364,6 +4587,282 @@
         <message>
             <source>Crystal</source>
             <translation>بلورة</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>نقطة التجمع</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>ممالك التخوم</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>قلعة</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>ثكنة</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>إسطبل</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>طاحونة</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>برج</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>عامل</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>جندي</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>فارس</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>جيش</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>خشب</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>اضغط على أرض خالية للبناء</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>تدريب أو بحث</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>اختر القوات ثم اضغط على الوجهة</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>منشرة</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>حدادة</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>برج السحرة</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>ورشة</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>رامٍ</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>ساحر</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>معالج</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>منجنيق</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>تمثال</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>المزيد</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>٨ ثوانٍ دون أعداء</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>أبقِ وحدة داخل الدائرة</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Rectangle</source>
+            <translation>مستطيل</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>شكل بيضاوي</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>نص</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>ممحاة</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>كحلي</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>أزرق</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>أحمر</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>أخضر</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>بنفسجي</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>برتقالي</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>تراجع</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>الحيوانات الأليفة</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>رجوع</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>هل تريد مشاركة هذا العنوان مع الجميع في هذه الغرفة؟</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>التفاعلات</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>العناصر</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>الغرف</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>المصممون</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>تحقق من حجم الغرفة والموضع والأذونات</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>مطفي</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>أملس</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>خشن</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>لامع</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>الصورة السابقة</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>الصورة التالية</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>صورة عشوائية</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>إعادة</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>اختر مكانًا</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>أرضية</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>جدار</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>فوق</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>سجادة</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>حدد منطقة</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>الملكية</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>خانة</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>منطقة</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>احتفظ بالحارس</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>ضع حارسًا</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>شاغر</translation>
         </message>
     </context>
 </TS>

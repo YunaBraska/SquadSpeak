@@ -37,6 +37,7 @@ private:
     size_t begin_ = 0, size_ = 0;
     int rate_ = 0;
     bool discontinuity_ = false;
+    std::atomic<bool> overrun_{false};
     QString error_;
     QByteArray deviceId_;
     bool awaitingAudio_ = false;
