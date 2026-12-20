@@ -45,6 +45,7 @@ Canvas {
         }
         Text {
             anchors.centerIn:parent
+            objectName:"fruitPoints"
             visible:pickup.kind===1 || pickup.kind===2
             text:pickup.kind===1?"2":"5"
             font.pixelSize:Math.round(pickup.width*.73);font.bold:true;color:"#112435"

@@ -105,7 +105,7 @@ PanelDialog {
         case "trail": {
             const rules = [
                 ["↔", qsTr("Steer by dragging or using the arrow keys")],
-                ["+★", qsTr("Collect fruit and avoid tails")]]
+                [Info.trailFruitScores(variant)?"+★":"● → 〰", qsTr("Collect fruit and avoid tails")]]
             if (variant && variant !== "classic") rules.push([({
                 loops:"◯ ⊃ ● → ★", territory:"▦ → ▦ +1", shed:"〰 ✂ → ▪",
                 baton:"⚑ → ⚑  +★", bounty:"♛ · ✦ → +3", symbiosis:"◉ + ◉ → ★ + ★"
@@ -158,6 +158,7 @@ PanelDialog {
                 GameExample {
                     Layout.fillWidth: true
                     gameId: help.gameId
+                    variant: help.variant
                     elements: help.elements
                     onPieceHeard: kind => help.pieceHeard(kind)
                 }

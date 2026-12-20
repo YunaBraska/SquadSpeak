@@ -376,9 +376,12 @@ and personal length records survive.
 
 Tangletrail defaults to Classic. The host can choose one other mode in
 the lobby. In Loop hunt, close a loop around fruit. Territory scores the
-squares you still control. Shedding turns part of your tail into temporary
+squares you still control. Bots weigh cells along safe routes and bold
+bots favour capturing enemy squares. Shedding turns part of your tail into temporary
 obstacles. In Relay, hold or pass the baton for points. Four or more
-players compete in teams. In Bounty, follow the leader to collect their
+players compete in teams. In Territory and Relay fruit extends the tail
+without awarding points. The rank shown during a team relay uses the
+team total. In Bounty, follow the leader to collect their
 trail markers. Symbiosis links two snakes temporarily so they steer and
 share points together. All heads advance at the same speed. The nearest
 head claims a contested fruit, trail marker, baton or territory cell.

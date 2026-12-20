@@ -1599,6 +1599,31 @@ private slots:
         QVERIFY(std::abs(travelled[0]-travelled[1])<12);
     }
 
+    void trailBotsCoverMoreGroundWhenTerritoryScores() {
+        // Compare identical starts and elapsed time. The human holds course.
+        // Revisiting the same cell grows no territory, even after a wrap.
+        int covered[2]={};
+        for(int seed=1;seed<=8;++seed) {
+            for(int territory=0;territory<2;++territory) {
+                Match m(seed);
+                const QString mode=territory?"territory":"classic";
+                QVERIFY(m.game.start(host,"Host",0,500,{{"game","trail"},{"capacity",2},{"teams",2},{"mode",mode}}));
+                m.id=m.view()["id"].toString();
+                QVERIFY(m.act(host,"launch"));
+                const int width=m.data()["w"].toInt();
+                QSet<int> visited;
+                for(int tick=0;tick<450;++tick) {
+                    QVERIFY(m.tick(1));
+                    const int p=m.data()["snakes"].toArray()[1].toArray()[0].toInt();
+                    visited.insert(p%width/30+p/width/30*(width/30));
+                }
+                covered[territory]+=int(visited.size());
+            }
+        }
+        qInfo() << "Distinct cells visited in 8 games, territory / classic:" << covered[1] << covered[0];
+        QVERIFY(covered[1]>covered[0]);
+    }
+
     void trailSimultaneousTerritoryUsesTheClosestHead() {
         Match m(81);
         QVERIFY(m.game.start(host,"Host",0,500,{{"game","trail"},{"capacity",2},{"teams",2},{"mode","territory"}}));

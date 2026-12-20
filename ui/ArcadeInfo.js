@@ -49,6 +49,8 @@ function color(i) { return ["#66ddff","#ff887d","#f6d16a","#90efa5","#cea2ff","#
 const inks = ["#5de5ff","#ff677c","#a7f353","#ce91ff","#ffd04b","#61f1b6","#ff92e2","#ff9748",
               "#829aff","#fcff93","#ffadc2","#54b4f7","#00cf95","#ff7250","#b1a2ed","#ffeed6"]
 function playerColor(seat) { return inks[seat] || "#dededa" }
+// These modes score occupied cells and baton possession. Fruit only grows the tail.
+function trailFruitScores(mode) { return mode!=="territory" && mode!=="baton" }
 function variantName(id,game) {
     switch (id) {
     case "loops": return qsTranslate("ArcadeInfo","Loop hunt")

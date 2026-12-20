@@ -192,7 +192,12 @@ bool Arcade::Trail::tick(Arcade& a) {
         for (int step=1;step<=4;++step)
             projectedHeads.append(snake.body.first()+unit(angle)*(pace*step));
     }
-    const bool doublePoints=a.clock%300>=200 && !territory && !baton;
+    const int territoryColumns=width/30;
+    auto territoryCell = [&](QPointF p) {
+        return int(p.y())/30*territoryColumns+int(p.x())/30;
+    };
+    const bool fruitScores=!territory && !baton;
+    const bool doublePoints=fruitScores && a.clock%300>=200;
     // Decide all bot headings before applying joint steering.
     for (int i = 0; i < snakes.size(); ++i) {
         auto& q = snakes[i];
@@ -203,13 +208,13 @@ bool Arcade::Trail::tick(Arcade& a) {
         for (const auto& f : fruit) {
             QPointF d = nearby(f.p - head);
             const bool preferred = bot.style == BotProfile::Cautious ? f.kind == 3 && !q.shield
-                                 : bot.style == BotProfile::Bold ? f.kind == 2 : f.kind == 4 && !q.magnet;
+                                 : bot.style == BotProfile::Bold && fruitScores ? f.kind == 2 : f.kind == 4 && !q.magnet;
             const auto travel=length(d);
-            double score = travel - (preferred ? 42 : f.kind == 2 ? 18 : 0)
+            double score = travel - (preferred ? 42 : fruitScores && f.kind == 2 ? 18 : 0)
                          + std::abs(delta(direction(d) - q.angle)) * (25 - 8*bot.skill);
             // Steer for the next chain bonus or a visible double-value
             // pickup only if it can be reached before the window closes.
-            if(!territory && !baton && q.chain%3==2 && travel<pace*(22+q.last-a.clock))
+            if(fruitScores && q.chain%3==2 && travel<pace*(22+q.last-a.clock))
                 score-=bot.style==BotProfile::Bold?36:20;
             if(doublePoints && travel<pace*(300-a.clock%300) && length(nearby(f.p-gold))<95)
                 score-=f.kind==2?115:70;
@@ -252,7 +257,7 @@ bool Arcade::Trail::tick(Arcade& a) {
             for (const double turn : {direct,0.,-.43,.43,-.85,.85}) {
                 const double candidate=q.angle+turn;
                 QPointF probe=head;
-                int clear=0;
+                int clear=0, previousCell=-1, captures=0;
                 for (int step=0;step<4;++step) {
                     probe+=unit(candidate)*pace;
                     bool collision=blockedAt(probe,i);
@@ -263,9 +268,20 @@ bool Arcade::Trail::tick(Arcade& a) {
                     }
                     if (collision) break;
                     ++clear;
+                    // Reuse the safe-path probes. Count each crossed cell once,
+                    // including a move across the seam. Bold bots favour steals.
+                    if (territory) {
+                        const int cell=territoryCell(wrap(probe));
+                        if (cell!=previousCell) {
+                            const auto owner=marks.at(cell);
+                            if (owner!=QChar('A'+i))
+                                captures+=owner!='0' && bot.style==BotProfile::Bold ? 2 : 1;
+                            previousCell=cell;
+                        }
+                    }
                 }
                 const int exits=clear==4 ? exitsFrom(probe,candidate,i) : 0;
-                const double value=clear*100+exits*9-
+                const double value=clear*100+exits*9+captures*(7+2*bot.skill)-
                     std::abs(delta(candidate-desired))*(bot.style==BotProfile::Bold ? 13 : 8)-
                     std::abs(turn)*2;
                 if (value>bestSteer) { bestSteer=value; heading=candidate; }
@@ -291,13 +307,11 @@ bool Arcade::Trail::tick(Arcade& a) {
         }
     }
     if (territory) {
-        const int cols=width/30, rows=height/30;
         std::array<Claim,(widthFor(16)/30)*(heightFor(16)/30)> cells;
         for (int i = 0; i < snakes.size(); ++i) {
             const auto head = snakes[i].body.first();
-            const int x = std::clamp(int(head.x()) / 30, 0, cols-1);
-            const int y = std::clamp(int(head.y()) / 30, 0, rows-1);
-            const int cell = y * cols + x;
+            const int cell=territoryCell(head);
+            const int x=cell%territoryColumns, y=cell/territoryColumns;
             const double d = length(head - QPointF(x * 30 + 15, y * 30 + 15));
             cells[cell].consider(i,d);
         }
@@ -336,9 +350,9 @@ bool Arcade::Trail::tick(Arcade& a) {
         if (f.kind == 4) q.magnet = 60;
         q.chain = a.clock - q.last <= 21 ? q.chain + 1 : 1;
         q.last = a.clock;
-        int gain = (f.kind == 2 ? 5 : f.kind == 1 ? 2 : 1) + (q.chain % 3 == 0 ? 2 : 0);
-        if (a.clock % 300 >= 200 && length(nearby(f.p - gold)) < 95) gain *= 2;
-        if (!territory && !baton) {
+        if (fruitScores) {
+            int gain = (f.kind == 2 ? 5 : f.kind == 1 ? 2 : 1) + (q.chain % 3 == 0 ? 2 : 0);
+            if (doublePoints && length(nearby(f.p - gold)) < 95) gain *= 2;
             a.scores[claim.seat] += gain;
             if (sym && q.partner >= 0) a.scores[q.partner] += gain;
         }

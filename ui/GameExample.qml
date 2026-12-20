@@ -13,6 +13,7 @@ import "ConvoyArt.js" as Convoy
 ColumnLayout {
     id: example
     required property string gameId
+    required property string variant
     required property GameBoard elements
     signal pieceHeard(string kind)
     objectName: "gameExample_"+gameId
@@ -39,7 +40,7 @@ ColumnLayout {
             case "cloud": return [[0,62,38,38],[1,102,38,38],[2,62,79,41],[0,102,79,38]]
             case "storm": return [[1,168,50,45],[0,59,46,36]]
             case "forest": return [["frost",94,29,48],[3,53,60,37],[1,280,60,37],["fire",243,92,47]]
-            case "trail": return [[2,266,60,32],[3,310,28,40],[4,310,92,40]]
+            case "trail": return [[Info.trailFruitScores(example.variant)?2:0,266,60,32],[3,310,28,40],[4,310,92,40]]
             case "islands": return [["castle",56,55,93],["beacon",279,55,87]]
             case "relic": return [["water",80,59,50],["relic",100,44,24],["frost",279,52,68]]
             case "word": case "draw": return [[1,288,64,73]]
@@ -51,6 +52,8 @@ ColumnLayout {
             anchors.fill: parent
             readonly property string game: example.gameId
             onGameChanged: requestPaint()
+            readonly property string variant: example.variant
+            onVariantChanged: requestPaint()
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
             onPaint: {
@@ -153,11 +156,15 @@ ColumnLayout {
                 case "trail":
                     box(0,0,340,120,"#1b2143")
                     for(let x=0;x<340;x+=16) for(let y=0;y<120;y+=16) dot(x,y,1,"#39426a")
+                    if(variant==="territory") {
+                        for(let i=0;i<10;i++)box(3+i*18,43+18*Math.round(1.3*Math.sin(i*.74)),17,17,"#247d8a")
+                    }
                     for(let i=0;i<15;i++)dot(12+i*11,59+24*Math.sin(i*.45),8+i*.19,i%2?"#47baae":mint)
                     dot(170,60,17,ink);dot(170,60,15,mint)
                     dot(176,54,3,ink);dot(176,65,3,ink)
                     arrow(200,60,239,mint)
-                    badge(266,21,39,"+5",gold)
+                    if(Info.trailFruitScores(variant))badge(266,21,39,"+5",gold)
+                    else badge(168,22,47,variant==="territory"?"▦ +1":"⚑ +1",gold)
                     break
                 case "neon":
                     box(0,0,340,120,"#18132e")

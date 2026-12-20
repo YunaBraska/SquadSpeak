@@ -7980,6 +7980,11 @@ TestCase {
             verify(waitForPolish(view))
             const picture=findChild(help,"gameExample_"+data.game)
             verify(picture && picture.visible && picture.width>200 && picture.height>60, data.game+" visual example")
+            if (!lobby && data.game==="trail") {
+                const fruit=visualChild(picture,"fruitPoints")
+                verify(fruit && fruit.visible===!["territory","baton"].includes(data.mode),
+                       "The example shows the same rewards as the board")
+            }
             if (presets) {
                 const index=["word","draw"].includes(data.game) ? 1 : data.game==="trail" && pane.game.mode ? 3 : 2
                 const stamp=visualChild(picture.parent,"gameRuleMark_"+index)
@@ -8041,7 +8046,7 @@ TestCase {
                 const seconds=pane.game.data.seconds
                 tryVerify(()=>pane.game.data.seconds<seconds,3000,"Opening help does not stop the match")
             }
-            if(imageDirectory.length && (lobby || data.small)) {
+            if(imageDirectory.length && (lobby || data.small || (data.game==="trail" && data.mode))) {
                 verify(waitForFrame(view.contentItem))
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/guide-"+data.tag+(lobby?"":"-playing")+".png"))
@@ -8176,6 +8181,33 @@ TestCase {
         }
         if (data.game === "draw" || data.game === "word")
             compare(pane.game.language, deck)
+        if (data.game==="trail") {
+            const field=visualChild(pane.contentItem,"board_trail")
+            const score=visualChild(field,"trailScore")
+            verify(score && score.visible,"The active scoring rule is visible throughout the match")
+            if(data.mode==="territory") {
+                verify(score.text.includes(qsTranslate("ArcadeInfo","Territory")))
+                tryVerify(()=>score.text.endsWith(" "+(pane.game.data.marks.join("").split("A").length-1)))
+            }
+            if(data.mode==="baton") {
+                const place=visualChild(field,"trailPlace")
+                verify(place && place.visible && place.text.endsWith("/"+pane.game.teams),
+                       "Relay ranks the teams that compete for the win")
+            }
+            if(data.mode==="shed") {
+                const action=visualChild(field,"trailShed")
+                verify(action.visible && action.width>=44 && action.height>=44)
+                compare(action.enabled,pane.game.data.stats[0][0]>=6)
+            }
+            const values=[]
+            function collectScores(item) {
+                if(item.visible && (item.text==="2" || item.text==="5") && item.objectName==="fruitPoints")values.push(item)
+                for(const child of item.children || [])collectScores(child)
+            }
+            collectScores(field)
+            compare(values.length,pane.game.data.fruit.filter(f=>f[2]===1 || f[2]===2).length *
+                    (["territory","baton"].includes(data.mode)?0:1),"Only show points that fruit actually pays")
+        }
         if(data.fullArena) {
             // The score and timer sit outside the arena on a tall display.
             // Light app themes must not wash out the white game lettering.
@@ -8185,6 +8217,16 @@ TestCase {
             const underScore=backdrop.pixel(Math.floor(backdrop.width/2),backdrop.height-3)
             verify(underScore.a>.9 && (underScore.r+underScore.g*2+underScore.b)/4<.42,
                    "Keep the light score on a dark background, including the letterbox")
+            // The paired seams belong at the outside edges only. When the
+            // arena rotates on a phone, the short edge must not cut across it.
+            for(let y=Math.floor(backdrop.height/3);y<backdrop.height*.67;++y) {
+                let cyan=0
+                for (let x=10;x<backdrop.width-10;x+=3) {
+                    const p=backdrop.pixel(x,y)
+                    if(p.g>.53 && p.g-p.r>.15) ++cyan
+                }
+                verify(cyan<backdrop.width/7,"No false boundary across the arena at "+y)
+            }
             compare(pane.game.data.w,1350)
             compare(pane.game.data.h,780)
             compare(pane.game.data.fruit.length,24)
@@ -8195,8 +8237,20 @@ TestCase {
             verify(visualChild(self,"selfRing")?.visible)
             verify(!visualChild(other,"selfRing")?.visible)
             verify(self.z>other.z)
+            const course=visualChild(self,"trailCourse")
+            verify(course && course.visible,"The local head shows its course")
+            function faces(x,y) {
+                const origin=course.mapToItem(view.contentItem,course.width/2,course.height/2)
+                const end=course.mapToItem(view.contentItem,course.width,course.height/2)
+                const dx=end.x-origin.x,dy=end.y-origin.y
+                return dx*x+dy*y>0 && Math.abs(dx*y-dy*x)<.12*Math.hypot(dx,dy)
+            }
+            keyClick(Qt.Key_Right)
+            tryVerify(()=>faces(1,0),1400,"Right means right in portrait")
             const w=view.width,h=view.height
             resizeGameWindow(640,360)
+            keyClick(Qt.Key_Down)
+            tryVerify(()=>faces(0,1),1400,"Down means down in landscape")
             const labels=pane.players.map((_,i)=>visualChild(pane.contentItem,"snakeName_"+i))
             verify(labels[0].visible)
             const tags=labels.filter(item=>item.visible).map(item=>item.mapToItem(pane.contentItem,Qt.rect(0,0,item.width,item.height)))
