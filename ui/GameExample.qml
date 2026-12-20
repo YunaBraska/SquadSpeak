@@ -271,7 +271,7 @@ ColumnLayout {
                     spacing: 4
                     ArcadeFigure {
                         Layout.preferredWidth: 34; Layout.preferredHeight: 38
-                        kind: enemy.index ? 4 : 0; styleName: "forest"; ink: "#b7d36b"
+                        kind: enemy.index ? 4 : 0; styleName: "forest"
                     }
                     Label {
                         objectName: "crystalKind_"+enemy.index

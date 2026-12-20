@@ -2310,6 +2310,36 @@ TestCase {
         verify(!child("forestBuild_frost")?.visible)
     }
 
+    function test_arcadeForestRaidersTurnTowardTheTowerTheyHit() {
+        resizeGameWindow(390,760)
+        verify(fixtures.startHost())
+        verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:1,teams:1}))
+        const host=findChild(view,"gamePane")
+        tryVerify(()=>host.visible && host.game.phase==="waiting")
+        verify(host.act("launch"))
+        tryVerify(()=>!!visualChild(host.contentItem,"forestCard_0"))
+        const data=host.game.data,w=data.width
+        // At the first counterattack the scout is three cells inside its gate.
+        // Wind cannot kill a ground scout before the contact.
+        const cell=data.paths[0][3]
+        const adjacent=roadCells(data).findIndex((road,i)=>!road && Math.abs(i%w-cell%w)<=1
+                            && Math.abs(Math.floor(i/w)-Math.floor(cell/w))<=1)
+        verify(adjacent>=0)
+        verify(host.act("play",{input:{op:"build",kind:"wind",cell:adjacent}}))
+        verify(host.act("play",{input:{op:"ready"}}))
+        tryVerify(()=>host.game.data.mobs?.length>0)
+        const marker=visualChild(host.contentItem,"forestWarning_"+host.game.data.mobs[0].id)
+        const actor=marker.parent.children.find(item=>item instanceof ArcadeFigure)
+        const tower=visualChild(host.contentItem,"forestTower_"+adjacent)
+        tryVerify(()=>tower.hp<tower.maxHp,4000,"Ground scout hits the tower")
+        const p=tower.mapToItem(actor,tower.width*.5,tower.height*.5)
+        tryVerify(()=>actor.frame===11,500,"Show contact with the tower")
+        verify(actor.aim.x*(p.x-actor.width*.5)+actor.aim.y*(p.y-actor.height*.5)>0)
+        tryCompare(actor,"effectRunning",false,1000)
+    }
     function test_arcadeForestTowerVolley_data() {
         return ["frost","fire","bolt","wind"].map(kind=>({tag:kind}))
     }
@@ -4702,13 +4732,14 @@ TestCase {
         const send=a=>verify(channel.officeAction(studio.office.host,Object.assign({room},a)))
         send({op:"move",x:7,y:3})
         tryCompare(child("studioActor_"+channel.ownId),"x",450)
-        send({op:"group",items:[[5,4,100,4,0,0],[9,4,99,5,0,0]]})
+        const west=data.kind===2, start=west?9:5, bowl=west?5:9
+        send({op:"group",items:[[start,4,100,4,0,0],[bowl,4,99,5,0,0]]})
         tryVerify(()=>studio.room.items.some(v=>v[2]===100) && studio.room.items.some(v=>v[2]===99))
         send({op:"pet",slot:0,kind:data.kind,before:0})
         tryVerify(()=>child("studioPet_0")?.visible)
         const pet=child("studioPet_0"), body=pet.children.find(item=>item.painted && item.width===72)
         verify(!!body)
-        compare(pet.cell,room*1200+165)
+        compare(pet.cell,room*1200+160+start)
         verify(waitForFrame(view.contentItem))
         let paints=0, hopped=false, shot=false
         const painted=()=>paints++
@@ -4717,7 +4748,7 @@ TestCase {
             wait(200)
             compare(paints,0)
             for(let i=0;i<3;i++)keySequence(StandardKey.ZoomIn)
-            send({op:"lure",x:9,y:4})
+            send({op:"lure",x:bowl,y:4})
             tryVerify(()=>pet.walking)
             tryVerify(()=>{
                 if(body.y<-15)hopped=true
@@ -4728,6 +4759,7 @@ TestCase {
                 return !pet.walking
             },6000)
             verify(shot,"The companion takes visible steps across the floor")
+            compare(body.transform[0].xScale<0,west,"A pet stops facing the direction it approached from")
             compare(hopped,data.kind===3,"Rabbits add a hop to each stride")
             verify(paints>=3,"A walking pet renders intermediate footfalls")
             verify(waitForFrame(view.contentItem))
@@ -5564,6 +5596,23 @@ TestCase {
         restore()
         verify(channel.officeAction(studio.office.host,{op:"tile",room:0,tile:[2,2,Number(prior)]}))
         tryVerify(()=>studio.room.tiles?.[32]===prior)
+    }
+    function test_studioBuildWardrobeFromTheFloor() {
+        const {studio,child,press,shot,pick,has}=openStudioBuilder()
+        const restore=preserveTiles(studio,[[4,5,0]])
+        try {
+            resizeGameWindow(390,790)
+            tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
+            pick(4,5)
+            tryVerify(()=>!!child("studioPick_87")?.visible)
+            compare(child("studioFurniture").model[0],87)
+            verify(waitForFrame(view.contentItem))
+            shot("wardrobe")
+            press("studioPick_87")
+            tryVerify(()=>has(4,5,87,0))
+            press("studioDone")
+            tryCompare(studio,"tool","")
+        } finally {restore()}
     }
     function test_studioWalksToWardrobeToChangeOutfit() {
         resizeGameWindow(1150,840)
@@ -7124,6 +7173,46 @@ TestCase {
             verify(empty.equals(grabImage(effect)))
         } finally {systemAppearance.reducedMotion=false}
     }
+    function test_sceneFiguresShowTheirDirectionAtRest_data() {
+        const rows=[]
+        for(const [style,count] of [["forest",5],["cloud",3],["storm",3],["frontier",7]])
+            for(let kind=0;kind<count;kind++)rows.push({tag:style+kind,style,kind})
+        return rows
+    }
+
+    function test_sceneFiguresShowTheirDirectionAtRest(data) {
+        const surface=createTemporaryObject(movingFigure,view.contentItem)
+        const actor=surface.actor
+        actor.styleName=data.style;actor.kind=data.kind;actor.moving=false
+        const seen=[]
+        for(const [x,y] of [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]]) {
+            actor.course=Qt.point(x,y)
+            verify(waitForFrame(surface))
+            const img=grabImage(surface)
+            verify(!seen.some(old=>old.equals(img)),data.tag+" repeats an earlier pose facing "+x+","+y)
+            seen.push(img)
+        }
+        actor.course=Qt.point(1,0)
+        verify(waitForFrame(surface))
+        verify(seen[0].equals(grabImage(surface)),"Turning full circle must recover the same artwork")
+    }
+
+    function test_sceneStationaryFighterTurnsToStrikeAndReturnsToCourse() {
+        const surface=createTemporaryObject(movingFigure,view.contentItem)
+        const actor=surface.actor
+        actor.styleName="frontier";actor.kind=3;actor.moving=false
+        actor.course=Qt.point(0,-1)
+        verify(waitForFrame(surface))
+        const before=grabImage(surface)
+        actor.strike(false,Qt.point(-1,0))
+        verify(actor.mirrored)
+        verify(waitForFrame(surface))
+        verify(!before.equals(grabImage(surface)))
+        tryCompare(actor,"mirrored",false,1500)
+        verify(waitForFrame(surface))
+        verify(before.equals(grabImage(surface)))
+    }
+
     function test_sceneContactHasItsOwnSilhouette_data() {
         const rows=[]
         for (const style of ["cloud","storm","frontier"])
@@ -7487,6 +7576,7 @@ TestCase {
         surface.goal=Qt.point(18,22)
         tryCompare(leg,"cy",22)
         compare(leg.strideFrame,5)
+        compare(leg.heading,Qt.point(0,22),"The last vertical leg must replace the old horizontal direction")
         surface.inView=false
         surface.goal=Qt.point(18,40)
         compare(leg.strideFrame,5,"Snapping offscreen is not walking")
@@ -8499,6 +8589,21 @@ TestCase {
             }
             verify(!visualChild(pane.contentItem,"cloudReady"))
             tryVerify(()=>pane.game.data.fighting)
+            if(data.tag==="cloud-narrow") {
+                const unit=i=>visualChild(pane.contentItem,"strategyUnit_"+i)
+                tryVerify(()=>unit(0)?.visible && unit(1)?.visible)
+                compare(unit(0).course,Qt.point(0,-1))
+                compare(unit(1).course,Qt.point(0,1))
+                // The first two local fighters march down the same lane.
+                const front=unit(0), pair=front.parent.parent.children
+                    .map(s=>s.children?.find(c=>c.objectName==="strategyUnit_0"))
+                    .filter(u=>u?.visible)
+                compare(pair.length,4)
+                verify(pair[2].parent.x-front.parent.x>front.width,
+                       "Each lane starts in place without flying across from the other lane")
+                tryVerify(()=>Math.hypot(front.parent.x-pair[1].parent.x,front.parent.y-pair[1].parent.y)>=front.width*.70,
+                          800,"Keep the second fighter clear of the first on a phone")
+            }
             if(data.tag==="cloud") {
                 systemAppearance.reducedMotion=true
                 try {

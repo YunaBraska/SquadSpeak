@@ -30,9 +30,9 @@ function walk(path,distance,own) {
     const index=18+(own?1:-1)*(16-distance*.079)
     const i=Math.floor(index), f=index-i
     const a=path[i].walk,b=path[i+1].walk
-    const dx=(b.x-a.x)*(own?-1:1)
+    const sign=own ? -1 : 1
     return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,k:a.k+(b.k-a.k)*f,
-            left:distance>140 || Math.abs(dx)<1 ? !own : dx<0}
+            dx:(b.x-a.x)*sign,dy:(b.y-a.y)*sign}
 }
 function nearest(paths,x,y,crossing) {
     let best=-1, distance=Infinity

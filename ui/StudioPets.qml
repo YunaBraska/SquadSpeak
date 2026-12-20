@@ -49,7 +49,17 @@ Repeater {
         readonly property int cx:cell%40
         readonly property int cy:Math.floor(cell%1200/40)
         readonly property int nextPlace:Math.floor(next/1200)
-        readonly property bool facesLeft:walking && dx<0
+        readonly property bool facesLeft:{
+            if(walking && dx)return dx<0
+            // A late joiner has the same route. Keep the last horizontal
+            // step through a vertical leg and at rest, without a new timer.
+            for(let i=step+4;i>4;--i) {
+                const a=trip[i-1], b=trip[i]
+                if(Math.floor(a/1200)!==Math.floor(b/1200))continue
+                if(a%40!==b%40)return b%40<a%40
+            }
+            return false
+        }
         readonly property var room:office.rooms[place]
         readonly property var nextDoor:place===office.at ? null : office.doors.find(d=>!d.portal && d.to===place)
         // The two cells of a threshold have different room-local origins.

@@ -8,9 +8,12 @@ ArcadeBoard {
     id: root
     readonly property var line: d.line || []
     readonly property var formation: {
-        const slots=[], fronts=[-1000,2000,-1000,2000]
+        const slots=[], fronts=[-1000,2000,-1000,2000], files=[], positions=[]
         for (const unit of d.units||[]) {
             slots[unit[5]]=unit
+            const file=2*unit[0]+unit[1]
+            if(!files[file])files[file]=[]
+            files[file].push(unit)
             const side=unit[0]%2, i=unit[1]*2+side
             fronts[i]=side ? Math.min(fronts[i],unit[3]) : Math.max(fronts[i],unit[3])
         }
@@ -20,7 +23,24 @@ ArcadeBoard {
             blocking[link>>6]=true
             sheltered[link%64]=true
         }
-        return {slots,fronts,blocking,sheltered,targets}
+        // Each owner can deploy up to four fighters on a single lane.
+        // Leave room behind the leading rank at spawn, tapering to the true
+        // contact line. Sort at snapshot time so a faster fox can overtake.
+        const gap=Math.min(.066,figureSize*(game.capacity<=2 ? .46 : .84)/Math.max(1,width,height))
+        for(const file of files) {
+            if(!file)continue
+            const enemy=file[0][0]%2
+            file.sort((a,b)=>enemy ? a[3]-b[3] : b[3]-a[3])
+            let limit=1
+            for(const u of file) {
+                const f=(enemy?1000-u[3]:u[3])/1000
+                const spawn=Math.max(0,1-2*f)*3*gap
+                const p=Math.min(limit,.07+.86*f+spawn)
+                positions[u[5]]=enemy?1-p:p
+                limit=p-gap
+            }
+        }
+        return {slots,fronts,blocking,sheltered,targets,positions}
     }
     readonly property int count: line.filter(k=>k>=0).length
     readonly property alias camera: field
@@ -34,6 +54,10 @@ ArcadeBoard {
         const fraction=Scenery.cloudLane(tall,lane)
         const across=fraction*Math.min(width,height)+offset
         return tall ? Qt.point(across,height*(1-progress)) : Qt.point(width*progress,across)
+    }
+    function advance(side) {
+        const sign=side ? -1 : 1
+        return tall ? Qt.point(0,-sign) : Qt.point(sign,0)
     }
     function deployment(lane,i,side) {
         const distance=.17+i*.086
@@ -117,7 +141,7 @@ ArcadeBoard {
                         contentItem: Item {
                             ArcadeFigure {
                                 anchors.fill: parent; visible: cell.kind>=0
-                                kind: Math.max(0,cell.kind); ink: Info.color(root.team); mirrored: root.team===1
+                                kind: Math.max(0,cell.kind); ink: Info.color(root.team); course:root.advance(root.team)
                                 styleName: "cloud"
                             }
                             Text {
@@ -166,12 +190,16 @@ ArcadeBoard {
                 // Slots are stable until the next wave. Keep the last pose in place
                 // for the exit, never move a removed unit back to its spawn.
                 property var u: []
+                property real progress: 0
                 property double departed: 0
                 readonly property real exitProgress: departed ? scenery.fraction(departed,420) : 0
                 onCurrentChanged: {
                     if (current) {
+                        const spawning=!u.length
+                        progress=root.formation.positions[index]
                         // Within one wave only position and health can change for a slot.
                         if (current[3]!==u[3] || current[4]!==u[4]) u=current
+                        if(spawning)march.finish()
                     } else if (u.length && visible && root.d.fighting && scenery.travelActive) {
                         departed=scenery.animateFor(420)
                         impact.restart()
@@ -187,10 +215,10 @@ ArcadeBoard {
                 readonly property int targetSlot: root.formation.targets[index] ?? -1
                 onTargetSlotChanged: {
                     if(targetSlot<0 || !visible || !u.length)return
-                    fighter.strike()
                     const other=ranks.itemAt(targetSlot)
-                    if(!other?.visible)return
+                    if(!other?.visible){fighter.strike();return}
                     const dx=other.x-x,dy=other.y-y
+                    fighter.strike(Qt.point(dx,dy))
                     if(fighter.kind===0) {
                         // Only the leafling has reach. Keep the impact point even
                         // when the next snapshot has already removed its target.
@@ -256,12 +284,15 @@ ArcadeBoard {
                 width: root.figureSize
                 height: width
                 readonly property int fileIndex: Math.floor((u[0]||0)/2)
-                readonly property real offset: (fileIndex-(root.game.capacity/2-1)/2)*width*.735
-                readonly property point pos: {
-                    const stagger=(fileIndex%2 && root.game.capacity>=10) ?
-                                ((u[0]%2 ? 1 : -1)*width*.39/Math.max(root.width,root.height)) : 0
-                    return root.spot(u[1]||0,.07+.86*(u[3]||0)/1000+stagger,offset)
+                readonly property real offset: {
+                    // Fan out successive ranks only within their player's file.
+                    // Dense formations spend the available width on distinct owners first.
+                    const files=root.game.capacity/2
+                    const gap=Math.min(width*1.82,Math.min(root.width,root.height)*.35/files)
+                    const spread=Math.max(0,gap-width*.8)*.46
+                    return (fileIndex-(files-1)/2)*gap + (index%2 ? spread : -spread)
                 }
+                readonly property point pos: root.spot(u[1]||0,progress,offset)
                 SceneMotion.Travel {
                     id:march; stride:Math.max(1,soldier.width*1.35)
                     clock:scenery; duration:120; animate:soldier.visible
@@ -296,20 +327,22 @@ ArcadeBoard {
                     rotation: Theme.reducedMotion ? 0 : (mirrored ? 1 : -1)*soldier.exitProgress*32
                     scale: Theme.reducedMotion ? 1 : 1-.48*soldier.exitProgress-.18*soldier.duck
                     transform: Translate {
-                        x:melee.lean*Math.cos(melee.direction)+(scenery.activeScene && brace.running ?
-                            (soldier.u[0]%2?-1:1)*soldier.width*.19*guardPlate.opacity:0)
-                        y:melee.lean*Math.sin(melee.direction)
+                        readonly property real push:scenery.activeScene && brace.running ?
+                            soldier.width*.19*guardPlate.opacity : 0
+                        x:melee.lean*Math.cos(melee.direction)+fighter.course.x*push
+                        y:melee.lean*Math.sin(melee.direction)+fighter.course.y*push
                     }
                     health: soldier.hp / ((soldier.u[2] === 2 ? 13 : 8) + (root.d.wind === 2 ? 2 : 0))
-                    mirrored: !!((soldier.u[0] || 0) % 2)
+                    course:root.advance(owner%2)
                     selected: soldier.u[0] === root.seat
                     onEffectRunningChanged: if (effectRunning) effects.restart()
                     onDamaged:impact.restart()
                     Rectangle {
                         id:guardPlate
-                        rotation:scenery.activeScene ? (parent.mirrored?-1:1)*18*(1-opacity) : 0
+                        rotation:(root.tall?90:0)+(scenery.activeScene ? (fighter.owner%2?-1:1)*18*(1-opacity) : 0)
                         width:parent.width*.28;height:parent.height*1.16;radius:width/2
-                        x:(parent.mirrored?0:parent.width)-width/2;y:-parent.height*.08
+                        x:(1+fighter.course.x)*parent.width/2-width/2
+                        y:(1+fighter.course.y)*parent.height/2-height/2
                         color:"#b37df9fc";border.color:"#fffcca";border.width:2
                         opacity:0
                         NumberAnimation on opacity { id:brace;running:false;from:1;to:0;duration:730;easing.type:Easing.InQuad }

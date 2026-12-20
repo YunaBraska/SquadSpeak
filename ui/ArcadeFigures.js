@@ -2,7 +2,7 @@
 
 // Poses share a 96-unit design grid with badges and expedition artwork.
 // The native atlas and Canvas icons use the same silhouettes.
-function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose=0, light=0) {
+function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose=0, light=0, aspect=0) {
     const hurt=pose===9, wind=pose===10, contact=pose===11, recovery=pose===12
     const reach=contact ? 1 : recovery ? .46 : wind ? -.64 : hurt ? -.38 : 0
     const swing=stride ? Math.sin(phase) : 0, cycle=stride ? Math.cos(phase) : 0
@@ -124,9 +124,277 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
     // The wing cycle lifts the body above a grounded shadow. Siege wheels
     // roll without bouncing. Keep the weight on the near foot at contact.
     const roll=style==="frontier" && kind===6
-    if(bat) c.translate(0,-8+3*cycle)
+    if(bat) c.translate(0,-8+3*cycle+reach*6)
     else if(style!=="storm" && !roll) c.translate(0,bob)
-    if(style==="storm") {
+    function portrait(worker,archer,mage,healer,back=false,side=0) {
+        if(back) {
+            oval(worker?dark:mage || healer || archer?col:steel,48,31,13,14,edge)
+            line("#68304152",2,[37,35,48,39,58,35])
+        } else {
+            oval(skin,48,31,13,14,edge)
+            oval(skinLight,45,29,10,11)
+        }
+        if(worker) {
+            poly("#a36d36",[32,28,34,20,42,15,53,16,61,22,63,28],edge)
+            poly(gold,[35,25,39,20,46,17,53,19,56,23])
+            line(shine,2.2,[31,28,64,28])
+        } else if(mage || healer || archer) {
+            poly(col,[33,31,35,23,41,16,53,15,61,23,64,31,55,29,42,28],edge)
+            poly("#ffffff55",[36,26,42,18,51,17,47,22])
+            line(gold,2,[33,31,44,28,55,29,64,31])
+        } else {
+            poly(steel,[33,30,34,23,40,17,51,15,60,20,64,30,59,35,56,29,39,29],edge)
+            poly(silver,[35,26,40,19,49,17,54,20,44,23])
+            line(edge,2.2,[37,30,58,30])
+            poly(col,[43,17,39,12,44,9,52,11,55,16])
+        }
+        if(back)return
+        c.translate(side*5,0)
+        oval(edge,45,34,1.5,2);oval(edge,54,34,1.5,2)
+        line("#a06446",1.3,[45,40,50,41,53,39])
+    }
+    // The local atlas stores one side, both foreshortened views and two
+    // diagonals. The scene graph reflects the other three headings.
+    const frontier=style==="frontier", forest=style==="forest"
+    const back=aspect<0, side=aspect===0 ? 1 : Math.abs(aspect)===1 ? .69 : 0
+    const facing=back ? -1 : 1
+    const sprout=!frontier && kind===0, fox=!frontier && kind===1
+    const heavy=forest ? kind===4 : !frontier && kind===2
+    const spirit=forest && kind===2
+    const crest=heavy ? "#ffcd76" : spirit ? "#92ffe7" : shine
+    function foxHead() {
+        poly("#d85a30",[-20,1,-17,-22,-5,-13,6,-13,18,-22,19,1,12,12,0,16,-12,12],edge,2)
+        poly("#ff9d49",[-18,-2,-16,-19,-6,-10,8,-11,15,-5,1,2,-9,-4])
+        for(const sign of [-1,1])poly("#8a4033",[sign*15,-16,sign*9,-10,sign*16,-6])
+        if(!back) {
+            const n=side*10
+            poly(shine,[-18,1,n-7,5,n,-1,n+7,5,19,1,13,11,n,16,-12,11],edge)
+            for(const sign of [-1,1])line(edge,3,[n+sign*5,1,n+sign*10,-2])
+            poly(edge,[n-4,7,n+4,7,n,11])
+        } else line("#a73d2a",2,[-13,5,-4,9,1,6,7,9,14,4])
+    }
+    // The wing nearest the viewer foreshortens on a turn. In the rear
+    // view the ears and shoulder blades cover the eyes.
+    if(bat) {
+        const head=48+side*(15+reach*6)
+        function wing(sign) {
+            c.save();c.translate(48,48);c.scale(sign*(1+sign*side*.17-side*.33),1)
+            const tip=-21+16*swing+reach*17, elbow=-24+9*swing+reach*7
+            poly("#492f62",[4,-5,13,elbow,26,elbow-2,44,tip-1,39,tip+16,31,tip+9,26,tip+23,17,tip+16,9,13],edge,2)
+            poly("#b273da",[6,-3,14,elbow,25,elbow-1,44,tip-1,27,elbow+5,16,elbow+5])
+            poly("#855098",[15,elbow+5,28,elbow+4,25,tip+19,19,tip+12])
+            line("#edb6e0",1.4,[11,-9,16,elbow+2,29,elbow+1,41,tip])
+            c.restore()
+        }
+        wing(1)
+        poly("#6d477f",[29,43,48,36,64,43,60,62,47,71,34,60],edge,2)
+        poly("#ae85c2",[32,46,46,39,55,43,48,57])
+        if(!side)wing(-1)
+        c.save();c.translate(head,39+facing*3)
+        poly("#875099",[-16,2,-17,-18,-6,-10,5,-11,15,-18,16,2,7,10,-8,10],edge,2)
+        poly("#d9a0d4",[-16,-16,-7,-9,-12,-6])
+        poly("#be7cbd",[-10,-9,5,-10,12,-7,4,-3,-9,-4])
+        if(!back) {
+            for(const sign of [-1,1]) {
+                if(sign===1 && side===1)continue
+                const ex=side*9+sign*6
+                oval(edge,ex,0,4.7,4);oval("#ffe48c",ex+side,0,2.7,2.6)
+            }
+            poly("#f6bb91",[side*14-4,5,side*14+4,4,side*14+1,9])
+        }
+        c.restore()
+        if(side)wing(-1)
+        gem(48+side*6,56,5,back?"#cf90e1":"#ff9956")
+    } else if((style==="storm" || forest) && fox && aspect) {
+        // A quadruped has a longer footprint along its travel axis.
+        const neck=48+side*14, rump=48-side*12
+        function brush() {
+            const tx=rump-15*side-7+6*cycle, ty=back?59:40
+            poly("#b24a30",[rump+5,60,tx-9,ty+11,tx-12,ty-6,tx-3,ty-14,tx+6,ty-3,tx+11,ty+12,rump+9,51],edge,2)
+            poly("#ff9141",[rump,59,tx-5,ty+8,tx-7,ty-4,tx+3,ty-5,tx+7,ty+12])
+            poly(shine,[tx-11,ty-5,tx-3,ty-14,tx+6,ty-3,tx,ty+4,tx-4,ty])
+        }
+        function paws(front) {
+            for(const sign of [-1,1]) {
+                const x=(front?neck:rump)+sign*10
+                const beat=sign*(front?1:-1)
+                const foot=front!==back?81:69, lift=9*Math.max(0,beat*cycle)
+                const toe=x+side*(beat*step+reach*7)
+                limb([x,53,x+3,62,toe,foot-lift-facing*beat*step*.48],front!==back?"#93432a":"#613639",5)
+            }
+        }
+        if(!back)brush()
+        paws(back)
+        oval("#c85733",48,54,19+side*7,15,edge)
+        paws(!back)
+        poly(col,[25,45,46,36,70,44,60,62,48,68,31,57],edge)
+        poly("#70ffffff",[25,45,46,36,62,42,45,49])
+        c.save();c.translate(neck+side*4,34+bob+(back?-3:3)+reach*4*facing)
+        foxHead()
+        c.restore()
+        if(back)brush()
+    } else if(roll && aspect) {
+        // Draw the wheels edge-on and articulate the throwing arm in depth.
+        const lever=wind?-15:contact?16:reach*14
+        for(const sign of [-1,1]) {
+            const x=48+24*sign, y=71+sign*side*6
+            oval(dark,x,y,6+side*5,13,edge)
+            line(gold,2,[x-4,y+4*cycle,x+4,y+4*cycle])
+        }
+        poly("#9e6535",[16,59,37+side*12,43,72,48,80,66,55,78,18,70],edge,2)
+        poly(col,[19,60,55,66,77,60,77,67,55,74,19,68],dark)
+        limb([27,60,43,33,66,60],"#d09144",5)
+        const x=48+side*(20+lever), y=22+facing*lever
+        limb([48-side*12,57,x,y],"#985d32",7)
+        poly(gold,[x-11,y-6,x+10,y-5,x+7,y+6,x-8,y+6],edge)
+        if(!contact && !recovery)oval("#95a5a9",x,y-5,7,7,edge)
+        limb([31,36,65,41],dark,3)
+        gem(48,39,6,back?col:gold)
+    } else if(frontier && kind===2 && aspect) {
+        // Rider and mount overlap in the opposite order as they turn.
+        const x=48+side*18
+        for(const near of [false,true])for(const sign of [-1,1]) {
+            const dx=48+sign*11+(near!==back?1:-1)*side*13
+            const gait=sign*(near?1:-1)
+            limb([dx,55,dx+step*gait*.5,66,dx+side*step*gait,(near?82:73)-8*Math.max(0,gait*cycle)],
+                 near?"#bb7946":dark,5)
+        }
+        oval("#9a5c3a",48,55,20+6*side,16,edge)
+        function bridle() {
+            poly("#bc7746",[x-12,54,x-10,32,x-4,38,x+3,37,x+11,31,x+13,56,x+7,64,x-7,64],edge,2)
+            poly("#f2c987",[x-6,39,x+3,42,x+4,58,x-3,57])
+            if(!back) {
+                oval(dark,x+3*side,61,9,6,edge)
+                for(const sign of [-1,1])oval(edge,x+sign*7+side*2,49,2,2)
+                line(gold,2,[x-11,49,x,57,x+12,49])
+            }
+        }
+        if(back)bridle()
+        poly(col,[30,33,49,27,62,35,67,51,48,59,26,54],edge,2)
+        oval(steel,48,23,13,12,edge)
+        poly(silver,[37,21,43,14,53,14,57,18,44,20])
+        if(!back)line(edge,3.8,[41+side*6,24,57+side*3,24])
+        poly(col,[43,13,37,8,47,5,53,10,52,15])
+        shield(27,41,.79)
+        pivot(70,41,(back?-.55:.4)+reach*1.25)
+        sword(70,41);c.restore()
+        if(!back)bridle()
+        else limb([44,53,44-7*side,65,40-7*side+swing*5,75],dark,5)
+    } else if(aspect || (forest && !fox)) {
+        const giant=heavy, worker=frontier && kind===0, knight=frontier && kind===1
+        const magic=frontier && (kind===4 || kind===5)
+        const coat=giant?"#637488":sprout?"#7fac4b":fox?"#db6b38":spirit?"#518ba8":steel
+        const span=giant?16:10
+        for(const sign of [-1,1]) {
+            const x=48+sign*span
+            const lift=Math.max(0,cycle*sign)*(heavy?4:8)
+            const floor=81-lift+facing*sign*step*.48-drop
+            const toe=x+side*(sign*step+4)
+            limb([x,55,x+side*5,68-lift*.45,toe,floor],coat,giant?10:6)
+            limb([toe-3,floor,toe+4,floor+1],dark,giant?6:4)
+        }
+        if(fox) {
+            pivot(41,58,.17*cycle-.25*reach)
+            poly("#e77c33",[42,53,29,53,13,38,7,49,12,65,23,71,42,66],edge)
+            poly(shine,[13,38,7,49,11,59,17,53,23,55,20,47])
+            c.restore()
+        }
+        if(spirit || magic) {
+            poly(col,[35,37,59,36,71,73,53,78,46,74,34,79,22,72],edge,2)
+            poly("#66304364",[35,43,47,45,41,71,29,73])
+            line(gold,2,[28,70,42,74,49,70,55,74,66,70])
+        } else {
+            const w=giant?28:19
+            poly(coat,[48-w,46,43,33,56,33,48+w,47,48+w-6,64,48,70,48-w+6,64],edge,2)
+            poly(col,[49-w,46,46,40,47+w,44,55,61,44,67,51-w,58],edge)
+            poly("#63ffffff",[49-w,46,46,40,58,43,41,50])
+            line(dark,3.8,[52-w,61,49,65,45+w,60])
+            gem(48+side*6,56,giant?8:4,crest)
+        }
+        // Keep class equipment on the near side and off the face when
+        // viewed from behind. Arms trade height on alternating steps.
+        for(const sign of [-1,1]) {
+            const power=giant || spirit
+            const x=48+sign*(power?(wind?23:33):23)+side*reach*6
+            const y=power && (wind || contact) ? (wind?19:giant?69:17) :
+                52+sign*step*.85+reach*facing*7
+            limb([48+sign*14,42,x+sign*3,(44+y)/2,x,y],coat,power?8:5)
+            if(power) {
+                poly(coat,[x-9,y-6,x-3,y-11,x+7,y-8,x+10,y+3,x+4,y+11,x-7,y+8],edge,2)
+                poly(silver,[x-8,y-5,x-3,y-10,x+6,y-7,x,y-4])
+                gem(x,y,6,crest)
+                if(wind || contact) {
+                    oval(giant?"#7aff9448":"#765cffac",x,y,wind?9:12,wind?9:12)
+                    line(crest,2,[x-8,y,x+8,y]);line(shine,2,[x,y-8,x,y+8])
+                }
+            } else if(sign<0 && (knight || sprout))shield(x+side*reach*12,y,forest && contact ? 1.16 : .93)
+            else if(sign===1) {
+                if(knight){pivot(x,y,.3+reach*(back?-.42:1.55));sword(x,y);c.restore()}
+                if(worker) {
+                    pivot(x,y,.31+reach*1.72)
+                    limb([x,y+8,x,y-17],dark,3)
+                    poly(steel,[x-9,y-16,x+2,y-23,x+10,y-17,x+9,y-11,x,y-15,x-8,y-11],edge)
+                    c.restore()
+                }
+                if(magic) {
+                    staff(x,y,true)
+                    if(kind===5){line("#cfffe2",3,[x-4,y-24,x+8,y-24]);line("#cfffe2",3,[x+2,y-30,x+2,y-18])}
+                } else if(frontier && kind===3) {
+                    pivot(x,y,facing*(1-side)*Math.PI/2)
+                    bow(x,y)
+                    c.restore()
+                } else if(style==="storm" && sprout) {
+                    pivot(x,y,wind?-.4:contact?1.32:.1)
+                    limb([x,y+22,x,y-22],dark,3)
+                    poly(silver,[x-6,y-20,x,y-34,x+6,y-20,x,y-16],edge)
+                    c.restore()
+                } else if(sprout)gem(x,y,contact?9:5,shine)
+                else if(fox && contact)for(let i=-1;i<=1;i++)line(shine,2,[x-3+i*4,y,x+i*4,y+8*facing])
+            }
+        }
+        if(back && !worker) {
+            const hem=70+3*cycle
+            poly(col,[31,39,62,38,67-side*8,hem-6,51,hem,43,hem-5,24-side*5,hem],edge,2)
+            poly("#56223148",[31,42,48,48,43,hem-5,24-side*5,hem])
+            line(gold,1.8,[29-side*5,hem-4,43,hem-9,51,hem-4,62-side*8,hem-9])
+            gem(47,48,5,crest)
+        }
+        c.save();c.translate(48+side*(giant?7:10)+side*reach*4,32+drop*.5+(back?-2:1)+reach*facing*3)
+        if(fox)foxHead()
+        else if(frontier) {
+            c.translate(-48,-32)
+            portrait(worker,kind===3,kind===4,kind===5,back,side)
+        } else {
+            const w=giant?23:17, hood=spirit
+            const top=hood?col:coat
+            poly(top,[-w,-3,-w*.61,-14,0,hood?-24:-18,w*.66,-14,w,-4,w-2,9,5,15,-9,14,-w,7],edge,2)
+            poly("#65ffffff",[-w+2,-4,-w*.55,-13,0,hood?-22:-16,6,-13,-5,-9,-10,-3])
+            poly("#5f1a3043",[2,-10,w*.66,-13,w-1,-3,w-3,7,6,13,11,2])
+            if(!back) {
+                const mid=side*9, left=mid-13, right=Math.min(w,mid+14)
+                poly("#142938",[left,-2,right,-4,right,5,mid+1,9,left,6],edge)
+                for(const sign of [-1,1]) {
+                    const ex=mid+sign*5
+                    line(crest,3,[ex-2,1,ex+1,sign<0?2:0])
+                }
+                if(side===1)poly(crest,[w-3,2,w+5,4,w-3,7],edge)
+            } else line("#8a253145",2,[-w+3,4,0,8,w-3,3])
+            if(sprout) {
+                poly("#8bb348",[-4,-13,-20,-16,-28,-27,-12,-25,0,-15,8,-27,22,-29,16,-18,4,-13],edge)
+                line("#deed7b",2,[-22,-24,-5,-16,3,-15,16,-25])
+            } else if(giant && forest) {
+                poly(gold,[-20,-9,-22,-23,-10,-16,0,-26,11,-16,20,-22,18,-9],edge,2)
+                gem(0,-15,6,col)
+            } else if(giant) {
+                poly("#778965",[-22,-4,-16,-15,-6,-19,7,-17,18,-11,21,-4,4,-7,-13,-4],edge,2)
+                poly("#bcca8d",[-16,-12,-6,-17,7,-15,11,-11,-6,-12])
+            } else if(spirit) {
+                for(const sign of [-1,1])poly("#a2e8dd",[sign*13,-7,sign*25,-19,sign*21,-2,sign*15,2],edge)
+                gem(0,-10,5,shine)
+            } else poly(col,[-7,-13,-11,-24,-1,-27,8,-16,6,-12],edge)
+        }
+        c.restore()
+    } else if(style==="storm" || (forest && fox)) {
         // Facets are lit from the upper left like the floating citadels.
         function paw(x,y,k,side,color) {
             const front=side>0
@@ -386,66 +654,6 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
         line(shine,3,[54,29,59,29]);line(shine,2.8,[65,28,68,28])
         poly("#769b4d",[31,24,31,16,39,19,44,12,52,15,60,12,67,18,58,18,43,23])
         c.restore()
-    } else if(style==="forest") {
-        // Forest creatures use the same lighting and outline as the troops.
-        if (hurt) { c.translate(0,11);c.scale(1,.84) }
-        if(kind===3) {
-            for(const sign of [-1,1]) {
-                c.save();c.translate(48,44);c.scale(sign,1);c.rotate(.33*swing);c.translate(0,-44)
-                poly("#633e75",[0,43,12,28,30,25,39,30,32,34,29,44,19,39,11,50],edge,2)
-                poly("#b275ba",[7,40,18,30,34,29,27,34,23,39,16,35])
-                c.restore()
-            }
-            oval("#745187",48,49,15,19,edge)
-            poly("#d2a3cb",[36,36,32,22,42,30,53,30,64,22,60,38],edge)
-            oval("#ffc875",42,39,2.7,3);oval("#ffc875",54,39,2.7,3)
-            line(shine,1.6,[43,51,48,54,53,51])
-        } else {
-            const boss=kind===4
-            const body=kind===0?"#71a545":kind===1?"#c75d4b":kind===2?"#72b4ce":"#925a70"
-            const light=kind===0?"#b4d66c":kind===1?"#f29867":kind===2?"#b7e5df":"#d38b82"
-            const pace=boss?.68:kind===1?1.52:1
-            feet(35,81,step*pace,body);feet(59,81,-step*pace,body)
-            if(kind===1) {c.translate(7,0);pivot(42,59,.14-.11*swing)}
-            if(boss) c.translate(2*swing,wind?3:contact?-6:0)
-            if(kind===2 || boss) {
-                const ray=boss?"#fdb966":"#a8ffcb"
-                for(const sign of [-1,1]) {
-                    const x=48+sign*(wind?21:contact?35:32)
-                    const y=wind?(boss?14:28):contact?(boss?70:16):51+sign*step
-                    limb([48+sign*16,51,48+sign*30,(48+y)/2,x,y],body,7)
-                    oval(steel,x,y,6,7,edge)
-                    gem(x,y,5,ray)
-                    if(wind || contact) {
-                        oval(boss?"#7aff9448":"#765cffac",x,y,wind?9:12,wind?9:12)
-                        line(ray,2,[x-8,y,x+8,y]);line(shine,2,[x,y-8,x,y+8])
-                    }
-                }
-            }
-            if(kind===0) {
-                oval(body,48,61,22,16,edge);oval(light,42,55,14,8)
-                poly("#658a41",[29,44,26,36,41,29,48,21,56,28,70,36,68,44],edge)
-                poly("#a1c653",[29,38,44,31,48,24,56,32,62,37])
-                oval(edge,42,46,2.6,3);oval(edge,55,46,2.6,3)
-            } else {
-                const w=boss?25:18
-                oval(body,48,54,w,21,edge);oval(light,43,48,w*.68,12)
-                for(const sign of [-1,1]) {
-                    if(kind===1) limb([48+sign*(w-1),49,48+sign*(w+6),58,48+sign*(w+7)-sign*step,63],body,5)
-                    poly(light,[48+sign*10,34,48+sign*(w+3),21,48+sign*(w-2),42],edge)
-                }
-                oval(body,48,37,15,13,edge)
-                oval("#ffe394",41,36,2.6,3);oval("#ffe394",54,36,2.6,3)
-                line(edge,2,[42,44,48,46,54,43])
-                if(boss) {
-                    poly(steel,[29,31,34,20,41,25,48,15,55,25,63,20,67,31],edge,2)
-                    gem(48,26,5,gold)
-                    poly(steel,[28,53,36,45,48,49,62,45,68,53,62,66,35,66],edge)
-                    gem(48,56,7,wind?shine:col)
-                }
-            }
-            if(kind===1)c.restore()
-        }
     } else {
         // Humanoid troops. Gear determines the silhouette before colour does.
         const worker=style==="frontier" && kind===0
@@ -514,24 +722,7 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
             oval(edge,56,33,1.7,2.1);oval(edge,64,33,1,1.6)
             line("#a06446",1.3,[56,41,61,40,63,39])
         } else {
-        oval(skin,48,31,13,14,edge)
-        oval(skinLight,45,29,10,11)
-        if(worker) {
-            poly("#a36d36",[32,28,34,20,42,15,53,16,61,22,63,28],edge)
-            poly(gold,[35,25,39,20,46,17,53,19,56,23])
-            line(shine,2.2,[31,28,64,28])
-        } else if(mage || healer || archer) {
-            poly(col,[33,31,35,23,41,16,53,15,61,23,64,31,55,29,42,28],edge)
-            poly("#ffffff55",[36,26,42,18,51,17,47,22])
-            line(gold,2,[33,31,44,28,55,29,64,31])
-        } else {
-            poly(steel,[33,30,34,23,40,17,51,15,60,20,64,30,59,35,56,29,39,29],edge)
-            poly(silver,[35,26,40,19,49,17,54,20,44,23])
-            line(edge,2.2,[37,30,58,30])
-            poly(col,[43,17,39,12,44,9,52,11,55,16])
-        }
-        oval(edge,45,34,1.5,2);oval(edge,54,34,1.5,2)
-        line("#a06446",1.3,[45,40,50,41,53,39])
+            portrait(worker,archer,mage,healer)
         }
         if(!worker && !mage && !healer && !archer) {
             poly(steel,[39,45,48,43,57,45,56,54,48,58,39,53],edge)
@@ -539,16 +730,16 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
         }
     }
     // Contact accents share the silhouette's cached pose and mirror with its weapon.
-    if(contact && style==="frontier" && (kind===1 || kind===2)) {
+    if(!aspect && contact && style==="frontier" && (kind===1 || kind===2)) {
         const h=kind===2 ? 0 : 11
         poly("#76bbecfa",[48,4+h,65,6+h,79,13+h,89,26+h,92,38+h,83,27+h,73,16+h,63,10+h])
         line("#e6ffffdf",2,[58,5+h,72,9+h,82,16+h,89,26+h,92,37+h])
         line("#99bfeaff",1.6,[74,5+h,84,12+h,91,21+h])
-    } else if(contact && (style==="storm" || style==="cloud") && kind===2) {
+    } else if(!aspect && contact && (style==="storm" || style==="cloud") && kind===2) {
         poly("#bdffdb8d",[61,77,52,66,68,73,72,65,73,74,94,62,85,77])
         line("#ffefb5",2,[79,69,85,60])
         line("#ffefb5",2,[54,71,47,63])
-    } else if(contact && style==="frontier" && (kind===4 || kind===5)) {
+    } else if(!aspect && contact && style==="frontier" && (kind===4 || kind===5)) {
         const gleam=kind===5 ? "#a4ffd0" : "#b2f6ff"
         poly(gleam,[76,1,79,10,89,13,79,15,76,24,73,16,66,13,74,10])
         line(shine,2,[82,21,89,28])

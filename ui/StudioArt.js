@@ -924,9 +924,18 @@ function household(c,id,col,edge) {
             for(const y of [-69,-42])box(c,14,y,4,15,2,steel)
             box(c,-14,-65,11,9,1,"#e98b6f")
         } else {
-            line(c,0,-76,0,-4,2,edge)
-            for(const x of [-6,6])box(c,x-1,-48,3,15,2,"#ffd988")
-            box(c,-29,-82,58,6,2,edge)
+            // An open rail reads as clothing even at catalogue scale.
+            box(c,-22,-73,44,52,2,"#382f45")
+            line(c,-21,-67,21,-67,3,"#f8cb82")
+            for(const [x,cloth] of [[11,"#ef8267"],[-1,"#68cbbc"],[-12,"#fff4d8"]]) {
+                line(c,x,-68,x,-61,2,"#f8cb82")
+                bevel(c,x-7,-60,15,35,3,cloth)
+                line(c,x-6,-56,x-9,-44,5,cloth)
+                line(c,x-3,-59,x+1,-53,2,tint(cloth,-.36))
+            }
+            bevel(c,-22,-18,44,14,2,col)
+            box(c,-7,-15,14,4,2,"#fff1c8")
+            bevel(c,-29,-81,58,7,2,edge)
         }
     } else if(id===82) {
         oval(c,0,2,13,7,steel);box(c,-13,-23,26,24,7,ceramic)

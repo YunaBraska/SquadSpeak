@@ -121,7 +121,7 @@ class ScenePath : public QObject {
     Q_PROPERTY(double cx READ cx NOTIFY cxChanged)
     Q_PROPERTY(double cy READ cy NOTIFY cyChanged)
     Q_PROPERTY(bool moving READ moving NOTIFY movingChanged)
-    Q_PROPERTY(int heading READ heading NOTIFY headingChanged)
+    Q_PROPERTY(QPointF heading READ heading NOTIFY headingChanged)
     Q_PROPERTY(double walked READ walked NOTIFY walkedChanged)
     Q_PROPERTY(double stride MEMBER stride)
     Q_PROPERTY(int strideFrame READ strideFrame NOTIFY strideFrameChanged)
@@ -129,7 +129,8 @@ class ScenePath : public QObject {
     QPointF origin, target, position;
     double start = 0, distance = 0, originDistance = 0, length = 0, stride = 0;
     int frame = 0;
-    int duration = 0, facing = 0;
+    int duration = 0;
+    QPointF facing;
     bool smooth = false;
 
     void present(const QPointF& point, double progress) {
@@ -163,7 +164,7 @@ class ScenePath : public QObject {
         present(origin + (target - origin) * f, f);
     }
 public:
-    int heading() const { return facing; }
+    QPointF heading() const { return facing; }
     double walked() const { return distance; }
     int strideFrame() const { return frame; }
     double cx() const { return position.x(); }
@@ -183,12 +184,12 @@ public:
     Q_INVOKABLE void travel(SceneFrames* scene, const QPointF& to, double at, int ms, bool ease) {
         target = to;
         if (!scene || !at || ms <= 0 || target == position) { finish(); return; }
-        if (target.x() != position.x()) {
-            const int direction = target.x() < position.x() ? -1 : 1;
-            if (direction != facing) {
-                facing = direction;
-                emit headingChanged();
-            }
+        // Preserve the last real leg at rest. Snaps, idle ticks and camera
+        // changes must not turn a unit back toward its spawn.
+        const auto direction = target - position;
+        if (direction != facing) {
+            facing = direction;
+            emit headingChanged();
         }
         origin = position;
         start = at;

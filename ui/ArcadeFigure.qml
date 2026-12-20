@@ -6,12 +6,22 @@ import "ArcadeFigures.js" as Figures
 SceneFigure {
     id: root
     required property int kind
-    property color ink: "#70c6e8"
+    property color ink: styleName==="forest"
+        ? ["#7bb73c","#dc6143","#6cd4df","#9869bb","#ad4657"][kind] : "#70c6e8"
     property string styleName: "frontier"
     property bool moving: false
     property int strideFrame: -1
     property real preparation: 0
-    property bool mirrored: false
+    // Use the board's projected direction. Only a change of viewing angle
+    // selects a different strip. Left/right counterparts share their poses.
+    property point course: Qt.point(1,0)
+    property point aim: Qt.point(0,0)
+    readonly property int bearing: {
+        const d=thrust && (aim.x || aim.y) ? aim : course
+        return Math.round(Math.atan2(d.y,d.x)*4/Math.PI)
+    }
+    property bool mirrored: Math.abs(bearing)>2
+    readonly property int aspect: bearing>2 ? 4-bearing : bearing< -2 ? -4-bearing : bearing
     property bool upgraded: false
     property SceneMotion clock
     property int actorId: 0
@@ -37,7 +47,7 @@ SceneFigure {
     // A hit interrupts the swing. Hold the contact pose briefly, then ease back
     // to the planted foot. The simulation and player input keep running.
     impulse: {
-        if (Theme.reducedMotion) return 0
+        if (Theme.reducedMotion || Math.abs(aspect)===2) return 0
         if (recoil>0) return -Math.min(.7,1.25*recoil*recoil)
         if (!thrust) return clock?.travelActive ? -.6*preparation : 0
         const planted=styleName==="frontier" ? kind>=3 : styleName==="cloud" && !kind
@@ -58,9 +68,9 @@ SceneFigure {
     pixels: extent<=48 ? (GraphicsInfo.api===GraphicsInfo.Software
                           ? Math.max(32,Math.ceil(extent/4)*4) : 48)
                        : extent<=80 ? 80 : extent<=112 ? 112 : 144
-    design: styleName+"/"+kind+"/"+ink+"/"+Number(upgraded)
+    design: styleName+"/"+kind+"/"+ink+"/"+Number(upgraded)+"/"+aspect
     // 0 idle, 1..8 walk, 9 recoil, 10..12 wind-up, contact and recovery.
-    poses: !clock ? 1 : styleName==="forest" && kind!==2 && kind!==4 ? 10 : 13
+    poses: clock ? 13 : 1
     lighting: !clock ? 0 : mirrored && clock.figureLight!==4 ? -clock.figureLight : clock.figureLight
     reflected: mirrored
     frame: {
@@ -72,7 +82,7 @@ SceneFigure {
         return moving ? 1+(((strideFrame>=0 ? strideFrame : clock.stepFrame)+actorId*3)&7) : 0
     }
     onPaintPose: (brush,index)=>Figures.paint(brush,kind,ink,styleName,index>0 && index<9,upgraded,
-                                              index<9 && index ? (index-1)*Math.PI/4 : 0,true,index,lighting)
+                                              index<9 && index ? (index-1)*Math.PI/4 : 0,true,index,lighting,aspect)
 
     function hit() {
         if (visible && clock) {
@@ -80,8 +90,9 @@ SceneFigure {
             swingAt=0
         }
     }
-    function strike(prepared=false) {
+    function strike(prepared=false,direction=Qt.point(0,0)) {
         if (!visible || !clock) return
+        aim=direction
         contactOnly=prepared
         swingAt=clock.animateFor(prepared ? swingDuration-releaseTime : swingDuration)
     }

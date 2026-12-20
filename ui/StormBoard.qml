@@ -410,7 +410,7 @@ ArcadeBoard {
                     width: actor.extent; height: width
                     x: -width/2; y: -height
                     kind: actor.kind; owner: actor.owner; ink: actor.ink; styleName:"storm"; clock:scenery; moving:advance.moving; strideFrame:advance.strideFrame
-                    actorId: actor.uid; zoom: bridges.zoom; mirrored: actor.pos.left
+                    actorId: actor.uid; zoom: bridges.zoom; course: Qt.point(actor.pos.dx,actor.pos.dy)
                     preparation: actor.progress>141 && actor.progress<180 &&
                         (root.approaching & (1<<(actor.lane+3*(1-actor.owner%2))))
                         ? (actor.progress-141)/39 : 0

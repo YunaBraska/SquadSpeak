@@ -9,7 +9,8 @@ Item {
     required property color ink
     readonly property bool onBridge: styleName==="storm"
     property real health: 1
-    property bool mirrored: false
+    property alias course: art.course
+    readonly property alias mirrored: art.mirrored
     property bool selected: false
     property bool shield: false
     property bool moving: false
@@ -19,7 +20,7 @@ Item {
     property alias strideFrame: art.strideFrame
     property alias preparation: art.preparation
     signal damaged()
-    function strike() { art.strike(true) }
+    function strike(direction=Qt.point(0,0)) { art.strike(true,direction) }
     property string styleName: "cloud"
     readonly property bool effectRunning: art.effectRunning
     Rectangle {
@@ -33,7 +34,7 @@ Item {
         id: art
         anchors.fill: parent
         kind: root.kind; ink: root.ink
-        styleName: root.styleName; moving: root.moving; mirrored: root.mirrored
+        styleName: root.styleName; moving: root.moving
     }
     Text {
         visible: root.shield; text: "⬡"; color: "#a4f5ff"; style: Text.Outline; styleColor: "#23566b"

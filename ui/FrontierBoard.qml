@@ -264,9 +264,9 @@ ArcadeBoard {
             }
         }
         if(d.shots?.length && scenery?.travelActive && missiles) {
-            const attacks=new Set()
+            const attacks=new Map()
             for(const shot of d.shots) {
-                if(shot[2]>0) attacks.add(shot[0]*people.length+shot[2])
+                if(shot[2]>0) attacks.set(shot[0]*people.length+shot[2],shot[1])
                 missiles.fire(shot)
             }
             if(attacks.size) missiles.volley(attacks)
@@ -774,7 +774,7 @@ ArcadeBoard {
                         id:worker
                         anchors.fill:parent
                         kind:0; ink:root.color(root.seat); clock:scenery; moving:haul.moving; strideFrame:haul.strideFrame
-                        actorId:hand.index; zoom:viewport.zoom; mirrored:haul.heading<0
+                        actorId:hand.index; zoom:viewport.zoom; course:Qt.point(haul.heading.x*root.tile,haul.heading.y*root.rowHeight)
                     }
                     Emblem {
                         visible:hand.phase>=.5
@@ -853,7 +853,8 @@ ArcadeBoard {
                         width:unit.width*.9;height:width
                         kind:unit.kind; ink:root.color(unit.owner)
                         upgraded:unit.owner===root.seat && !!((root.d.tech & (1<<root.costs.train[unit.kind].upgrade)) || (root.d.specialists & (1<<unit.kind)))
-                        mirrored:travel.heading ? travel.heading<0 : unit.owner%2===1
+                        course:travel.heading.x || travel.heading.y ?
+                            Qt.point(travel.heading.x*root.tile,travel.heading.y*root.rowHeight) : Qt.point(unit.owner%2?-1:1,0)
                         clock:scenery; moving:travel.moving; strideFrame:travel.strideFrame
                         actorId:unit.unitId; zoom:viewport.zoom
                     }
@@ -866,7 +867,9 @@ ArcadeBoard {
                     Connections {
                         target:fighter.visible ? missiles : null
                         function onVolley(attacks) {
-                            if (attacks.has(unit.cell*root.people.length+unit.kind)) fighter.strike()
+                            const target=attacks.get(unit.cell*root.people.length+unit.kind)
+                            if(target!==undefined)fighter.strike(false,Qt.point(root.px(target)-root.px(unit.cell),
+                                                                               root.py(target)-root.py(unit.cell)))
                         }
                     }
                     UnitHealth {

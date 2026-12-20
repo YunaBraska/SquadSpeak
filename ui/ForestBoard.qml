@@ -101,6 +101,8 @@ ArcadeBoard {
             }
         }
     }
+    function mobCourse(m) { return Qt.point(cellX(m.next)-cellX(m.cell),cellY(m.next)-cellY(m.cell)) }
+    function mobScale(type) { return type===4 ? 2.08 : type===2 ? 1.38 : 1.09 }
     function pose(m) { return {id:m.id, cell:m.cell, next:m.next, part:m.part, type:m.type} }
     function updateBoard() {
         if (!modelsReady) return
@@ -178,10 +180,20 @@ ArcadeBoard {
                 const delay = secondary ? 135 : 0
                 return {from:e.from, to:e.to, kind:e.kind, team:e.team, damage:e.damage ?? 1, born:now,
                         cast:(e.kind<=2 || e.kind===7) && !secondary, delay:delay,
-                        arrival:delay+(e.from===e.to ? 0 : secondary ? 105 : flightTime)}
+                        arrival:delay+(e.from===e.to || e.kind===5 ? 0 : secondary ? 105 : flightTime)}
             })
+            // Raids report the adjacent cells before the attackers move.
+            // Match each contact once, even when scouts share a cell.
+            const raids=batch.filter(e=>e.kind===5)
             for (let i=0; i<mobModel.count; ++i) {
                 const previous = mobModel.get(i)
+                if(raids.length && mobs.has(previous.unitId)) {
+                    const j=raids.findIndex(e=>e.from===previous.cell)
+                    if(j>=0) {
+                        const attack=raids.splice(j,1)[0]
+                        raiders.itemAt(i)?.attack(attack.to)
+                    }
+                }
                 const hit = batch.find(e=>e.to===previous.cell && !e.target && (e.kind<=2 || e.kind===7)
                     && (e.kind!==7 || previous.type===3) && (e.kind!==1 || previous.type!==3))
                 if (!hit) continue
@@ -408,7 +420,7 @@ ArcadeBoard {
                             (modelData===3 ? "" : " · "+root.towerName(root.kinds[counter]))
                         ArcadeFigure {
                             width: 23; height: width; anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
-                            kind: threat.modelData; styleName: "forest"; ink: kind===3 ? "#d598e5" : kind===4 ? "#f59e77" : "#c3dca5"
+                            kind: threat.modelData; styleName: "forest"
                         }
                         Label {
                             anchors.centerIn: parent; anchors.horizontalCenterOffset: 3
@@ -1048,9 +1060,15 @@ ArcadeBoard {
                     }
                 }
                 Repeater {
+                    id: raiders
                     model: mobModel
                     Item {
                         id: mob
+                        function attack(target) {
+                            if(!visible || warn)return
+                            creature.strike(true,Qt.point(root.cellX(target)-root.cellX(cell),
+                                                         root.cellY(target)-root.cellY(cell)))
+                        }
                         required property int unitId
                         required property int path
                         required property int cell
@@ -1063,7 +1081,7 @@ ArcadeBoard {
                         required property int type
                         required property int warn
                         readonly property bool flying: type===3
-                        width: board.tile*(type === 4 ? 2.08 : type===2 ? 1.38 : 1.09); height: width
+                        width: board.tile*root.mobScale(type); height: width
                         visible:viewport.inView((x-width*.3-(warn?3*board.tile:0))/viewport.zoom,
                             (y-height*.3-(warn?3*board.tile:0))/viewport.zoom,(width*1.6+(warn?6*board.tile:0))/viewport.zoom)
                         SceneMotion.Travel {
@@ -1145,6 +1163,17 @@ ArcadeBoard {
                         ArcadeFigure {
                             id: creature
                             width: parent.width; height: width
+                            // Use the same rotated path as the board, including
+                            // the first frame after a spawn or a pan.
+                            course: {
+                                // Face halfway around a bend during the step that crosses it.
+                                // A new or previously hidden actor has no incoming step.
+                                const out=root.mobCourse(mob)
+                                if(!step.moving)return out
+                                const leg=step.heading
+                                const lead=out.x ? leg.y : leg.x
+                                return Math.abs(lead)<.05 ? out : Qt.point(out.x || Math.sign(leg.x),out.y || Math.sign(leg.y))
+                            }
                             preparation: warningRing.progress
                             onPreparationChanged: {
                                 if (preparation>0) braced=true
@@ -1154,7 +1183,7 @@ ArcadeBoard {
                                 }
                             }
                             property bool braced: false
-                            kind: mob.type; styleName:"forest"; ink:mob.flying ? "#d598e5" : "#b7d36b"
+                            kind: mob.type; styleName:"forest"
                             strideFrame:mob.flying ? -1 : step.strideFrame
                             actorId: mob.unitId; clock:forestAtmosphere; moving:step.moving || (mob.flying && mob.slow===0)
                         }
@@ -1233,10 +1262,11 @@ ArcadeBoard {
                         objectName: "forestLastHit"
                         required property var modelData
                         readonly property var target: modelData.target
-                        kind: target.type; styleName:"forest"; ink:"#b7d36b"
-                        width: board.tile*(target.type===4 ? 1.48 : .95); height: width
+                        kind: target.type; styleName:"forest"
+                        course:root.mobCourse(target)
+                        width: board.tile*root.mobScale(target.type); height: width
                         x: (root.mobX(target)+.5)*board.tile-width/2
-                        y: (root.mobY(target)+.5)*board.tile-height*(target.type===3 ? .77 : .5)
+                        y: (root.mobY(target)+.5)*board.tile-height/2
                         z: 4
                         opacity: Math.min(1,Math.max(0,1-(root.effectTime-modelData.born-modelData.arrival)/100))
                         visible: opacity>0
@@ -1389,6 +1419,17 @@ ArcadeBoard {
                             const q = still ? .45 : Math.min(1,(age-e.arrival)/(root.effectLifetime-e.arrival))
                             const r = t*(.32+q*.72)*(1+.40*power)
                             c.globalAlpha = still ? .74 : 1-q*q
+                            if(e.kind===5) {
+                                // A short cut across the near face of the tower, never a missile.
+                                if(age>340)continue
+                                const toward=Math.atan2(ay-by,ax-bx)
+                                const angle=toward+(still ? 0 : 1.6*age/340-.8)
+                                c.globalAlpha=still ? .8 : 1-age/340
+                                c.beginPath();c.arc(bx,by,t*.56,angle-1,angle+1)
+                                c.strokeStyle="#b03d20";c.lineWidth=Math.max(4,t*.18);c.stroke()
+                                c.strokeStyle="#ffe9a8";c.lineWidth=Math.max(2,t*.075);c.stroke()
+                                continue
+                            }
                             halo(c,bx,by,r,col)
                             if (power>0 && (!crowded || e.owner===root.seat)) {
                                 c.strokeStyle = "#fff4b1"; c.lineWidth = Math.max(1,t*.052)
@@ -1600,7 +1641,7 @@ ArcadeBoard {
                                                     required property int modelData
                                                     width: 21; height: 18
                                                     kind: modelData
-                                                    styleName:"forest"; ink:"#b7d36b"
+                                                    styleName:"forest"
                                                 }
                                             }
                                         }
