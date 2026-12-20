@@ -96,7 +96,7 @@ ArcadeBoard {
         return target<0 || (game.sides[Math.floor(target/perSeat)]!==side &&
                              ((element<0?u[1]:element)+1)%3===units[target][1])
     }
-    ArcadeLandscape { scene: "relic"; match: root.game.id||"" }
+    ArcadeLandscape { id:landscape; scene: "relic"; match: root.game.id||"" }
     Rectangle { anchors.fill: parent; color: "#24111026" }
     Rectangle {
         id: status
@@ -166,7 +166,7 @@ ArcadeBoard {
                 from: Qt.point(field.cx(sourceCell)+width/2,field.cy(sourceCell)+height/2)
                 to: Qt.point(field.cx(goalCell)+width/2,field.cy(goalCell)+height/2)
                 lift: root.edge*.58; width:root.edge*.6; height:width; z:8
-                Rectangle { anchors.fill:parent; radius:width/2; color:"#64ffdf6f"; scale:1+Math.sin(pass.progress*Math.PI) }
+                Rectangle { anchors.fill:parent; radius:width/2; color:"#64ffdf6f"; scale:1+pass.arc }
                 ArcadeToken { anchors.fill:parent; kind:"relic" }
             }
             Repeater {
@@ -246,14 +246,25 @@ ArcadeBoard {
                     readonly property int side: root.game.sides?.[player] ?? 0
                     // Animate moves in board coordinates. Pinching must move the piece and its cell together.
                     readonly property point cell: root.center(row[0])
-                    property real column: cell.x
-                    property real rank: cell.y
+                    SceneMotion.Travel {
+                        id:jump;clock:landscape;destination:token.cell
+                        duration:token.index===root.d.carrier ? 465 : 380
+                        smooth:true;animate:token.visible
+                        readonly property real fraction: moving && landscape.activeScene ?
+                            walked/Math.max(.001,walked+Math.hypot(destination.x-cx,destination.y-cy)) : 0
+                    }
                     objectName: "relicPiece_"+index
-                    width: root.edge; height: width; x: column*width; y: rank*height
-                    Behavior on column { NumberAnimation { duration: 360 } }
-                    Behavior on rank { NumberAnimation { duration: 360 } }
+                    width:root.edge; height:width; x:jump.cx*width; y:jump.cy*height
+                    z:jump.moving ? 2 : 1
+                    SceneMotion.GroundShadow {
+                        id:sole
+                        anchors.horizontalCenter:parent.horizontalCenter
+                        width:token.width*.67;y:token.height*.77
+                        elevation:token.height*(token.index===root.d.carrier?.15:.31)*4*jump.fraction*(1-jump.fraction)
+                    }
                     Image {
                         anchors.fill: parent; anchors.margins: Math.max(2,width*.07)
+                        transform:Translate {y:-sole.elevation}
                         rotation:token.index===root.d.carrier ? -9 : 0
                         Behavior on rotation {NumberAnimation{duration:Theme.reducedMotion?0:180}}
                         sourceSize: Qt.size(128,128); source: "games/elements/"+["water","fire","ice"][token.index===root.picked&&root.element>=0?root.element:token.row[1]]+".png"
@@ -277,7 +288,7 @@ ArcadeBoard {
                             Rectangle {width:parent.parent.width*.17;height:width*.56;radius:2;color:"#fff7af";border.color:"#372847"}
                         }
                     }
-                    Loader { active: token.index===root.d.carrier && !pass.running; width: parent.width*.6; height: width; sourceComponent: ArcadeToken {kind:"relic"} }
+                    Loader { y:-sole.elevation;active: token.index===root.d.carrier && !pass.running; width: parent.width*.6; height: width; sourceComponent: ArcadeToken {kind:"relic"} }
                     Rectangle {
                         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
                         width: parent.width*.76; height: Math.max(5,root.edge*.14); radius: height/2

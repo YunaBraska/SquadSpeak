@@ -343,11 +343,18 @@ ArcadeBoard {
                 width: !root.breathing && !root.drafting && chests.grid ? chests.height/chests.rows :
                     Math.min(felt.width,felt.height)*(root.breathing ? .41 : root.drafting ? .42 : .281)
                 height:width;fillMode:Image.PreserveAspectFit
-                anchors.verticalCenterOffset: !root.breathing && !Theme.reducedMotion ? width*.027*root.candleWave : 0
+                // Crouch before the breath, push towards the victim, then recoil.
+                readonly property real reach: !root.breathing || Theme.reducedMotion ? 0 :
+                    root.progress<root.launchAt ? -.07*Math.sin(Math.PI*(root.progress-root.wakeAt)/(root.launchAt-root.wakeAt))
+                    : .14*Math.sin(Math.PI*Math.min(1,effectLayer.t*2))-.065*Math.sin(Math.PI*effectLayer.t)
+                anchors.horizontalCenterOffset:width*reach*(effectLayer.tx-effectLayer.width/2)/effectLayer.aimLength
+                anchors.verticalCenterOffset: !root.breathing && !Theme.reducedMotion ? width*.027*root.candleWave :
+                    height*reach*(effectLayer.ty-effectLayer.height/2)/effectLayer.aimLength
                 z: root.breathing ? 4 : 0
                 // The head wakes before the projectile. A small lean points toward the target.
+                mirror: root.breathing && effectLayer.tx<effectLayer.width/2
                 rotation: !root.breathing || Theme.reducedMotion ? 0 :
-                          Math.max(-12,Math.min(12,(effectLayer.ty-effectLayer.height/2)*.08))
+                          (mirror?-1:1)*Math.max(-18,Math.min(18,(effectLayer.ty-effectLayer.height/2)*.12))
                 scale: !root.breathing || Theme.reducedMotion ? (1+.036*root.candleWave) :
                        .88+.12*Math.min(1,(root.progress-root.wakeAt)/.12)
             }
@@ -495,10 +502,14 @@ ArcadeBoard {
                 readonly property real tx: receiver ? receiver.x+(table.compact ? 14 : receiver.width/2) : width/2
                 readonly property real ty: receiver ? receiver.y+(table.compact?receiver.height:table.size)/2 : height/2
                 readonly property real aimLength: Math.max(1,Math.hypot(tx-width/2,ty-height/2))
+                // The mouth is at (77%, 60%) in the awake portrait. Project it at
+                // release so the dragon's subsequent recoil never drags the shot.
+                readonly property real angle:dragon.rotation*Math.PI/180
+                readonly property real tip:dragon.mirror ? -.27 : .27
                 readonly property real sx: root.gold ? chests.x+chests.px(root.d.target) :
-                    width/2+(tx-width/2)/aimLength*dragon.width*.27
+                    width/2+dragon.width*(tip*Math.cos(angle)-.10*Math.sin(angle))
                 readonly property real sy: root.gold ? chests.y+chests.py(root.d.target) :
-                    height/2+(ty-height/2)/aimLength*dragon.height*.27
+                    height/2+dragon.height*(tip*Math.sin(angle)+.10*Math.cos(angle))
                 readonly property real t: root.hit ?
                     Math.max(0,Math.min(1,(root.progress-root.launchAt)/(root.impactAt-root.launchAt))) :
                     Math.min(1,root.progress*1.57)
@@ -579,7 +590,14 @@ ArcadeBoard {
                     visible: !root.hit || (root.progress>=root.launchAt && !root.landed)
                     opacity: Math.min(1,(1-root.progress)*3)
                     x: effectLayer.sx+(effectLayer.tx-effectLayer.sx)*effectLayer.t-width/2
-                    y: effectLayer.sy+(effectLayer.ty-effectLayer.sy)*effectLayer.t-height/2-Math.sin(effectLayer.t*Math.PI)*32
+                    y: effectLayer.sy+(effectLayer.ty-effectLayer.sy)*effectLayer.t-height/2-shadow.elevation
+                    SceneMotion.GroundShadow {
+                        id:shadow
+                        visible:root.gold || root.hit
+                        anchors.horizontalCenter:parent.horizontalCenter
+                        width:parent.width*.68; y:parent.height*.76+elevation
+                        elevation:Theme.reducedMotion ? 0 : Math.sin(effectLayer.t*Math.PI)*32
+                    }
                     Repeater {
                         model: root.hit && !Theme.reducedMotion ? 5 : 0
                         Rectangle {

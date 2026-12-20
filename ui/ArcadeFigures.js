@@ -121,12 +121,17 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
     oval(bat?"#48212b34":"#6b18273a",48,84,broad?38:bat?16:27,bat?4:6)
     if(!bat) oval("#64202334",48,83,broad?27:18,3)
     c.translate(0,drop)
-    if(style!=="storm") c.translate(0,bat ? 5*cycle : bob)
+    // The wing cycle lifts the body above a grounded shadow. Siege wheels
+    // roll without bouncing. Keep the weight on the near foot at contact.
+    const roll=style==="frontier" && kind===6
+    if(bat) c.translate(0,-8+3*cycle)
+    else if(style!=="storm" && !roll) c.translate(0,bob)
     if(style==="storm") {
         // Facets are lit from the upper left like the floating citadels.
         function paw(x,y,k,side,color) {
             const front=side>0
-            const tx=x+side+(stride?13*Math.sin(k):side+reach*(front?14:-9)), lift=stride?Math.max(0,Math.cos(k)):0
+            const beat=k+(front?.82:0)
+            const tx=x+side+(stride?13*Math.sin(beat):side+reach*(front?14:-9)), lift=stride?Math.max(0,Math.cos(beat)):0
             const foot=83-drop-11*lift-(front && contact ? 16 : 0), bend=front?5:-5
             const knee=(tx+x)/2+bend, mid=71-8*lift
             line(color,8,[x,y,knee,mid,tx,foot,tx+4,foot-1])
@@ -163,6 +168,10 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
             // Sprout: the leaf crown and shield overlap a right-facing visor.
             marchLeg(39,59,false,.88,shade)
             pivot(57,46,-.17*swing)
+            if(contact) {
+                poly("#b3bffbff",[56,46,74,40,94,46,78,50])
+                line(light,1.8,[71,36,82,39,92,44])
+            }
             limb([56,46,68,54-8*reach,76+6*reach,48-2*reach],"#65984b",5)
             if(contact || recovery) {
                 pivot(64,46,recovery?-.43:-.07)
@@ -233,7 +242,7 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
         for(const x of [25,69]) {
             oval(dark,x,76,11,11,edge);oval("#b27a42",x,76,8,8,gold)
             for(let a=0;a<4;a++) {
-                const t=a*Math.PI/4+phase/2
+                const t=a*Math.PI/4+phase/8
                 line(dark,1.7,[x-Math.cos(t)*7,76-Math.sin(t)*7,x+Math.cos(t)*7,76+Math.sin(t)*7])
             }
             oval(gold,x,76,2.5,2.5)
@@ -250,12 +259,17 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
     } else if(style==="frontier" && kind===2) {
         // Horse and armoured rider, with separate far and near legs.
         mantle(42,27,.88)
-        line(dark,4,[20,58,11,57,6,67])
-        for(const x of [29,61]) {
-            const lift=7*Math.max(0,cycle)
-            limb([x,63,x+2-step,72-lift,x-1-step,81-lift],"#825031",4.4)
-            line(edge,3.8,[x-2-step,82-lift,x+3-step,82-lift])
+        line(dark,4,[20,58,11,57-3*swing,6,67-5*cycle])
+        // Diagonal pairs carry the trot. Forelegs fold while hind legs push.
+        function hoof(x,near,fore) {
+            const sign=near===fore?1:-1
+            const lift=8*Math.max(0,sign*cycle)+(fore && contact?10:0)
+            const toe=x+sign*step+(fore?1:-1)*(2+6*reach)
+            const knee=(x+toe)/2+(fore?1:-1)*(3+lift*.62)
+            limb([x,63,knee,72-lift*.58,toe,81-lift],near?"#b27243":"#71422b",near?4.8:4)
+            line(edge,3.6,[toe-1,82-lift,toe+4,82-lift])
         }
+        hoof(29,false,false);hoof(61,false,true)
         oval(dark,44,59,25,11,edge)
         oval("#b67a46",43,56,23,9)
         poly("#a5683b",[57,60,62,43,69,33,78,34,85,44,84,50,73,48,68,61],edge,2)
@@ -263,11 +277,7 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
         poly(dark,[69,35,65,31,69,30,74,35,77,29,79,32,78,37])
         oval(edge,77,40,1.6,1.7)
         line(gold,2,[69,38,73,46,80,48])
-        for(const x of [30,55]) {
-            const lift=7*Math.max(0,-cycle)
-            limb([x,62,x-2+step+lift,71-lift,x+1+step,81-lift],"#a96a3d",4.7)
-            line(edge,3.5,[x+step,82-lift,x+6+step,82-lift])
-        }
+        hoof(30,true,false);hoof(55,true,true)
         poly(col,[30,49,53,48,59,58,47,63,32,59],edge)
         line(gold,2,[32,51,49,53,55,51])
         poly(steel,[34,47,36,34,46,30,54,37,53,48,46,52],edge)
@@ -332,7 +342,8 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
         marchLeg(53,62,true,.79,"#86664a")
         pivot(37,47,.23*swing+.71*reach);limb([36,47,28,55,24,51],"#c36e39",4.8)
         poly(col,[35,45,28,43,15,45,23,51,15,57,32,52],edge,1.5);c.restore()
-        pivot(57,32,-.06*swing)
+        pivot(57,32,-.06*swing-.16*reach)
+        c.translate(4*reach,wind?3:contact?-3:0)
         poly("#c66932",[40,26,46,18,59,17,69,23,76,30,87,36,85,42,72,46,59,43,46,40],edge,2)
         poly("#f4a54c",[42,26,49,20,61,19,72,27,66,30,52,28])
         poly("#ffe0a2",[49,34,62,32,71,34,85,36,83,41,73,44,61,41])
@@ -380,9 +391,9 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
         if (hurt) { c.translate(0,11);c.scale(1,.84) }
         if(kind===3) {
             for(const sign of [-1,1]) {
-                c.save();c.translate(48,44);c.scale(sign,1);c.rotate(.46*cycle);c.translate(0,-44)
-                poly("#633e75",[0,43,12,25,32,20,43,27,32,32,29,44,19,39,11,50],edge,2)
-                poly("#b275ba",[7,40,18,27,35,24,27,32,23,39,16,35])
+                c.save();c.translate(48,44);c.scale(sign,1);c.rotate(.33*swing);c.translate(0,-44)
+                poly("#633e75",[0,43,12,28,30,25,39,30,32,34,29,44,19,39,11,50],edge,2)
+                poly("#b275ba",[7,40,18,30,34,29,27,34,23,39,16,35])
                 c.restore()
             }
             oval("#745187",48,49,15,19,edge)
@@ -393,7 +404,24 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
             const boss=kind===4
             const body=kind===0?"#71a545":kind===1?"#c75d4b":kind===2?"#72b4ce":"#925a70"
             const light=kind===0?"#b4d66c":kind===1?"#f29867":kind===2?"#b7e5df":"#d38b82"
-            feet(35,81,step,body);feet(59,81,-step,body)
+            const pace=boss?.68:kind===1?1.52:1
+            feet(35,81,step*pace,body);feet(59,81,-step*pace,body)
+            if(kind===1) {c.translate(7,0);pivot(42,59,.14-.11*swing)}
+            if(boss) c.translate(2*swing,wind?3:contact?-6:0)
+            if(kind===2 || boss) {
+                const ray=boss?"#fdb966":"#a8ffcb"
+                for(const sign of [-1,1]) {
+                    const x=48+sign*(wind?21:contact?35:32)
+                    const y=wind?(boss?14:28):contact?(boss?70:16):51+sign*step
+                    limb([48+sign*16,51,48+sign*30,(48+y)/2,x,y],body,7)
+                    oval(steel,x,y,6,7,edge)
+                    gem(x,y,5,ray)
+                    if(wind || contact) {
+                        oval(boss?"#7aff9448":"#765cffac",x,y,wind?9:12,wind?9:12)
+                        line(ray,2,[x-8,y,x+8,y]);line(shine,2,[x,y-8,x,y+8])
+                    }
+                }
+            }
             if(kind===0) {
                 oval(body,48,61,22,16,edge);oval(light,42,55,14,8)
                 poly("#658a41",[29,44,26,36,41,29,48,21,56,28,70,36,68,44],edge)
@@ -403,7 +431,7 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
                 const w=boss?25:18
                 oval(body,48,54,w,21,edge);oval(light,43,48,w*.68,12)
                 for(const sign of [-1,1]) {
-                    limb([48+sign*(w-1),49,48+sign*(w+6),58,48+sign*(w+7)+sign*step,63],body,5)
+                    if(kind===1) limb([48+sign*(w-1),49,48+sign*(w+6),58,48+sign*(w+7)-sign*step,63],body,5)
                     poly(light,[48+sign*10,34,48+sign*(w+3),21,48+sign*(w-2),42],edge)
                 }
                 oval(body,48,37,15,13,edge)
@@ -413,9 +441,10 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
                     poly(steel,[29,31,34,20,41,25,48,15,55,25,63,20,67,31],edge,2)
                     gem(48,26,5,gold)
                     poly(steel,[28,53,36,45,48,49,62,45,68,53,62,66,35,66],edge)
-                    gem(48,56,7,col)
+                    gem(48,56,7,wind?shine:col)
                 }
             }
+            if(kind===1)c.restore()
         }
     } else {
         // Humanoid troops. Gear determines the silhouette before colour does.

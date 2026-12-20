@@ -1073,7 +1073,8 @@ ArcadeBoard {
                             destination:Qt.point(root.mobX(mob),root.mobY(mob))
                         }
                         x: (step.cx+.5)*board.tile-width/2; y: (step.cy+.5)*board.tile-height/2
-                        z: 4
+                        // Keep fliers above ground troops, and both under the salvo.
+                        z: 4+(flying?.5:0)+Math.floor(step.cy*2)*.001
                         // This ring follows the charging enemy instead of expiring with an FX event.
                         Rectangle {
                             id: warningRing
@@ -1144,7 +1145,15 @@ ArcadeBoard {
                         ArcadeFigure {
                             id: creature
                             width: parent.width; height: width
-                            y: mob.flying ? -height*.27 : 0
+                            preparation: warningRing.progress
+                            onPreparationChanged: {
+                                if (preparation>0) braced=true
+                                else if (braced) {
+                                    braced=false
+                                    if (!(mob.fx&2)) strike(true)
+                                }
+                            }
+                            property bool braced: false
                             kind: mob.type; styleName:"forest"; ink:mob.flying ? "#d598e5" : "#b7d36b"
                             strideFrame:mob.flying ? -1 : step.strideFrame
                             actorId: mob.unitId; clock:forestAtmosphere; moving:step.moving || (mob.flying && mob.slow===0)

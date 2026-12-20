@@ -221,6 +221,16 @@ Item {
             Scenery.festivalTrim(c,width,height,festival,seed)
         }
     }
+    component GroundShadow: Rectangle {
+        // Position at the projected contact point. Height is in scene units,
+        // never pixels from an independently animated screen-space effect.
+        required property real elevation
+        readonly property real softness: Math.min(1,Math.max(0,elevation)/Math.max(1,width))
+        height:width*.27; radius:height/2
+        color:"#141627"; opacity:.48-.32*softness
+        scale:1-.32*softness
+        z:-1
+    }
     // Interpolate only the displayed position. Retarget from the last displayed point.
     // Keep the endpoints in the caller's coordinate space so a zoom or resize
     // during a transfer cannot separate the artwork from its target.
@@ -238,6 +248,13 @@ Item {
         readonly property real arc: Theme.reducedMotion ? 0 : 4*progress*(1-progress)
         y: from.y+(to.y-from.y)*progress-height/2-arc*lift
         scale: 1+.19*arc
+        GroundShadow {
+            visible:flight.lift>0 && flight.arc>0
+            elevation:flight.arc*flight.lift
+            anchors.horizontalCenter:parent.horizontalCenter
+            width:flight.width*.78
+            y:flight.height*.8+elevation/flight.scale
+        }
         function launch() {
             if (!parent.visible) { landed(); return }
             move.restart()

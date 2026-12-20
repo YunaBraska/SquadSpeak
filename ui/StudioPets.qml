@@ -48,26 +48,36 @@ Repeater {
         readonly property int place:Math.floor(cell/1200)
         readonly property int cx:cell%40
         readonly property int cy:Math.floor(cell%1200/40)
-        readonly property bool facesLeft:walking && next===cell-1
-        readonly property real fraction:!walking || Theme.reducedMotion || Math.floor(next/1200)!==place ? 0 : progress-step
+        readonly property int nextPlace:Math.floor(next/1200)
+        readonly property bool facesLeft:walking && dx<0
         readonly property var room:office.rooms[place]
         readonly property var nextDoor:place===office.at ? null : office.doors.find(d=>!d.portal && d.to===place)
+        // The two cells of a threshold have different room-local origins.
+        readonly property var destination:nextPlace===place ? nextDoor : nextPlace===office.at ? null :
+            office.doors.find(d=>!d.portal && d.to===nextPlace)
+        readonly property real dx:(destination?.rx||0)-(nextDoor?.rx||0)+(next%40-cx)*60
+        readonly property real dy:(destination?.ry||0)-(nextDoor?.ry||0)+(Math.floor(next%1200/40)-cy)*48
+        readonly property bool continuous:nextPlace===place || ((nextPlace===office.at || !!destination)
+            && (Math.abs(dx)===60 && Math.abs(dy)<=48 || Math.abs(dy)===138 && Math.abs(dx)<=60))
+        readonly property real fraction:walking && continuous && !Theme.reducedMotion ? progress-step : 0
         function heightAt(n) {
             const obj=room?.items.find(v=>!v[5] && v[0]===n%40 && v[1]===Math.floor(n%1200/40))?.[2]
             return obj===0?32:[1,5,8,10,50,72,89].includes(obj)?16:obj===100?7:0
         }
         readonly property int lift:heightAt(cell)
-        readonly property int landing:walking && Math.floor(next/1200)===place?heightAt(next):lift
+        readonly property int landing:walking && nextPlace===place?heightAt(next):lift
         readonly property real arc:walking && (landing || lift) ? 4*fraction*(1-fraction)*Math.max(lift,landing) : 0
         readonly property bool inFrame: awake && !!room && (place===office.at || !!nextDoor) &&
             office.nearViewport((nextDoor?.rx||0)+cx*60-80,(nextDoor?.ry||0)+cy*48-52,220,238)
         visible:inFrame
         enabled:visible && place===office.at
         readonly property bool interpolating:inFrame && walking && colony.clock.activeScene
+        readonly property real floorY:(nextDoor?.ry||0)+72+(cy+.5)*48+fraction*dy
+        readonly property real hop:interpolating && (kind===3 || kind===10) ? 5*Math.sin(Math.PI*fraction) : 0
         width:48;height:44
-        x:(nextDoor?.rx||0)+(cx+.5+fraction*(next%40-cx))*60-width/2
-        y:(nextDoor?.ry||0)+72+(cy+.5+fraction*(Math.floor(next%1200/40)-cy))*48-height-lift*(1-fraction)-landing*fraction-arc
-        z:place!==office.at ? .6 : hearts.running ? 3700 : onLap || (kind===1 && landing && fraction>.55) ? 3601 : y+height+lift+1.5
+        x:(nextDoor?.rx||0)+(cx+.5)*60+fraction*dx-width/2
+        y:floorY-height-lift*(1-fraction)-landing*fraction-arc
+        z:place!==office.at ? .6 : hearts.running ? 3700 : onLap || (kind===1 && landing && fraction>.55) ? 3601 : floorY+1.5
         function touch(actor) {
             hearts.actor=actor
             hearts.restart();glow.restart()
@@ -118,7 +128,7 @@ Repeater {
             onTriggered:pet.sample()
         }
         Rectangle {
-            visible:!pet.onLap;x:4;y:height+25;width:40;height:10;radius:6
+            visible:!pet.onLap;x:5;y:parent.height-9+pet.arc;width:38;height:10;radius:5
             gradient:Gradient {
                 GradientStop {position:0;color:"#49304742"}
                 GradientStop {position:.55;color:"#6a233039"}
@@ -127,7 +137,7 @@ Repeater {
         }
         Canvas {
             id:body
-            width:72;height:64;x:-12;y:-14-(pet.interpolating?4*Math.sin(Math.PI*pet.fraction):0)
+            width:72;height:64;x:-12;y:-14-pet.hop
             transform:Scale {
                 origin.x:36;origin.y:54
                 xScale:(pet.facesLeft?-1:1)*yScale
@@ -135,9 +145,11 @@ Repeater {
             }
             readonly property string styleKey:pet.kind+"/"+pet.snoozing+"/"+pet.office.season
             onStyleKeyChanged:requestPaint()
+            readonly property int pose:pet.interpolating ? Math.floor(pet.fraction*6) : -1
+            onPoseChanged:requestPaint()
             onPaint:{
                 const c=getContext("2d");c.reset()
-                if(pet.kind){c.translate(36,54);Art.pet(c,pet.kind,pet.snoozing,pet.office.season)}
+                if(pet.kind){c.translate(36,54);Art.pet(c,pet.kind,pet.snoozing,pet.office.season,pose*Math.PI/3)}
             }
         }
         Text {

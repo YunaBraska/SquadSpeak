@@ -449,6 +449,12 @@ ArcadeBoard {
                     }
                 }
                 x:from.x+shell.flight*dx; y:from.y+shell.flight*dy-4*shell.flight*(1-shell.flight)*arc
+                SceneMotion.GroundShadow {
+                    visible:!Theme.reducedMotion && shell.f<(shell.defended?shell.meet:1)
+                    elevation:4*shell.flight*(1-shell.flight)*shell.arc
+                    width:Math.max(13,root.u*.66)
+                    x:-width/2;y:elevation-height/2
+                }
                 Repeater {
                     model:8
                     Rectangle {
@@ -471,7 +477,11 @@ ArcadeBoard {
                     }
                     Rectangle {width:shell.mine?28:20;height:width;x:-width/2;y:x;radius:width/2;color:Qt.alpha(shell.tint,.22)
                         border.color:shell.mine?"#ffe09a":"transparent"}
-                    Rectangle {x:-5;y:-5;width:10;height:10;radius:5;color:"#ffefb5";border.color:shell.tint;border.width:2}
+                    Rectangle {
+                        x:-7;y:-4;width:14;height:8;radius:4
+                        color:"#ffefb5";border.color:shell.tint;border.width:2
+                        Rectangle { x:3;y:1;width:7;height:2;radius:1;color:"white" }
+                    }
                 }
                 // An escort intercepts in flight. A decoy instead blooms at the
                 // diversion point. Enemy launches begin in mist, never at a hidden hull.

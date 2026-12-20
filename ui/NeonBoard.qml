@@ -48,7 +48,7 @@ ArcadeBoard {
     }
     SceneMotion.Travel {
         id:camera
-        clock:motion; duration:96
+        clock:motion; duration:96; stride:1.04
         destination:Qt.point(root.eye[0]||0,root.eye[1]||0)
         animate:Math.abs(cx-destination.x)<.6 && Math.abs(cy-destination.y)<.6
         onCxChanged:if(motion.exposed)field.requestPaint()
@@ -502,6 +502,8 @@ ArcadeBoard {
     Canvas {
         id: cast
         objectName:"neonContacts"
+        // Only retain poses which passed the frustum and wall tests last paint.
+        property var steps: []
         width:root.width
         // A nearby pickup casts light farther below the horizon than a player.
         y:Math.max(0,Math.floor(root.height*.27)-24)
@@ -518,10 +520,10 @@ ArcadeBoard {
         onContactsKeyChanged:if(motion.exposed)requestPaint()
         onPaint: {
             const c=getContext("2d");c.reset()
-            if(!view){root.visiblePilots=[];return}
+            if(!view){root.visiblePilots=[];steps=[];return}
             const {p,a,cos,sin,step,depth,focal}=view
             const horizon=root.height*.51-y
-            const sprites=[], badges=[]
+            const sprites=[], badges=[], nextSteps=[]
             function project(v,i) {
                 const dx=v[0]-p[0],dy=v[1]-p[1],z=dx*cos+dy*sin
                 if(z<.15)return
@@ -574,14 +576,23 @@ ArcadeBoard {
                     const size=Math.max(15,s)
                     c.save();c.scale(size/100,size/100)
                     c.fillStyle="#77061120";c.beginPath();c.ellipse(-31,36,62,12);c.fill()
-                    const stride=Theme.reducedMotion ? 0 : Math.sin((t.v[0]+t.v[1])*7)*6
+                    // Distance, not x+y: a north-east run must still take steps.
+                    const last=steps[t.idx]
+                    const distance=last ? Math.hypot(t.v[0]-last.x,t.v[1]-last.y) : 0
+                    const phase=last && distance<.8 ? last.phase+distance*6 : 0
+                    nextSteps[t.idx]={x:t.v[0],y:t.v[1],phase}
+                    const stride=Math.sin(phase)
                     for(const side of [-1,1]) {
-                        const x=side*18
-                        c.fillStyle="#131d39";c.fillRect(x-7,8,14,22+stride*side)
-                        c.fillStyle=lit;c.fillRect(x-7,21+stride*side,14,7)
-                        c.fillStyle="#ddffff";c.fillRect(x-4,28+stride*side,8,5)
-                        c.fillStyle="#101329";c.fillRect(x*1.52-9,-16,18,29)
-                        c.fillStyle=lit;c.fillRect(x*1.52-7,-14,14,12)
+                        const swing=side*stride
+                        const x=side*17, toe=x+swing*yaw*13, lift=9*Math.max(0,swing)
+                        c.strokeStyle="#131d39";c.lineWidth=13
+                        c.beginPath();c.moveTo(side*13,9);c.lineTo(x+yaw*6,22-lift*.7)
+                        c.lineTo(toe,37-lift);c.stroke()
+                        c.fillStyle=lit;c.fillRect(toe-7,27-lift,14,7)
+                        c.fillStyle="#ddffff";c.fillRect(toe-5,34-lift,10,3)
+                        const shoulder=x*1.6-swing*3
+                        c.fillStyle="#101329";c.fillRect(shoulder-9,-16+swing*3,18,29)
+                        c.fillStyle=lit;c.fillRect(shoulder-7,-14+swing*3,14,12)
                     }
                     c.fillStyle="#131831";c.beginPath();c.moveTo(-26,-14);c.lineTo(26,-14)
                     c.lineTo(16,18);c.lineTo(0,24);c.lineTo(-16,18);c.closePath();c.fill()
@@ -596,8 +607,13 @@ ArcadeBoard {
                     c.fillStyle="#142241";c.fillRect(-19+yaw*5,-28,38,13)
                     c.fillStyle=front?"#dbffff":"#536289"
                     c.fillRect(-12+yaw*11,-25,front?22:14,6)
-                    if(fire) {
-                        c.fillStyle="#fff6ac";c.beginPath();c.arc(yaw*30+15,2,9,0,Math.PI*2);c.fill()
+                    if(front || Math.abs(yaw)>.42) {
+                        const hand=yaw<0?-1:1, muzzle=hand*19+yaw*(fire?9:15)
+                        c.fillStyle="#181e38";c.fillRect(muzzle-7,-5,14,16)
+                        c.fillStyle=fire?"#fff6ac":lit;c.fillRect(muzzle-5,-3,10,4)
+                        if(fire) {
+                            c.fillStyle="#ffefa4";c.beginPath();c.arc(muzzle,0,8,0,Math.PI*2);c.fill()
+                        }
                     }
                     c.restore()
                     if(t.v[3]<3) {
@@ -609,6 +625,7 @@ ArcadeBoard {
                 }
                 c.restore()
             }
+            steps=nextSteps
             const prior=root.visiblePilots
             if(badges.length!==prior.length || badges.some((b,i)=>prior[i]?.[0]!==b[0] || prior[i]?.[1]!==b[1])
                 || prior.some((b,i)=>!badges[i])) root.visiblePilots=badges
@@ -670,8 +687,10 @@ ArcadeBoard {
         id:weapon
         visible:root.alive
         width:Math.min(180,root.width*.34,root.height*.43);height:width*.56
-        x:(root.width-width)*.5
-        y:root.height-height+(Theme.reducedMotion?0:discharge.opacity*height*.11)
+        // Move only the weapon, keeping the crosshair and projection stable.
+        readonly property real pace:camera.moving && motion.activeScene ? camera.strideFrame*Math.PI/4 : 0
+        x:(root.width-width)*.5+Math.sin(pace)*width*.029
+        y:root.height-height+(Theme.reducedMotion?0:discharge.opacity*height*.11+Math.abs(Math.sin(pace))*height*.05)
         Canvas {
             anchors.fill:parent
             property color ink:!root.me[5]?"#ff7768":root.me[8]?"#ffbe61":root.tint[2]||"cyan"

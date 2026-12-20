@@ -909,7 +909,12 @@ ArcadeBoard {
                     }
                     Rectangle {
                         x:(pulse.start.x+(pulse.end.x-pulse.start.x)*pulse.progress)*map.width/1100-width/2
-                        y:(pulse.start.y-30+(pulse.end.y-pulse.start.y+30)*pulse.progress)*map.height/680-height/2
+                        y:(pulse.start.y-30+(pulse.end.y-pulse.start.y+30)*pulse.progress)*map.height/680-height/2-drop.elevation
+                        SceneMotion.GroundShadow {
+                            id:drop; width:parent.width
+                            elevation:4*pulse.progress*(1-pulse.progress)*map.height*.045
+                            y:parent.height*.74+elevation
+                        }
                         width:17; height:width; radius:9
                         color:pulse.diverted?"#5c74ffc5":"#77ff6530"
                         Rectangle {
@@ -951,8 +956,24 @@ ArcadeBoard {
                                 Figures.equipment(c,gearBadge.gearKind)
                             }
                         }
-                        x: root.party.x/1100*map.width + (index%2-(root.game.capacity===1?0:.5))*width*.95-width/2
-                        y: root.party.y/680*map.height + Math.floor(index/2)*height*.86-height*(acting && root.game.capacity>1 ? 1.02 : .87)
+                        // Project the expedition from map coordinates. Resizing the
+                        // window alone must never send the party on a second trek.
+                        SceneMotion.Travel {
+                            id:trek
+                            clock:atmosphere; destination:root.party; smooth:true
+                            animate:root.lastSite>=0 && avatar.visible
+                            duration:480+avatar.index*43
+                        }
+                        SceneMotion.GroundShadow {
+                            id:footprint
+                            width:avatar.width*.8
+                            anchors.horizontalCenter:parent.horizontalCenter
+                            elevation:trek.moving && atmosphere.activeScene ?
+                                avatar.height*.11*Math.abs(Math.sin(trek.walked*.024)) : 0
+                            y:avatar.height*.82+elevation
+                        }
+                        x: trek.cx/1100*map.width + (index%2-(root.game.capacity===1?0:.5))*width*.95-width/2
+                        y: trek.cy/680*map.height + Math.floor(index/2)*height*.86-height*(acting && root.game.capacity>1 ? 1.02 : .87)-footprint.elevation
                         z: acting ? 1 : 0
                         Rectangle {
                             z:-1; x:-width*.4; y:parent.height*.69; radius:width/2
@@ -966,8 +987,6 @@ ArcadeBoard {
                                     anchors.horizontalCenter:parent.horizontalCenter;color:"#97794f";border.color:"#ffe4a0" }
                             }
                         }
-                        Behavior on x { enabled: root.lastSite>=0; NumberAnimation { duration: 520; easing.type: Easing.InOutQuad } }
-                        Behavior on y { enabled: root.lastSite>=0; NumberAnimation { duration: 520; easing.type: Easing.InOutQuad } }
                     }
                 }
                 ArcadeBurst {

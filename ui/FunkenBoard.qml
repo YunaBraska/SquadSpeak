@@ -320,10 +320,33 @@ ArcadeBoard {
                     x:parent.width*(root.preview.guard===2?.04:.35)
                     y:parent.height*(root.preview.guard===2?.04:.38)}
             }
+            // Paint one moving tile, never the full landscape during the landing.
+            Loader {
+                active:!!root.last && root.effectRunning && landscape.activeScene && links.settle<1
+                x:links.x;y:links.y;width:root.unit;height:width
+                sourceComponent:Item {
+                    SceneMotion.GroundShadow {
+                        id:coast; width:parent.width; y:parent.height*.81
+                        elevation:width*.46*(1-links.settle)*(1-links.settle)
+                    }
+                    Canvas {
+                        width:parent.width;height:width*1.12
+                        y:-coast.elevation
+                        rotation:(root.last[4]%2?1:-1)*8*(1-links.settle)
+                        onPaint:{
+                            if(!root.last)return
+                            const c=getContext("2d"),row=root.last
+                            c.reset();c.scale(width/100,width/100)
+                            Art.landTile(c,row,root.plan.land,root.seed+row[0]+row[1]*35,terrain.season)
+                        }
+                    }
+                }
+            }
             // A glint follows each newly joined owned region, including the
             // independent land and route on a crossing tile.
             Item {
                 id:links
+                readonly property real settle:Math.min(1,root.progress*arrival.duration/270)
                 visible:!!root.last && root.effectRunning
                 Rectangle {
                     anchors.fill:parent; anchors.margins:2; radius:6
@@ -360,7 +383,8 @@ ArcadeBoard {
                     anchors.centerIn:parent
                     width:parent.width*(root.gain>0 ? 1.32 : .72);height:width
                     ink:root.gain>0 ? "#ffdf80" : "#b6ead1"
-                    progress:root.progress
+                    progress:Theme.reducedMotion ? root.progress : Math.max(0,
+                        (root.progress*arrival.duration-225)/(arrival.duration-225))
                 }
                 Text {
                     anchors.horizontalCenter:parent.horizontalCenter;y:-root.progress*root.unit*.6

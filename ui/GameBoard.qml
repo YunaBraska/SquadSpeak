@@ -303,22 +303,36 @@ Item {
             anchors.fill:parent;color:"#0c0c25"
             opacity:encounter.fight ? (Theme.reducedMotion?.28:.34*Math.min(1,root.progress*10,1-encounter.impact)):0
         }
+        readonly property real lift: Theme.reducedMotion ? 0 : root.tileSize*(
+            fight ? .18*Math.sin(Math.PI*step) : .22*Math.sin(Math.PI*approach))
+        readonly property real ground: start.y+(end.y-start.y)*approach
+        readonly property real recoil: !fight || Theme.reducedMotion ? 0 :
+            .19*Math.sin(Math.PI*Math.min(1,impact*2.7))
+        SceneMotion.GroundShadow {
+            z:0; width:root.tileSize*.71; elevation:encounter.lift
+            x:striker.x+(root.tileSize-width)/2; y:encounter.ground+root.tileSize*.76
+            opacity:striker.opacity*(.45-.29*softness)
+        }
         Image {
+            id: striker
             width: root.tileSize; height: width
             scale:encounter.focusScale
             x: encounter.start.x + (encounter.end.x - encounter.start.x) * encounter.approach
-            y: encounter.start.y + (encounter.end.y - encounter.start.y) * encounter.approach
+            y: encounter.ground-encounter.lift
             source: visible ? root.art(root.motion.attack) : ""
             sourceSize: Qt.size(256, 256); fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
             opacity: root.motion.battle && !root.motion.pending && !encounter.attackerWins ? 1 - encounter.impact : 1
-            rotation: !Theme.reducedMotion && root.motion.battle ? Math.sin(root.progress * Math.PI * 4) * 5 * (1 - root.progress) : 0
+            rotation: Theme.reducedMotion ? 0 : Math.sign(encounter.end.x-encounter.start.x)*
+                (encounter.fight ? -9*Math.sin(encounter.step*Math.PI)+26*encounter.recoil : 7*Math.sin(encounter.approach*Math.PI))
         }
         Image {
             id: victim
             scale:encounter.focusScale
             rotation:Theme.reducedMotion || !encounter.fight ? 0 : Math.sin(encounter.impact*Math.PI*2)*(encounter.attackerWins?12:-6)
             visible: !!root.motion.battle
-            width: root.tileSize; height: width; x: encounter.end.x; y: encounter.end.y
+            width: root.tileSize; height: width
+            x: encounter.end.x+(encounter.end.x-encounter.start.x)*encounter.recoil
+            y: encounter.end.y+(encounter.end.y-encounter.start.y)*encounter.recoil
             source: visible ? root.art(root.motion.defence) : ""
             sourceSize: Qt.size(256, 256); fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
             opacity: !root.motion.pending && encounter.attackerWins ? 1 - encounter.impact : 1
@@ -332,23 +346,29 @@ Item {
             ink:root.motion.effect==="freeze" ? "#a4e7ff" : root.motion.effect==="melt" ? "#ff7039" : "#ffe294"
         }
         Canvas {
-            anchors.fill: parent; visible: !!root.motion.battle
-            property real frame: root.progress
-            onFrameChanged: requestPaint()
+            // The halo and the longest droplet fit inside 1.2 tiles of the hit.
+            width:Math.ceil(root.tileSize*2.4);height:width
+            x:encounter.end.x+(root.tileSize-width)/2
+            y:encounter.end.y+(root.tileSize-height)/2
+            visible: !!root.motion.battle
+            property real frame: visible ? root.progress : 0
+            onFrameChanged: if(visible) requestPaint()
+            onWidthChanged: if(visible) requestPaint()
             onPaint: {
                 const c = getContext("2d"); c.reset()
                 const m = root.motion, p = root.progress, s = root.tileSize
-                const center = root.point(m.to || 0), x = center.x + s / 2, y = center.y + s / 2
+                const x = width/2, y = height/2
                 const ink = m.effect === "freeze" ? "#b8eeff" : m.effect === "melt" ? "#ff983a"
                     : m.effect === "extinguish" ? "#69ccff" : m.effect === "trap" ? "#b0dc5b" : m.effect === "capture" ? "#ffe298" : "#f4dfad"
-                const strength = Math.sin(p * Math.PI)
+                const strength = Math.sin((m.pending?p:encounter.impact) * Math.PI)
                 c.globalAlpha = strength; c.fillStyle = ink; c.strokeStyle = ink; c.lineWidth = 2
                 const halo = c.createRadialGradient(x, y, 0, x, y, s * 0.95)
                 halo.addColorStop(0, ink); halo.addColorStop(1, "transparent")
                 c.globalAlpha = strength * 0.5; c.fillStyle = halo; c.fillRect(x-s, y-s, s*2, s*2)
                 c.globalAlpha = strength; c.fillStyle = ink
                 for (let i=0; i<14; ++i) {
-                    const a = i * Math.PI * 2 / 14, distance = s * (Theme.reducedMotion ? 0.4 : 0.15 + p * 0.75)
+                    const a = i * Math.PI * 2 / 14, distance = s * (Theme.reducedMotion ? 0.4 :
+                        0.15 + (m.pending?p:encounter.impact) * (i%2?.54:.75))
                     const px = x + Math.cos(a) * distance, py = y + Math.sin(a) * distance
                     c.beginPath()
                     if (m.effect === "freeze") {

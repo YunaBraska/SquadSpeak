@@ -159,6 +159,8 @@ ArcadeBoard {
             model: root.d.fighting ? root.game.capacity*4 : 0
             Item {
                 id: soldier
+                // Sort by foot position in bands, including the vertical phone layout.
+                z: .1+Math.floor((y+height*.84)/4)/Math.max(1,roads.height)
                 required property int index
                 readonly property var current: root.formation.slots[index]
                 // Slots are stable until the next wave. Keep the last pose in place

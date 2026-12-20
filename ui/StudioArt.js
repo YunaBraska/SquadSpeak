@@ -1684,7 +1684,7 @@ function defaultLook(identity) {
 function coatCut(look) { return look[1] }
 // The profile portrait is drawn between this coat and its raised collar.
 // All coordinates are relative to the figure's feet.
-function officeBody(c,look,sitting,phase) {
+function officeBody(c,look,sitting,phase,heading=2,reach=13) {
     const dark="#3c3543", cloth=paints[look[3]]||paints[0]
     const trim=paints[look[2]]||"#e6c997", glove=skins[look[0]]||skins[0]
     const style=coatCut(look)
@@ -1707,26 +1707,39 @@ function officeBody(c,look,sitting,phase) {
             c.quadraticCurveTo((x+xx)/2-nx*w*.6,(y+yy)/2-ny*w*.6,x-nx*w*.55,y-ny*w*.55)
         },fabric(x+nx*w,y+ny*w,x-nx*w,y-ny*w,color),dark)
     }
-    if(!sitting) {
-        c.save();c.translate(1,1);c.scale(1,.23)
-        const shadow=c.createRadialGradient(0,0,2,0,0,20)
-        shadow.addColorStop(0,"#65503e35");shadow.addColorStop(1,"#00503e35")
-        oval(c,0,0,20,20,shadow);c.restore()
-    }
     c.save();if(sitting)c.translate(0,-8)
-    for(const d of [-1,1]) {
-        const step=sitting||phase<0?0:Math.sin(phase)*d, lift=sitting||phase<0?0:Math.max(0,Math.cos(phase)*d)
-        const hip=d*5,knee=d*(sitting?9:5)+step*2,ankle=d*(sitting?10:5)+step*5
-        sleeve(hip,-19,knee,sitting?-12:-10-lift,6,"#505261")
-        sleeve(knee,sitting?-12:-10-lift,ankle,-3-lift*4,5.5,"#76523e")
-        line(c,knee-2.5,sitting?-11:-10-lift,knee+2.5,sitting?-11:-10-lift,1.3,trim)
-        oval(c,ankle+d*1.5,-2-lift*4,4.7,2.4,dark)
-        oval(c,ankle+d*1.5,-2.8-lift*4,4.2,1.9,"#a07c60")
+    const walking=!sitting && phase>=0, dx=Math.cos(heading*Math.PI/4),dy=Math.sin(heading*Math.PI/4)
+    const legs=[-1,1].map(side=>{
+        // One foot sweeps backward against the floor while the other lifts
+        // and swings forward. Offset their cycles by half a stride.
+        const cycle=(phase/(2*Math.PI)+(side===1?.5:0))%1
+        const airborne=walking && cycle>=.5
+        const swing=airborne?(cycle-.5)*2*Math.PI:0
+        const advance=!walking?0:reach*(airborne?-Math.cos(swing):1-4*cycle)
+        const lift=airborne?Math.sin(swing)*5:0
+        const depth=walking?dy*advance*.43+side*dx*2.5:0
+        const ankle=side*(sitting?10:6)+dx*advance
+        return {side,advance,lift,depth,ankle}
+    })
+    legs.sort((a,b)=>a.depth-b.depth)
+    if(!sitting)for(const {side,ankle,depth,lift} of legs) {
+        const toe=ankle+(walking?dx*2:side*1.5)
+        oval(c,toe,depth-.5,5,2.2,lift>1?"#232b3037":"#57323b43")
     }
-    for(const d of [-1,1]) {
-        const swing=sitting||phase<0?0:Math.sin(phase)*d
-        const sx=d*(style===2?14:11),ex=d*14,ey=-26+swing*3
-        const hx=d*14+swing*3,hy=-18+swing*7
+    for(const leg of legs) {
+        const {side,depth,lift,ankle}=leg
+        const hip=side*5, knee=(hip+ankle)*.5+(walking?dx*lift*.4:0)
+        const kneeY=(sitting?-12:-10)+depth*.48-lift*.55, footY=-2+depth-lift
+        sleeve(hip,-19,knee,kneeY,6,"#505261")
+        sleeve(knee,kneeY,ankle,footY-1,5.5,"#76523e")
+        line(c,knee-2.5,kneeY,knee+2.5,kneeY,1.3,trim)
+        const toe=ankle+(walking?dx*2:side*1.5)
+        oval(c,toe,footY,4.7,2.4,dark)
+        oval(c,toe,footY-.8,4.2,1.9,"#a07c60")
+    }
+    for(const {side:d,advance} of legs) {
+        const sx=d*(style===2?14:11),ex=d*14-dx*advance*.24,ey=-26-dy*advance*.15
+        const hx=d*14-dx*advance*.46,hy=-18-dy*advance*.36-Math.abs(advance)*.12
         sleeve(sx,-36,ex,ey,7,cloth);sleeve(ex,ey,hx,hy,6,cloth)
         line(c,hx-2.2,hy-1,hx+2.2,hy-1,1.5,trim)
         oval(c,hx,hy+2,2.7,3.8,dark);oval(c,hx-.5,hy+1.5,2.1,3,glove)
@@ -1811,7 +1824,7 @@ function officeHeadset(c,front) {
     c.restore()
 }
 // Small paper-cut silhouettes. The scene graph moves the cached figure.
-function pet(c,kind,asleep,season) {
+function pet(c,kind,asleep,season,phase=-1) {
     const ink="#382f40", white="#fff3dc", pink="#ff9881"
     const coat=["", "#ea923f","#bb703e","#efe4de","#75ad66","#e76d2d","#ffd15f",
                 "#384660","#f0eee3","#49bcb4","#8bc959","#a27555"][kind]
@@ -1840,7 +1853,13 @@ function pet(c,kind,asleep,season) {
     disc(-3,-11,14,11,kind===4?"#327565":coat)
     if(kind===4)for(let i=0;i<3;i++)oval(c,-12+i*6,-15+Math.abs(1-i)*3,2,3,"#b5d77f")
     if(kind===9)oval(c,-10,-13,6,8,"#5476b7")
-    for(const x of [-10,5])disc(x,-2,4,2.1,bird?"#ffb35a":white)
+    for(const x of [-10,5]) {
+        const gait=asleep || phase<0 ? 0 : phase+(x<0?0:Math.PI)
+        const moving=!asleep && phase>=0
+        const stride=moving && kind!==3 && kind!==10 ? Math.cos(gait)*(kind===4?1.5:3.5) : 0
+        const lift=!moving ? 0 : kind===3 || kind===10 ? 1.5*Math.sin(phase/2) : Math.max(0,Math.sin(gait))*2.5
+        disc(x+stride,-2-lift,4,2.1,bird?"#ffb35a":white)
+    }
     c.translate(bird?0:6,kind===4 || kind===11?7:asleep?6:0)
     if(ears)for(const d of [-1,1]) {
         Landscape.polygon(c,ink,[d*14,-21,d*13,-37,d*1,-30])

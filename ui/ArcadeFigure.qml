@@ -19,7 +19,12 @@ SceneFigure {
     property double hitAt: 0
     property double swingAt: 0
     readonly property int hitDuration: 340
-    readonly property int swingDuration: 510
+    // Timing changes after contact only. A pounce rebounds earlier than a
+    // heavy impact, while bow and staff users hold their casting hand.
+    readonly property bool pouncing: (styleName==="cloud" || styleName==="storm") && kind===1
+    readonly property bool heavy: styleName==="forest" ? kind===4 :
+        styleName==="frontier" ? kind===6 : kind===2
+    readonly property int swingDuration: heavy ? 630 : pouncing ? 425 : 510
     // Close combat has already wound up on approach. Ranged actions start
     // here and release their projectile at the contact pose.
     readonly property int releaseTime: clock ? clock.releaseTime : 0
@@ -36,16 +41,15 @@ SceneFigure {
         if (recoil>0) return -Math.min(.7,1.25*recoil*recoil)
         if (!thrust) return clock?.travelActive ? -.6*preparation : 0
         const planted=styleName==="frontier" ? kind>=3 : styleName==="cloud" && !kind
-        const heavy=kind===2
-        const weight=planted ? .2 : heavy ? .92 : .66
+        const weight=planted ? .2 : heavy ? .55 : pouncing ? .85 : .66
         if (swingMs<releaseTime) {
             const windup=swingMs/releaseTime
             if (planted) return -.22*windup
             const lunge=Math.max(0,(windup-.64)/.36)
             return weight*(1.4*lunge*lunge-.4*windup)
         }
-        const settle=Math.min(1,thrust*swingDuration/(swingDuration-releaseTime-65))
-        return weight*settle*settle
+        const settle=Math.min(1,thrust*swingDuration/(swingDuration-releaseTime-(heavy ? 105 : 55)))
+        return weight*settle*settle*(3-2*settle)
     }
     opacity: 1-.28*recoil
     readonly property real extent: Math.min(width,height)*zoom*Screen.devicePixelRatio
@@ -56,15 +60,15 @@ SceneFigure {
                        : extent<=80 ? 80 : extent<=112 ? 112 : 144
     design: styleName+"/"+kind+"/"+ink+"/"+Number(upgraded)
     // 0 idle, 1..8 walk, 9 recoil, 10..12 wind-up, contact and recovery.
-    poses: !clock ? 1 : styleName==="forest" ? 10 : 13
+    poses: !clock ? 1 : styleName==="forest" && kind!==2 && kind!==4 ? 10 : 13
     lighting: !clock ? 0 : mirrored && clock.figureLight!==4 ? -clock.figureLight : clock.figureLight
     reflected: mirrored
     frame: {
         if (!visible || !clock?.travelActive) return 0
         if (recoil>.18) return 9
         if (swingMs<releaseTime || (!thrust && preparation>.72)) return 10
-        if (thrust>.42) return 11
-        if (thrust>.1) return 12
+        if (swingMs<releaseTime+(heavy ? 137 : pouncing ? 84 : 110)) return 11
+        if (thrust>.06) return 12
         return moving ? 1+(((strideFrame>=0 ? strideFrame : clock.stepFrame)+actorId*3)&7) : 0
     }
     onPaintPose: (brush,index)=>Figures.paint(brush,kind,ink,styleName,index>0 && index<9,upgraded,

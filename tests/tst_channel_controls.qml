@@ -1607,6 +1607,10 @@ TestCase {
         tryVerify(function() { return ownGame().round === 5 && otherGame().round === 5 })
         verify(gameFeedback.signalArguments.some(args => args[0] === "game-extinguish"))
         verify(findChild(board, "battleEffect").visible, "Combat stays visible, including reduced motion")
+        const duelInk=findChild(board,"battleEffect").children.find(item=>typeof item.requestPaint==="function")
+        if (duelInk)
+            verify(duelInk.width<=3*ownBoard.tileSize && duelInk.height<=3*ownBoard.tileSize,
+                   "A duel must not repaint the full board")
         boardWindow(board).requestActivate(); tryCompare(boardWindow(board), "active", true)
         // Capture the visible impact, driven by rendered frames rather than a sleep.
         const captureDeadline = Date.now() + 2000
@@ -4376,6 +4380,51 @@ TestCase {
         compare(scene.y,top)
     }
 
+    function test_studioWalkingKeepsFeetOnPlaneAndSortsResidentsByDepth() {
+        resizeGameWindow(1150,840)
+        verify(session.setAvatarAnimation("on"))
+        const studio=openFreshOffice(), host=channel.ownId
+        const child=name=>visualChild(studio,name)
+        verify(channel.decide(remoteChannel.ownId,true))
+        verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
+        try {
+            tryVerify(()=>remoteChannel.chatReady && !!child("studioActor_"+remoteChannel.ownId))
+            const move=(client,x,y)=>verify(client.officeAction(host,{op:"move",room:0,x,y}))
+            const actor=child("studioActor_"+host), guest=child("studioActor_"+remoteChannel.ownId)
+            const figure=child("studioFigure_"+host)
+            move(channel,4,5);move(remoteChannel,7,6)
+            tryCompare(actor,"x",270);tryCompare(actor,"y",336)
+            tryCompare(guest,"x",450);tryCompare(guest,"y",384)
+            for(let i=0;i<5;i++)keySequence(StandardKey.ZoomIn)
+            tryVerify(()=>studio.zoom>2)
+            const ground=figure.mapToItem(actor,37,86)
+            move(channel,10,5)
+            const guestName=child("studioNameplate_"+remoteChannel.ownId)
+            let largestOffset=0,poses=new Set(),captured=false,faceClear=false
+            tryVerify(()=>{
+                if(figure.phase>=0) {
+                    const contact=figure.mapToItem(actor,37,86)
+                    largestOffset=Math.max(largestOffset,Math.hypot(contact.x-ground.x,contact.y-ground.y))
+                    poses.add(figure.phase)
+                    if(Math.abs(actor.x-guest.x)<28 && guestName.opacity<.25 && !guestName.enabled)faceClear=true
+                    if(!captured && actor.x>350 && actor.x<510 && Math.cos(figure.phase)>.85) {
+                        captured=true
+                        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-walking-zoom.png"))
+                    }
+                }
+                return actor.x===630
+            },3500)
+            verify(poses.size>=4)
+            verify(faceClear,"A nameplate must not cover or intercept clicks on a passing face")
+            tryVerify(()=>guestName.enabled && guestName.opacity===1)
+            verify(largestOffset<.15,"Walking must not lift or rotate the entire figure off its ground contact")
+            verify(actor.z<guest.z,"Residents farther back must appear behind nearer residents")
+            move(channel,7,7)
+            tryCompare(actor,"y",432)
+            verify(actor.z>guest.z)
+        } finally {remoteChannel.leave()}
+    }
+
     function test_studioExplicitAvatarMotionShowsEachWalkDespiteSystemReduction() {
         resizeGameWindow(1024,740)
         const previous=session.avatarAnimation
@@ -4399,7 +4448,7 @@ TestCase {
                     if(figure.phase>=0) {
                         poses.add(figure.phase)
                         if (client===channel && positions.size>1) {
-                            const step=Math.abs(actor.x-start)*Math.PI/90
+                            const step=Math.abs(actor.x-start)*2*Math.PI/figure.strideLength
                             verify(Math.abs(Math.cos(figure.phase)-Math.cos(step))<.03,
                                    "Feet must follow the actual displacement during acceleration")
                         }
@@ -4638,6 +4687,55 @@ TestCase {
         send({op:"move",x:3,y:5})
         tryVerify(()=>!neighbor(),3500,"Release rooms after the camera settles")
     }
+    function test_studioPetMovesItsFeetWithoutIdleBodyRepaints_data() {
+        return [{tag:"dog",kind:2},{tag:"rabbit",kind:3}]
+    }
+    function test_studioPetMovesItsFeetWithoutIdleBodyRepaints(data) {
+        if(!supporterLicense.directDistribution)skip("Store hosts cannot add pets")
+        resizeGameWindow(1150,840)
+        let studio=openFreshOffice()
+        const room=studio.rooms.length, child=name=>visualChild(studio,name)
+        attachTestRoom(studio,"Pet room",1,0,7,[0,1,0,0],false)
+        openStudioRooms()
+        verify(fixtures.pressAccessible(visualChild(view.contentItem,"studioGo_"+room)))
+        studio=activeOffice(room)
+        const send=a=>verify(channel.officeAction(studio.office.host,Object.assign({room},a)))
+        send({op:"move",x:7,y:3})
+        tryCompare(child("studioActor_"+channel.ownId),"x",450)
+        send({op:"group",items:[[5,4,100,4,0,0],[9,4,99,5,0,0]]})
+        tryVerify(()=>studio.room.items.some(v=>v[2]===100) && studio.room.items.some(v=>v[2]===99))
+        send({op:"pet",slot:0,kind:data.kind,before:0})
+        tryVerify(()=>child("studioPet_0")?.visible)
+        const pet=child("studioPet_0"), body=pet.children.find(item=>item.painted && item.width===72)
+        verify(!!body)
+        compare(pet.cell,room*1200+165)
+        verify(waitForFrame(view.contentItem))
+        let paints=0, hopped=false, shot=false
+        const painted=()=>paints++
+        body.painted.connect(painted)
+        try {
+            wait(200)
+            compare(paints,0)
+            for(let i=0;i<3;i++)keySequence(StandardKey.ZoomIn)
+            send({op:"lure",x:9,y:4})
+            tryVerify(()=>pet.walking)
+            tryVerify(()=>{
+                if(body.y<-15)hopped=true
+                if(!shot && pet.walking && pet.visible && !pet.lift && !pet.landing && pet.fraction>.25 && pet.fraction<.75) {
+                    shot=true
+                    if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-pet-walk-"+data.tag+".png"))
+                }
+                return !pet.walking
+            },6000)
+            verify(shot,"The companion takes visible steps across the floor")
+            compare(hopped,data.kind===3,"Rabbits add a hop to each stride")
+            verify(paints>=3,"A walking pet renders intermediate footfalls")
+            verify(waitForFrame(view.contentItem))
+            paints=0;wait(200)
+            compare(paints,0,"A stationary pet must not repaint its body")
+        } finally {body.painted.disconnect(painted)}
+    }
+
     function test_studioQuietPetLeavesThroughAnInteriorDoorWithoutMovingTheCaller() {
         if(!supporterLicense.directDistribution)skip("Store hosts cannot add pets")
         verify(session.setLanguage("de"))
@@ -4664,17 +4762,23 @@ TestCase {
         send({op:"resize",room:0,w:wider,h:studio.room.h,name:studio.room.name,theme:studio.room.theme})
         tryVerify(()=>studio.room?.w===wider)
         compare(studio.room.tiles[2*wider+2],"6")
+        keyClick(Qt.Key_0,Qt.ControlModifier)
+        tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         tryVerify(()=>studio.office.trips[0].slice(4).includes(4*40+wider-1),1800)
-        // Cross, then clear the doorway instead of sleeping on its threshold.
-        tryVerify(()=>rabbit.visible && rabbit.x>=studio.room.w*60+60,6000)
+        // Observe an intermediate position between the two tile centres at the door.
+        const edge=wider*60
+        let crossed=false
+        tryVerify(()=>{
+            if(rabbit.visible && rabbit.x>edge-48 && rabbit.x<edge)crossed=true
+            return rabbit.visible && rabbit.x>=edge+60
+        },6000)
+        if(!Theme.reducedMotion)verify(crossed,"Pet skipped the door threshold")
         compare(studio.at,0)
         compare(studio.me.x,11)
         compare(studio.me.y,4)
         verify(!rabbit.enabled)
         const bed=child("studioUse_"+studio.room.items.findIndex(item=>item[2]===100))
         verify(!bed.enabled) // A bed cannot call an animal through a wall.
-        keyClick(Qt.Key_0,Qt.ControlModifier)
-        tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         if(imageDirectory.length) {
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/studio-pet-door.png"))
@@ -5904,7 +6008,14 @@ TestCase {
             if(imageDirectory.length) {
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/loot-dragon-aim.png"))
-                tryVerify(()=>heart.parent.t>.25 && heart.parent.t<.9,1000)
+            }
+            tryVerify(()=>heart.parent.t>.15 && heart.parent.t<.9,1200)
+            compare(aim.mirror,heart.parent.tx<heart.parent.width/2,"The dragon must face the seat it hits")
+            const otherAim=visualChild(guest.contentItem,"lootDragonAim")
+            const otherHeart=visualChild(guest.contentItem,"lootImpactHeart")
+            tryVerify(()=>otherHeart?.parent.t>0 && otherHeart.parent.t<1,1000)
+            compare(otherAim.mirror,otherHeart.parent.tx<otherHeart.parent.width/2,"The guest sees the same attack from another seat")
+            if(imageDirectory.length) {
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/loot-dragon-flight.png"))
             }
@@ -7044,6 +7155,73 @@ TestCase {
             verify(!contact.equals(recoil) && !walk.some(image=>image.equals(recoil)),"Hit reaction must have its own silhouette")
         } finally {systemAppearance.reducedMotion=false}
     }
+    function test_sceneLeaningKeepsTheGroundContactUnderTheFeet() {
+        const surface=createTemporaryObject(movingFigure,view.contentItem)
+        const actor=surface.actor
+        surface.color="#ffffff"
+        actor.kind=2
+        actor.moving=false
+        function footprint() {
+            verify(waitForFrame(surface))
+            const img=grabImage(surface)
+            const dpr=img.width/surface.width
+            let mass=0,moment=0
+            for(let y=Math.round(87*dpr);y<Math.round(94*dpr);y++)
+                for(let x=0;x<img.width;x++) {
+                    const shade=255-img.red(x,y)
+                    mass+=shade
+                    moment+=shade*x
+                }
+            verify(mass>0)
+            return moment/mass/dpr
+        }
+        const planted=footprint()
+        actor.preparation=.7
+        const leaning=footprint()
+        verify(Math.abs(planted-leaning)<1.5,"A wind-up dragged the footprint from "+planted+" to "+leaning)
+    }
+
+    function test_forestWingTipsStayInsideEveryFlightFrame() {
+        const surface=createTemporaryObject(movingFigure,view.contentItem)
+        const actor=surface.actor
+        surface.color="white"
+        actor.styleName="forest"
+        actor.kind=3
+        actor.zoom=2
+        for(let i=0;i<8;i++) {
+            actor.strideFrame=i
+            verify(waitForFrame(surface))
+            const img=grabImage(surface)
+            const dpr=img.width/surface.width
+            let tips=0
+            for(let x=Math.floor(5*dpr);x<Math.floor(99*dpr);x++)
+                if(img.green(x,Math.round(6*dpr))<213)tips++
+            verify(tips===0,"The wings hit the top edge of flight frame "+i)
+        }
+    }
+
+    function test_forestChargingEnemyBracesBeforeReleasingItsPulse_data() {
+        return [{tag:"support",kind:2},{tag:"boss",kind:4}]
+    }
+    function test_forestChargingEnemyBracesBeforeReleasingItsPulse(data) {
+        const surface=createTemporaryObject(movingFigure,view.contentItem)
+        const actor=surface.actor
+        actor.styleName="forest"
+        actor.kind=data.kind
+        actor.moving=false
+        systemAppearance.reducedMotion=true
+        try {
+            verify(waitForFrame(surface))
+            const idle=grabImage(surface)
+            actor.preparation=1
+            verify(waitForFrame(surface))
+            const charge=grabImage(surface)
+            actor.strike(true)
+            verify(waitForFrame(surface))
+            const release=grabImage(surface)
+            verify(!idle.equals(charge) && !charge.equals(release),"Charge and release need different poses even without tilt")
+        } finally {systemAppearance.reducedMotion=false}
+    }
     function test_sceneHoldsTheDrawUntilProjectileRelease() {
         const surface=createTemporaryObject(movingFigure,view.contentItem)
         const actor=surface.actor
@@ -7213,6 +7391,18 @@ TestCase {
             SceneTrails { id: strips; anchors.fill: parent }
         }
     }
+    function test_sceneTrailCrownStaysWithTheHeadDuringATurn() {
+        const surface=createTemporaryObject(trailSurface,view.contentItem)
+        const paths=surface.layerItem
+        // At halfway the head has travelled from x=60 to 100. Its gold
+        // rim must not jump to the final position at x=140.
+        paths.snapshot([[[7940]]],[[[7860]]],["#0000ff"],0,0)
+        paths.time=.5
+        verify(waitForFrame(surface))
+        verify(fixtures.renderedColor(surface,82,30).r>.7,"The crown follows the head")
+        verify(fixtures.renderedColor(surface,158,30).r<.1,"No detached marker ahead")
+    }
+
     function test_sceneTrailsInterpolateWrapAndReleaseRemovedSegments_data() {
         return [{tag:"landscape",rotation:0,scale:1},{tag:"portrait",rotation:90,scale:.7}]
     }

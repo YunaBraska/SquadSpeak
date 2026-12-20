@@ -1950,25 +1950,28 @@ Rectangle {
         property bool available:true
         property bool animated:false
         property real level:0
-        property real phase:0
+        property real phase:-1
+        property int heading:2
         property bool resting:false
         readonly property bool speaking:head.speaking
         readonly property string appearance:JSON.stringify(outfit)+sitting
-        readonly property real step:phase<0 || sitting ? 0 : Math.sin(phase)
-        rotation:step*3.4
-        transformOrigin:Item.Bottom
-        transform:Translate { y:-3.6*Math.abs(figureRoot.step) }
+        // Different residents take different strides, but all footfalls follow
+        // displacement along the actual path. The portrait stays upright.
+        readonly property real strideLength:96+head.animationSeed%25
         width:74;height:97
         Canvas {
             anchors.fill:parent;visible:!figureRoot.resting
             readonly property string look:figureRoot.appearance
             onLookChanged:requestPaint()
-            // The body uses twelve poses per stride. The head and shoulders move on every scene frame.
+            // Twelve poses per stride. No paint work for the body at rest.
             readonly property int pose:figureRoot.phase<0 ? -1 : Math.floor(figureRoot.phase*6/Math.PI)
             onPoseChanged:requestPaint()
+            onPaintDirectionChanged:requestPaint()
+            readonly property int paintDirection:pose<0 ? 2 : figureRoot.heading
             onPaint:{
                 const c=getContext("2d");c.reset();c.translate(37,86)
-                Art.officeBody(c,figureRoot.outfit,figureRoot.sitting,pose*Math.PI/6)
+                Art.officeBody(c,figureRoot.outfit,figureRoot.sitting,pose*Math.PI/6,
+                               paintDirection,figureRoot.strideLength/8)
                 if(figureRoot.outfit[4]===15) {
                     c.save();if(figureRoot.sitting)c.translate(0,-8)
                     Art.officeHeadset(c,false);c.restore()
@@ -2027,12 +2030,36 @@ Rectangle {
                 readonly property bool idle:(resting || !!member.sleeping) && !talking
                 visible:!root.build && (self || root.nearViewport(x-150,y-220,300,340))
                 scale:root.crowded && !self && !talking && !personHit.containsMouse ? .78 : 1
-                x:self?camera.cx:walk.cx;y:self?camera.cy:walk.cy;z:root.speech[unitId]?3600:self?2000:y+2
+                x:self?camera.cx:walk.cx;y:self?camera.cy:walk.cy;z:root.speech[unitId]?3600:y+2+(self?.1:0)
+                readonly property var path:self?camera:walk
                 SceneMotion.Travel {
                     id:walk
                     clock:motion; speed:scene.walkingSpeed; smooth:true
                     animate:!root.build && actor.visible
                     destination:actor.self ? Qt.point(0,0) : Qt.point((actor.person.x+.5)*60,72+48*(actor.person.y+.5))
+                }
+                // Shadows belong to the floor, independently of the gait pose.
+                Rectangle {
+                    visible:!actor.seated && root.sunPower>.02
+                    x:-13;y:-2;width:26;height:18+26*Math.abs(root.sunX);radius:13
+                    transformOrigin:Item.Top;rotation:-root.sunX*46
+                    opacity:root.sunPower*.62
+                    gradient:Gradient {
+                        GradientStop {position:0;color:"#8223303d"}
+                        GradientStop {position:.55;color:"#4023303d"}
+                        GradientStop {position:1;color:"#0023303d"}
+                    }
+                }
+                Rectangle {
+                    visible:!actor.seated;x:-20;y:-19;width:40;height:40;radius:20
+                    transform:Scale {origin.x:20;origin.y:20;yScale:.23}
+                    gradient:Gradient {
+                        GradientStop {position:0;color:"#00323b43"}
+                        GradientStop {position:.25;color:"#30323b43"}
+                        GradientStop {position:.5;color:"#73323b43"}
+                        GradientStop {position:.75;color:"#30323b43"}
+                        GradientStop {position:1;color:"#00323b43"}
+                    }
                 }
                 Rectangle {
                     objectName:actor.self?"studioArrival":""
@@ -2063,7 +2090,9 @@ Rectangle {
                     sitting:actor.seated && !resting;sleeping:actor.idle;level:actor.level
                     muted:!!actor.member.muted;available:actor.member.available!==false
                     animated:actor.visible && motion.exposed && root.animatedAvatars
-                    phase:actor.walking ? (actor.self?camera:walk).walked%180*Math.PI/90 : -1
+                    phase:actor.walking && visible ? actor.path.walked%strideLength*2*Math.PI/strideLength : -1
+                    heading:actor.walking ? Math.round(Math.atan2(actor.path.destination.y-actor.y,
+                                                                 actor.path.destination.x-actor.x)*4/Math.PI) : 2
                 }
                 Text {
                     objectName:"studioAccessory_"+actor.unitId
@@ -2071,12 +2100,22 @@ Rectangle {
                     readonly property bool glasses:hat===18 || hat>=34
                     visible:hat!==15 && !actor.resting
                     text:hat?Art.hats[hat]:"";font.pixelSize:glasses?21:20
-                    x:-width/2+figure.step*3.5;y:(glasses?-54:-71)-height/2-(actor.seated?8:0)-Math.abs(figure.step)*3.6
-                    rotation:figure.rotation
+                    x:-width/2;y:(glasses?-54:-71)-height/2-(actor.seated?8:0)
                 }
                 Rectangle {
                     id:nameplate;objectName:"studioNameplate_"+actor.unitId
                     visible:!root.build && (!root.crowded || actor.self || actor.talking || personHit.containsMouse || personHit.activeFocus)
+                    // Fade only across the local portrait. Do not shift the label or
+                    // compare each pair of residents as they pass one another.
+                    opacity:{
+                        if(!visible || actor.self || actor.talking || personHit.activeFocus ||
+                           !(camera.moving || actor.walking))return 1
+                        const gapY=Math.abs(actor.y+y+height/2-camera.cy+54)-22
+                        if(gapY>=20)return 1
+                        const gapX=Math.abs(actor.x+x+width/2-camera.cx)-width/2-12
+                        return Math.min(1,Math.max(0,gapX,gapY)/20)
+                    }
+                    enabled:opacity>.5
                     MouseArea {anchors.fill:parent;enabled:!!actor.member.id;cursorShape:Qt.PointingHandCursor
                         acceptedButtons:Qt.LeftButton|Qt.RightButton
                         onClicked:event=>root.memberRequested(actor.member,event.button===Qt.RightButton)}

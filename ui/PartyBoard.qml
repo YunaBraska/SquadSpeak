@@ -101,7 +101,7 @@ ArcadeBoard {
         onRecipientChanged: if(recipient>=0 && root.visible && (root.drawing || owl.visible) && target) launch()
         Canvas {
             anchors.fill:parent
-            rotation: -12+32*feather.progress
+            rotation: Theme.reducedMotion ? 0 : -12+32*feather.progress+14*Math.sin(feather.progress*Math.PI*3)
             onPaint:{
                 const c=getContext("2d");c.reset()
                 c.fillStyle="#ffdda5"; c.strokeStyle="#81492a";c.lineWidth=1.5
@@ -363,6 +363,21 @@ ArcadeBoard {
                     }
                     ink:"#d2913c";duration:640
                     onRevealChanged:if(reveal && count>=2)launch()
+                    onCountChanged:if(count && nib.visible)inkFade.restart()
+                }
+                // The public pen tip follows the newest ink, never the artist's
+                // pointer before the stroke. Don't redraw the paper while fading.
+                Glyph {
+                    id:nib
+                    symbol:"pen"; color:"#a75426";width:21;height:21
+                    visible:root.drawing && !root.author && root.d.phase===1 && underline.count>0
+                    opacity:0
+                    x:underline.to.x-width*.125
+                    y:underline.to.y-height*.875
+                    NumberAnimation {
+                        id:inkFade;target:nib;property:"opacity"
+                        from:1;to:0;duration:630;easing.type:Easing.InCubic
+                    }
                 }
                 MouseArea {
                     anchors.fill: parent; enabled: root.author && root.d.phase===1
@@ -436,6 +451,23 @@ ArcadeBoard {
                         readonly property string character: wordGlyphs.letters[index]||""
                         width:wordGlyphs.glyphWidth
                         height:Math.min(66,Math.max(29,wordGlyphs.glyphWidth*1.35))
+                        // Lift the whole key from its seat in reading order.
+                        // Leave the text legible even at the crest of the motion.
+                        readonly property real bounce: {
+                            if(!visible || !resultMark.visible || Theme.reducedMotion || character===" " || character==="_")return 0
+                            if(resultMark.kind==="letter" && revealed)return Math.sin(Math.PI*(1-resultMark.opacity))
+                            if(resultMark.kind!=="correct")return 0
+                            const delay=.55*index/wordGlyphs.letterCount
+                            return Math.sin(Math.PI*Math.min(1,Math.max(0,1-resultMark.opacity-delay)/.42))
+                        }
+                        transform:Translate {y:-letter.bounce*letter.height*.19}
+                        Rectangle {
+                            anchors.horizontalCenter:parent.horizontalCenter
+                            width:Math.max(1,parent.width-3);height:parent.height*.32
+                            radius:Math.min(5,width*.2)
+                            y:parent.height-height+2+letter.bounce*parent.height*.19
+                            color:"#693b3143";visible:letter.character!==" "
+                        }
                         Rectangle {
                             anchors.fill:parent;anchors.margins:1;radius:Math.min(6,width*.2)
                             visible:letter.character!==" "
@@ -473,17 +505,7 @@ ArcadeBoard {
                             anchors.centerIn:parent
                             objectName: "revealedLetter_"+letter.index
                             text:letter.character==="_" || letter.character===" " ? "" : letter.character
-                            // Keep ink visible immediately. Only the matching letters spring up.
-                            readonly property real bounce: {
-                                if (!visible || !text || !resultMark.visible || Theme.reducedMotion) return 0
-                                if (resultMark.kind==="letter" && text.toUpperCase()===root.feedbackMark.toUpperCase())
-                                    return Math.sin(Math.PI*(1-resultMark.opacity))
-                                if (resultMark.kind!=="correct") return 0
-                                const delay=.55*letter.index/wordGlyphs.letterCount
-                                return Math.sin(Math.PI*Math.min(1,Math.max(0,1-resultMark.opacity-delay)/.42))
-                            }
-                            anchors.verticalCenterOffset: -bounce*height*.22
-                            scale: 1+.17*bounce
+                            scale:1+.12*letter.bounce
                             font.bold:true;font.pixelSize:Math.min(39,wordGlyphs.glyphWidth*.91)
                             color:root.d.phase===2 ? "#396948" : "#423454"
                             textFormat:Text.PlainText

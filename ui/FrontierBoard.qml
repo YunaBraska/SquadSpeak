@@ -795,7 +795,7 @@ ArcadeBoard {
                 delegate: Item {
                     id:unit
                     opacity:root.emphasis(owner)
-                    z:3
+                    z:3+.5*Math.floor(posY/5)/Math.max(1,root.rows*2)
                     required property int unitId
                     required property int size
                     required property bool guarded

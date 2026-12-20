@@ -328,9 +328,12 @@ class SceneFigure : public QQuickItem {
             mirror.scale(-1, 1);
         }
         if (impulse) {
-            mirror.translate(float(width() * (.5 + .13 * impulse)), float(height() * .84));
-            mirror.rotate(float(impulse * 13), 0, 0, 1);
-            mirror.translate(float(-width() * .5), float(-height() * .84));
+            // Lean progressively from the sole up. Translating or rotating the
+            // strip also drags the baked contact shadow away from the floor.
+            QMatrix4x4 lean;
+            lean(0, 1) = float(-.24 * impulse * width() / height());
+            lean(0, 3) = float(.84 * .24 * impulse * width());
+            mirror *= lean;
         }
         if (sheet->matrix() != mirror) sheet->setMatrix(mirror);
         sheet->put(QRectF(pose*size, 0, size, size), boundingRect());
@@ -532,23 +535,32 @@ protected:
 class SceneFleet : public SceneStamps {
     Q_OBJECT
     static constexpr int headings = 16;
+    static constexpr int sailFrames = 3;
+    // 24 scene units per ship. Three short poses share approximately the
+    // footprint of the old 48 px still, including the dimmed row.
+    static constexpr int sprite = 28;
     static constexpr double turn = 2 * std::numbers::pi;
     void rebuild() {
-        atlas = QImage(cell * headings, 2 * cell * int(palette.size()), QImage::Format_ARGB32_Premultiplied);
+        atlas = QImage(sprite * headings * sailFrames, 2 * sprite * int(palette.size()), QImage::Format_ARGB32_Premultiplied);
         atlas.fill(Qt::transparent);
         if (atlas.isNull()) return;
         QPainter p(&atlas);
         p.setRenderHint(QPainter::Antialiasing);
         for (int i = 0; i < palette.size(); ++i) {
-            for (int j = 0; j < headings; ++j) {
+            for (int j = 0; j < headings * sailFrames; ++j) {
+                const double gust = j / headings - 1;
                 p.save();
-                p.translate((j + .5) * cell, (i + .5) * cell);
-                p.rotate(360. * j / headings);
+                p.translate((j + .5) * sprite, (i + .5) * sprite);
+                p.scale(double(sprite) / cell, double(sprite) / cell);
+                p.rotate(360. * (j % headings) / headings);
                 // A wake, deep hull, deck and two sails remain legible at chart scale.
                 p.setBrush(Qt::NoBrush);
                 p.setPen(QPen(QColor(160,226,235,165), 1.5, Qt::SolidLine, Qt::RoundCap));
-                p.drawPolyline(QPolygonF{{-22,-10},{-16,-8},{-11,-5}});
-                p.drawPolyline(QPolygonF{{-23,9},{-17,7},{-11,5}});
+                p.drawPolyline(QPolygonF{{-21+gust,-10-2*gust},{-16,-8},{-11,-5}});
+                p.drawPolyline(QPolygonF{{-21-gust,9-2*gust},{-17,7},{-11,5}});
+                p.setPen(Qt::NoPen);
+                p.setBrush(QColor(7, 42, 59, 115));
+                p.drawEllipse(QRectF(-15, -3, 32, 16));
                 p.setPen(QPen(QColor("#142d42"), 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
                 p.setBrush(QColor("#704735"));
                 p.drawPolygon(QPolygonF{{-14,-6},{8,-7},{21,-1},{10,6},{-12,9},{-16,3}});
@@ -560,9 +572,9 @@ class SceneFleet : public SceneStamps {
                 p.drawLine(QPointF(-2,-12),QPointF(-2,6));
                 p.setPen(QPen(QColor("#183147"), 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
                 p.setBrush(QColor(palette[i]));
-                p.drawPolygon(QPolygonF{{-3,-14},{12,-4},{-3,-1}});
+                p.drawPolygon(QPolygonF{{-3,-14},{9+gust*2,-10},{13+gust,-4},{-3,-1}});
                 p.setBrush(QColor("#fff0cf"));
-                p.drawPolygon(QPolygonF{{-5,-13},{-5,1},{-16,-2}});
+                p.drawPolygon(QPolygonF{{-5,-13},{-5,1},{-16,-2},{-14+gust*2,-7}});
                 p.setPen(Qt::NoPen);
                 p.setBrush(QColor(palette[i]));
                 p.drawPolygon(QPolygonF{{-2,-15},{5,-13},{-2,-11}});
@@ -576,7 +588,7 @@ class SceneFleet : public SceneStamps {
         p.drawImage(0,atlas.height()/2,fleet);
     }
 public:
-    SceneFleet() : SceneStamps(24) {}
+    SceneFleet() : SceneStamps(24. * cell / sprite) {}
     Q_INVOKABLE void snapshot(const QVariantList& ships, const QList<QPointF>& ports, const QStringList& colors, int selected = -1) {
         if (colors != palette) {
             palette = colors;
@@ -595,7 +607,10 @@ public:
             const double end = row[3].toDouble() / 100;
             const bool dim = selected>=0 && from!=selected && to!=selected;
             const int tile = owner + (dim ? int(palette.size()) : 0);
-            stamps.append({QRectF(heading * cell, tile * cell, cell, cell),
+            // Four beats per gust, with a different wind phase along each route.
+            constexpr int phases[]{1, 2, 1, 0};
+            const int beat = phases[(from + owner + row[3].toInt() / 5) & 3];
+            stamps.append({QRectF((heading + beat * headings) * sprite, tile * sprite, sprite, sprite),
                            ports[from] + route * start, route * (end - start)});
         }
         update();
@@ -620,8 +635,15 @@ class SceneTrails : public SceneStamps {
                     p.setBrush(own ? QColor("#fcfffc") : QColor("#051c2e"));
                     p.drawEllipse(center, head ? 15 : 10, head ? 15 : 10);
                 }
-                p.setBrush(QColor(palette[i]));
-                p.drawEllipse(center, head ? 13 : 9, head ? 13 : 9);
+                // Shade once per colour. Even a long coil stays one stamp per segment.
+                const qreal radius = head ? 13 : 9;
+                QRadialGradient light(center - QPointF(3, 4), radius + 5);
+                const QColor tint(palette[i]);
+                light.setColorAt(0, tint.lighter(138));
+                light.setColorAt(.55, tint);
+                light.setColorAt(1, tint.darker(198));
+                p.setBrush(light);
+                p.drawEllipse(center, radius, radius);
                 p.setBrush(QColor("#90ffffff"));
                 p.drawEllipse(center - QPointF(3, 3), 3, 3);
             }
@@ -662,8 +684,6 @@ public:
             if (path.isEmpty())
                 continue;
             auto tile = [](int x, int y) { return QRectF(x * cell, y * cell, cell, cell); };
-            if (i == carrier)
-                stamps.append({tile(0, palette.size()), point(path.first().toInt()), {}});
             for (int j = int(path.size()) - 1; j >= 0; --j) {
                 const auto end = point(path[j].toInt());
                 auto start = j < last.size() ? point(last[j].toInt()) : end;
@@ -671,6 +691,8 @@ public:
                     start = end;
                 // Clip only the empty border. Leave two pixels for filtered edges.
                 const int pad = j == 0 ? 7 : 12;
+                if (!j && i == carrier)
+                    stamps.append({tile(0, palette.size()), start, end - start});
                 stamps.append({tile(faded + int(j == 0), i).adjusted(pad,pad,-pad,-pad), start, end - start});
                 if (!j && (row.value(4).toBool() || row.value(5).toBool()))
                     stamps.append(
