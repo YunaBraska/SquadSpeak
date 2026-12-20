@@ -223,6 +223,7 @@ bool Arcade::valid(const QJsonObject& state) {
             !list("terrain",3,3) || !ints(data["terrain"].toArray(),0,2) || !integer(data["supply"],0,2) ||
             (data.contains("spent") && (!data["spent"].toBool() || !data["supply"].toInt())) ||
             !integer(data["crossing"],0,1) || !integer(data["links"],1,3) ||
+            (data.contains("nextLinks") && !integer(data["nextLinks"],1,3)) ||
             !integer(data["power"],0,800) || !integer(data["wind"],0,2) || !integer(data["seconds"],1,15) ||
             !list("points",2,2) || !ints(data["points"].toArray(),0,60) ||
             !list("control",3,3) || !ints(data["control"].toArray(),-1,1) || !counts("kills") ||
@@ -244,6 +245,8 @@ bool Arcade::valid(const QJsonObject& state) {
     }
     if (game == "cloud") {
         if (data.contains("breach") && (data["fighting"].toBool() || !integer(data["breach"],1,3))) return false;
+        if (data.contains("duels") && (data["fighting"].toBool() ||
+            !list("duels",2,2) || !ints(data["duels"].toArray(),-1,17))) return false;
         // The two six-bit slots remain valid for a lethal contact on this tick.
         for (const auto field : {"blocks","strikes"}) {
             if (!data.contains(field)) continue;

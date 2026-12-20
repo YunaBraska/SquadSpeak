@@ -28,7 +28,8 @@ Pane {
     property var memberLevel: function(id) { return 0 }
     signal activated()
     signal closed()
-    signal feedbackRequested(string kind)
+    signal feedbackRequested(string kind, real pan)
+    function feedback(kind, pan=0) { feedbackRequested(kind,pan) }
     readonly property alias speakerSlot: speakerSlot
     property bool canControlRadio: false
     signal radioRequested(string channelId)
@@ -107,16 +108,16 @@ Pane {
         const outcome = JSON.stringify(battle), newBattle = battle.number && outcome !== JSON.stringify(previous.lastBattle || ({}))
         if (visible && participant && previous.id === game.id) {
             if (game.arcade && previous.phase === "waiting" && game.phase !== "waiting" && playing)
-                feedbackRequested("game-start")
+                feedback("game-start")
             if (newBattle) {
-                if (["tie", "choose"].includes(battle.effect)) { if (choosing) feedbackRequested("game-choose") }
-                else feedbackRequested(battle.effect === "capture" ? "piece-core" : "game-" + battle.effect)
+                if (["tie", "choose"].includes(battle.effect)) { if (choosing) feedback("game-choose") }
+                else feedback(battle.effect === "capture" ? "piece-core" : "game-" + battle.effect)
             }
             if (game.phase !== previous.phase && game.phase === "finished") {
                 if (game.arcade) pendingResultId = game.id
-                else feedbackRequested(!game.winner ? "game-draw" : game.winner === identity ? "game-win" : "game-end")
+                else feedback(!game.winner ? "game-draw" : game.winner === identity ? "game-win" : "game-end")
             } else if (game.game === "elements" && !newBattle && game.phase === "playing" && (previous.phase !== "playing" || game.round !== previous.round))
-                feedbackRequested("game-move")
+                feedback("game-move")
         }
         if (dismissOnFinish && !playing) finishClose()
     }
@@ -147,11 +148,11 @@ Pane {
         const piece = (game.board || [])[cell] || ({})
         if (settingUp) {
             if (piece.owner !== identity || core >= 0 || cell === trap) return
-            if (trap < 0) { trap = cell; feedbackRequested("piece-trap") }
-            else { core = cell; feedbackRequested("piece-core"); if (!act("setup", {core: core, trap: trap})) core = -1 }
+            if (trap < 0) { trap = cell; feedback("piece-trap") }
+            else { core = cell; feedback("piece-core"); if (!act("setup", {core: core, trap: trap})) core = -1 }
         } else if (myTurn) {
             if (piece.owner === identity && ["neutral", "fire", "water", "ice"].includes(piece.kind)) {
-                selected = cell; feedbackRequested("piece-" + piece.kind)
+                selected = cell; feedback("piece-" + piece.kind)
             } else if ((sourceBoard || board).legal(cell)) { act("move", {from: selected, to: cell}); selected = -1 }
         }
     }
@@ -433,7 +434,7 @@ Pane {
                 settingUp: root.settingUp; selected: root.selected; myTurn: root.myTurn; choosing: root.choosing
                 onCellPicked: cell => root.pick(cell)
                 onElementPicked: kind => root.act("choose", {choice: kind})
-                onPieceHeard: kind => root.feedbackRequested("piece-" + kind)
+                onPieceHeard: kind => root.feedback("piece-" + kind)
                 Accessible.role: Accessible.Grouping; Accessible.name: root.statusText
             }
             Rectangle {
@@ -504,6 +505,6 @@ Pane {
         variant: root.game.mode || ""
         duration: root.game.duration || 0
         elements: board
-        onPieceHeard: kind => root.feedbackRequested("piece-" + kind)
+        onPieceHeard: kind => root.feedback("piece-" + kind)
     }
 }

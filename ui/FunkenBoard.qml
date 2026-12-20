@@ -97,21 +97,27 @@ ArcadeBoard {
     property var previousTiles: []
     property var returns: []
     property var closures: []
-    onTilesChanged: {
+    property int closedOwners:0
+    function readClosures() {
         const before=previousTiles
         previousTiles=tiles
-        closures=[]
+        closures=[];closedOwners=0;returns=[]
         if(!before.length || tiles.length!==before.length+1)return
         const trips=[],finished=new Set()
+        let leaders=0
         for(let i=0;i<tiles.length;i++) {
             const row=tiles[i]
             // The union roots can change after a merge. Compare the same tile and side.
             for(let side=0;side<2;side++)
-                if(row[8+side] && !before[i]?.[8+side]) finished.add(row[10+side])
+                if(row[8+side] && !before[i]?.[8+side]) {
+                    finished.add(row[10+side])
+                    leaders |= row[side?7:5]
+                }
             const prior=i<before.length ? before[i][6] : d.board?.[i]?.[5]
             if(prior && !row[6]) trips.push({seat:row[4],col:row[0],row:row[1]})
         }
         if(finished.size)closures=Array.from(finished)
+        closedOwners=leaders
         returns=trips
     }
     property real progress:1
@@ -125,8 +131,10 @@ ArcadeBoard {
     function commit() {
         if(ready && play({op:"place",x:selected%n,y:Math.floor(selected/n),kind:choice,rotation:turns,guard:preview.guard}))selected=-1
     }
-    onDChanged:{
+    onTilesChanged: {
         if(!d.board || d.moves===lastMove)return
+        // Read the new boundaries before choosing the length of the reveal.
+        readClosures()
         selected=-1;turns=0;choice=0;showSpots=false
         const scores=game.players.map(p=>p.score)
         if(lastMove>=0 && d.moves>lastMove) {
@@ -137,7 +145,7 @@ ArcadeBoard {
         }
         lastMove=d.moves;past=scores
     }
-    NumberAnimation {id:arrival;target:root;property:"progress";from:0;to:1;duration:Theme.reducedMotion?0:720}
+    NumberAnimation {id:arrival;target:root;property:"progress";from:0;to:1;duration:root.closures.length?1550:720}
     Rectangle {
         anchors.fill:parent;radius:12
         gradient:Gradient {GradientStop{position:0;color:"#112547"}GradientStop{position:.45;color:"#086673"}GradientStop{position:1;color:"#142642"}}
@@ -263,7 +271,7 @@ ArcadeBoard {
             Loader {
                 active:root.effectRunning && root.closures.length>0
                 anchors.fill:parent
-                opacity:Math.sin(Math.PI*root.progress)
+                opacity:Theme.reducedMotion ? .82 : Math.min(1,root.progress*9,(1-root.progress)*3)
                 sourceComponent: Canvas {
                     onPaint:{
                         const c=getContext("2d"),closed=new Set(root.closures)
@@ -460,7 +468,7 @@ ArcadeBoard {
         }
     }
     Repeater {
-        model:root.returns
+        model:root.effectRunning && !Theme.reducedMotion && root.progress>=.38 ? root.returns : []
         SceneMotion.Handoff {
             id: returning
             required property var modelData
@@ -468,8 +476,9 @@ ArcadeBoard {
             from:map.mapToItem(root,(modelData.col-root.plan.left+.5)*root.unit,
                               (modelData.row-root.plan.top+.5)*root.unit)
             to:slot?slot.mapToItem(root,slot.width/2,slot.height/2):from
-            width:24;height:28;z:22;duration:970
+            width:24;height:28;z:22;duration:800
             Pawn {width:parent.width;seat:returning.modelData.seat}
+            // The boundary is read first, followed by majority and return.
             Component.onCompleted: launch()
         }
     }
@@ -524,6 +533,13 @@ ArcadeBoard {
                                 anchors.bottom:parent.bottom; anchors.horizontalCenter:parent.horizontalCenter
                                 width:parent.width*.8; height:2; color:entry.tint
                                 visible:root.d.turn===entry.index
+                            }
+                            Rectangle {
+                                objectName:"funkenMajority_"+entry.index
+                                visible:root.effectRunning && !!(root.closedOwners & (1<<entry.index)) &&
+                                    (Theme.reducedMotion || root.progress>.2)
+                                anchors.fill:parent;radius:7;color:Qt.alpha(entry.tint,.2)
+                                border.width:2;border.color:entry.tint
                             }
                             // Completing a region may reward someone other than the tile's author.
                             SceneMotion.Change {

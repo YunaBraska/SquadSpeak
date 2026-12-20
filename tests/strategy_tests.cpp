@@ -84,6 +84,7 @@ private slots:
         Match m(32);
         QVERIFY(m.start("frontier"));
         const auto initial=m.data();
+        QCOMPARE(initial["nextLoad"].toInt(-1),1); // Wood, not a local animation clock.
         for(int i=1;i<4;++i) {
             const auto update=m.game.advanceComputer(m.now++);
             QVERIFY(update.accepted);
@@ -2123,6 +2124,40 @@ private slots:
         QVERIFY(ChannelGame::validView(m.view()));
     }
 
+    void cloudRespondsToLastWavesWinnerWithoutRevealingOrders() {
+        int losses = 0, counters = 0;
+        for (int seed = 1; seed <= 60; ++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(host,"Host",0,500,{{"game","cloud"},{"capacity",2},{"teams",2}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(host,"launch"));
+            for (int wave = 0; wave < 2; ++wave) {
+                const auto duels=m.data()["duels"].toArray();
+                QVERIFY(m.data()["units"].toArray().isEmpty());
+                for (int i=0; i<4; ++i)
+                    QVERIFY(m.play(host,{{"op","place"},{"kind",seed%3},{"slot",i},{"lane",0}}));
+                QVERIFY(!m.data().contains("duels"));
+                if (wave==0) {
+                    for(int i=0; i<200 && m.data()["fighting"].toBool(); ++i) QVERIFY(m.tick(1));
+                    continue;
+                }
+                if (duels.isEmpty() || duels[0].toInt()<0 || duels[0].toInt()>=9) continue;
+                ++losses;
+                const int counter=(duels[0].toInt()/3+2)%3;
+                // The first defender on that road faces the charge.
+                for (const auto& unit : m.data()["units"].toArray()) {
+                    const auto row=unit.toArray();
+                    if (row[0].toInt()!=1 || row[1].toInt()!=0) continue;
+                    counters+=row[2].toInt()==counter;
+                    break;
+                }
+            }
+        }
+        QVERIFY(losses>=12);
+        // A majority adapt, while some personalities still keep their own formation.
+        QVERIFY2(counters*2>losses && counters<losses,qPrintable(QString("%1 / %2").arg(counters).arg(losses)));
+    }
+
     void cloudShowsTheBreachedLaneDuringPlanningOnly() {
         Match m(43);
         QVERIFY(m.start("cloud"));
@@ -2160,6 +2195,9 @@ private slots:
         QVERIFY(m.start("storm"));
         const auto initial=m.data();
         const int forecast=initial["nextGold"].toInt();
+        const int nextLinks=initial["nextLinks"].toInt();
+        QVERIFY(nextLinks>=1 && nextLinks<=3);
+        QCOMPARE(m.view(guest)["data"].toObject()["nextLinks"].toInt(),nextLinks);
         QVERIFY(forecast!=initial["wind"].toInt());
         QCOMPARE(initial["terrain"].toArray().size(),3);
         QVERIFY(!m.play(host,{{"op","supply"},{"kind",1}}));
@@ -2174,6 +2212,7 @@ private slots:
         QVERIFY(m.tick(57));
         QVERIFY(!m.data().contains("spent"));
         QCOMPARE(m.data()["wind"].toInt(),forecast);
+        QCOMPARE(m.data()["links"].toInt(),nextLinks);
         QCOMPARE(m.data()["supply"].toInt(),0);
         QVERIFY(ChannelGame::validView(m.view()));
     }

@@ -79,9 +79,26 @@ ArcadeBoard {
                 const lost=Math.min(body.length,Math.max(0,old[seat][1]-current[seat][1]))
                 fracture.remnants=Theme.reducedMotion ? [] :
                     Array.from({length:Math.min(16,lost)},(_,j)=>body[body.length-lost+Math.floor(j*lost/Math.min(16,lost))])
+                // Keep the approach and the actual contact together. Resolve
+                // only on a crash, never scan the other tails per frame.
+                const marks=body.slice(0,5).map((pos,i)=>({pos,ours:true,i}))
+                const source=fracture.source
+                if(source>=0 && source<16) {
+                    const path=source===seat ? body : current[source]?.[0] || []
+                    let nearest=-1, distance=29*29
+                    for(let k=source===seat?6:1;k<path.length;k++) {
+                        const x=((path[k]%w-fracture.pos%w+w*1.5)%w)-w*.5
+                        const y=((Math.floor(path[k]/w)-Math.floor(fracture.pos/w)+h*1.5)%h)-h*.5
+                        const dd=x*x+y*y
+                        if(dd<distance) { nearest=k;distance=dd }
+                    }
+                    if(nearest>=0)for(let k=Math.max(0,nearest-2);k<=Math.min(path.length-1,nearest+2);k++)
+                        marks.push({pos:path[k],ours:false,i:Math.abs(nearest-k)})
+                }
+                fracture.trace=marks
                 fracture.loss=delta
                 fractureMark.restart()
-                feedback.restart(); cue("game-trap")
+                feedback.restart(); cueAt("game-trap",field,fracture.x,fracture.y)
             } else if(previousScore>=0 && score>previousScore) {
                 delta="+"+(score-previousScore)+" ★"
                 if (mode!=="territory" || !feedback.running) {
@@ -254,8 +271,22 @@ ArcadeBoard {
                 border.color:"#ffefb0";opacity:.8*(1-fade);scale:1-fade
             }
         }
+        Repeater {
+            model:fractureMark.running ? fracture.trace : []
+            Rectangle {
+                required property var modelData
+                x:modelData.pos%root.arenaW*field.width/root.arenaW-width/2
+                y:Math.floor(modelData.pos/root.arenaW)*field.height/root.arenaH-height/2
+                width:field.headSize*(modelData.ours?.52:.74)
+                height:width;radius:width/2;z:3
+                opacity:fracture.opacity*(1-modelData.i*.14)
+                color:Info.playerColor(modelData.ours?root.seat:fracture.source)
+                border.color:modelData.ours?"#fff1c8":"#ff7357";border.width:2
+            }
+        }
         Item {
             id: fracture
+            property var trace:[]
             property var remnants:[]
             property int pos: 0
             property string loss
@@ -424,6 +455,6 @@ ArcadeBoard {
             text: root.mode==="symbiosis" ? (root.ability[1]>=0 ? "∞ "+root.ability[2]+"s" : "∞") : (root.d.token?.[2]===root.seat?"⚑":"⚐")
             color:"#ffe279"; font.bold:true
         }
-        Text { text:"↔ "+(root.stats[0]||0)+"    × "+(root.stats[2]||0); color:Info.playerColor(root.seat); Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter }
+        Text { text:"↔ "+(root.stats[0]||0)+((root.stats[1]||0)>root.stats[0]?" / "+root.stats[1]:"")+"   × "+(root.stats[2]||0);fontSizeMode:Text.HorizontalFit;minimumPixelSize:9; color:Info.playerColor(root.seat); Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter }
     }
 }

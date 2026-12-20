@@ -119,7 +119,7 @@ ArcadeBoard {
     readonly property bool landed: hit && progress>=impactAt
     onProgressChanged: if (visible && d.busy && ["fire","water","ice"].includes(d.effect) && progress>=impactAt && !hitCuePlayed) {
         hitCuePlayed=true
-        cue("game-trap")
+        cueAt("game-trap",effectLayer,effectLayer.tx,effectLayer.ty)
     }
     NumberAnimation { id: flight; target: root; property: "progress"; from: 0; to: 1; duration: 1650 }
     ArcadeLandscape { id:lootAtmosphere; scene:"loot"; match:root.game.id || "" }
@@ -502,6 +502,35 @@ ArcadeBoard {
                 readonly property real t: root.hit ?
                     Math.max(0,Math.min(1,(root.progress-root.launchAt)/(root.impactAt-root.launchAt))) :
                     Math.min(1,root.progress*1.57)
+                // Move the public card face to the affected seat. Never use a
+                // chest index to animate a private peek or a newly laid trap.
+                Loader {
+                    active:root.busy && root.effect.startsWith("card")
+                    z:8
+                    readonly property int code:active ? Number(root.effect.slice(4)) : 0
+                    readonly property var recipient: {
+                        if(code===3 || (code===7 && root.d.target<0) || code===10) {
+                            const life=root.d.life
+                            let i=root.d.victim
+                            for(let n=0;n<life.length;n++) {
+                                i=(i+(root.d.reverse?-1:1)+life.length)%life.length
+                                if(life[i])return guests.itemAt(i)
+                            }
+                        }
+                        return effectLayer.receiver
+                    }
+                    readonly property real t:Theme.reducedMotion ? 1 : Math.min(1,root.progress*1.8)
+                    readonly property real dx:recipient?recipient.x+recipient.width/2:table.width/2
+                    readonly property real dy:recipient?recipient.y+recipient.height/2:table.height/2
+                    width:Math.max(29,Math.min(46,table.width*.096));height:width*1.14
+                    x:Math.max(0,Math.min(parent.width-width,(parent.width/2)*(1-t)+dx*t-width/2))
+                    y:Math.max(0,Math.min(parent.height-height,parent.height*.62*(1-t)+(dy+(dy<parent.height/2?height*.62:-height*1.52))*t))
+                    rotation:Theme.reducedMotion ? 0 : (1-t)*-17
+                    sourceComponent:LootCard {
+                        objectName:"playedCardFace"
+                        code:parent.code;marked:false;hint:"";symbolOnly:true;enabled:false;Accessible.ignored:true
+                    }
+                }
                 Item {
                     id: exchange
                     objectName:"lootExchange"

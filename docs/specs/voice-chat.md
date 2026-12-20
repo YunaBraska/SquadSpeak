@@ -785,15 +785,25 @@ A room created from a doorway starts with one walkable tile against the
 door. The host checks floor connectivity, valid entrances, occupied cells
 and editing rights on every edit. A painted rectangle stays rectangular
 when resized. A cut-out floor retains its empty space. The seven room finishes
-also support a per-cell path of garden stones. Click a wall edge, including
-an edge around a cut-out, to change the wall finish for the whole room.
+also support a per-cell path of garden stones. In the build palette, choose
+a wall edge and apply a material or surface finish. Choose a material first
+to paint successive edges. Exterior edges and cut-outs accept individual
+finishes. Door openings reject paint. Reset restores the room default.
+
+The optional room field `walls` stores four characters per painted edge.
+Each record holds the base-36 column and row, a side (north 0 through
+west 3, clockwise) and one base-36 finish code. Its low three bits select
+the material and the next two select the surface. Covering an edge with a
+floor tile hides its finish until the edge is exposed again. Resizing drops
+records outside the new bounds. Only the current room and authorised
+neighbour previews receive the update.
 There are five entrance styles. The host can choose a passage, wood, shoji,
 glass or a sliding door. One style applies to both ends of each passage.
 Additional doors carry a trailing style ID only for a non-default design.
 External doors retain the access indicator. Tap a cell and choose a surface.
 Single objects, paint, rotation and erasure take effect immediately.
 Undo and redo keep the last 32 reversible cell edits locally in this room.
-They send a normal edit with the expected previous tile or object value.
+They send a normal edit with the expected previous tile, wall or object value.
 The host rejects a mismatch. A group, door configuration or whiteboard
 cannot be restored from a furniture tuple.
 An area or group is a single explicit placement. Appearance, lighting

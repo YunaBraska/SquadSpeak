@@ -25,9 +25,9 @@ SceneFigure {
     readonly property int releaseTime: clock ? clock.releaseTime : 0
     property bool contactOnly: false
     readonly property real recoil: hitAt && visible && clock ? 1-clock.fraction(hitAt,hitDuration) : 0
-    readonly property real thrust: swingAt && visible && clock ?
-        (1-clock.fraction(swingAt,contactOnly ? swingDuration-releaseTime : swingDuration)) *
-        (contactOnly ? 1-releaseTime/swingDuration : 1) : 0
+    readonly property real swingMs: !swingAt || !clock?.travelActive ? swingDuration :
+        Math.min(swingDuration,Math.max(0,clock.frameTime-swingAt)+(contactOnly ? releaseTime : 0))
+    readonly property real thrust: 1-swingMs/swingDuration
     readonly property bool effectRunning: recoil>0 || thrust>0
     // A hit interrupts the swing. Hold the contact pose briefly, then ease back
     // to the planted foot. The simulation and player input keep running.
@@ -35,10 +35,17 @@ SceneFigure {
         if (Theme.reducedMotion) return 0
         if (recoil>0) return -Math.min(.7,1.25*recoil*recoil)
         if (!thrust) return clock?.travelActive ? -.6*preparation : 0
-        const weight=styleName==="frontier" && kind===6 ? .18 : styleName==="cloud" && !kind ? .42 : .73
-        if (thrust>.8) return -.42*weight
-        if (thrust>.64) return weight*(-.42+1.42*(.8-thrust)/.16)
-        return weight*Math.min(1,4*thrust*thrust)
+        const planted=styleName==="frontier" ? kind>=3 : styleName==="cloud" && !kind
+        const heavy=kind===2
+        const weight=planted ? .2 : heavy ? .92 : .66
+        if (swingMs<releaseTime) {
+            const windup=swingMs/releaseTime
+            if (planted) return -.22*windup
+            const lunge=Math.max(0,(windup-.64)/.36)
+            return weight*(1.4*lunge*lunge-.4*windup)
+        }
+        const settle=Math.min(1,thrust*swingDuration/(swingDuration-releaseTime-65))
+        return weight*settle*settle
     }
     opacity: 1-.28*recoil
     readonly property real extent: Math.min(width,height)*zoom*Screen.devicePixelRatio
@@ -55,7 +62,7 @@ SceneFigure {
     frame: {
         if (!visible || !clock?.travelActive) return 0
         if (recoil>.18) return 9
-        if (thrust>.74 || (!thrust && preparation>.72)) return 10
+        if (swingMs<releaseTime || (!thrust && preparation>.72)) return 10
         if (thrust>.42) return 11
         if (thrust>.1) return 12
         return moving ? 1+(((strideFrame>=0 ? strideFrame : clock.stepFrame)+actorId*3)&7) : 0

@@ -63,8 +63,12 @@ ArcadeBoard {
     onArrivedChanged: if(effectRunning && d.resolving && arrived>0 && arrived<=d.volley.length) {
         const shot=d.volley[arrived-1],hit=shot[3]
         const local=shot[0]===seat || shot[1]===seat
-        if(local || hit===2)cue(hit===3?"game-ward":hit===4?"game-fold":
-            hit===2?"game-rigging":hit===1?(shot[1]===seat?"game-trap":"game-fire"):"game-reef",!local)
+        if(local || hit===2 || shot[5]===seat) {
+            const dest=point(shot[1],shot[2])
+            cueAt(hit===3?"game-ward":hit===4?"game-fold":
+                hit===2?"game-rigging":hit===1?(shot[1]===seat?"game-trap":"game-fire"):"game-reef",
+                waterSurface,dest.x,dest.y,!local && shot[5]!==seat)
+        }
     }
     // This is a contact density, not a hit guarantee. A decoy returns a signal too.
     readonly property string density: {
@@ -208,6 +212,7 @@ ArcadeBoard {
         }
     }
     ArcadeViewport.Surface {
+        id:waterSurface
         camera: ocean
         // Bake one continuous shoreline only on layout, deployment or season changes.
         Canvas {
@@ -430,6 +435,19 @@ ArcadeBoard {
                 readonly property point collision:Qt.point(from.x+dx*meet,from.y+dy*meet-4*meet*(1-meet)*arc)
                 readonly property real flight:Math.min(f,defended ? meet : 1)
                 objectName:"convoyShot_"+index
+                // The sixth field accompanies a confirmed assisted hit only on
+                // our crew's view. Incoming shots carry no origin or spotter.
+                Loader {
+                    active:!shell.incoming && shell.modelData.length===6 && shell.phase>=.53 && shell.visible
+                    x:-width/2;y:-height-root.u*(Theme.reducedMotion ? .6 : .4+shell.phase)
+                    sourceComponent:Row {
+                        objectName:"convoySpotter_"+shell.index
+                        spacing:2
+                        ArcadeAvatar { pane:root.pane;seat:shell.modelData[5]??0;width:Math.max(18,Math.min(31,root.u*1.35));height:width }
+                        Text { anchors.verticalCenter:parent.verticalCenter;color:root.hues[1];font.bold:true
+                            font.pixelSize:15;text:root.signs[1]+" +1";style:Text.Outline;styleColor:"#071e30" }
+                    }
+                }
                 x:from.x+shell.flight*dx; y:from.y+shell.flight*dy-4*shell.flight*(1-shell.flight)*arc
                 Repeater {
                     model:8

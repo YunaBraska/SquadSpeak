@@ -66,7 +66,11 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
         line(edge,4,arc);line("#c38642",2.3,arc)
         const nock=x-(wind?27:contact?0:3)
         line(shine,1.5,[x-3,y-18,nock,y,x-3,y+19])
-        if(!contact && !recovery) {
+        if(contact) {
+            // The string snaps forward, leaving two short pressure lines.
+            line("#acf3f9ff",1.3,[x-9,y-11,x-7,y,x-9,y+11])
+            line("#c0fff1bf",2,[x+5,y,x+16,y-1])
+        } else if(!recovery) {
             line(gold,1.8,[nock-4,y,x+12,y-2])
             poly(silver,[x+10,y-5,x+16,y-2,x+10,y+1])
         }
@@ -504,6 +508,21 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
             poly(steel,[39,45,48,43,57,45,56,54,48,58,39,53],edge)
             line(silver,1.5,[42,47,47,45,52,46])
         }
+    }
+    // Contact accents share the silhouette's cached pose and mirror with its weapon.
+    if(contact && style==="frontier" && (kind===1 || kind===2)) {
+        const h=kind===2 ? 0 : 11
+        poly("#76bbecfa",[48,4+h,65,6+h,79,13+h,89,26+h,92,38+h,83,27+h,73,16+h,63,10+h])
+        line("#e6ffffdf",2,[58,5+h,72,9+h,82,16+h,89,26+h,92,37+h])
+        line("#99bfeaff",1.6,[74,5+h,84,12+h,91,21+h])
+    } else if(contact && (style==="storm" || style==="cloud") && kind===2) {
+        poly("#bdffdb8d",[61,77,52,66,68,73,72,65,73,74,94,62,85,77])
+        line("#ffefb5",2,[79,69,85,60])
+        line("#ffefb5",2,[54,71,47,63])
+    } else if(contact && style==="frontier" && (kind===4 || kind===5)) {
+        const gleam=kind===5 ? "#a4ffd0" : "#b2f6ff"
+        poly(gleam,[76,1,79,10,89,13,79,15,76,24,73,16,66,13,74,10])
+        line(shine,2,[82,21,89,28])
     }
     if(upgraded) {
         // A small gold rank clasp remains readable at board scale.

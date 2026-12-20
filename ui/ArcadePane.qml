@@ -29,7 +29,7 @@ Item {
         finalFrame=true
         if (pane.pendingResultId===game.id && game.phase==="finished") {
             pane.pendingResultId=""
-            if (visible && pane.participant) pane.feedbackRequested(resultCue)
+            if (visible && pane.participant) pane.feedback(resultCue)
         }
     }
     Connections {
@@ -95,7 +95,7 @@ Item {
     property double lastWarning: 0
     property double lastBreach: 0
     property string lastSound: ""
-    function feedback(kind, ambient = false) {
+    function feedback(kind, ambient = false, pan = 0) {
         if (!visible || terminal || waiting) return
         const now = Date.now(), id = game.game
         const failure = kind==="game-trap" || kind==="game-extinguish"
@@ -116,7 +116,7 @@ Item {
             } else lastCue = now
         }
         lastSound=kind
-        pane.feedbackRequested(kind==="rescue" ? "game-sprout" : kind)
+        pane.feedback(kind==="rescue" ? "game-sprout" : kind, pan)
     }
     function won(p) { return !!winner && (teams ? p.team===winner.team : p.id===winner.id) }
     function metrics() {

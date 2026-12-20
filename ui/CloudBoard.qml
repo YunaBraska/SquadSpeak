@@ -29,7 +29,7 @@ ArcadeBoard {
     readonly property real token: Math.min(60, Math.max(26,Math.max(width,height)*.084))
     // Offset alternating files along the lane so small fighters can stand
     // shoulder to shoulder. Both armies keep the same contact line.
-    readonly property real figureSize: Math.min(token*.82, Math.min(height,width)*.84/Math.max(2,game.capacity))
+    readonly property real figureSize: Math.min(token*.9, Math.min(height,width)*.92/Math.max(2,game.capacity))
     function spot(lane,progress,offset=0) {
         const fraction=Scenery.cloudLane(tall,lane)
         const across=fraction*Math.min(width,height)+offset
@@ -40,6 +40,11 @@ ArcadeBoard {
         return spot(lane,side ? 1-distance : distance)
     }
     property int slot: -1
+    onDChanged: if(d.duels && !d.fighting && d.wave!==debrief.wave) {
+        debrief.wave=d.wave
+        debrief.restart()
+    }
+    Timer { id:debrief; property int wave:-1; interval:4200 }
     readonly property bool effectRunning: effects.running || breach.running
     Timer { id: effects; interval: 450 }
     Timer { id: breach; interval: 1420 }
@@ -62,6 +67,21 @@ ArcadeBoard {
                 id: road
                 required property int index
                 anchors.fill: parent
+                Loader {
+                    active:debrief.running && (root.d.duels?.[road.index] ?? -1)>=0 && !root.d.fighting && root.slot<0
+                    readonly property point pos:root.spot(road.index,.5)
+                    x:pos.x-width/2;y:pos.y-height/2
+                    width:Math.min(96,root.token*1.72);height:width*.46
+                    sourceComponent:Row {
+                        id:pair
+                        objectName:"cloudClash_"+road.index
+                        readonly property int result:root.d.duels?.[road.index] ?? 0
+                        readonly property int victor:Math.floor(result/9)
+                        ArcadeFigure { width:pair.height;height:width;styleName:"cloud";kind:Math.floor(pair.result%9/3);ink:Info.color(pair.victor) }
+                        Text { text:"›"; color:"#ffe29c";font.bold:true;font.pixelSize:pair.height*.75;style:Text.Outline;styleColor:"#161637" }
+                        ArcadeFigure { width:pair.height*.84;height:width;styleName:"cloud";kind:pair.result%3;ink:Info.color(1-pair.victor);mirrored:true;opacity:.72;rotation:18 }
+                    }
+                }
                 Repeater {
                     model: root.d.fighting ? 0 : 4
                     Button {
@@ -180,7 +200,7 @@ ArcadeBoard {
                         melee.distance=Math.max(0,Math.hypot(dx,dy)-width*.72)
                         melee.started=scenery.animateFor(425)
                     }
-                    if(!root.formation.blocking[targetSlot])root.cue(["game-sprout","game-wind","piece-core"][fighter.kind],true)
+                    if(!root.formation.blocking[targetSlot])root.cueAt(["game-wind","game-wind","piece-core"][fighter.kind],other,other.width/2,other.height/2,true)
                 }
                 SceneMotion.Trace {
                     id:slash;from:Qt.point(0,0);to:Qt.point(0,0)
@@ -226,7 +246,7 @@ ArcadeBoard {
                 readonly property bool guarding: !!root.formation.blocking[index]
                 readonly property bool covered: !!root.formation.sheltered[index]
                 onGuardingChanged: if(guarding && visible && u.length) {
-                    brace.restart();root.cue("game-ward",true)
+                    brace.restart();root.cueAt("game-ward",soldier,width/2,height/2,true)
                 }
                 onCoveredChanged: if(covered && visible && u.length)protectedAt=scenery.animateFor(480)
                 readonly property real duck: protectedAt ? Math.sin(Math.PI*scenery.fraction(protectedAt,480)) : 0
@@ -234,7 +254,7 @@ ArcadeBoard {
                 width: root.figureSize
                 height: width
                 readonly property int fileIndex: Math.floor((u[0]||0)/2)
-                readonly property real offset: (fileIndex-(root.game.capacity/2-1)/2)*width*.79
+                readonly property real offset: (fileIndex-(root.game.capacity/2-1)/2)*width*.735
                 readonly property point pos: {
                     const stagger=(fileIndex%2 && root.game.capacity>=10) ?
                                 ((u[0]%2 ? 1 : -1)*width*.39/Math.max(root.width,root.height)) : 0

@@ -30,30 +30,34 @@ ArcadeBoard {
         if(gains.length){
             // Adjacent snapshots may each contain one correct guess. Preserve the earlier
             // winners until this round's short celebration ends.
-            recipients=awards.running ? recipients.filter(a=>!gains.some(b=>a.seat===b.seat)).concat(gains) : gains
+            recipients=awards.running && awardRound===d.round
+                ? recipients.filter(a=>!gains.some(b=>a.seat===b.seat)).concat(gains) : gains
+            awardRound=d.round
             awards.restart()
-            if(drawing && !relay)credit.launch()
+            if(!Theme.reducedMotion && (!drawing || !relay))credit.launch()
             cue("piece-core")
         }
     }
+    property int awardRound:-1
+    readonly property bool creditVisible: awardRound===d.round && recipients.length>0 &&
+        (awards.running || d.phase===2)
     Timer {id:awards;interval:2100}
     Grid {
         id: winners
-        columns:beside ? 1 : Math.min(Math.max(1,root.recipients.length), Math.max(1,Math.floor((root.width-32)/78)))
-        visible:awards.running || (!root.drawing && root.d.phase===2 && root.d.effect==="correct" && root.recipients.length>0)
-        anchors.horizontalCenter:parent.horizontalCenter
-        readonly property real gutter:root.drawing && paper.visible ? paper.x : 0
-        readonly property bool beside:gutter>=76 && root.recipients.length*32<paper.height
-        anchors.horizontalCenterOffset:beside ? (paperFrame.width-gutter)/2 : 0
-        y:paperFrame.parent.y+paperFrame.y+(beside ? (paperFrame.height-height)/2 : paperFrame.height-height-8)
+        parent: root.drawing ? payouts.contentItem : root
+        columns:Math.max(1,root.recipients.length)
+        visible:root.creditVisible
+        x:root.drawing ? 0 : (root.width-width)/2
+        y:root.drawing ? (payouts.height-height)/2 : paperFrame.parent.y+paperFrame.y+paperFrame.height-height-8
         z:30;spacing:2
         Repeater {
             model:winners.visible?root.recipients:[]
             Rectangle {
                 id: award
                 required property var modelData
-                radius:height/2;color:"#ef1e2939";border.color:"#ffce69"
-                width:winners.beside ? Math.min(140,winners.gutter-5) : Math.min(230,(root.width-32)/winners.columns-2)
+                readonly property color side:Info.color(root.game.sides?.[modelData.seat]??modelData.seat)
+                radius:height/2;color:"#ef1e2939";border.color:side;border.width:2
+                width:root.drawing ? Math.min(185,Math.max(71,(payouts.width-4)/winners.columns-2)) : Math.min(230,(root.width-32)/winners.columns-2)
                 height:width>=153?43:29
                 ArcadeAvatar{pane:root.pane;seat:award.modelData?.seat ?? 0;width:parent.height-6;height:width;x:3;y:3}
                 Text{leftPadding:48;rightPadding:66;anchors.fill:parent;verticalAlignment:Text.AlignVCenter
@@ -78,8 +82,10 @@ ArcadeBoard {
     SceneMotion.Handoff {
         id: credit
         readonly property var sketcher: roles.itemAt(0)
-        from:Qt.point(root.width/2,winners.y)
-        to:sketcher?sketcher.mapToItem(root,sketcher.height/2,sketcher.height/2):Qt.point(0,0)
+        from:root.drawing ? payouts.mapToItem(root,payouts.width/2,payouts.height/2) :
+             resultMark.mapToItem(root,15,15)
+        to:root.drawing && sketcher ? sketcher.mapToItem(root,sketcher.height/2,sketcher.height/2) :
+           winners.mapToItem(root,winners.width/2,winners.height/2)
         width:25;height:25;z:31
         Text {anchors.centerIn:parent;text:"★";font.pixelSize:25;color:"#ffd878";style:Text.Outline;styleColor:"#654222"}
     }
@@ -138,7 +144,7 @@ ArcadeBoard {
         lastLetters=letters
         feedbackKind=d.effect||""
         feedbackSeat=d.mark??-1
-        feedbackMark=feedbackKind==="correct" ? "✓" : feedbackKind==="letter" ? added : added ? added+" ×" : "×"
+        feedbackMark=feedbackKind==="correct" ? (added||"✓") : feedbackKind==="letter" ? added : added ? added+" ×" : "×"
         cue(feedbackKind==="correct"?"piece-core":feedbackKind==="letter"?"game-move":"game-trap")
         response.restart()
     }
@@ -214,7 +220,7 @@ ArcadeBoard {
             Layout.maximumHeight: Layout.preferredHeight
             Repeater {
                 id: roles
-                model: root.drawing && root.author && !root.relay ? 1 : 2
+                model: root.drawing && (root.creditVisible || (root.author && !root.relay)) ? 1 : 2
                 RowLayout {
                     id: role
                     required property int index
@@ -240,6 +246,17 @@ ArcadeBoard {
                         Accessible.name: role.activeRole ? Info.turnLabel(root.game.players,root.seat,role.who) : text
                     }
                 }
+            }
+            // The score strip takes the place of the second portrait. The
+            // drawing stays at the same size even as correct guesses arrive.
+            Flickable {
+                id:payouts
+                objectName:"sketchAwards"
+                visible:root.drawing && root.creditVisible
+                Layout.preferredWidth:root.width*.57;Layout.fillHeight:true
+                contentWidth:winners.width;contentHeight:height
+                clip:true;boundsBehavior:Flickable.StopAtBounds
+                onContentWidthChanged:if(visible)contentX=Math.max(0,contentWidth-width)
             }
         }
         Label {
@@ -284,12 +301,6 @@ ArcadeBoard {
                 }
             }
         }
-        Text {
-            visible:root.drawing && root.d.phase===2
-            text:(root.d.mask||"")+(root.d.caption ? " → "+root.d.caption : "")
-            color:"#fff2cc"; font.pixelSize:23; font.bold:true
-            Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter; wrapMode:Text.WrapAnywhere; textFormat:Text.PlainText
-        }
         Rectangle {
             id: paperFrame
             objectName:"partySurface"
@@ -316,6 +327,24 @@ ArcadeBoard {
                     visible:root.author && root.d.phase===1
                     width:parent.width*(1-Math.min(1,paper.points.length/root.limit));height:3
                     anchors.bottom:parent.bottom;color:width>parent.width*.15 ? "#317685" : "#b14e36"
+                }
+                Rectangle {
+                    objectName:"sketchSolution"
+                    anchors.horizontalCenter:parent.horizontalCenter;anchors.bottom:parent.bottom;anchors.bottomMargin:4
+                    visible:root.d.phase===2
+                    width:Math.min(answerText.implicitWidth+24,parent.width-8);height:Math.min(40,parent.height*.3)
+                    radius:7;color:"#eb242339"
+                    opacity: visible && (Theme.reducedMotion || !inkHold.running) ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration:Theme.reducedMotion?0:180 } }
+                    onVisibleChanged:if(visible)inkHold.restart()
+                    Timer {id:inkHold;interval:340}
+                    Text {
+                        id:answerText;anchors.fill:parent;anchors.margins:4
+                        text:(root.d.mask||"")+(root.d.caption ? " → "+root.d.caption : "")
+                        color:"#fff2cc";font.pixelSize:22;font.bold:true
+                        horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
+                        fontSizeMode:Text.Fit;minimumPixelSize:10;elide:Text.ElideRight;textFormat:Text.PlainText
+                    }
                 }
                 // Follow the last continuous mark without repainting the entire page.
                 SceneMotion.Trace {
@@ -414,7 +443,7 @@ ArcadeBoard {
                             border.color:letter.character==="_" ? "#b37744" : "#448875"
                             border.width:1
                         }
-                        readonly property bool revealed:resultMark.visible && resultMark.kind==="letter"
+                        readonly property bool revealed:resultMark.visible && (resultMark.kind==="letter" || resultMark.kind==="correct")
                             && character.toUpperCase()===root.feedbackMark.toUpperCase()
                         Rectangle {
                             anchors.fill:parent;anchors.margins:1;radius:6

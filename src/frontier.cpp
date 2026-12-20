@@ -1259,6 +1259,13 @@ QJsonObject Frontier::view(const Arcade& a,int s) const {
                      {"miners",t.miners},{"cap",limit(s)},{"pop",population(s)},{"tech",t.tech}};
     if(pressure[0] && pressure[1] && mask[monument].isUpper())
         data.insert("pressure",std::clamp((100*pressure[0])/(pressure[0]+pressure[1]),1,99));
+    // Publish only the type of the next return trip, not a worker clock.
+    int nextWorker=0, wait=cycle+1;
+    for (int i=0;i<t.workers;++i) {
+        const int remaining=cycle-(a.clock+workerOffset*i)%cycle;
+        if (remaining<wait) { wait=remaining; nextWorker=i; }
+    }
+    data.insert("nextLoad",int(nextWorker>=t.miners));
     data.insert("haul",QJsonArray{t.haul[0].hub,t.haul[0].resource,t.haul[1].hub,t.haul[1].resource});
     int blocked=0;
     for(int k=0;k<2;++k) if(blockaded(s,t.haul[k])) blocked|=1<<k;
@@ -1280,6 +1287,7 @@ bool Frontier::valid(const QJsonObject& d,int n,bool finished) {
     const int width=d["w"].toInt(),height=mapSize(n),cells=height*height;
     if(width!=height || !number(d["landscape"],0,2) || d["map"].toArray().size()!=height || !number(d["home"],0,cells-1) ||
        !number(d["gold"],0,9999) || !number(d["wood"],0,9999) || !number(d["workers"],4,8) ||
+       (d.contains("nextLoad") && !number(d["nextLoad"],0,1)) ||
        !number(d["miners"],0,d["workers"].toInt()) || !number(d["cap"],9,maxPopulation) || !number(d["pop"],4,maxPopulation) ||
        !number(d["tech"],0,(1<<Keep)-1) || d["homes"].toArray().size()!=n ||
        d["alive"].toArray().size()!=n || !d["sites"].isArray() || !d["units"].isArray() ||

@@ -85,6 +85,18 @@ qt_add_resources(squad_audio event_sounds PREFIX /qt/qml/SquadSpeak/ui BASE ui
           ui/sounds/office-door.wav ui/sounds/office-jump.wav ui/sounds/office-coffee.wav ui/sounds/office-cloth.wav
           ui/sounds/office-purr.wav ui/sounds/office-chirp.wav ui/sounds/office-clap.wav ui/sounds/office-rain.wav
           ui/sounds/game-triumph.wav ui/sounds/game-draw.wav ui/sounds/game-crystal.wav ui/sounds/game-rigging.wav
+          ui/sounds/game-tower-left.wav ui/sounds/game-tower-right.wav
+          ui/sounds/game-ward-left.wav ui/sounds/game-ward-right.wav
+          ui/sounds/game-mist-left.wav ui/sounds/game-mist-right.wav
+          ui/sounds/game-trap-left.wav ui/sounds/game-trap-right.wav
+          ui/sounds/game-bolt-left.wav ui/sounds/game-bolt-right.wav
+          ui/sounds/game-fire-left.wav ui/sounds/game-fire-right.wav
+          ui/sounds/game-frost-left.wav ui/sounds/game-frost-right.wav
+          ui/sounds/game-wind-left.wav ui/sounds/game-wind-right.wav
+          ui/sounds/game-reef-left.wav ui/sounds/game-reef-right.wav
+          ui/sounds/game-coins-left.wav ui/sounds/game-coins-right.wav
+          ui/sounds/game-spark-left.wav ui/sounds/game-spark-right.wav
+          ui/sounds/game-rigging-left.wav ui/sounds/game-rigging-right.wav
           ui/sounds/game-sprout.wav
           ui/sounds/game-mist.wav
           ui/sounds/game-reef.wav

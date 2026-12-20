@@ -106,6 +106,7 @@ struct Arcade final {
         QVector<bool> ready;
         int wave = 1, wind = 0;
         int breached[2]{};
+        int lastDuel[2]{-1,-1};
         bool fighting = false;
         void plan(Arcade&);
         void fillBots(Arcade&);
@@ -125,7 +126,7 @@ struct Arcade final {
         QVector<int> terrain, supply;
         QVector<bool> spent;
         int points[2]{}, control[3]{-1,-1,-1}, wind=0, serial=0;
-        int crossing=0, links=0, nextGold=0;
+        int crossing=0, links=0, nextLinks=0, nextGold=0;
         void setup(Arcade&);
         bool act(Arcade&, int, const QJsonObject&);
         bool deploy(int seat, int lane, int kind);
@@ -145,6 +146,7 @@ struct Arcade final {
         QVector<QJsonArray> targets;
         void refreshRoutes(int capacity);
         QVector<Ship> ships;
+        QJsonArray fleet;
         QVector<int> captures;
         int pulse = 0, tide = 0, nextTide = 0, salvo = 0;
         bool sailing = false;

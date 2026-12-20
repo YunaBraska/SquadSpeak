@@ -3,6 +3,9 @@
 #include "echo_canceller.hpp"
 #include "speech_output.hpp"
 
+#if defined(Q_OS_MACOS)
+#include <CoreFoundation/CFRunLoop.h>
+#endif
 #include <QtTest>
 #include <QtEndian>
 #include <QCryptographicHash>
@@ -226,17 +229,25 @@ private slots:
         }
         QVERIFY(!speech.start("Hello", rate, "missing-voice-identifier"));
         QVERIFY(speech.start("Hello", rate, voice));
-        double energy = 0;
-        QTRY_VERIFY_WITH_TIMEOUT(([&] {
+        // QtTest polls without entering the macOS run loop in offscreen
+        // builds. Let AVSpeech deliver its PCM callbacks as in the GUI app.
+        const auto readSpeech = [&] {
+#if defined(Q_OS_MACOS)
+            CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.02, false);
+#endif
             std::fill(samples.begin(), samples.end(), 0);
             speech.mix(samples, 0.5, channels);
+        };
+        double energy = 0;
+        QTRY_VERIFY_WITH_TIMEOUT(([&] {
+            readSpeech();
             for (const auto value : samples) { if (!std::isfinite(value)) return false; energy += value * value; }
             if (channels == 2) for (size_t i = 0; i < samples.size(); i += 2)
                 if (samples[i] != samples[i + 1]) return false;
             return energy > 0.001;
         })(), 15000);
         QTRY_VERIFY_WITH_TIMEOUT(([&] {
-            std::fill(samples.begin(), samples.end(), 0); speech.mix(samples, 0.5, channels);
+            readSpeech();
             return !speech.active();
         })(), 15000);
         QVERIFY(!speech.failed());
@@ -334,9 +345,11 @@ private slots:
             const auto u16 = [&](int offset) { return qFromLittleEndian<quint16>(bytes.constData() + offset); };
             const auto u32 = [&](int offset) { return qFromLittleEndian<quint32>(bytes.constData() + offset); };
             QCOMPARE(u32(4), bytes.size() - 8); QCOMPARE(u32(16), 16);
-            QCOMPARE(u16(20), 1); QCOMPARE(u16(22), 1); QCOMPARE(u16(34), 16);
+            const bool left = id.endsWith("-left"), right = id.endsWith("-right");
+            const int channels = (left || right) ? 2 : 1;
+            QCOMPARE(u16(20), 1); QCOMPARE(u16(22), channels); QCOMPARE(u16(34), 16);
             QVERIFY(u32(24) == 24000 || u32(24) == 48000);
-            QCOMPARE(u32(28), u32(24) * 2); QCOMPARE(u16(32), 2);
+            QCOMPARE(u32(28), u32(24) * 2 * channels); QCOMPARE(u16(32), 2 * channels);
             QCOMPARE(bytes.sliced(36, 4), "data"); QCOMPARE(u32(40), bytes.size() - 44);
             const QByteArrayView cue(name);
             const bool rain=cue=="office-rain";
@@ -344,11 +357,18 @@ private slots:
             const auto duration = double(u32(40)) / u32(28);
             QVERIFY2(duration >= (music ? 1.8 : .1) && duration <= (music ? 3.2 : rain ? 3. : .7), name);
             int peak = 0;
-            double energy = 0;
+            double energy = 0, nearEar = 0;
             for (qsizetype offset = 44; offset + 1 < bytes.size(); offset += 2) {
                 const auto sample = int(qFromLittleEndian<qint16>(bytes.constData() + offset));
                 peak = std::max(peak, std::abs(sample));
                 energy += double(sample) * sample;
+                if (channels == 2 && (offset-44)%4 == (left ? 0 : 2)) nearEar += double(sample)*sample;
+            }
+            if (channels == 2) {
+                QVERIFY2(nearEar > .65*energy && nearEar < .9*energy, name);
+                const auto base = filename.chopped(left ? 9 : 10);
+                QVERIFY(sounds.contains(base + (left ? "-right.wav" : "-left.wav")));
+                QVERIFY(sounds.contains(base + ".wav"));
             }
             QVERIFY(peak > 1000 && peak < 10000);
             if (QByteArrayView(name).startsWith("office-")) {

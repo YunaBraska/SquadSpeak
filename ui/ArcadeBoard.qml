@@ -29,5 +29,10 @@ Item {
         hoveredPortrait=null
     }
     function play(input) { return pane.act("play", {input:input}) }
-    function cue(name, ambient = false) { arcade.feedback(name, ambient) }
+    function cue(name, ambient = false, pan = 0) { arcade.feedback(name, ambient, pan) }
+    function cueAt(name, item, x, y, ambient = false) {
+        if (!visible || !item || width<=0) return
+        const local = item.mapToItem(boardRoot,x,y)
+        cue(name,ambient,2*local.x/width-1)
+    }
 }

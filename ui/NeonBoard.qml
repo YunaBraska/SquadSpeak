@@ -23,6 +23,7 @@ ArcadeBoard {
     property int awarded: 0
     property int previousLives: 0
     property real hitBearing: 0
+    property real flankBearing: 0
     readonly property real hitDirection: hitBearing-(hitStrength===3 ? 0 : angle)
     property int hitStrength: 0
     property bool brokenShield: false
@@ -143,6 +144,14 @@ ArcadeBoard {
         if(previousShield>p[3] || previousLives>p[4]) {
             // The sector is in world space. Keep tracking a turn, but freeze the
             // fatal direction before the camera switches to a teammate.
+            // Retain a single previous sector on crossfire. Don't stack repeated
+            // hits from one shooter, or carry a bearing into the next life.
+            if (previousLives>p[4] || d.incoming===undefined) flankFade.stop()
+            else if (hurt.running && hitStrength>0 && hitStrength<3 &&
+                     Math.cos(hitBearing-d.incoming*Math.PI/4)<.9) {
+                flankBearing=hitBearing
+                flankFade.restart()
+            }
             hitStrength=d.incoming===undefined ? 0 : previousLives>p[4] ? 3 : previousShield-p[3]
             brokenShield=previousShield>0 && (!p[3] || previousLives>p[4])
             hitBearing=(d.incoming||0)*Math.PI/4-(hitStrength===3 ? angle : 0)
@@ -163,10 +172,10 @@ ArcadeBoard {
         previousScore=score
         if(p[4] && !previousLives) {watch=-1;angle=p[2];lastPulse=0}
         if(previousLives && p[4]<previousLives) {
-            cue("game-trap");angle=p[2];lastPulse=0
+            cue("game-trap",false,hitStrength ? Math.sin(hitDirection) : 0);angle=p[2];lastPulse=0
             if(!p[4])releaseControls()
         }
-        else if(previousShield>p[3])cue(brokenShield ? "game-ward" : "game-mist")
+        else if(previousShield>p[3])cue(brokenShield ? "game-ward" : "game-mist",false,hitStrength ? Math.sin(hitDirection) : 0)
         else if(p[10]>previousHits)cue("game-bolt")
         else if(p[5]>previousCharge)cue("piece-core")
         previousShield=p[3]
@@ -334,7 +343,9 @@ ArcadeBoard {
                 for(let row=0;row<5;row++) if((k+row)%3)c.fillRect(left+3,horizon-h+4+row*6,width*.013,2)
             }
             c.strokeStyle=root.tint[2]; c.fillStyle=root.tint[2]; c.globalAlpha=.27; c.lineWidth=1
-            for(let i=0;i<14;++i){c.beginPath();c.moveTo(width*.5,horizon);c.lineTo(width*(i/6-0.6),height);c.stroke()}
+            c.beginPath()
+            for(let i=0;i<14;++i){c.moveTo(width*.5,horizon);c.lineTo(width*(i/6-0.6),height)}
+            c.stroke()
             for(let i=1;i<13;++i)c.fillRect(0,horizon+horizon/(i+((p[0]+p[1])%1)),width,1)
             // Reduce only wall samples under sustained load. Aim, hit testing,
             // players and the HUD stay in the original coordinate system.
@@ -343,7 +354,7 @@ ArcadeBoard {
             // costs the same number of paths at 20 or 500 pixels on screen.
             // Retain every depth sample for the original visibility test below.
             c.globalAlpha=1
-            let sx0=0,prevX=0,h0=0,h1=0,u0=0,u1=0,face=-1,accent="",shaded=false
+            let sx0=0,prevX=0,h0=0,h1=0,u0=0,u1=0,face=-1,accent="",shaded=false,sector=0
             function facade(end) {
                 const span=end-sx0
                 const far=Math.max(h0,h1)<42 || span<8
@@ -375,20 +386,25 @@ ArcadeBoard {
                     const x=(prevX-sx0)*t0*h0/((1-t0)*h1+t0*h0)
                     const y=(prevX-sx0)*t1*h0/((1-t1)*h1+t1*h0)
                     const left=h0+slope*x,right=h0+slope*y
-                    c.beginPath();c.moveTo(sx0+x,horizon+left*v);c.lineTo(sx0+y,horizon+right*v)
+                    if(colour)c.beginPath()
+                    c.moveTo(sx0+x,horizon+left*v);c.lineTo(sx0+y,horizon+right*v)
                     c.lineTo(sx0+y,horizon+right*z);c.lineTo(sx0+x,horizon+left*z)
-                    c.closePath();c.fillStyle=colour;c.fill()
+                    c.closePath()
+                    if(colour){c.fillStyle=colour;c.fill()}
                 }
                 stripe(0,.075,-.48,.46,"#10132a")
-                stripe(.012,.036,-.465,.425,accent)
                 stripe(.081,.099,-.298,.122,"#7469aefd")
                 stripe(.832,.962,-.345,.215,"#6b081126")
-                for(let i=0;i<4;i++) {
-                    const u=.125+i*.117
-                    stripe(u,u+.064,.27,.303,i===0?accent:"#596ca8")
-                }
                 stripe(.694,.93,.236,.34,"#6b172535")
-                stripe(.72,.91,.26,.282,accent)
+                // One fill per facade for all the illuminated sector markings.
+                c.beginPath()
+                stripe(.012,.036,-.465,.425)
+                stripe(.72,.91,.26,.282)
+                for(let i=0;i<=sector;i++) {
+                    const u=.125+i*.117
+                    stripe(u,u+.064,.165,.33)
+                }
+                c.fillStyle=accent;c.fill()
                 // Light chevrons stop short of the sight line. Wall markings
                 // never stand in for players, pick-ups or hit markers.
                 if(Math.abs(du)>.1) {
@@ -425,7 +441,8 @@ ArcadeBoard {
                 if(next!==face) {
                     if(face>=0)facade(x)
                     sx0=x;h0=h;u0=u;face=next;shaded=side
-                    accent=wall==="3"?"#fe81be":wall==="2"?"#81aeff":root.tint[2]
+                    sector=(ix>=n/2?1:0)+(iy>=n/2?2:0)
+                    accent=sector===0?"#56f4ec":sector===1?"#ffbb6c":sector===2?"#f985cf":"#a698ff"
                 }
                 prevX=x;h1=h;u1=u
             }
@@ -705,6 +722,17 @@ ArcadeBoard {
         color:"#a8ffc5";style:Text.Outline;styleColor:"#122436";font.pixelSize:20;font.bold:true
         opacity:0
         NumberAnimation on opacity {id:recovered;running:false;from:1;to:0;duration:940;easing.type:Easing.InQuad}
+    }
+    Text {
+        objectName:"neonCrossfire"
+        visible:flankFade.running && root.alive && Math.cos(root.flankBearing-root.hitBearing)<.9
+        readonly property real bearing:root.flankBearing-root.angle
+        x:parent.width*(.5+.34*Math.sin(bearing))-width/2
+        y:parent.height*(.5-.34*Math.cos(bearing))-height/2
+        rotation:bearing*180/Math.PI-90
+        text:"❯"; color:"#ffcb71"; font.bold:true;font.pixelSize:21
+        style:Text.Outline;styleColor:"#2a1036"
+        NumberAnimation on opacity { id:flankFade;running:false;from:.82;to:0;duration:750;easing.type:Easing.InQuad }
     }
     Rectangle {
         anchors.fill: parent; color: "#18d61642"; border.width: 5; border.color: "#ff8089"; opacity: 0

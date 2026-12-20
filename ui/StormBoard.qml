@@ -185,6 +185,40 @@ ArcadeBoard {
             onExited: root.targetLane=-1
             onClicked: mouse=>{root.sendUnit(field.laneAt(mouse.x,mouse.y));root.clearDrag()}
         }
+        // Only changed spans receive a warning. A dotted guide joins both
+        // future heads while a closing bridge is still playable until the tick.
+        Repeater {
+            model:root.shifting?2:0
+            Item {
+                id:forecast
+                required property int index
+                readonly property bool opening:!!(root.d.nextLinks & (1<<index))
+                visible:root.d.nextLinks!==undefined && opening!==!!(root.links & (1<<index))
+                objectName:"stormForecast_"+index
+                readonly property var a:field.paths[index][18]
+                readonly property var b:field.paths[index+1][18]
+                x:(a.x+b.x)/2; y:(a.y+b.y)/2
+                width:0;height:0
+                rotation:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI
+                readonly property real length:Math.hypot(b.x-a.x,b.y-a.y)
+                readonly property color ink:opening?"#78ffcb":"#ff9165"
+                z:field.height+.5
+                Repeater {
+                    model:forecast.visible?9:0
+                    Rectangle {
+                        required property int index
+                        readonly property bool head:index===0 || index===8
+                        width:head?Math.max(14,field.unit*18):Math.max(4,forecast.length*.046); height:head?width:4
+                        radius:height/2
+                        x:(index-4)*forecast.length*.081-width/2;y:-height/2
+                        color:head?"#162438":forecast.ink
+                        border.color:forecast.ink;border.width:head?2:0
+                        opacity:root.motion&&!head ? .6+.4*scenery.pulse(550):1
+                        Text { visible:parent.head;anchors.centerIn:parent;color:forecast.ink;text:forecast.opening ? "+" : "×";font.bold:true;font.pixelSize:parent.width*.8 }
+                    }
+                }
+            }
+        }
         Repeater {
             model: 2
             Item {
@@ -207,32 +241,8 @@ ArcadeBoard {
                         spark.color=root.colors[side]
                         support.launch()
                         pulse.restart()
-                        root.cue("game-rigging",true)
+                        root.cueAt("game-rigging",span,0,0,true)
                     }
-                }
-                Repeater {
-                    model: span.visible && root.shifting ? 2 : 0
-                    Rectangle {
-                        required property int index
-                        readonly property real length:Math.hypot(span.b.y-span.a.y,span.b.x-span.a.x)
-                        x: -length*.4; width:length*.8; height:2;radius:1
-                        y:(index?1:-1)*field.unit*(7+(root.motion?scenery.pulse(510)*3:0))
-                        color:"#ffdf8a";opacity:.8
-                    }
-                }
-                Rectangle {
-                    id: switchSignal
-                    anchors.centerIn:parent
-                    visible:span.visible && root.shifting
-                    width:Math.max(28,field.unit*31); height:width; radius:width/2
-                    color:"#ffe391"; border.color:"#683f25"
-                    scale: visible && root.motion ? .87+.26*scenery.pulse(700) : 1
-                }
-                Text {
-                    visible:switchSignal.visible
-                    anchors.centerIn: parent
-                    text:"↔"; color:"#4e3448"; font.bold:true
-                    font.pixelSize:Math.max(13,field.unit*19)
                 }
                 SceneMotion.Trace {
                     id:support
@@ -286,7 +296,7 @@ ArcadeBoard {
                     if(!visible) return
                     flare.ink=fallen?"#ff855f":ink
                     flare.restart()
-                    root.cue(fallen?"game-trap":"piece-core")
+                    root.cueAt(fallen?"game-trap":"piece-core",beacon,beacon.width/2,beacon.height/2)
                 }
                 Connections {
                     target: root

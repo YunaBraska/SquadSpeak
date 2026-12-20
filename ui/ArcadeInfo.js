@@ -10,13 +10,18 @@ const materials = {
     loot: ["fold","coins","trap"], word: ["ink","bell","mist"],
     draw: ["ink","spark","fold"], neon: ["phase","spark","ward"]
 }
-function actionCue(game, kind) {
+// Keep speech, UI and outcomes centred. Only localisable contacts have a
+// stereo pair. The middle third stays stable while the camera tracks a unit.
+const directional = new Set(["game-tower","game-ward","game-mist","game-trap","game-bolt","game-fire","game-frost","game-wind","game-reef","game-coins","game-spark","game-rigging"])
+function actionCue(game, kind, pan=0) {
     const sounds=materials[game]
-    if (!sounds) return kind
-    if (kind==="game-choose" || kind==="game-move") return "game-"+sounds[0]
-    if (kind==="piece-core") return "game-"+sounds[1]
-    if (kind==="game-trap" || kind==="game-extinguish") return "game-"+sounds[2]
-    return kind
+    let sample=kind
+    if (sounds) {
+        if (kind==="game-choose" || kind==="game-move") sample="game-"+sounds[0]
+        else if (kind==="piece-core") sample="game-"+sounds[1]
+        else if (kind==="game-trap" || kind==="game-extinguish") sample="game-"+sounds[2]
+    }
+    return directional.has(sample) && Math.abs(pan)>1/3 ? sample+(pan<0?"-left":"-right") : sample
 }
 function title(id) {
     switch (id) {

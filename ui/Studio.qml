@@ -197,6 +197,58 @@ Rectangle {
     onBuildChanged:resetCamera()
     readonly property var joins:Art.joins(contents)
     readonly property var contents:build?editor.preview:room.items
+    function itemAction(spec) {
+        const kind=spec[2]
+        if(catalog.seats.includes(kind))return "seat"
+        if(Art.tv(kind) || [33,64,65,66].includes(kind))return "display"
+        if([36,55,63].includes(kind))return "arcade"
+        if([99,100,101].includes(kind))return "pet"
+        if(kind===105 || kind===106)return "connection"
+        if(kind===12)return "picture"
+        if(kind===46)return "radio"
+        return [0,9,51,97,Art.fixtures.wardrobe].includes(kind)?"use":""
+    }
+    function canUseItem(spec,role=itemAction(spec)) {
+        if(build || !role)return false
+        if(role==="display")return tvActive || canShare
+        if(role==="arcade")return canOpenArcade
+        if(role==="pet")return animals.canLure
+        if(role==="connection")return !network.remoteMode || (spec[2]===106 && spec.length===8)
+        if(role==="picture")return canEdit
+        if(role==="radio")return !!office.radio
+        return true
+    }
+    // Adjacent devices form one visual group. Show the closest available
+    // action, or the actual pressed/queued target. This changes only when the
+    // room, confirmed player tile, permissions or selection change.
+    readonly property var idleDeviceBadges: {
+        if(!active || build)return {}
+        const key=interaction?.target?.itemKey
+        const candidates=[]
+        for(let i=0;i<contents.length;++i) {
+            const spec=contents[i], role=itemAction(spec)
+            if(role==="seat" || role==="connection" || !canUseItem(spec,role))continue
+            const distance=key && key===JSON.stringify(spec)?-1:(spec[0]-me.x)**2+(spec[1]-me.y)**2
+            candidates.push({index:i,x:spec[0],y:spec[1],layer:spec[5]||0,distance})
+        }
+        candidates.sort((a,b)=>a.distance-b.distance || b.layer-a.layer || a.index-b.index)
+        const grouped=new Set(), hints={}
+        for(const candidate of candidates) {
+            if(grouped.has(candidate.index))continue
+            hints[candidate.index]=true
+            const pending=[candidate]
+            grouped.add(candidate.index)
+            while(pending.length) {
+                const current=pending.pop()
+                for(const other of candidates)if(!grouped.has(other.index) &&
+                    Math.abs(current.x-other.x)<=1 && Math.abs(current.y-other.y)<=1) {
+                    grouped.add(other.index)
+                    pending.push(other)
+                }
+            }
+        }
+        return hints
+    }
     // A movement update replaces the office snapshot. Keep the existing scenery
     // and precipitation delegates when no window has changed.
     readonly property string windowLayout:JSON.stringify(Art.facade(room,contents,doors.filter(d=>d.side===0)))
@@ -436,7 +488,7 @@ Rectangle {
         if(op==="jump" || op==="enter") {
             request.channel=rooms[payload.to]?.id
             channelRequested(request)
-        } else if(!(build && (op==="tile" || op==="place" || op==="erase")
+        } else if(!(build && (op==="tile" || op==="wall" || op==="place" || op==="erase")
                     ? editor.commit(request) : network.officeAction(office.host,request))) {
             if(op==="move")walkingTo=null
             if(op==="place")editor.cancelPlacement()
@@ -574,11 +626,12 @@ Rectangle {
         linkPrompt.confirm(target,spec)
     }
     function interact(x,y,wall) {
-        if (build && canEdit && !wall && editor.brush!==-2) {
+        if (build && canEdit && !wall && editor.mode==="floor" && editor.brush!==-2) {
             if (Art.inside(room,x,y) || (editor.brush>=0 && Art.adjacent(room,x,y)))
                 action("tile",{tile:[x,y,editor.brush]})
             return
         }
+        if(build && editor.mode==="wall")return
         if(!Art.inside(room,x,y)) {
             if(build && canEdit && !wall && Art.adjacent(room,x,y))
                 action("tile",{tile:[x,y,room.style?.[0]||0]})
@@ -1163,12 +1216,19 @@ Rectangle {
         Canvas {
             id:background;anchors.fill:parent
             smooth: GraphicsInfo.api!==GraphicsInfo.Software || scene.scale<.8
-            readonly property string theme:[root.room.w,root.room.h,root.room.theme,root.room.style,root.room.tiles,root.season,root.dates.festival,root.build,root.windowLayout,root.connections].join("/")
+            readonly property string theme:[root.room.w,root.room.h,root.room.theme,root.room.style,root.room.tiles,root.room.walls,root.season,root.dates.festival,root.build?editor.mode:"",root.windowLayout,root.connections].join("/")
             onThemeChanged:requestPaint()
             onPaint:{
                 const c=getContext("2d");c.reset()
                 Art.floor(c,root.room,0,root.build?[]:root.facade.cuts,root.doors,root.season,root.build?"":root.dates.festival)
-                if(root.build) {
+                if(root.build && editor.mode==="wall") {
+                    c.strokeStyle="#acfff4ca";c.lineWidth=1.5
+                    for(let x=0;x<root.room.w;++x)for(let y=0;y<root.room.h;++y)
+                        for(let side=0;side<4;++side)if(editor.canPaintEdge(x,y,side)) {
+                            const [left,top,w,h]=Art.edgeRect(x,y,side)
+                            c.strokeRect(left+1,top+1,w-2,h-2)
+                        }
+                } else if(root.build) {
                     c.strokeStyle="#80745089"; c.lineWidth=1.5
                     for(let i=0;i<root.room.w;++i)if(Art.inside(root.room,i,0))c.strokeRect(i*60+1,2,58,68)
                     c.strokeStyle="#3d634265"; c.lineWidth=1.2
@@ -1222,9 +1282,10 @@ Rectangle {
         Glazing {layout:root.facade;place:root.at;z:2}
         Rectangle {
             objectName:"studioCursor";visible:root.build && editor.selected
-            readonly property var area:editor.rect
-            x:area[0]*60;y:editor.surface===1?0:72+area[1]*48;z:3990
-            width:(area[2]-area[0]+1)*60;height:editor.surface===1?72:(area[3]-area[1]+1)*48;radius:6
+            readonly property var area:editor.selectionRect
+            readonly property bool wall:editor.surface===1 && editor.group<0 && !editor.corner.length
+            x:area[0]*60;y:wall?0:72+area[1]*48;z:3990
+            width:(area[2]-area[0]+1)*60;height:wall?72:(area[3]-area[1]+1)*48;radius:6
             color:"#22ffed8b";border.color:editor.conflict||editor.blocked?"#ff655b":"#fff7b4";border.width:3/scene.scale
             Rectangle {
                 anchors.fill:parent;anchors.margins:-1/scene.scale
@@ -1249,15 +1310,18 @@ Rectangle {
         Rectangle {
             objectName:"studioEdge"; z:3991
             readonly property var target:editor.edgeTarget
-            visible:root.build && !!target
-            x:target?60*target.x+(target.side===1?48:0):0
-            y:target?72+48*target.y+(target.side===2?36:0):0
-            width:target?.side%2?12:60;height:target?.side%2?48:12
+            readonly property var area:target?Art.edgeRect(target.x,target.y,target.side):[0,0,0,0]
+            visible:root.build && editor.edgeSelected
+            x:area[0];y:area[1];width:area[2];height:area[3]
             radius:3;color:"#55ffdd77";border.color:"#fff5b4";border.width:2/scene.scale
         }
         MouseArea {
             objectName:"studioWall";width:parent.width;height:72;enabled:root.build
-            onClicked:mouse=>root.interact(Math.floor(mouse.x/60),0,true)
+            onClicked:mouse=>{
+                const x=Math.floor(mouse.x/60)
+                if(editor.mode==="wall")editor.selectWall(x,0,0)
+                else root.interact(x,0,true)
+            }
         }
         MouseArea {
             objectName:"studioFloor";y:72;width:parent.width;height:root.room.h*48
@@ -1331,7 +1395,10 @@ Rectangle {
                 x:(spec[0]+.5)*60;y:mount===1?68:72+(spec[1]+.5)*48
                 // A crowd must not hide a shared control behind the people using it.
                 z:!root.build && use.enabled && (kind===51 || kind===46 || use.arcade || use.display || connection)
-                    && (root.crowded || (root.me.x===spec[0] && root.me.y===spec[1])) ? 3700 : mount===3?.1:y+(mount===2?1:0)
+                    && (root.crowded || use.selected || root.occupantIds.some(id=>{
+                        const person=root.people[id]
+                        return person?.room===root.at && person.x===spec[0] && person.y>=spec[1] && person.y<=spec[1]+1
+                    })) ? 3700 : mount===3?.1:y+(mount===2?1:0)
                 visible:inFrame && !(mount===1 && Art.glass(kind))
                 readonly property bool desk:(kind===8 || kind===72) && mount===0
                 readonly property var occupant:desk?root.members.find(m=>{
@@ -1499,10 +1566,11 @@ Rectangle {
                         onPositionChanged:if(highlighted)interaction.hoverTarget=use
                         onPressedChanged:if(pressed)interaction.hoverTarget=use
                         onActiveFocusChanged:if(activeFocus)interaction.hoverTarget=use
-                        readonly property bool display:Art.tv(obj.kind) || [33,64,65,66].includes(obj.kind)
-                        readonly property bool arcade:obj.kind===36 || obj.kind===55 || obj.kind===63
-                        readonly property bool petItem:[99,100,101].includes(obj.kind)
-                        readonly property bool seat:root.catalog.seats.includes(obj.kind)
+                        readonly property string role:root.itemAction(obj.spec)
+                        readonly property bool display:role==="display"
+                        readonly property bool arcade:role==="arcade"
+                        readonly property bool petItem:role==="pet"
+                        readonly property bool seat:role==="seat"
                         readonly property bool standingUp:seat && !!root.me.sit && root.me.x===obj.spec[0] && root.me.y===obj.spec[1]
                         readonly property bool selected:interaction.target===use
                         readonly property string actionGlyph:display?"screen":arcade?"game":petItem?"paw":
@@ -1512,11 +1580,7 @@ Rectangle {
                             standingUp?"person":obj.kind===10 || obj.kind===Art.fixtures.bed?"sleep":seat?"furnish":"tabletop"
                         width:obj.kind===89?92:obj.kind===10?68:obj.kind===1||obj.kind===102?94:display || obj.kind===51?80:48
                         height:obj.kind===89 || obj.kind===10?72:obj.kind===105?78:obj.kind===36?82:display || obj.kind===51?54:44;x:-width/2;y:petItem?-height/2-8:-height+(display?-5:4)
-                        enabled:!root.build && (seat || (obj.connection && (!root.network.remoteMode || obj.roomPad)) || [0,9,51,97,Art.fixtures.wardrobe].includes(obj.kind) ||
-                                (arcade && root.canOpenArcade) ||
-                                (petItem && animals.canLure) || (obj.kind===12 && root.canEdit) ||
-                                (obj.kind===46 && !!root.office.radio) ||
-                                (display && (root.tvActive || root.canShare)))
+                        enabled:root.canUseItem(obj.spec,role)
                         cursorShape:enabled?Qt.PointingHandCursor:Qt.ArrowCursor
                         readonly property var itemSpec:obj.spec
                         readonly property string itemKey:JSON.stringify(itemSpec)
@@ -1554,7 +1618,7 @@ Rectangle {
                         Loader {
                             objectName:"studioActionBadge_"+obj.index
                             active:use.enabled && obj.visible && !obj.connection &&
-                                (use.selected || (!use.seat && scene.scale>=.52))
+                                (use.selected || (!!root.idleDeviceBadges[obj.index] && scene.scale>=.52))
                             visible:active
                             x:use.seat?-1:use.width-width+1;y:0
                             width:22;height:22
@@ -2738,73 +2802,6 @@ Rectangle {
                                     root.roomTheme=index
                                     const palette=Art.finishes[index]
                                     root.style(0,palette[0]);root.style(1,palette[1])
-                                }
-                            }
-                        }
-                    }
-                    Flow {
-                        Layout.fillWidth:true;spacing:6
-                        Repeater {
-                            model:root.canEdit && !root.create && root.tool==="rooms"?[Art.floors,Art.walls]:[]
-                            Row {
-                                id:kind
-                                required property int index
-                                required property var modelData
-                                spacing:2
-                                Text {
-                                    text:[qsTranslate("StudioBuilder","Floor"),qsTranslate("StudioBuilder","Wall"),"⌂"][kind.index]
-                                    width:kind.index<2?54:18;elide:Text.ElideRight
-                                    color:Theme.text;font.pixelSize:kind.index<2?12:17;height:36;verticalAlignment:Text.AlignVCenter
-                                }
-                                Repeater {
-                                    model:kind.modelData
-                                    StudioButton {
-                                        required property int index
-                                        required property string modelData
-                                        objectName:"studio"+["Floor","Wall","Shape"][section]+"_"+index
-                                        id:finish
-                                        readonly property int section:kind?.index??-1
-                                        implicitWidth:section<2?Math.min(54,Math.floor((tray.width-114)/7)):34
-                                        implicitHeight:38;text:""
-                                        Loader {
-                                            active:finish.section===2;anchors.centerIn:parent
-                                            sourceComponent:Canvas {
-                                                width:22;height:20
-                                                onPaint:{
-                                                    const c=getContext("2d");c.reset()
-                                                    c.fillStyle="#ece7fd"
-                                                    c.fillRect(0,0,width,12)
-                                                    c.fillRect(finish.index===2?7:0,12,[22,15,8][finish.index],8)
-                                                }
-                                            }
-                                        }
-                                        Accessible.name:modelData
-                                        Loader {
-                                            active:finish.section===0 || finish.section===1;anchors.fill:parent;anchors.margins:4
-                                            sourceComponent:Canvas {
-                                                readonly property int scheme:root.roomTheme
-                                                onSchemeChanged:requestPaint()
-                                                onPaint:{
-                                                    if(!finish)return
-                                                    const c=getContext("2d"),wall=finish.section===1
-                                                    c.reset();c.scale(width/120,height/(wall?60:96))
-                                                    if(!wall)c.translate(0,-72)
-                                                    Art.floor(c,{w:2,h:2,theme:scheme,style:wall?[0,finish.index,0]:[finish.index,0,0]},0)
-                                                }
-                                            }
-                                        }
-                                        picked:root.styleChoice[section]===index
-                                        onClicked:root.style(section,index)
-                                    }
-                                }
-                                StudioButton {
-                                    visible:kind.index<2
-                                    objectName:"studioSurface_"+kind.index
-                                    readonly property int choice:root.styleChoice[4+kind.index]||0
-                                    text:root.finishIcons[choice];Accessible.name:root.finishNames[choice]
-                                    implicitWidth:36;implicitHeight:38;picked:choice!==0
-                                    ToolTip.visible:hovered;ToolTip.text:Accessible.name
-                                    onClicked:root.style(4+kind.index,(choice+1)%4)
                                 }
                             }
                         }

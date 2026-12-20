@@ -73,6 +73,7 @@ ArcadeBoard {
     readonly property var perks: ["◇ −2","↯ ×","ϟ −1","✚ ▣ +2","⌕ ▣ 0","ϟ ◇ 0"]
     readonly property int parts: Math.min(2,(d.saved||0)+(d.supplies||0))-(d.rooms?.length||0)
     readonly property int visitor: d.encounter?.kind ?? 0
+    readonly property bool rescued: d.encounter?.site===lastSite && d.support?.[visitor]===3
     property int meeting: -1
     function built(i) { return d.rooms?.includes(i) ?? false }
     function assisted(i) { return d.support?.[i]>0 && d.support[i]<3 }
@@ -125,7 +126,8 @@ ArcadeBoard {
             eventKey=key
             impact.restart()
             echoes.restart()
-            cue(d.encounter?.site===last.site && d.support?.[visitor]===3 ? "rescue" : last.damage>0 ? "game-trap" : last.site===0 ? "piece-core" : last.site===3 ? "rescue" : "game-move")
+            cueAt(rescued ? "rescue" : last.damage>0 ? "game-trap" : last.site===0 ? "piece-core" :
+                  last.site===3 ? "rescue" : "game-move",map,party.x/1100*map.width,party.y/680*map.height)
         }
     }
     onDChanged: update()
@@ -950,7 +952,7 @@ ArcadeBoard {
                             }
                         }
                         x: root.party.x/1100*map.width + (index%2-(root.game.capacity===1?0:.5))*width*.95-width/2
-                        y: root.party.y/680*map.height + Math.floor(index/2)*height*.86-height*(acting?1.02:.87)
+                        y: root.party.y/680*map.height + Math.floor(index/2)*height*.86-height*(acting && root.game.capacity>1 ? 1.02 : .87)
                         z: acting ? 1 : 0
                         Rectangle {
                             z:-1; x:-width*.4; y:parent.height*.69; radius:width/2
@@ -991,7 +993,7 @@ ArcadeBoard {
                 }
                 Text {
                     id: feedback; z:4
-                    objectName:"echoOutcome"
+                    objectName:"echoVisitOutcome"
                     visible: flash.visible && !!text
                     readonly property int change: -(root.d.last?.damage||0)
                     readonly property int lost: root.d.last?.lost ?? -1
@@ -1006,7 +1008,8 @@ ArcadeBoard {
                     opacity:flash.opacity
                     font.pixelSize:17; font.bold:true; style:Text.Outline; styleColor:"#142024"
                     color:change<0?"#ffab93":"#d4ffad"
-                    text:(root.lastSite===0?"⌕ +1  ":root.lastSite===1?root.depotBonus+"  ":root.lastSite===3?"SOS +1   ◇ −2  ":"")+
+                    text:(root.rescued ? "♥  −2 ▣   " : root.lastSite===2 && !change ? "✚ ±0" : "")+
+                         (root.lastSite===0?"⌕ +1  ":root.lastSite===1?root.depotBonus+"  ":root.lastSite===3?"SOS +1   ◇ −2  ":"")+
                          (change!==0?(change>0?"+":"")+change+" ♥":"")+
                          (lost>=0?"  × "+root.siteMarks[lost]:"")
                 }
@@ -1025,7 +1028,12 @@ ArcadeBoard {
                         readonly property bool danger: target && root.selectedRole!==1 && !(site.relay && root.assisted(5))
                         readonly property string bonus: charging && root.selectedRole===3 ? "ϟ" :
                             index===1 && root.selectedRole===1 ? "▣" : index===3 && root.selectedRole===2 ? "♥" : ""
-                        readonly property string effect: locked ? "ϟ ×"+root.d.need :
+                        readonly property bool cargoFull:!enabled && root.mine && root.d.items?.length===3 &&
+                            !site.used && !locked && !root.d.used?.[root.selectedRole] && root.d.food>0 &&
+                            (index===1 || (index===0 && root.selectedRole!==3 && !root.assisted(4)))
+                        readonly property bool canCopy:cargoFull && index===0 &&
+                            typeof root.d.moves?.[0]?.[3]==="number"
+                        readonly property string effect: cargoFull ? "▣ 3/3"+(canCopy?"  → ϟ":"") : locked ? "ϟ ×"+root.d.need :
                             (target && !danger ? "↪ " : danger ? "! " : "")+root.healthChange(index)+
                             (index===3 ? "  ◇−2" : index===1 ? "  "+root.depotBonus : "")+(pin.bonus ? " →"+pin.bonus+"×2" : "")
                         readonly property string label: (charging?"ϟ ":index===1 && root.d.escort<0?"⚠ ":root.siteMarks[index]+" ")+root.labels[index]
@@ -1073,7 +1081,7 @@ ArcadeBoard {
                         background: Rectangle {
                             radius: 9; color: pin.primary ? "#ffdb86" : pin.locked ? "#ec263443" : "#f5112a33"
                             border.width: pin.primary ? 2 : 1
-                            border.color: pin.visualFocus ? "white" : pin.danger ? "#ff8056" : pin.primary ? "#fff0bf" : "#83a99c"
+                            border.color: pin.visualFocus ? "white" : pin.cargoFull ? "#ffd078" : pin.danger ? "#ff8056" : pin.primary ? "#fff0bf" : "#83a99c"
                             Rectangle {
                                 anchors.fill:parent; anchors.margins:-4; radius:12; color:"transparent"
                                 border.width:2; border.color:"#ffdb96"; visible:pin.primary
@@ -1103,7 +1111,7 @@ ArcadeBoard {
                             color:"#7d3427";border.color:"#ff9a76"
                             Text {
                                 id:loss;anchors.centerIn:parent; font.pixelSize:11; font.bold:true
-                                color:"#ffe7d7"; text:"× "+(root.siteMarks[root.d.target]||"")
+                                color:"#ffe7d7"; text:"× "+(root.sites[root.d.target]?.relay && root.d.need>0?"ϟ":root.siteMarks[root.d.target]||"")
                             }
                         }
                         Portrait {
@@ -1116,6 +1124,15 @@ ArcadeBoard {
                             y: pin.site.x===pin.site.y ? (pin.height-height)/2 : pin.height-3
                             TapHandler { onTapped:root.visit(pin.index) }
                             scale: visible && atmosphere.activeScene ? .94+.14*atmosphere.pulse(1440) : 1
+                        }
+                        Rectangle {
+                            anchors.horizontalCenter:parent.horizontalCenter;anchors.bottom:parent.top
+                            visible:pin.target && !root.assisted(1) && root.selectedRole!==1 && pin.y>18
+                            color:"#7d3427";border.color:"#ff9a76";radius:5;height:16;width:dangerIcon.implicitWidth+9
+                            Text {
+                                id:dangerIcon;anchors.centerIn:parent;font.bold:true;font.pixelSize:11;color:"#ffe7d7"
+                                text:"! "+(pin.site.relay && root.d.need>0?"ϟ":root.siteMarks[pin.index])
+                            }
                         }
                         onClicked: root.visit(index)
                     }
@@ -1189,6 +1206,7 @@ ArcadeBoard {
                         background: Rectangle {
                             color: root.discard===item.index ? "#703e39" : "#1d3338"
                             radius:7; border.color:item.code>=0?"#d0bb83":"#435759"
+                            border.width:root.d.items?.length===3?2:1
                         }
                         contentItem: Text {
                             text: root.discard===item.index?"×":item.code<0?"·":["⌕","▣","✚"][item.code]

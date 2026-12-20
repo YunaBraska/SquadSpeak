@@ -260,6 +260,80 @@ bool changeTile(QJsonArray& rooms,int index,const QJsonArray& tile) {
     return true;
 }
 
+// Sparse material overrides: each four-character record is x, y (base 36),
+// side (north/east/south/west), material. Untouched edges inherit style[1].
+// Coordinates stay stable if the floor grows or is cut back; a hidden edge's
+// finish is restored if the corresponding floor edit is undone.
+QString wallKey(int x,int y,int side) {
+    return QString::number(x,36)+QString::number(y,36)+QString::number(side);
+}
+int wallRecord(const QString& walls,const QString& key) {
+    for(int i=0;i<walls.size();i+=4) if(walls.mid(i,3)==key)return i;
+    return -1;
+}
+// One base-36 digit per treatment. Bits 0..2 are the material, 3..4 the finish.
+bool wallTreatment(int code,int limit) {
+    return code>=0 && code<32 && (code & 7)<=limit;
+}
+bool validWalls(const QJsonObject& room) {
+    if(!room.contains("walls"))return true;
+    if(!room["walls"].isString())return false;
+    const auto walls=room["walls"].toString();
+    const int w=room["w"].toInt(), h=room["h"].toInt();
+    if(walls.size()%4 || walls.size()>w*h*16)return false;
+    QSet<QString> keys;
+    for(int i=0;i<walls.size();i+=4) {
+        bool validX=false,validY=false;
+        const int x=walls.mid(i,1).toInt(&validX,36), y=walls.mid(i+1,1).toInt(&validY,36);
+        const int side=walls[i+2].digitValue(), material=walls.mid(i+3,1).toInt(nullptr,36);
+        const auto key=walls.mid(i,3);
+        if(!validX || !validY || x<0 || x>=w || y<0 || y>=h || side<0 || side>3 ||
+           !wallTreatment(material,lastWall) || key!=wallKey(x,y,side) ||
+           walls[i+3]!=QString::number(material,36).front() || keys.contains(key))return false;
+        keys.insert(key);
+    }
+    return true;
+}
+void trimWalls(QJsonObject& room) {
+    auto walls=room["walls"].toString();
+    const int w=room["w"].toInt(), h=room["h"].toInt();
+    for(int i=int(walls.size())-4;i>=0;i-=4) {
+        if(walls.mid(i,1).toInt(nullptr,36)>=w || walls.mid(i+1,1).toInt(nullptr,36)>=h)walls.remove(i,4);
+    }
+    if(walls.isEmpty())room.remove("walls");else room.insert("walls",walls);
+}
+bool changeWall(QJsonArray& rooms,int at,const QJsonArray& wall,const QJsonValue& expected,int maxMaterial) {
+    auto room=rooms[at].toObject();
+    if(wall.size()!=4 || !position(room,wall[0],wall[1]) || !between(wall[2],0,3) ||
+       !between(wall[3],-1,31))return false;
+    const int x=wall[0].toInt(),y=wall[1].toInt(),side=wall[2].toInt(),material=wall[3].toInt();
+    if(material!=-1 && !wallTreatment(material,maxMaterial))return false;
+    constexpr int dx[]{0,1,0,-1},dy[]{-1,0,1,0};
+    if(position(room,x+dx[side],y+dy[side]))return false;
+    // Both ends of every kind of doorway own their threshold. A finish may
+    // remain underneath a newly added door, but the opening cannot be painted.
+    const QPoint point(x,y);
+    for(const auto value:room.value("doors").toArray()) {
+        const auto door=value.toArray();
+        if(door[2]==side && doorway(room,side,door[3].toInt())==point)return false;
+    }
+    for(int i=0;i<rooms.size();++i) {
+        const auto other=rooms[i].toObject();
+        if(other["parent"]!=at && room["parent"]!=i)continue;
+        const auto route=passage(rooms,at,i,treeDoor(room["parent"]==i?room:other));
+        if(route && route->side==side && route->start==point)return false;
+    }
+    auto walls=room["walls"].toString();
+    const auto key=wallKey(x,y,side);
+    const int record=wallRecord(walls,key), prior=record<0?-1:walls.mid(record+3,1).toInt(nullptr,36);
+    if(!expected.isUndefined() && expected!=prior)return false;
+    if(record>=0)walls.remove(record,4);
+    if(material>=0)walls.insert(record<0?walls.size():record,key+QString::number(material,36));
+    if(walls.isEmpty())room.remove("walls");else room.insert("walls",walls);
+    rooms[at]=room;
+    return true;
+}
+
 bool validRooms(const QJsonArray& rooms,int view=-1) {
     if(rooms.isEmpty() || rooms.size()>maxRooms) return false;
     QSet<int> doors, gates;
@@ -295,10 +369,10 @@ bool validRooms(const QJsonArray& rooms,int view=-1) {
             gates.insert(key);
             continue;
         }
-        if(room.size()!=8+int(room.contains("tiles"))+int(room.contains("side"))+int(room.contains("back"))+int(room.contains("style"))+int(room.contains("doors"))+int(room.contains("ink"))+int(room.contains("mayUndo")) || !room["name"].isString() || name.toUcs4().size()>64 || name.simplified().isEmpty()
+        if(room.size()!=8+int(room.contains("tiles"))+int(room.contains("walls"))+int(room.contains("side"))+int(room.contains("back"))+int(room.contains("style"))+int(room.contains("doors"))+int(room.contains("ink"))+int(room.contains("mayUndo")) || !room["name"].isString() || name.toUcs4().size()>64 || name.simplified().isEmpty()
             || !between(room["w"],8,36) || !between(room["h"],6,28) || !between(room["theme"],0,wireId)
             || !room["items"].isArray() || room["items"].toArray().size()>maxItems) return false;
-        if (room.contains("tiles") && !connectedFloor(room["tiles"].toString(),room["w"].toInt(),room["h"].toInt())) return false;
+        if (!validWalls(room) || (room.contains("tiles") && !connectedFloor(room["tiles"].toString(),room["w"].toInt(),room["h"].toInt()))) return false;
         if(room["parent"]!=-1) {
             if(!between(room["parent"],0,rooms.size()-1))return false;
             int ancestor=i;
@@ -558,7 +632,7 @@ QJsonObject gardenRoom(const QString& host) {
 // renaming or deleting through the normal channel UI changes the same plan.
 // Keep unknown local extensions on disk, never copy them to another participant.
 static constexpr const char* layoutKeys[] = {
-    "w","h","theme","items","parent","door","tiles","style","side","back","doors"
+    "w","h","theme","items","parent","door","tiles","walls","style","side","back","doors"
 };
 
 static QJsonObject layoutFields(const QJsonObject& source) {
@@ -1666,7 +1740,10 @@ bool LocalChannel::sendPlan(QSslSocket* socket,QJsonObject envelope,bool accessC
         if(i!=at) {
             r.remove("doors");
             r.remove("ink");
-            if(!visible.contains(i) || ++previews>5)r.insert("items",QJsonArray{});
+            if(!visible.contains(i) || ++previews>5) {
+                r.insert("items",QJsonArray{});
+                r.remove("walls");
+            }
             else {
                 // A server invitation belongs only to occupants of this room.
                 auto items=r["items"].toArray();
@@ -1994,7 +2071,7 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
     } else {
         // Painting and placing now commit on each tap. They share the request
         // budget above. Structural changes have a separate, tighter limit.
-        const bool brush = op=="tile" || op=="place" || op=="erase" || op=="group";
+        const bool brush = op=="tile" || op=="wall" || op=="place" || op=="erase" || op=="group";
         if(!p.office["edit"].toBool() || limit<0 || (!brush && ++p.officeEdits>5))return false;
         if(rooms.size()>host->ownedChannelLimit() && op!="erase" && op!="unlink")return false;
         // Extra doors are stored at both ends. Commit both layouts together.
@@ -2227,6 +2304,19 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
             publishOffice({{"index",at},{"tile",tile}});
             host->refreshPets(hostTime(),at);
             return true;
+        } else if(op=="wall") {
+            if(!knownStyle(room,p.officeLimits) || !changeWall(rooms,at,a["wall"].toArray(),a.value("expect"),
+                    std::min(lastWall,p.officeLimits.at(2).toInt(-1))) || !validRooms(rooms))return false;
+            if(!storeRooms(rooms,at))return false;
+            // Only the occupants and neighboring cutaways display this finish.
+            // Keep the existing plan projection (including older peers that
+            // ignore unknown layout fields), and avoid recalculating pets or
+            // sending updates to other rooms for a cosmetic edit.
+            for(int i=0;i<rooms.size();++i)if(i==at || passage(rooms,i,at)) {
+                auto* viewer=host->ownChannel(rooms[i].toObject()["id"].toString());
+                if(viewer)for(auto* socket:viewer->peers_.keys())viewer->sendPlan(socket,{});
+            }
+            return true;
         } else if(op=="room" || op=="resize") {
             const auto name=a["name"].toString().simplified();
             if(op=="room") {
@@ -2267,6 +2357,7 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
                     room.insert("tiles",resized);
                 }
                 for(const auto* key:{"w","h","theme"}) room.insert(key,a[key]);
+                trimWalls(room);
                 if(!knownStyle(room,p.officeLimits)) return false;
                 for(const auto& other:std::as_const(peers_))
                     if(other.office["room"]==at && !position(room,other.office["x"],other.office["y"])) return false;

@@ -66,6 +66,12 @@ ArcadeBoard {
     readonly property var selected: sites.find(b=>b[0]===cell && b[1]===seat)
     readonly property int kind: selected?.[2] ?? 0
     readonly property int rally: selected?.[6]?.[0] ?? -1
+    readonly property string nextShipment: {
+        const k=d.nextLoad
+        if(!selected || k===undefined)return ""
+        const risky=(d.blocked & (1<<k)) || d.haul?.[2*k+1]<0
+        return "    "+(risky ? "⚠ " : "↦ ")+(k?"▤":"◆")
+    }
     readonly property var recruits: selected?.[6]?.slice(1) || []
     readonly property bool directing: mode==="move" || mode==="rally" || mode==="wall"
     property string tactic: ""
@@ -212,7 +218,7 @@ ArcadeBoard {
         local.ink=good?"#96ffad":kind===4?"#c78dff":kind===3?"#ffedab":"#ff8b38"
         local.heavy=kind===6
         local.restart()
-        cue(good?"piece-core":"game-trap",!personal)
+        cueAt(good?"piece-core":kind===6?"game-fire":kind===3?"game-wind":"game-trap",field,px(c),py(c),!personal)
     }
     function syncSites(rows) {
         const current=new Map(rows.map(b=>[b[0],b]))
@@ -1200,9 +1206,9 @@ ArcadeBoard {
                   root.mode==="supply" ? "◆  /  ▤     ↔     "+root.people[0] :
                   root.mode==="move" && root.tactic==="via" ? "⚑  "+(root.waypoint<0?"1 / 2":"2 / 2")+"  ⌖" :
                   root.mode==="rally" ? "⚑   "+qsTr("Rally point")+"   ⌖" :
-                  root.recruits.length ? "◷ "+root.selected[5]+" s    "+root.recruits.map(u=>root.people[u]).join("  ›  ")+
+                  root.recruits.length ? "◷ "+root.selected[5]+" s"+root.nextShipment+"   "+root.recruits.map(u=>root.people[u]).join("  ›  ")+
                       "     "+root.recruits.length+"/"+root.costs.trainingSlots :
-                  root.selected ? root.buildings[root.kind]+"   ♥ "+root.selected[3]+"/"+root.costs.hp[root.kind]+
+                  root.selected ? root.buildings[root.kind]+root.nextShipment+(root.selected[3]<root.costs.hp[root.kind]?"  ♥ "+root.selected[3]+"/"+root.costs.hp[root.kind]:"")+
                       (root.cell===root.d.depot?"   +"+root.costs.woodBonus+" "+qsTr("Wood"):"") :
                   root.mode==="build" ? "" :
                   root.mode==="specialize" ? root.upgrade+"    1 / 2" :
@@ -1329,8 +1335,9 @@ ArcadeBoard {
                                             anchors.verticalCenter:parent.verticalCenter
                                         }
                                         Text {
-                                            text:option.cost[price.index]||0
-                                            color:option.cost[price.index]>(price.index?root.d.wood:root.d.gold)?"#ff977e":"#ffdc90"
+                                            readonly property int deficit:(option.cost[price.index]||0)-(price.index?root.d.wood:root.d.gold)
+                                            text:deficit>0?"−"+deficit:option.cost[price.index]||0
+                                            color:deficit>0?"#ff977e":"#ffdc90"
                                             font.pixelSize:option.stacked?10:12;font.bold:true
                                         }
                                     }
@@ -1395,10 +1402,12 @@ ArcadeBoard {
             costs.train.forEach((unit,i)=>{
                 if(unit.site!==k)return
                 const missing=!ready(unit.need)
-                choices.push({id:"train_"+i,icon:"person"+i,name:((d.specialists&(1<<i))?"★ ":"")+people[i],cost:missing?[]:unit.cost,
-                    hint:missing?"← "+buildings[unit.need]:"",
-                    lock:missing || d.pop>=d.cap || recruits.length>=costs.trainingSlots ||
-                         (i===0 && d.workers+recruits.length>=8)})
+                const why=missing ? "← "+buildings[unit.need] :
+                    recruits.length>=costs.trainingSlots ? "◷ "+recruits.length+"/"+costs.trainingSlots :
+                    d.pop>=d.cap ? "♟ "+d.pop+"/"+d.cap :
+                    i===0 && d.workers+recruits.length>=8 ? people[0]+" 8/8" : ""
+                choices.push({id:"train_"+i,icon:"person"+i,name:((d.specialists&(1<<i))?"★ ":"")+people[i],
+                    cost:why?[]:unit.cost, hint:why, lock:!!why})
             })
             if(recruits.length>1)choices.push({id:"cancel",icon:"person"+recruits[recruits.length-1],
                 name:qsTranslate("Channels","Cancel"),hint:"↶  "+people[recruits[recruits.length-1]]})

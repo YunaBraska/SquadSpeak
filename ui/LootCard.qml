@@ -4,6 +4,7 @@ import QtQuick.Controls.Basic
 
 Button {
     id: card
+    property bool symbolOnly:false
     required property int code
     required property bool marked
     required property string hint
@@ -27,7 +28,7 @@ Button {
             id: art
             readonly property int symbol: card.code
             anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width-10; height: Math.max(1,Math.min(parent.height*.72,parent.height-y-17))
+            width: parent.width-(card.symbolOnly?4:10); height: card.symbolOnly ? parent.height-4 : Math.max(1,Math.min(parent.height*.72,parent.height-y-17))
             y: card.height<78 ? 2 : 5
             onSymbolChanged: requestPaint()
             onWidthChanged: requestPaint()
@@ -150,7 +151,7 @@ Button {
             }
         }
         Rectangle {
-            x: 5; y: art.y+art.height
+            visible:!card.symbolOnly; x: 5; y: art.y+art.height
             width: parent.width-10; height: Math.max(1,parent.height-y-(card.height<78 ? 3 : 5)); radius: 3
             gradient: Gradient {
                 GradientStop { position: 0; color: "#ffe0a2" }

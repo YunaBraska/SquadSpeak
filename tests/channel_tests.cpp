@@ -3483,6 +3483,79 @@ private slots:
         QTRY_COMPARE(grid(host,1).count('.'),106);
     }
 
+    void officeWallSegmentsSurviveConcurrentEditsAndHostRestart() {
+        QTemporaryDir dir;
+        const auto identity=TlsIdentity::create();
+        Device guest(dir.filePath("guest"),"Guest");
+        const auto walls=[](Device& d){return d.channel.office()["rooms"].toList().first().toMap()["walls"].toString();};
+        const auto paint=[](Device& d,const QString& id,int x,int y,int side,int material,int expected=-2) {
+            QVariantMap action{{"op","wall"},{"room",0},{"wall",QVariantList{x,y,side,material}}};
+            if(expected!=-2)action.insert("expect",expected);
+            return d.channel.officeAction(id,action);
+        };
+        {
+            Device host(dir.filePath("host"),"Host",identity);
+            QVERIFY(host.listenWithUdp());
+            const auto id=host.channel.ownId(), peer=guest.channel.ownId();
+            QVERIFY(host.channel.decide(peer,true));
+            for(auto* d:{&host,&guest}) {
+                QVERIFY(d->join(host.channel));QTRY_VERIFY(!d->channel.office().isEmpty());
+            }
+            QSignalSpy denied(&guest.channel,&LocalChannel::officeRejected), invalid(&host.channel,&LocalChannel::officeRejected);
+            QVERIFY(paint(guest,id,0,3,3,1));QTRY_COMPARE(denied.size(),1);
+            QVERIFY(walls(host).isEmpty());
+            QVERIFY(paint(host,id,0,3,3,1,-1));QTRY_COMPARE(walls(guest),QString("0331"));
+            QVERIFY(host.channel.manageRoom(id,"grant:build",peer));
+            QTRY_VERIFY(guest.channel.office()["people"].toMap()[peer].toMap()["edit"].toBool());
+            QVERIFY(paint(guest,id,4,0,0,2,-1));QTRY_COMPARE(walls(host),QString("03314002"));
+            QVERIFY(paint(guest,id,0,3,3,4,1));QTRY_COMPARE(walls(host),QString("03344002"));
+            QVERIFY(paint(host,id,0,3,3,-1,1));QTRY_COMPARE(invalid.size(),1);
+            QCOMPARE(walls(host),QString("03344002"));
+            QVERIFY(paint(host,id,4,0,0,-1,2));QTRY_COMPARE(walls(guest),QString("0334"));
+            QVERIFY(paint(host,id,4,0,0,2,-1));QTRY_COMPARE(walls(guest),QString("03344002"));
+            QVERIFY(host.channel.manageRoom(id,"deny:build",peer));
+            QTRY_VERIFY(!guest.channel.office()["people"].toMap()[peer].toMap()["edit"].toBool());
+            QVERIFY(paint(guest,id,0,3,3,2));QTRY_COMPARE(denied.size(),2);
+            QVERIFY(paint(host,id,3,3,0,1));QTRY_COMPARE(invalid.size(),2);
+            QVERIFY(paint(host,id,0,3,4,1));QTRY_COMPARE(invalid.size(),3);
+            QVERIFY(paint(host,id,15,3,1,1));QTRY_COMPARE(invalid.size(),4);
+            QVERIFY(paint(host,id,0,3,3,7));QTRY_COMPARE(invalid.size(),5);
+            QCOMPARE(walls(host),walls(guest));
+            // Removing and restoring the floor may hide a finish temporarily.
+            const auto hole=[&](int material){return host.channel.officeAction(id,{{"op","tile"},{"room",0},{"tile",QVariantList{2,2,material}}});};
+            QVERIFY(hole(-1));QTRY_COMPARE(host.channel.office()["rooms"].toList().first().toMap()["tiles"].toString().mid(32,1),QString("."));
+            QVERIFY(paint(host,id,3,2,3,3));QTRY_COMPARE(walls(guest),QString("033440023233"));
+            QVERIFY(hole(7));QTRY_COMPARE(host.channel.office()["rooms"].toList().first().toMap()["tiles"].toString().mid(32,1),QString("7"));
+            QVERIFY(paint(host,id,3,2,3,1));QTRY_COMPARE(invalid.size(),6);
+            QCOMPARE(walls(host),QString("033440023233"));
+            QVERIFY(hole(-1));QTRY_COMPARE(host.channel.office()["rooms"].toList().first().toMap()["tiles"].toString().mid(32,1),QString("."));
+            QVERIFY(paint(host,id,3,2,3,-1,3));QTRY_COMPARE(walls(guest),QString("03344002"));
+            QVERIFY(hole(7));QTRY_COMPARE(host.channel.office()["rooms"].toList().first().toMap()["tiles"].toString().mid(32,1),QString("7"));
+            // A new aperture must not accept a material edit on its threshold.
+            QVERIFY(host.channel.officeAction(id,{{"op","room"},{"room",0},{"name","Suite"},{"w",10},{"h",8},
+                {"theme",1},{"side",0},{"door",4}}));
+            QTRY_COMPARE(host.channel.office()["rooms"].toList().size(),2);
+            QVERIFY(paint(host,id,4,0,0,6));QTRY_COMPARE(invalid.size(),7);
+            QCOMPARE(walls(host),QString("03344002"));
+            const auto suite=host.channel.office()["rooms"].toList().last().toMap()["id"].toString();
+            QVERIFY(host.channel.ownChannel(suite)->decide(peer,true));
+            QTRY_VERIFY(guest.channel.office()["rooms"].toList().last().toMap().contains("w"));
+            QVERIFY(guest.channel.officeAction(id,{{"op","jump"},{"room",0},{"to",1},{"x",4},{"y",4}}));
+            QTRY_COMPARE(guest.channel.office()["host"].toString(),suite);
+            QTRY_COMPARE(walls(guest),QString("03344002"));
+            // A glossy panel keeps its finish across projection and restart.
+            QVERIFY(paint(host,id,14,3,1,25));QTRY_COMPARE(walls(guest),QString("03344002e31p"));
+            QVERIFY(paint(host,id,14,3,1,32));QTRY_COMPARE(invalid.size(),8);
+            guest.channel.leave();host.channel.leave();
+        }
+        Device host(dir.filePath("host"),"Host",identity);
+        QVERIFY(host.listenWithUdp());
+        for(auto* d:{&host,&guest}) {
+            QVERIFY(d->join(host.channel));QTRY_VERIFY(!d->channel.office().isEmpty());
+            QCOMPARE(walls(*d),QString("03344002e31p"));
+        }
+    }
+
     void officeHouseholdRoomsAndMaterialsReachOtherEditors() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Guest");

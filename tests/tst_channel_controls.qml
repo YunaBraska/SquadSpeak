@@ -4,6 +4,7 @@ import QtTest
 import Squad.Scene 1.0
 import "../ui"
 import "../ui/AvatarAtlas.js" as Atlas
+import "../ui/ArcadeInfo.js" as Info
 import "../ui/StudioArt.js" as StudioArt
 
 TestCase {
@@ -1921,7 +1922,7 @@ TestCase {
         tryVerify(()=>pane.game.data.support[encounter.kind]===3)
         verify(visualChild(pane.contentItem,companion).visible)
         const effect=visualChild(pane.contentItem,"echoImpact")
-        const result=visualChild(pane.contentItem,"echoOutcome")
+        const result=visualChild(pane.contentItem,"echoVisitOutcome")
         tryVerify(()=>!!result?.visible && result.opacity>.5,1000,"The outcome stays readable near the party")
         verify(result.y>=0 && result.y+result.height<=result.parent.height)
         verify(result.y+result.height<=effect.y || result.y>=effect.y+effect.height)
@@ -4207,6 +4208,43 @@ TestCase {
         } finally {restore()}
     }
 
+    function test_studioDenseDevicesKeepNearestHintAndTouchTarget() {
+        resizeGameWindow(390,760)
+        verify(session.setAvatarAnimation("on"))
+        const studio=openFreshOffice(),host=channel.ownId
+        const child=name=>visualChild(studio,name)
+        const restore=preserveTiles(studio,[[5,4,0],[6,4,0],[7,4,0]])
+        const index=x=>studio.room.items.findIndex(v=>v[0]===x && v[1]===4 && v[2]===36)
+        const badge=x=>child("studioActionBadge_"+index(x))
+        const cabinet=x=>child("studioUse_"+index(x))
+        try {
+            for(const x of [5,6,7])verify(channel.officeAction(host,{op:"place",room:0,item:[x,4,36,3,0]}))
+            verify(channel.officeAction(host,{op:"move",room:0,x:7,y:6}))
+            tryVerify(()=>studio.me.x===7 && studio.me.y===6 && [5,6,7].every(x=>cabinet(x)?.visible))
+            tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
+            tryCompare(child("studioActor_"+host),"y",72+6.5*48)
+            mouseMove(view.contentItem,4,4)
+            if(imageDirectory.length){verify(waitForFrame(view.contentItem));verify(fixtures.saveWindow(view,imageDirectory+"/studio-dense-idle.png"))}
+            verify(badge(7).visible && !badge(5).visible && !badge(6).visible,"Only the nearest idle device in the dense group announces an action")
+            verify(channel.decide(remoteChannel.ownId,true))
+            verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
+            tryVerify(()=>remoteChannel.chatReady && !!studio.people[remoteChannel.ownId])
+            verify(remoteChannel.officeAction(host,{op:"move",room:0,x:5,y:5}))
+            tryVerify(()=>studio.people[remoteChannel.ownId]?.x===5 && studio.people[remoteChannel.ownId]?.y===5)
+            tryCompare(child("studioActor_"+remoteChannel.ownId),"x",330)
+            tryCompare(child("studioActor_"+remoteChannel.ownId),"y",72+5.5*48)
+            const target=cabinet(5),finger=touchEvent(target)
+            finger.press(0,target,target.width/2,target.height/2).commit()
+            tryVerify(()=>badge(5).visible && child("studioInteraction").target===target)
+            if(imageDirectory.length){verify(waitForFrame(view.contentItem));verify(fixtures.saveWindow(view,imageDirectory+"/studio-dense-target.png"))}
+            finger.release(0,target,target.width/2,target.height/2).commit()
+            const picker=findChild(view,"arcadePicker")
+            tryCompare(picker,"opened",true)
+            picker.close()
+            tryCompare(picker,"visible",false)
+        } finally {if(remoteChannel.joined)remoteChannel.leave();restore()}
+    }
+
     function test_studioWalkingSpeedScalesWithDistance() {
         view.width=1280; view.height=840
         const studio=openFreshOffice(), actor=visualChild(studio,"studioActor_"+channel.ownId)
@@ -5175,6 +5213,8 @@ TestCase {
         verify(dest!==undefined)
         pick(dest,2)
         press("studioGroup_0")
+        compare(child("studioCursor").width,120,"The saved two-cell footprint remains selected together")
+        verify(child("studioBuildTarget").text.includes("2 × 1"))
         shot("group")
         press("studioApply")
         tryVerify(()=>has(dest,2,97,2) && has(dest+1,2,0,0))
@@ -5216,31 +5256,78 @@ TestCase {
         verify(Math.abs(shade.opacity-start)<.15,"A clock jump must not switch the whole floor at once")
     }
 
-    function test_buildEdgeAndHoleUseRoomWallWithoutChangingTheFloor() {
+    function test_buildEdgeAndHoleKeepDifferentWallMaterialsAndUndo_data() {
+        return [{tag:"desktop",w:1280,h:850},{tag:"touch",w:390,h:760},{tag:"compact",w:320,h:640}]
+    }
+    function test_buildEdgeAndHoleKeepDifferentWallMaterialsAndUndo(data) {
         const {studio,child,press,shot}=openStudioBuilder()
+        resizeGameWindow(data.w,data.h)
         const floor=child("studioFloor")
         const before=studio.room.style[1], style=(before+1)%7
+        const other=(before+2)%7
         const tile=studio.room.tiles?.[32]??"7"
-        mouseClick(floor,4,4*48+24)
+        press("studioBuildWalls")
+        tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
+        const dock=child("studioDone").parent, finish=child("studioSurface_1")
+        verify(finish.visible && finish.mapToItem(dock,0,finish.height).y<=dock.height,"All wall materials and finish fit in the active panel")
+        shot("build-wall-tools-"+data.tag)
+        function choose(item,x,y) {
+            if(data.tag==="desktop")mouseClick(item,x,y)
+            else {
+                const finger=touchEvent(item)
+                finger.press(0,item,x,y).commit();finger.release(0,item,x,y).commit()
+            }
+        }
+        choose(floor,30,4*48+24)
         tryVerify(()=>!!child("studioEdge")?.visible)
         press("studioWallStyle_"+style)
-        tryVerify(()=>studio.room.style[1]===style)
+        tryVerify(()=>studio.room.walls?.includes("043"+style))
+        compare(studio.room.style[1],before)
+        choose(child("studioWall"),4*60+30,35)
+        tryVerify(()=>child("studioEdge")?.visible)
+        press("studioWallStyle_"+other)
+        tryVerify(()=>studio.room.walls?.includes("400"+other))
+        verify(studio.room.walls.includes("043"+style))
+        const originalFinish=studio.room.style[5]||0
+        press("studioSurface_1")
+        tryVerify(()=>studio.room.walls.includes("400"+(other+8*((originalFinish+1)%4)).toString(36)),
+                  1500,"Only the selected edge receives the new finish")
+        compare(studio.room.style[5]||0,originalFinish)
+        verify(studio.room.walls.includes("043"+style))
+        press("studioUndo")
+        tryVerify(()=>studio.room.walls.includes("400"+other))
+        press("studioUndo")
+        tryVerify(()=>!studio.room.walls.includes("400"+other))
+        verify(studio.room.walls.includes("043"+style))
+        press("studioRedo")
+        tryVerify(()=>studio.room.walls.includes("400"+other))
         verify(channel.officeAction(studio.office.host,{op:"tile",room:0,tile:[2,2,-1]}))
         tryVerify(()=>studio.room.tiles?.[32]===".")
-        mouseClick(floor,3*60+4,2*48+24)
+        choose(floor,3*60+4,2*48+24)
         tryVerify(()=>child("studioEdge")?.visible && child("studioEdge").x>=170)
-        shot("wall")
+        shot("wall-"+data.tag)
         press("studioWallStyle_"+before)
-        tryVerify(()=>studio.room.style[1]===before)
+        tryVerify(()=>studio.room.walls?.includes("323"+before))
+        compare(studio.room.style[1],before)
         compare(studio.room.tiles[32],".")
+        press("studioWallStyle_-1")
+        tryVerify(()=>!studio.room.walls?.includes("323"+before))
         verify(channel.officeAction(studio.office.host,{op:"tile",room:0,tile:[2,2,Number(tile)]}))
         tryVerify(()=>studio.room.tiles?.[32]===tile)
+        press("studioDone")
+        if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
+        tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
+        shot("painted-walls-"+data.tag)
+        for(const [x,y,side] of [[0,4,3],[4,0,0]])
+            verify(channel.officeAction(studio.office.host,{op:"wall",room:0,wall:[x,y,side,-1]}))
+        tryVerify(()=>!studio.room.walls)
     }
     function test_buildGardenStonesAndUndoWithoutReplacingOtherEdits() {
         const {studio,child,press,shot,pick,has}=openStudioBuilder()
         const floor=child("studioFloor")
         const restore=preserveTiles(studio,[[4,3,0]])
         const prior=studio.room.tiles?.[32]??"7"
+        press("studioBuildFloors")
         press("studioBrush_8")
         mouseClick(floor,150,120)
         tryVerify(()=>studio.room.tiles?.[32]==="8")
@@ -5289,6 +5376,7 @@ TestCase {
         let {studio,child,press,shot,pick,has}=openStudioBuilder()
         const floor=child("studioFloor")
         shot("grid")
+        press("studioBuildFloors")
         press("studioBrush_6")
         mouseClick(floor,2*60+30,2*48+24)
         tryVerify(()=>studio.room.tiles?.[32]==="6")
@@ -6827,6 +6915,25 @@ TestCase {
             verify(!contact.equals(recoil) && !walk.some(image=>image.equals(recoil)),"Hit reaction must have its own silhouette")
         } finally {systemAppearance.reducedMotion=false}
     }
+    function test_sceneHoldsTheDrawUntilProjectileRelease() {
+        const surface=createTemporaryObject(movingFigure,view.contentItem)
+        const actor=surface.actor
+        actor.styleName="frontier"
+        actor.kind=3
+        actor.moving=false
+        verify(waitForFrame(surface))
+        actor.strike()
+        compare(actor.frame,10)
+        actor.clock.frameTime=actor.swingAt+actor.clock.releaseTime-1
+        compare(actor.frame,10,"The archer must hold the string until the projectile leaves")
+        actor.clock.frameTime++
+        compare(actor.frame,11,"The bow releases together with the projectile")
+        actor.clock.frameTime=Date.now()
+        actor.strike(true)
+        compare(actor.frame,11,"Prepared melee attacks start at contact")
+        tryCompare(actor,"effectRunning",false)
+        compare(actor.frame,0)
+    }
     function test_sceneImpactSettlesEvenWithReducedMotion() {
         const surface=createTemporaryObject(movingFigure,view.contentItem)
         const actor=surface.actor
@@ -7222,6 +7329,14 @@ TestCase {
                 contacts.painted.disconnect(moved)
             }
         } finally {remoteChannel.leave()}
+    }
+
+    function test_arcadeImpactFollowsTheVisibleSide() {
+        compare(Info.actionCue("neon","game-ward",-1),"game-ward-left")
+        compare(Info.actionCue("neon","game-ward",.85),"game-ward-right")
+        compare(Info.actionCue("neon","game-ward",.04),"game-ward")
+        compare(Info.actionCue("cloud","piece-core",.6),"game-tower-right")
+        compare(Info.actionCue("forest","game-win",-1),"game-win")
     }
 
     function test_arcadeLobbyAndPlay_data() {

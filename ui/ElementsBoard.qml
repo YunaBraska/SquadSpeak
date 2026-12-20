@@ -57,7 +57,7 @@ ArcadeBoard {
             settingUp: root.pane.settingUp; selected: root.pane.selected; myTurn: root.pane.myTurn; choosing: root.pane.choosing
             onCellPicked: cell=>root.pane.pick(cell,board)
             onElementPicked: kind=>root.pane.act("choose",{choice:kind})
-            onPieceHeard: kind=>root.pane.feedbackRequested("piece-"+kind)
+            onPieceHeard: kind=>root.pane.feedback("piece-"+kind)
             onChoosingChanged: if (choosing) Qt.callLater(function() {
                 if (!board.choosing || !board.visible) return
                 if (!viewport.enlarged && board.tileSize<31) viewport.frame(true)

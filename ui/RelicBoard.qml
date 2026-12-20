@@ -189,7 +189,7 @@ ArcadeBoard {
                     padding: 0
                     background: Rectangle {
                         radius: root.hex ? width/2 : width*.16
-                        color: tile.moveHere ? "#99f2ae3b" : tile.base>=0 ? Qt.alpha(tile.ink,.65) : "transparent"
+                        color: tile.moveHere ? (tile.passing ? "#7756efca" : "#99f2ae3b") : tile.base>=0 ? Qt.alpha(tile.ink,.65) : "transparent"
                         border.color: tile.activeFocus || (tile.mine && tile.unit===root.picked) ? "white" :
                                       tile.moveHere ? (tile.unit<0 ? "#ffdb76" : tile.passing ? "#61ffd5" : "#ff746e") : tile.base>=0 ? Qt.alpha(tile.ink,.8) : "transparent"
                         border.width: tile.moveHere || (tile.mine && tile.unit===root.picked) ? 2 : 1
@@ -259,11 +259,16 @@ ArcadeBoard {
                         sourceSize: Qt.size(128,128); source: "games/elements/"+["water","fire","ice"][token.index===root.picked&&root.element>=0?root.element:token.row[1]]+".png"
                         fillMode: Image.PreserveAspectFit
                     }
-                    Text {
-                        visible: root.picked===root.d.carrier && root.picked>=0 && token.side===root.side && !token.own
-                            && !!squares.itemAt(token.row[0])?.moveHere
-                        anchors.centerIn: parent; text:"⇄"; color:"#87ffdf"; style:Text.Outline; styleColor:"#102434"
-                        font.bold:true; font.pixelSize:root.edge*.6
+                    Loader {
+                        active:root.picked===root.d.carrier && root.picked>=0 && token.side===root.side &&
+                            !token.own && !!squares.itemAt(token.row[0])?.moveHere
+                        anchors.right:parent.right;anchors.bottom:parent.bottom
+                        width:Math.max(21,root.edge*.5);height:width
+                        sourceComponent:Rectangle {
+                            objectName:"relicReceiver_"+token.index
+                            radius:height/2;color:"#092c3c";border.color:"#80ffcc";border.width:2
+                            Text { anchors.centerIn:parent;text:"⇄";font.pixelSize:parent.height*.73;font.bold:true;color:"#88ffdd" }
+                        }
                     }
                     Row {
                         anchors.horizontalCenter:parent.horizontalCenter;anchors.bottom:parent.bottom;spacing:3;z:4

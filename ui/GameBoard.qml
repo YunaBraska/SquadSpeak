@@ -288,15 +288,26 @@ Item {
         readonly property point start: root.point(root.motion.from || 0)
         readonly property point end: root.point(root.motion.to || 0)
         readonly property bool attackerWins: root.motion.winner === root.motion.attacker
-        readonly property real approach: root.motion.battle ? (root.motion.pending ? Math.sin(root.progress * Math.PI) * 0.28 : (1-Math.pow(1-Math.min(1,root.progress/.26),2))*.62) : root.progress * root.progress * (3 - 2 * root.progress)
-        // Both pieces hold their ground briefly before the elemental reaction.
-        readonly property real impact: Math.max(0, (root.progress - .40) / .60)
+        // Reveal both identities on their original tiles. Reach contact
+        // together, then let only the surviving attacker occupy the square.
+        readonly property bool fight:!!root.motion.battle && !root.motion.pending
+        readonly property real step:Math.max(0,Math.min(1,(root.progress-.26)/.19))
+        readonly property real impact:Math.max(0,(root.progress-.45)/.55)
+        readonly property real focusScale:!fight ? 1 : Theme.reducedMotion ? 1.12 :
+            1+Math.min(.52,22/root.tileSize)*Math.min(1,root.progress*8,1-impact)
+        readonly property real approach: !root.motion.battle ? root.progress*root.progress*(3-2*root.progress) :
+            Theme.reducedMotion ? (fight && attackerWins && root.progress>=.72 ? 1 : 0) :
+            root.motion.pending ? Math.sin(root.progress*Math.PI)*.14 :
+            step*step*(3-2*step)*.47+(attackerWins?.53:0)*impact*impact
+        Rectangle {
+            anchors.fill:parent;color:"#0c0c25"
+            opacity:encounter.fight ? (Theme.reducedMotion?.28:.34*Math.min(1,root.progress*10,1-encounter.impact)):0
+        }
         Image {
             width: root.tileSize; height: width
+            scale:encounter.focusScale
             x: encounter.start.x + (encounter.end.x - encounter.start.x) * encounter.approach
-                + (!Theme.reducedMotion && root.motion.battle && !root.motion.pending && encounter.attackerWins ? (encounter.end.x - encounter.start.x) * 0.38 * encounter.impact : 0)
             y: encounter.start.y + (encounter.end.y - encounter.start.y) * encounter.approach
-                + (!Theme.reducedMotion && root.motion.battle && !root.motion.pending && encounter.attackerWins ? (encounter.end.y - encounter.start.y) * 0.38 * encounter.impact : 0)
             source: visible ? root.art(root.motion.attack) : ""
             sourceSize: Qt.size(256, 256); fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
             opacity: root.motion.battle && !root.motion.pending && !encounter.attackerWins ? 1 - encounter.impact : 1
@@ -304,6 +315,8 @@ Item {
         }
         Image {
             id: victim
+            scale:encounter.focusScale
+            rotation:Theme.reducedMotion || !encounter.fight ? 0 : Math.sin(encounter.impact*Math.PI*2)*(encounter.attackerWins?12:-6)
             visible: !!root.motion.battle
             width: root.tileSize; height: width; x: encounter.end.x; y: encounter.end.y
             source: visible ? root.art(root.motion.defence) : ""
@@ -315,7 +328,7 @@ Item {
             visible: !!root.motion.battle && !root.motion.pending
             width:root.tileSize*2.3; height:width
             x:encounter.end.x+(root.tileSize-width)/2; y:encounter.end.y+(root.tileSize-height)/2
-            progress: Math.max(0,Math.min(1,(root.progress-.38)*1.8))
+            progress:encounter.impact
             ink:root.motion.effect==="freeze" ? "#a4e7ff" : root.motion.effect==="melt" ? "#ff7039" : "#ffe294"
         }
         Canvas {

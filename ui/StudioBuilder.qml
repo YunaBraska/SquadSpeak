@@ -11,29 +11,60 @@ Rectangle {
     readonly property bool attached: !!studio.editorSlot
     parent: attached ? studio.editorSlot : studio
     readonly property bool side:attached || (selected && !dismantle && studio.width>=690 && studio.availableHeight>=350)
+    property string mode:"objects"
     property int brush:-2
     property var edgeTarget:null
+    function chooseMode(next) {
+        resetSelection()
+        mode=next
+    }
+    function canPaintEdge(x,y,side) {
+        return !dismantle && studio.canRestyle && Art.exposedEdge(studio.room,x,y,side) &&
+            !studio.doors.some(d=>d.x===x && d.y===y && d.side===side)
+    }
+    readonly property bool edgeSelected:!!edgeTarget && canPaintEdge(edgeTarget.x,edgeTarget.y,edgeTarget.side)
+    readonly property int edgeCode: !edgeSelected ? -1 :
+        Art.wallOverride(studio.room,edgeTarget.x,edgeTarget.y,edgeTarget.side)
+    readonly property int wallCode: brush>=0 && mode==="wall" ? brush : edgeCode
+    readonly property int wallFinish: wallCode>=0 ? wallCode>>3 : studio.room.style?.[5]||0
+    function selectWall(x,y,side,paint=true) {
+        if(!canPaintEdge(x,y,side))return false
+        if(mode!=="wall")chooseMode("wall")
+        edgeTarget={x,y,side}
+        if(paint && brush!==-2)studio.action("wall",{wall:[x,y,side,brush]})
+        return true
+    }
     function pickEdge(x,y,px,py) {
         const r=studio.room
-        if(brush!==-2 || dismantle || !studio.canRestyle || !Art.inside(r,x,y))return false
+        if(mode==="floor" || marking || !!corner.length || group>=0 || dismantle || !studio.canRestyle || !Art.inside(r,x,y))return false
         const distances=[py,60-px,48-py,px]
-        const adjacent=[[0,-1],[1,0],[0,1],[-1,0]]
         let side=-1
         for(let i=0;i<4;i++) {
-            if(distances[i]>12 || (side>=0 && distances[side]<=distances[i]))continue
-            if(Art.inside(r,x+adjacent[i][0],y+adjacent[i][1]))continue
-            if(studio.doors.some(d=>d.x===x && d.y===y && d.side===i))continue
+            if((mode!=="wall" && distances[i]>12) || (side>=0 && distances[side]<=distances[i]))continue
+            if(!canPaintEdge(x,y,i))continue
             side=i
         }
         if(side<0)return false
-        select(-1,0,0)
-        edgeTarget={x,y,side}
-        return true
+        return selectWall(x,y,side)
     }
     function finishWall(index) {
-        const r=studio.room,style=(r.style||[0,0,0,0]).slice()
-        if(style[1]===index)return
-        style[1]=index
+        // Selecting a wall first edits that wall. Choosing a material before
+        // selecting a wall makes it a brush for subsequent edges.
+        const code=index<0 ? -1 : index+(wallFinish<<3)
+        if(edgeSelected && brush===-2)studio.action("wall",{wall:[edgeTarget.x,edgeTarget.y,edgeTarget.side,code]})
+        else {brush=code;edgeTarget=null}
+    }
+    function finishSurface(index) {
+        if(mode==="wall") {
+            const material=wallCode>=0 ? wallCode&7 : studio.room.style?.[1]||0
+            const code=material+(((wallFinish+1)%4)<<3)
+            if(edgeSelected)studio.action("wall",{wall:[edgeTarget.x,edgeTarget.y,edgeTarget.side,code]})
+            if(!edgeSelected || brush!==-2)brush=code
+            return
+        }
+        const r=studio.room, style=(r.style||[0,0,0,0]).slice()
+        while(style.length<6)style.push(0)
+        style[index]=(style[index]+1)%4
         studio.action("resize",{name:r.name,w:r.w,h:r.h,theme:r.theme,style})
     }
     // A preview can already be visible while the room owner is validating it.
@@ -51,6 +82,7 @@ Rectangle {
     function clearHistory(){cursor=0;changes=[]}
     function readCell(c) {
         const r=studio.room
+        if(c.wall)return canPaintEdge(c.x,c.y,c.side)?Art.wallOverride(r,c.x,c.y,c.side):-2
         if(c.floor) {
             if(!Art.inside(r,c.x,c.y))return -1
             return r.tiles ? Number(r.tiles[c.x+c.y*r.w]) : 7
@@ -58,11 +90,11 @@ Rectangle {
         return r.items.find(v=>v[0]===c.x && v[1]===c.y && (v[5]||0)===c.layer) || []
     }
     function commit(request) {
-        const p=request.tile || request.item || [request.x,request.y]
-        const c={floor:!!request.tile,x:p[0],y:p[1],layer:request.layer || p[5] || 0}
+        const p=request.wall || request.tile || request.item || [request.x,request.y]
+        const c={floor:!!request.tile,wall:!!request.wall,x:p[0],y:p[1],side:request.wall?p[2]:0,layer:request.layer || p[5] || 0}
         c.before=readCell(c)
-        c.after=c.floor?p[2]:(request.item||[])
-        const safe=c.floor || (![c.before[2],c.after[2]].some(k=>k===51 || k===105 || k===106)
+        c.after=c.wall?p[3]:c.floor?p[2]:(request.item||[])
+        const safe=c.wall || c.floor || (![c.before[2],c.after[2]].some(k=>k===51 || k===105 || k===106)
             && (c.layer!==0 || !items.some(v=>v[0]===c.x && v[1]===c.y && v[5]===2)))
         if(!studio.network.officeAction(studio.office.host,request))return false
         if(!safe){clearHistory();return true}
@@ -79,11 +111,14 @@ Rectangle {
         const expected=redo?c.before:c.after, target=redo?c.after:c.before
         if(JSON.stringify(readCell(c))!==JSON.stringify(expected))return false
         if(!execute)return true
-        const op=c.floor?{op:"tile",tile:[c.x,c.y,target]}:target.length?{op:"place",item:target}:
+        const op=c.wall?{op:"wall",wall:[c.x,c.y,c.side,target]}:c.floor?{op:"tile",tile:[c.x,c.y,target]}:target.length?{op:"place",item:target}:
             {op:"erase",x:c.x,y:c.y,layer:c.layer}
         if(!studio.network.officeAction(studio.office.host,Object.assign(op,{room:studio.at,expect:expected})))return false
         cursor+=redo?1:-1
-        if(!c.floor) {
+        if(c.wall) {
+            chooseMode("wall")
+            selectWall(c.x,c.y,c.side,false)
+        } else if(!c.floor) {
             select(c.x,c.y,c.layer)
             kind=target[2]??-1;paint=target[3]??2;turn=target[4]??0;finish=target[6]??0
         }
@@ -129,6 +164,9 @@ Rectangle {
                     list.push([x,y,kind,paint,turn,surface,finish])
         return list
     }
+    readonly property var selectionRect:group>=0 && batch.length?[
+        Math.min(...batch.map(v=>v[0])),Math.min(...batch.map(v=>v[1])),
+        Math.max(...batch.map(v=>v[0])),Math.max(...batch.map(v=>v[1]))]:rect
     readonly property bool conflict:batch.length>studio.catalog.maxGroup || items.length+batch.length>studio.catalog.maxItems ||
         batch.some(d=>!Art.inside(studio.room,d[0],d[1]) || (d[5]===1 && d[1]!==0) ||
             items.some(v=>d[0]===v[0] && d[1]===v[1] && (d[5]||0)===(v[5]||0)))
@@ -189,6 +227,7 @@ Rectangle {
     }
     function select(x,y,mount) {
         edgeTarget=null
+        mode="objects"
         placing=false
         if(x>=0)brush=-2
         if(marking && x>=0) {corner=[x,y];marking=false;return}
@@ -201,12 +240,13 @@ Rectangle {
     function resetSelection(){brush=-2;select(-1,0,0)}
     onCanStackChanged:if(!canStack && surface===2)select(column,row,0)
     width:attached?parent.width:!selected?Math.min(570,studio.width-12):dismantle?Math.min(330,studio.width-12):side?250:studio.width-12
-    height: attached?parent.height:!selected?58:dismantle?96:side?studio.availableHeight-12:Math.min(studio.availableHeight*(kind>=0?.40:.36),kind<0?222:284)
+    readonly property bool materialWrap:width-12<(mode==="wall"?9:10)*34-2
+    height: attached?parent.height:!selected?(mode==="objects"?56:materialWrap?148:106):dismantle?96:side?studio.availableHeight-12:Math.min(studio.availableHeight*(kind>=0?.40:.36),kind<0?222:284)
     readonly property bool compact:!side
     readonly property bool tight:compact && height<266 && swatches.visible
     anchors.right:parent.right;anchors.rightMargin:attached?0:!selected?(studio.width-width)/2:6
     anchors.bottom:parent.bottom;anchors.bottomMargin:attached?0:6+studio.toolbarInset
-    radius:attached?0:!selected?height/2:Math.min(14,Theme.panelRadius);color:Theme.surface;clip:true
+    radius:attached?0:!selected && mode==="objects"?height/2:Math.min(14,Theme.panelRadius);color:Theme.surface;clip:true
     component Chip: StudioButton {
         quiet:!picked
         implicitWidth:36;implicitHeight:34
@@ -245,8 +285,8 @@ Rectangle {
                 objectName:"studioBuildTarget"
                 Layout.fillWidth:true;elide:Text.ElideRight
                 text:(dock.locked?"🔒  ":dock.kind>=0?(Art.icons[dock.kind]||"")+"  ":"")+
-                    (dock.marking?qsTr("Select a spot")+"  ↘":dock.corner.length?
-                     (dock.rect[2]-dock.rect[0]+1)+" × "+(dock.rect[3]-dock.rect[1]+1)+"   ·   "+dock.count+" / "+dock.studio.catalog.maxGroup:
+                    (dock.marking?qsTr("Select a spot")+"  ↘":dock.corner.length || dock.group>=0?
+                     (dock.selectionRect[2]-dock.selectionRect[0]+1)+" × "+(dock.selectionRect[3]-dock.selectionRect[1]+1)+"   ·   "+(dock.group>=0?dock.batch.length:dock.count)+" / "+dock.studio.catalog.maxGroup:
                      [qsTr("Floor"),qsTr("Wall"),qsTr("On top"),qsTr("Rug")][dock.surface]+
                      "   ·   "+(dock.column+1)+" · "+(dock.row+1))
                 color:Theme.text;font.pixelSize:14;font.bold:true
@@ -310,56 +350,84 @@ Rectangle {
             Item {Layout.fillWidth:true}
         }
         RowLayout {
-            visible:!!dock.edgeTarget
-            Layout.fillWidth:true;Layout.fillHeight:true;Layout.rightMargin:dock.reserved;spacing:2
+            visible:!dock.selected
+            Layout.fillWidth:true;Layout.rightMargin:dock.reserved;spacing:4
             Chip {
-                text:"‹"; font.pixelSize:22;implicitWidth:32;Accessible.name:qsTranslate("Studio","Back")
-                onClicked:dock.select(-1,0,0)
+                objectName:"studioBrush_-2"
+                readonly property bool compactIcon:dock.width<340 || (dock.compact && history.visible && dock.width<460)
+                Layout.fillWidth:!compactIcon;Layout.preferredWidth:compactIcon?36:-1
+                glyph:compactIcon?"furnish":""
+                text:qsTranslate("Studio","Objects");picked:dock.mode==="objects"
+                enabled:!dock.dismantle || dock.mode==="objects"
+                onClicked:dock.chooseMode("objects")
             }
-            ListView {
-                Layout.fillWidth:true;Layout.fillHeight:true;orientation:ListView.Horizontal;clip:true
-                model:visible?Art.walls.length:0
+            Chip {
+                objectName:"studioBuildFloors";Layout.fillWidth:true
+                visible:!dock.dismantle;text:qsTr("Floor");picked:dock.mode==="floor"
+                onClicked:dock.chooseMode("floor")
+            }
+            Chip {
+                objectName:"studioBuildWalls";Layout.fillWidth:true
+                visible:!dock.dismantle && dock.studio.canRestyle;text:qsTr("Wall");picked:dock.mode==="wall"
+                onClicked:dock.chooseMode("wall")
+            }
+        }
+        Flow {
+            id:materials
+            visible:!dock.selected && dock.mode!=="objects" && !dock.dismantle
+            Layout.fillWidth:true;spacing:2
+            readonly property bool walls:dock.mode==="wall"
+            readonly property var choices:visible?(walls?[-1,0,1,2,3,4,5,6]:[8,2,0,1,3,4,5,6,-1]):[]
+            readonly property int chipWidth:dock.materialWrap?Math.floor((width-8)/5):
+                Math.max(32,Math.min(49,Math.floor((width-2*choices.length)/(choices.length+1))))
+            Repeater {
+                model:materials.choices
                 delegate:Chip {
-                    required property int index
-                    objectName:"studioWallStyle_"+index
-                    width:51;height:42
-                    picked:index===(dock.studio.room.style?.[1]||0)
-                    Accessible.name:qsTr("Wall")+" "+Art.walls[index]
-                    onClicked:dock.finishWall(index)
+                    required property int modelData
+                    objectName:(materials.walls?"studioWallStyle_":"studioBrush_")+modelData
+                    width:materials.chipWidth;height:39
+                    glyph:modelData===-1?(materials.walls?"reset":"erase"):""
+                    picked:materials.walls && dock.wallCode>=0 ? (dock.wallCode&7)===modelData : dock.brush===modelData
+                    Accessible.name:modelData===-1?qsTranslate("Channels","Remove"):
+                        (materials.walls?qsTr("Wall")+" "+Art.walls[modelData]:qsTr("Floor")+" "+(modelData===8?"🪨":Art.floors[modelData]))
+                    ToolTip.visible:hovered;ToolTip.text:Accessible.name;ToolTip.delay:420
+                    onClicked: {
+                        if(materials.walls)dock.finishWall(modelData)
+                        else dock.brush=picked?-2:modelData
+                    }
                     Canvas {
-                        anchors.centerIn:parent;width:42;height:28
+                        anchors.centerIn:parent;width:Math.min(36,parent.width-7);height:27;visible:parent.modelData>=0
+                        readonly property string materialState:[materials.walls,parent.modelData,dock.studio.room.theme,dock.studio.season].join("/")
+                        onMaterialStateChanged:requestPaint()
                         onPaint:{
-                            const c=getContext("2d");c.reset();c.scale(width/120,height/72)
-                            Art.floor(c,{w:2,h:1,theme:dock.studio.room.theme,style:[0,parent.index,0]},0)
+                            const c=getContext("2d");c.reset()
+                            if(materials.walls) {
+                                c.scale(width/60,height/72)
+                                Art.floor(c,{w:1,h:1,theme:dock.studio.room.theme,style:[0,parent.modelData,0]},0)
+                            } else {
+                                c.scale(width/60,height/48)
+                                Art.floorMaterial(c,{w:1,h:1,theme:dock.studio.room.theme,style:[parent.modelData]},60,48,
+                                    dock.studio.season,[],"",()=>.5)
+                            }
                         }
                     }
                 }
             }
-        }
-        ListView {
-            Layout.fillWidth:true;Layout.fillHeight:true;Layout.rightMargin:dock.reserved
-            visible:!dock.selected && !dock.edgeTarget
-            spacing:4;clip:true
-            orientation:ListView.Horizontal
-            model:!visible ? [] : dock.dismantle?[-2]:[-2,8,2,0,1,3,4,5,6,-1]
-            delegate: Chip {
-                required property int modelData
-                objectName:"studioBrush_"+modelData
-                width:42;height:42
-                glyph:modelData===-2?(dock.dismantle?"erase":"furnish"):modelData===-1?"erase":""
-                Accessible.name:modelData===-2?qsTr("Select a spot"):modelData===-1?qsTranslate("Channels","Remove"):qsTr("Floor")+" "+(modelData===8?"🪨":Art.floors[modelData])
-                picked:dock.brush===modelData
-                onClicked:dock.brush=picked?-2:modelData
-                Canvas {
-                    anchors.centerIn:parent;width:32;height:28;visible:parent.modelData>=0
-                    onPaint:{
-                        const c=getContext("2d");c.reset();c.scale(32/60,28/48)
-                        Art.floorMaterial(c,{w:1,h:1,theme:dock.studio.room.theme,style:[parent.modelData]},60,48,
-                            dock.studio.season,[],"",()=>.5)
-                    }
-                }
+            Chip {
+                visible:materials.visible
+                enabled:dock.studio.canRestyle
+                objectName:"studioSurface_"+(materials.walls?1:0)
+                readonly property int section:materials.walls?5:4
+                readonly property int finish:materials.walls ? dock.wallFinish : dock.studio.room.style?.[section]||0
+                width:materials.chipWidth;height:39
+                font.pixelSize:21
+                text:dock.studio.finishIcons[finish]
+                Accessible.name:(materials.walls?qsTr("Wall"):qsTranslate("Channels","Whole room"))+" · "+dock.studio.finishNames[finish]
+                ToolTip.visible:hovered;ToolTip.text:Accessible.name;ToolTip.delay:420
+                onClicked:dock.finishSurface(section)
             }
         }
+        Item {visible:!dock.selected;Layout.fillHeight:true}
         Flow {
             visible:dock.sections.length>0
             Layout.fillWidth:true

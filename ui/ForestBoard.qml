@@ -15,6 +15,7 @@ ArcadeBoard {
     property var roads: []
     property var approaches: []
     property int danger: 0
+    property int vanguard: -1
     readonly property var lives: defenseState.lives || []
     readonly property var gold: defenseState.gold || []
     readonly property var ready: defenseState.ready || []
@@ -114,20 +115,25 @@ ArcadeBoard {
                 const edges=new Map()
                 for (let i=0;i<path.length;++i) {
                     occupied[path[i]]=true
-                    if(i>0 && i>=path.length-4)edges.set(path[i-1],path[i])
+                    if(i>0 && i>=path.length-4)edges.set(path[i-1],{next:path[i],steps:path.length-i})
                 }
                 return edges
             })
             roads = occupied
             terrain.routes = defenseState.paths
         }
-        let dangerMask=0
+        let dangerMask=0, lead=-1, distance=Infinity
         const mobs = new Map()
         for (const m of defenseState.mobs||[]) {
             mobs.set(m.id,m)
-            if (approaches[m.path]?.get(m.cell)===m.next)
-                dangerMask |= 1<<Math.floor(m.path/2)
+            const edge=approaches[m.path]?.get(m.cell)
+            if (edge?.next!==m.next) continue
+            const laneTeam=Math.floor(m.path/2)
+            dangerMask |= 1<<laneTeam
+            const left=edge.steps*10-m.part
+            if (laneTeam===team && left<distance) { distance=left; lead=m.id }
         }
+        vanguard = fighting ? lead : -1
         danger = fighting ? dangerMask : 0
         const money=gold[seat] ?? 0
         if (fighting && previousGold>=0 && money>previousGold && visible) {
@@ -240,7 +246,8 @@ ArcadeBoard {
             if(shot && now>=shot.born+shot.arrival) {
                 root.nextContact=null
                 if(now-shot.born<root.effectLifetime)
-                    root.cue("game-"+root.kinds[shot.kind===7 ? 3 : shot.kind],true)
+                    root.cueAt("game-"+root.kinds[shot.kind===7 ? 3 : shot.kind],board,
+                               (root.cellX(shot.to)+.5)*board.tile,(root.cellY(shot.to)+.5)*board.tile,true)
             }
             if (root.effects.length && now-root.effects[0].born>=root.effectLifetime)
                 root.effects = root.effects.filter(e => now-e.born<root.effectLifetime)
@@ -865,8 +872,8 @@ ArcadeBoard {
                     model:root.teams
                     Rectangle {
                         required property int index
-                        objectName:"forestDanger_"+index
-                        visible:!!(root.danger & (1<<index)) && root.lives[index]>0 &&
+                        objectName:index===root.team ? "" : "forestDanger_"+index
+                        visible:index!==root.team && !!(root.danger & (1<<index)) && root.lives[index]>0 &&
                                 !root.impacts.some(hit=>hit.team===index)
                         readonly property real angle:root.gateAngle(index)*Math.PI/180
                         width:Math.max(18,Math.min(32,board.tile*.98));height:width;radius:width/2
@@ -1099,6 +1106,23 @@ ArcadeBoard {
                             anchors.horizontalCenterOffset:mob.flying?mob.width*.16:0
                             width: parent.width*(mob.flying?.72:.93); height: width*.4; radius: height/2; color: "#79182735"
                             border.color: Info.color(Math.floor(mob.path/2)); border.width: Math.max(1,board.tile*.065)
+                        }
+                        Loader {
+                            active:mob.visible && root.vanguard===mob.unitId && !root.impacts.some(hit=>hit.team===root.team)
+                            anchors.horizontalCenter:parent.horizontalCenter
+                            y:-height-(mob.fx || mob.warn ? 15 : 2)
+                            z:12
+                            sourceComponent:Rectangle {
+                                objectName:"forestDanger_"+root.team
+                                width:Math.max(33,Math.min(49,board.tile*2));height:width*.56;radius:height*.42
+                                color:"#ef20192d";border.color:root.tints[mob.flying?3:1];border.width:1.6
+                                Text {
+                                    anchors.centerIn:parent;font.bold:true;font.pixelSize:parent.height*.78
+                                    color:parent.border.color;text:"! "+root.elements[mob.flying?3:1]
+                                }
+                                Text { anchors.horizontalCenter:parent.horizontalCenter;y:parent.height-5
+                                    text:"▾";font.pixelSize:12;color:parent.border.color }
+                            }
                         }
                         Label {
                             visible: mob.fx!==0 || mob.warn>0

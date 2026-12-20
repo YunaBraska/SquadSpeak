@@ -40,7 +40,15 @@ ArcadeBoard {
     property var ships: []
     property double departure: 0
     readonly property real fraction: scenery.fraction(departure,100)
-    function updateFleet() { fleet.snapshot(ships,chart,inks) }
+    function updateFleet() { fleet.snapshot(ships,chart,inks,selected) }
+    readonly property var arrivals: {
+        const first=[]
+        if (selected>=0) for(const ship of ships) {
+            if(ship[1]===selected) first.push(ship[2])
+            if(first.length===2)break
+        }
+        return first
+    }
     onChartChanged: {
         if(routes) routes.requestPaint()
         if(fleet && ships.length) updateFleet()
@@ -96,7 +104,7 @@ ArcadeBoard {
         targets=(ports[selected]?.[5]||[]).filter(i=>canRoute(selected,i))
     }
     onNetworkKeyChanged:updateTargets()
-    onSelectedChanged:if(ports)updateTargets()
+    onSelectedChanged: { if(ports)updateTargets(); if(fleet && ships.length)updateFleet() }
     function route(from,to) {
         if (from===selected && targets.includes(to)) {
             if(play({op:"route",from:from,to:to})) {
@@ -176,6 +184,7 @@ ArcadeBoard {
                     for(const j of shown) {
                         const x=root.px(i),y=root.py(i),dx=root.px(j)-x,dy=root.py(j)-y, c1=p[4].includes(j)
                         const open=p[5].includes(j)
+                        c.globalAlpha=root.selected<0 || active || j===root.selected ? 1 : .24
                         c.strokeStyle=!open?"#95a9c2":active?"#ffdc62":Info.playerColor(p[2]); c.lineWidth=c1?3.5:2.4
                         c.setLineDash(c1 && open ? [] : [3,5])
                         c.beginPath();c.moveTo(x,y);c.lineTo(x+dx,y+dy);c.stroke()
@@ -310,7 +319,7 @@ ArcadeBoard {
                     if (owner>=0 && root.d.started) {
                         if(port.initialized){effects.restart();capture.restart();flag.restart()}
                         if (initialized && (owner===root.seat || previousOwner===root.seat))
-                            root.cue(owner===root.seat?"piece-core":"game-extinguish")
+                            root.cueAt(owner===root.seat?"piece-core":"game-extinguish",port,width/2,height/2)
                     }
                     previousOwner=owner
                 }
@@ -336,6 +345,23 @@ ArcadeBoard {
                     active: port.owner>=0 && root.ports.findIndex(p=>p[2]===port.owner)===port.index
                     x: -width*.13; y: 0; width: Math.max(16,port.width*.32); height: width
                     sourceComponent: ArcadeAvatar { focusBoard:root; pane: root.pane; seat: port.owner }
+                }
+                Row {
+                    anchors.horizontalCenter:parent.horizontalCenter
+                    y: parent.height*.71
+                    spacing:2
+                    z:7
+                    Repeater {
+                        model:port.chosen?root.arrivals:[]
+                        Rectangle {
+                            required property int modelData
+                            required property int index
+                            objectName:"arrival_"+index
+                            width:Math.max(14,Math.min(21,port.width*.27));height:width;radius:width/2
+                            color:Info.playerColor(modelData);border.color:"#152339";border.width:1.5
+                            Text { anchors.centerIn:parent;text:index+1;color:"#101826";font.bold:true;font.pixelSize:parent.width*.7 }
+                        }
+                    }
                 }
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom

@@ -17,6 +17,28 @@ function inside(room,x,y) {
     const shape=room.style?.[2]||0, wing=Math.floor(room.w/3)
     return !shape || y<Math.floor(room.h*2/3) || (x<room.w-wing && (shape===1 || x>=wing))
 }
+function exposedEdge(room,x,y,side) {
+    const neighbor=[[0,-1],[1,0],[0,1],[-1,0]][side]
+    return !!neighbor && inside(room,x,y) && !inside(room,x+neighbor[0],y+neighbor[1])
+}
+function edgeRect(x,y,side) {
+    return [60*x+(side===1?48:0),side===0 && y===0?0:72+48*y+(side===2?36:0),
+        side%2?12:60,side===0 && y===0?72:side%2?48:12]
+}
+function wallOverrides(room) {
+    const records=[], walls=room.walls||""
+    for(let i=0;i<walls.length;i+=4) {
+        const code=parseInt(walls[i+3],36)
+        records.push({x:parseInt(walls[i],36),y:parseInt(walls[i+1],36),side:Number(walls[i+2]),
+                      material:code&7,finish:code>>3})
+    }
+    return records
+}
+function wallOverride(room,x,y,side) {
+    const key=x.toString(36)+y.toString(36)+side, walls=room.walls||""
+    for(let i=0;i<walls.length;i+=4)if(walls.slice(i,i+3)===key)return parseInt(walls[i+3],36)
+    return -1
+}
 // The same grid and the same camera scale apply on both sides of each doorway.
 function edge(room,side,offset) {
     if(side%2)return {x:side===1?room.w-1:0,y:offset??Math.floor(room.h/2)}
@@ -414,15 +436,15 @@ function sunbeams(c,panes,phase) {
 }
 // Trace the cutaway walls in room coordinates. Open only actual thresholds
 // and glazed spans. A notched floor has its own inner corners.
-function wallTrim(room) {
-    return [null,"#ac705a","#8296a3","#b98052","#6ab7c6","#51805e","#915a40"][room.style?.[1]] ||
+function wallTrim(room,material=room.style?.[1]) {
+    return [null,"#ac705a","#8296a3","#b98052","#6ab7c6","#51805e","#915a40"][material] ||
         (colors[room.theme]||colors[0])[2]
 }
-function rim(c,room,doors,trim) {
+function rim(c,room,doors,trim,overrides) {
     const w=room.w*60, bottom=72+room.h*48, shape=room.style?.[2]||0
     const wing=shape?Math.floor(room.w/3)*60:0, elbow=shape?72+Math.floor(room.h*2/3)*48:bottom
     const left=shape===2?wing:0, right=w-wing
-    function edge(side,at,lo,hi) {
+    function edge(side,at,lo,hi,paint=trim,openings=doors,material=-1,surface=0) {
         const vertical=side%2, sign=side===1||side===2?-1:1
         function strip(start,end) {
             if(end<=start)return
@@ -436,14 +458,31 @@ function rim(c,room,doors,trim) {
             const shade=c.createLinearGradient(vertical?at:0,vertical?0:at,vertical?at+sign*(depth+14):0,vertical?0:at+sign*(depth+14))
             shade.addColorStop(0,"#a5262a39");shade.addColorStop(.58,"#503e3343");shade.addColorStop(1,"#003e3343")
             band(0,depth+14,shade)
-            band(0,depth,tint(trim,-.64))
-            band(1,depth-3,tint(trim,-.30))
-            band(2,back?3:side===2?8:6,trim)
-            band(2,1.8,tint(trim,.62))
+            band(0,depth,tint(paint,-.64))
+            band(1,depth-3,tint(paint,-.30))
+            band(2,back?3:side===2?8:6,paint)
+            band(2,1.8,tint(paint,.62))
+            if(surface) {
+                if(vertical)finish(c,surface,sign>0?at:at-depth,start,depth,end-start)
+                else finish(c,surface,start,sign>0?at:at-depth,end-start,depth)
+            }
             if(!back)band(depth-3,2,"#74312636")
+            // The cutaway keeps the floor accessible. A few material joints
+            // make the painted side readable even without an upright wall.
+            if(material>0 && !back) {
+                const spacing=material===1?12:material===6?15:24
+                for(let t=start+spacing;t<end;t+=spacing) {
+                    c.fillStyle=tint(paint,-.42)
+                    if(vertical)c.fillRect(at+sign*3,t,sign*(depth-5),1)
+                    else c.fillRect(t,at+sign*3,1,sign*(depth-5))
+                    c.fillStyle=tint(paint,.42)
+                    if(vertical)c.fillRect(at+sign*3,t+1,sign*(depth-5),1)
+                    else c.fillRect(t+1,at+sign*3,1,sign*(depth-5))
+                }
+            }
         }
         let start=lo
-        for(const [a,b] of doors.filter(d=>d.side===side).map(opening).sort((a,b)=>a[0]-b[0])) {
+        for(const [a,b] of openings.filter(d=>d.side===side).map(opening).sort((a,b)=>a[0]-b[0])) {
             strip(start,Math.min(hi,a));start=Math.max(start,b)
         }
         strip(start,hi)
@@ -454,6 +493,13 @@ function rim(c,room,doors,trim) {
     if(left){edge(2,elbow,0,left+13);edge(3,left,elbow,bottom)}
     if(wing){edge(2,elbow,right-13,w);edge(1,right,elbow,bottom)}
     edge(2,bottom,left,right)
+    for(const {x,y,side,material,finish:surface} of overrides) {
+        if(!exposedEdge(room,x,y,side))continue
+        const outer=side===0?y===0:side===1?x===room.w-1:side===2?y===room.h-1:x===0
+        const at=side===0?(y===0?0:72+y*48):side===1?(x+1)*60:side===2?72+(y+1)*48:x*60
+        const start=side%2?72+y*48:x*60
+        edge(side,at,start,start+(side%2?48:60),wallTrim(room,material),outer?doors:[],material,surface)
+    }
 }
 function steppingStones(c,mid,y,r,season=0) {
     for(const side of [-1,1]) {
@@ -614,18 +660,9 @@ function clipRoom(c,room) {
     }
 }
 
-function floor(c,room,night,cuts=[],doors=null,season=0,festival="") {
-    const w=room.w*60,h=room.h*48,col=colors[room.theme]||colors[0],r=Landscape.randomFor(room.w+room.theme*448)
-    const [,wall]=room.style||[0,0,0]
-    const hedge=wall===5 && room.theme===8
+function paintNorthWall(c,room,w,wall,night,season,festival,r,surface=room.style?.[5]) {
+    const col=colors[room.theme]||colors[0], hedge=wall===5 && room.theme===8
     const leaves=Landscape.foliage[season]
-    c.save()
-    clipRoom(c,room)
-    c.save();clipNorth(c,w,h,doors,0)
-    // Cross-section of the platform: the front riser and rim form a single
-    // raised slab, without changing the walking or doorway coordinates.
-    box(c,0,0,w,h+90,10,"#2a2a3a")
-    box(c,1,1,w-2,h+84,8,tint(col[1],-.20))
     const plaster=c.createLinearGradient(0,0,0,72)
     plaster.addColorStop(0,tint(col[1],.35));plaster.addColorStop(.24,col[1]);plaster.addColorStop(.83,tint(col[1],-.19));plaster.addColorStop(1,tint(col[1],-.35))
     c.fillStyle=plaster;c.fillRect(0,0,w,72)
@@ -692,10 +729,30 @@ function floor(c,room,night,cuts=[],doors=null,season=0,festival="") {
         box(c,0,0,w,5,0,tint(col[1],-.50))
         box(c,0,1,w,2,0,tint(col[1],.55))
         box(c,0,55,w,5,0,tint(col[1],-.38))
-        box(c,0,60,w,8,1,tint(wallTrim(room),-.22))
+        box(c,0,60,w,8,1,tint(wallTrim(room,wall),-.22))
         line(c,0,60,w,60,1.5,"#94fff4d9")
     }
-    finish(c,room.style?.[5],0,0,w,59)
+    finish(c,surface,0,0,w,59)
+}
+
+function floor(c,room,night,cuts=[],doors=null,season=0,festival="") {
+    const w=room.w*60,h=room.h*48,col=colors[room.theme]||colors[0],r=Landscape.randomFor(room.w+room.theme*448)
+    const [,wall]=room.style||[0,0,0]
+    const hedge=wall===5 && room.theme===8
+    const overrides=wallOverrides(room)
+    c.save()
+    clipRoom(c,room)
+    c.save();clipNorth(c,w,h,doors,0)
+    // Cross-section of the platform: the front riser and rim form a single
+    // raised slab, without changing the walking or doorway coordinates.
+    box(c,0,0,w,h+90,10,"#2a2a3a")
+    box(c,1,1,w-2,h+84,8,tint(col[1],-.20))
+    paintNorthWall(c,room,w,wall,night,season,festival,r)
+    for(const segment of overrides)if(segment.y===0 && segment.side===0 && exposedEdge(room,segment.x,0,0)) {
+        c.save();c.translate(segment.x*60,0);c.beginPath();c.rect(0,0,60,72);c.clip()
+        paintNorthWall(c,room,60,segment.material,night,season,festival,Landscape.randomFor(segment.x+room.theme*448),segment.finish)
+        c.restore()
+    }
     c.restore()
     c.save();c.translate(0,72)
     floorMaterial(c,room,w,h,season,doors,festival,r)
@@ -737,7 +794,7 @@ function floor(c,room,night,cuts=[],doors=null,season=0,festival="") {
     }
     c.restore()
     c.save();c.translate(0,-72)
-    if(doors)rim(c,room,doors,trim)
+    if(doors)rim(c,room,doors,trim,overrides)
     c.restore()
     if(night) {c.globalAlpha=(hedge?.30:.42)*Number(night);c.fillStyle="#191747";c.fillRect(0,-71,w,h+72)}
     c.restore();c.restore()

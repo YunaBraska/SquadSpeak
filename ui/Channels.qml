@@ -3593,8 +3593,8 @@ PanelWindow {
                             forceActiveFocus()
                         }
                         onClosed: root.gameSelected = false
-                        onFeedbackRequested: kind => {
-                            if (root.voice.eventSounds) audio.playEvent(kind, "", ArcadeInfo.actionCue(gamePane.game.game,kind))
+                        onFeedbackRequested: (kind,pan) => {
+                            if (root.voice.eventSounds) audio.playEvent(kind, "", ArcadeInfo.actionCue(gamePane.game.game,kind,pan))
                         }
                     }
                     ColumnLayout {

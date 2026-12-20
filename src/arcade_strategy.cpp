@@ -38,6 +38,7 @@ void Arcade::Cloud::begin(Arcade& a) {
     blocks = {};
     strikes = {};
     breached[0] = breached[1] = 0;
+    lastDuel[0] = lastDuel[1] = -1;
     units.clear();
     for (int i = 0; i < a.capacity; ++i)
         for (int j = 0; j < 8; ++j) {
@@ -62,6 +63,7 @@ void Arcade::Cloud::fillBots(Arcade& a) {
                                  {0, 1, 2, 3, 4, 5, 6, 7},
                                  {1, 6, 2, 5, 0, 7, 3, 4}};
         int count = 8 - line.count(-1);
+        const bool firstDeployment = count == 0;
         // A single exposed flank last wave takes priority over this wave's wind.
         const int loss = breached[s % 2];
         int focus = bot.skill && (loss == 1 || loss == 2) ? loss - 1 :
@@ -82,6 +84,19 @@ void Arcade::Cloud::fillBots(Arcade& a) {
                            : style == BotProfile::Bold ? 0 : (j + wave + wind) % 3;
             line[j] = a.roll(16) < 3 - bot.skill + bot.curiosity ? a.roll(3) : kind;
             ++count;
+        }
+        // One counter at the front, based only on a public result. Never
+        // rewrite a human's partial deployment during a disconnect.
+        if (bot.skill && count == 4 && firstDeployment) {
+            for (int road : {focus, 1-focus}) {
+                const int duel = lastDuel[road];
+                if (duel < 0 || duel / 9 == s % 2) continue;
+                auto first = line.begin() + 4 * road;
+                auto defender = std::find_if(first, first+4, [](int kind) { return kind>=0; });
+                if (defender == first+4) continue;
+                *defender = (duel / 3 + 2) % 3;
+                break;
+            }
         }
         ready[s] = count == 4;
     }
@@ -107,9 +122,15 @@ bool Arcade::Cloud::tick(Arcade& a) {
     blocks = {};
     strikes = {};
     QVector<int> damage(units.size()), movement(units.size()), killer(units.size(), -1);
-    auto strike = [&](int target, int amount, int owner) {
+    auto strike = [&](int target, int amount, int attacker) {
         damage[target] += amount;
-        if (killer[target] < 0 && damage[target] >= units[target].hp) killer[target] = owner;
+        if (killer[target] < 0 && damage[target] >= units[target].hp) {
+            const auto& victor = units[attacker];
+            const auto& fallen = units[target];
+            killer[target] = victor.owner;
+            // Last confirmed casualty per road, never the next hidden formation.
+            lastDuel[fallen.lane] = (victor.owner % 2) * 9 + victor.kind * 3 + fallen.kind;
+        }
     };
     for (int i = 0; i < units.size(); ++i) {
         auto& u = units[i];
@@ -153,12 +174,12 @@ bool Arcade::Cloud::tick(Arcade& a) {
                 // Two public formation slots. No persistent flag or predicted block.
                 blocks.append(guard.id * 64 + v.id);
                 const int absorbed = (hit + 1) / 2;
-                strike(g, absorbed, u.owner);
+                strike(g, absorbed, i);
                 hit -= absorbed;
                 break;
             }
             strikes.append(u.id * 64 + v.id);
-            strike(target, hit, u.owner);
+            strike(target, hit, i);
             u.delay = u.kind == 0 ? 12 : u.kind == 2 ? 13 : 9;
         }
     }
@@ -193,6 +214,8 @@ QJsonObject Arcade::Cloud::view(const Arcade&, int s) const {
     QJsonObject view{{"wave", wave}, {"wind", wind}, {"fighting", fighting},
             {"lives", values(lives)}, {"ready", values(ready)}, {"line", values(lines[s])},
             {"units", group}, {"kills", values(kills)}};
+    if (!fighting && (lastDuel[0]>=0 || lastDuel[1]>=0))
+        view.insert("duels",QJsonArray{lastDuel[0],lastDuel[1]});
     if (!fighting && breached[s%2]) view.insert("breach",breached[s%2]);
     if (fighting && !blocks.isEmpty()) view.insert("blocks", blocks);
     if (fighting && !strikes.isEmpty()) view.insert("strikes", strikes);
@@ -405,17 +428,27 @@ bool Arcade::Islands::tick(Arcade& a) {
             a.winner = s;
             a.finished = true;
         }
+    // Every seat sees the same convoy. Build its public order once per tick.
+    // Route length incorporates currents and launch speed. Percent progress
+    // alone cannot tell a defender which colours will land first.
+    QVector<const Ship*> underway;
+    underway.reserve(ships.size());
+    for (const auto& ship : ships) if (ship.time>=0) underway.append(&ship);
+    std::stable_sort(underway.begin(), underway.end(), [](const Ship* x, const Ship* y) {
+        return x->length - x->time < y->length - y->time;
+    });
+    fleet = {};
+    for (const auto* f : underway)
+        fleet.append(QJsonArray{f->from, f->to, f->owner, 100 * f->time / f->length});
     return true;
 }
 
 QJsonObject Arcade::Islands::view(const Arcade& a, int) const {
-    QJsonArray islands, fleet;
+    QJsonArray islands;
     for (int i = 0; i < ports.size(); ++i) {
         const auto& p = ports[i];
         islands.append(QJsonArray{p.x, p.y, p.owner, p.stock, values(p.routes), targets[i], p.type, p.armor, p.level});
     }
-    for (const auto& f : ships)
-        if (f.time >= 0) fleet.append(QJsonArray{f.from, f.to, f.owner, 100 * f.time / f.length});
     return {{"ports", islands}, {"ships", fleet}, {"captures", values(captures)}, {"started", sailing},
             {"tide", tide}, {"nextTide", nextTide}, {"tideSeconds", 15 - a.clock % 150 / 10}};
 }
@@ -728,6 +761,7 @@ QJsonObject Arcade::Relic::view(const Arcade&, int) const {
 void Arcade::Storm::setup(Arcade& a) {
     crossing = a.roll(2);
     links = 1 + a.roll(3);
+    nextLinks = 1 + a.roll(3);
     wind = a.roll(3);
     nextGold = (wind + 1 + a.roll(2)) % 3;
     terrain = {0, 1, 2};
@@ -767,13 +801,17 @@ bool Arcade::Storm::act(Arcade&, int s, const QJsonObject& in) {
 }
 
 bool Arcade::Storm::tick(Arcade& a) {
-    const auto connected = [this](int from, int to) {
-        return std::abs(from - to) == 1 && (links & (1 << std::min(from, to)));
+    constexpr int stride[] = {10,15,8};
+    constexpr int distance = 180, terrainBonus = 2;
+    constexpr int fastestStride = *std::max_element(std::begin(stride), std::end(stride));
+    const auto connected = [](int from, int to, int mask) {
+        return std::abs(from - to) == 1 && (mask & (1 << std::min(from, to)));
     };
     if (a.clock % 75 == 0) {
         wind = nextGold;
         nextGold = (wind + 1 + a.roll(2)) % 3;
-        links = 1 + a.roll(3);
+        links = nextLinks;
+        nextLinks = 1 + a.roll(3);
         supply.fill(0);
         spent.fill(false);
     }
@@ -796,8 +834,13 @@ bool Arcade::Storm::tick(Arcade& a) {
             int value = a.roll(10 - 3*bot.skill) + (i == nextGold ? 3 : 0);
             if (control[i] == s%2 && bot.style == BotProfile::Cautious) value += 4;
             if (control[i] == 1-s%2 && bot.style == BotProfile::Bold) value += 4;
+            // If even the fastest unit cannot reach the current span,
+            // plan support via the publicly announced replacement.
+            const int fastest = std::max(fastestStride, stride[terrain[i]] + terrainBonus);
+            const bool changing = (75 - a.clock%75) * fastest < distance;
+            const int mask = bot.skill && changing ? nextLinks : links;
             for (int other = 0; other < 3; ++other)
-                if (connected(i, other) && control[other] == s % 2) value += 2;
+                if (connected(i, other, mask) && control[other] == s % 2) value += 2;
             value += defending[i] * (bot.support - 8);
             if (threat[i] && !defending[i]) value += 18 + threat[i]->progress / 12;
             if (value > best) { lane = i; best = value; }
@@ -811,15 +854,14 @@ bool Arcade::Storm::tick(Arcade& a) {
     }
 
     Unit* front[2][3]{};
-    int limit[2][3]{{180,180,180},{180,180,180}};
-    constexpr int stride[] = {10,15,8};
+    int limit[2][3]{{distance,distance,distance},{distance,distance,distance}};
     for (auto& unit : units) {
         const int side = unit.owner % 2;
         auto& next = limit[side][unit.lane];
-        const int bonus = terrain[unit.lane] == unit.kind ? 2 : 0;
+        const int bonus = terrain[unit.lane] == unit.kind ? terrainBonus : 0;
         unit.progress = std::min(next, unit.progress + stride[unit.kind] + bonus);
         next = std::max(0, unit.progress - 39);
-        if (unit.progress == 180) front[side][unit.lane] = &unit;
+        if (unit.progress == distance) front[side][unit.lane] = &unit;
         if (unit.wait > 0) --unit.wait;
     }
     int hits[2][3]{};
@@ -838,15 +880,15 @@ bool Arcade::Storm::tick(Arcade& a) {
                 else if (actor->kind != rival->kind) --hit;
                 if (terrain[lane] == actor->kind) ++hit;
                 for (int other = 0; other < 3; ++other)
-                    if (connected(lane, other) && front[side][other] && !front[1-side][other]) ++hit;
+                    if (connected(lane, other, links) && front[side][other] && !front[1-side][other]) ++hit;
                 hits[side][lane] = strikePower(hit, a.botSeed, a.clock, actor->id);
                 actor->wait = 5;
             } else if (actor) {
                 control[lane] = side;
                 // Only uninterrupted control produces points. A linked enemy
                 // foothold impedes supply without ever reversing earned points.
-                const bool flanked=(lane>0 && connected(lane-1,lane) && front[1-side][lane-1]) ||
-                                   (lane<2 && connected(lane,lane+1) && front[1-side][lane+1]);
+                const bool flanked=(lane>0 && connected(lane-1,lane,links) && front[1-side][lane-1]) ||
+                                   (lane<2 && connected(lane,lane+1,links) && front[1-side][lane+1]);
                 const int gain = lane==wind ? 2 : (flanked && a.clock%2 ? 0 : 1);
                 points[side] = std::min(1200,points[side]+gain);
                 credit[actor->owner] += gain;
@@ -873,7 +915,7 @@ QJsonObject Arcade::Storm::view(const Arcade& a, int seat) const {
     QJsonArray rows;
     for (const auto& u : units)
         rows.append(QJsonArray{u.id, u.owner, u.lane, u.kind, u.progress, u.hp});
-    QJsonObject data{{"crossing",crossing}, {"links",links}, {"units",rows},
+    QJsonObject data{{"crossing",crossing}, {"links",links}, {"nextLinks",nextLinks}, {"units",rows},
             {"wind",wind}, {"nextGold",nextGold}, {"terrain",values(terrain)},
             {"supply",supply[seat]}, {"seconds",15 - a.clock % 75 / 5},
             {"power",power[seat]}, {"kills",values(kills)},

@@ -534,7 +534,7 @@ class SceneFleet : public SceneStamps {
     static constexpr int headings = 16;
     static constexpr double turn = 2 * std::numbers::pi;
     void rebuild() {
-        atlas = QImage(cell * headings, cell * int(palette.size()), QImage::Format_ARGB32_Premultiplied);
+        atlas = QImage(cell * headings, 2 * cell * int(palette.size()), QImage::Format_ARGB32_Premultiplied);
         atlas.fill(Qt::transparent);
         if (atlas.isNull()) return;
         QPainter p(&atlas);
@@ -569,10 +569,15 @@ class SceneFleet : public SceneStamps {
                 p.restore();
             }
         }
+        // One translucent row set shares the texture and draw call. Changing
+        // the selected port just changes UVs, not the fleet geometry or atlas.
+        const auto fleet = atlas.copy(0,0,atlas.width(),atlas.height()/2);
+        p.setOpacity(.3);
+        p.drawImage(0,atlas.height()/2,fleet);
     }
 public:
     SceneFleet() : SceneStamps(24) {}
-    Q_INVOKABLE void snapshot(const QVariantList& ships, const QList<QPointF>& ports, const QStringList& colors) {
+    Q_INVOKABLE void snapshot(const QVariantList& ships, const QList<QPointF>& ports, const QStringList& colors, int selected = -1) {
         if (colors != palette) {
             palette = colors;
             rebuild();
@@ -588,7 +593,9 @@ public:
             const int heading = (headings + qRound(headings * std::atan2(route.y(), route.x()) / turn)) % headings;
             const double start = row[4].toDouble() / 100;
             const double end = row[3].toDouble() / 100;
-            stamps.append({QRectF(heading * cell, owner * cell, cell, cell),
+            const bool dim = selected>=0 && from!=selected && to!=selected;
+            const int tile = owner + (dim ? int(palette.size()) : 0);
+            stamps.append({QRectF(heading * cell, tile * cell, cell, cell),
                            ports[from] + route * start, route * (end - start)});
         }
         update();

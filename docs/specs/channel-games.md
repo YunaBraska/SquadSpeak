@@ -827,6 +827,18 @@ down to 32 pixels. Hit targets and positions stay in board coordinates.
 Cloudwatch and Stormbridge use directional artwork. The front ranks face
 one another. On a crossing, the projected path sets the direction of travel.
 Health trails, missiles and contested capture shares use the scene clock.
+A drawn bow holds until the missile release at 185 ms. A prepared melee
+attack starts in the contact pose. Damage interrupts a swing. All three
+phases use the existing pose strip.
+
+During planning, Cloudwatch may send the last confirmed defeat on each
+road in `duels`. A negative entry means no duel. The other entries encode
+winning side × 9 + winning unit type × 3 + defeated unit type. Skilled
+bots can counter one observed winner without seeing the next formation.
+Stormbridge publishes the next crossing mask as `nextLinks`. Island Realms
+orders visible ships by remaining journey time once per tick. Frontier
+Realms sends `nextLoad` (0 for gold, 1 for wood) to describe the next
+delivery without sending worker positions.
 A volley checks its firing cells and unit types once per visible fighter.
 Cloudwatch publishes only confirmed attacker and target pairs on combat
 ticks. Each pair uses the same two six-bit slots as guard transfers. The
@@ -925,6 +937,10 @@ App/Bot Sounds controls the local effects. Muting the microphone leaves these
 cues enabled. Zero volume silences them. A critical hit can interrupt a
 routine shot. Dämmerwald groups routine shots across a volley and allows
 one ambient cue every 1.25 seconds. A crystal breach has priority.
+For directional effects the client selects a stereo variant in the left or
+right third of the local view. The centre plays the original sample.
+Voice, results and menu cues remain centred. Direction uses information
+already visible to the listener. It adds no network events.
 
 The result screen requests its cue once, after the last visible effect.
 Victory, defeat and a draw use different arrangements. A new match or a
