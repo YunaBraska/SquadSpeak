@@ -123,7 +123,7 @@ SceneMotion {
         }
         SceneWeather {
             anchors.fill: parent
-            visible: root.activeScene
+            visible: root.activeScene && root.ambience
             count: root.rain ? 46 : 26
             rain: root.rain
             snow: root.snow

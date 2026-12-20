@@ -48,7 +48,8 @@ Pane {
         music: !!profile.music; provider: profile.provider || ""
     }
     readonly property var players: game.players || []
-    readonly property var me: players.find(p => p.id === identity) || ({})
+    readonly property int localSeat: players.findIndex(p => p.id === identity)
+    readonly property var me: players[localSeat] || ({})
     readonly property bool participant: !!me.id
     readonly property bool playing: ["waiting", "preparing", "playing", "duel"].includes(game.phase)
     readonly property bool settingUp: participant && !me.ready && ["waiting", "preparing"].includes(game.phase)
@@ -292,7 +293,7 @@ Pane {
                     objectName:"arcadeTurnAvatar"
                     pane:root; seat:gameHeader.actor
                     turnMarker:actorRow.visible
-                    Accessible.name:Info.turnLabel(root.players,root.players.indexOf(root.me),seat)
+                    Accessible.name:Info.turnLabel(root.players,root.localSeat,seat)
                     Layout.preferredWidth:root.height<410 ? 22 : 26
                     Layout.preferredHeight:Layout.preferredWidth
                     onSeatChanged: if(seat>=0 && visible && !Theme.reducedMotion) handover.restart()
@@ -321,6 +322,8 @@ Pane {
                 font.pixelSize:Theme.fontSize(root.width<440 ? 13 : 15)
                 textFormat:Text.PlainText
                 readonly property bool squad:root.game.game==="neon"
+                readonly property bool cloud:root.game.game==="cloud"
+                readonly property int defeated:cloud ? root.game.data?.kills?.[root.localSeat] ?? 0 : 0
                 readonly property int points:!visibleGame ? 0 : squad ?
                     root.players.reduce((n,p)=>p.team===root.me.team?n+p.score:n,0) : (root.me.score||0)
                 readonly property bool visibleGame:root.game.phase==="playing" &&
@@ -330,11 +333,13 @@ Pane {
                     const d=root.game.data
                     if(squad)return d?.goal ? "⚑ "+points+"/"+d.goal : ""
                     if(root.game.game==="islands")return "⚑ "+points+"/"+(d?.ports?.length||0)
-                    return (root.game.game==="cloud" ? "⚔ " : "★ ")+points
+                    return cloud ? "♜ "+points+"   ⚔ "+defeated : "★ "+points
                 }
-                Accessible.name:(squad?Info.teamName(root.game.id,root.me.team)+" ":"")+
+                Accessible.name:cloud ? qsTranslate("ArcadePane","Damage")+" "+points+", "+
+                    qsTranslate("ArcadePane","Defeated")+" "+defeated :
+                    (squad?Info.teamName(root.game.id,root.me.team)+" ":"")+
                     (root.game.game==="islands"?qsTranslate("ArcadePane","Islands"):
-                    root.game.game==="cloud"?qsTranslate("ArcadePane","Damage"):qsTranslate("ArcadePane","Points"))+" "+text
+                    qsTranslate("ArcadePane","Points"))+" "+text
                 onPointsChanged:if(visible && !Theme.reducedMotion)scorePulse.restart()
                 SequentialAnimation {
                     id:scorePulse

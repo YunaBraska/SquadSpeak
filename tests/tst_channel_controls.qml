@@ -7041,13 +7041,13 @@ TestCase {
         tryVerify(()=>host.game.players[1].computer)
         verify(host.act("leave"))
     }
-    function test_arcadeGuestJoinsFromChatUntilHostLaunches() {
+    function joinArcadeFromChat(options) {
         verify(fixtures.startHost())
         verify(channel.decide(remoteChannel.ownId,true))
         verify(channel.joinSaved(channel.ownId))
         tryVerify(()=>channel.joined && channel.chatReady)
         view.chatExpanded=true
-        verify(channel.gameAction("start",{id:"",round:0,game:"trail",capacity:6,teams:6,duration:90}))
+        verify(channel.gameAction("start",Object.assign({id:"",round:0},options)))
         const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
@@ -7057,6 +7057,62 @@ TestCase {
         tryVerify(()=>{card=findChild(remotePanel,"gameCard_"+host.game.id);return card && card.visible})
         verify(fixtures.pressAccessible(findChild(card,"gameJoin")))
         tryVerify(()=>guest.visible && guest.players.length===2 && host.players.length===2)
+        return {host,guest}
+    }
+
+    function deployCloudFoxes(separateLanes) {
+        const {host,guest}=joinArcadeFromChat({game:"cloud",capacity:2,teams:2})
+        verify(host.act("launch"))
+        tryVerify(()=>host.game.phase==="playing" && guest.game.phase==="playing")
+        for (const [side,pane] of [host,guest].entries()) {
+            const lane=separateLanes ? side : 0
+            for(let slot=0;slot<4;++slot) {
+                verify(pane.act("play",{input:{op:"place",lane,slot,kind:1}}))
+                tryVerify(()=>pane.game.data.line[lane*4+slot]===1)
+            }
+        }
+        tryVerify(()=>host.game.data.fighting && guest.game.data.fighting)
+        return {host,guest}
+    }
+
+    function test_cloudDefeatedFightersDoNotScoreCastleDamage() {
+        const {host,guest}=deployCloudFoxes(false)
+        tryVerify(()=>host.game.data.kills.some(n=>n>0) && guest.game.data.kills.some(n=>n>0),15000)
+        for(const [side,pane] of [host,guest].entries()) {
+            const kills=pane.game.data.kills[side]
+            compare(pane.me.score,0)
+            const progress=visualChild(pane.contentItem,"arcadeProgress")
+            compare(progress.text.trim().split(/\s+/).slice(-1)[0],String(kills))
+            verify(visualChild(pane.contentItem,"cloudDeparture")?.visible)
+            verify(!visualChild(pane.contentItem,"cloudBreakthrough"))
+        }
+    }
+
+    function test_cloudBreakthroughReachesBothKeepsWithoutDefeat() {
+        const {host,guest}=deployCloudFoxes(true)
+        const loss=side=>visualChild(host.contentItem,"cloudLoss_"+side)
+        tryVerify(()=>loss(0)?.active || loss(1)?.active,14000)
+        verify(!visualChild(host.contentItem,"cloudDeparture")?.visible,
+               "Scoring a hit on a keep must never play the collapse of a defeated fighter")
+        tryVerify(()=>host.game.data.wave===2 && guest.game.data.wave===2,5000)
+        for(const [side,pane] of [host,guest].entries()) {
+            compare(pane.me.score,4)
+            compare(pane.game.data.kills[side],0)
+            compare(pane.game.data.lives[1-side],28)
+            const damage=visualChild(pane.contentItem,"cloudLoss_"+(1-side))
+            verify(damage.visible && damage.amount===-4)
+            const progress=visualChild(pane.contentItem,"arcadeProgress")
+            verify(progress.text.includes("4") && progress.text.includes("0"))
+        }
+        tryVerify(()=>visualChild(host.contentItem,"cloudSlot_0").enabled)
+        const arrival=visualChild(host.contentItem,"cloudBreakthrough")
+        verify(arrival?.visible,"The last fighter completes its approach after the planning controls return")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/cloud-breach.png"))
+        tryVerify(()=>!visualChild(host.contentItem,"cloudBreakthrough"))
+    }
+
+    function test_arcadeGuestJoinsFromChatUntilHostLaunches() {
+        const {host,guest}=joinArcadeFromChat({game:"trail",capacity:6,teams:6,duration:90})
         verify(!visualChild(guest.contentItem,"gameRadio").visible)
         verify(visualChild(host.contentItem,"gameRadio").visible)
         compare(guest.players[1].id,remoteChannel.ownId)

@@ -133,7 +133,13 @@ ArcadeBoard {
                         mode==="baton" ? (d.token?.[2] ?? -1) : -1)
     }
     Rectangle { anchors.fill:parent;color:"#0c1529" }
-    ArcadeLandscape { id:scenery; scene: "trail"; match: root.game.id||"" }
+    ArcadeLandscape {
+        id:scenery; scene:"trail"; match:root.game.id||""
+        // Leave scheduling headroom for the third sample before the next 100 ms move.
+        motionInterval:28
+        // Keep the light and tilt. Only animate particles when there is a visible margin.
+        ambience:field.width*field.height<width*height*.8
+    }
     Item {
         id: field
         readonly property real hudHeight:root.mode==="shed" ? 50 : 36
@@ -183,6 +189,7 @@ ArcadeBoard {
             return result
         }
         component Layer: Canvas {
+            smooth:false
             // Rasterize once in screen orientation. Software rendering can then
             // composite the retained layers without rotating every pixel per frame.
             anchors.centerIn: parent

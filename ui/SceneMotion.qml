@@ -23,6 +23,7 @@ Item {
     property double movingUntil: 0
     // Reuse the scene clock to detect sustained late frames. One slow frame
     // (for example opening the board) must not change the visual quality.
+    property int motionInterval: 33
     readonly property bool busy: ticker.busy
     readonly property int effectInterval: busy ? 67 : 50
     // One eight-pose cadence per scene. No per-unit timers.
@@ -304,7 +305,7 @@ Item {
         }
         readonly property bool moving:root.frameTime<root.movingUntil
         // Foreground motion keeps priority. Slow decorative drift on an idle board.
-        interval:moving ? (busy?50:33) : root.petsWalking ? (busy?67:50) : (busy?125:83)
+        interval:moving ? (busy ? 50 : root.motionInterval) : root.petsWalking ? (busy?67:50) : (busy?125:83)
         running:(root.travelActive && moving) || (root.activeScene && (root.ambience || root.petsWalking))
         onTriggered:{
             const now=Date.now()

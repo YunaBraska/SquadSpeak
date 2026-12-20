@@ -13,7 +13,7 @@ Item {
     readonly property var columns: definitions.map(c=>c.label)
     readonly property bool echo: pane.game.game==="echo"
     readonly property bool teams: pane.game.teams<pane.game.capacity
-    readonly property int seat: pane.players.findIndex(p=>p.id===pane.identity)
+    readonly property int seat: pane.localSeat
     readonly property real uiScale: Math.min(1.65,Math.max(1,width/640))
     readonly property real identityWidth: Math.min(210*uiScale,Math.max(88,width*(columns.length>=5 ? .37 : .45)))
     readonly property real columnWidth: (width-identityWidth)/Math.max(1,columns.length)

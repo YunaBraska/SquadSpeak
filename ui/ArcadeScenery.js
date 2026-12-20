@@ -526,6 +526,11 @@ function sanctuary(c,w,h,seed,ruins) {
     }
     for(let i=0;i<105;i++)oval(c,"#9cffeeaf",rand()*w,rand()*h,1.1,1.25)
 }
+// Canvas and actors share the same gate centres, including at a reduced paint resolution.
+function cloudKeep(w,h,red) {
+    const unit=Math.min(w,h)/460
+    return h>w ? [w*.5,red?82*unit:h-38*unit] : [red?w-69*unit:69*unit,h*.48]
+}
 function cloudLane(tall,lane) {return tall?(lane?.685:.315):(lane?.665:.295)}
 function paint(c,width,height,scene,seed,season=seed%4) {
     c.reset()
@@ -817,7 +822,7 @@ function paint(c,width,height,scene,seed,season=seed%4) {
         }
         oval(cx,cy,10,10,"#594059");oval(cx,cy,7,7,"#aaf4ff")
         for(const red of [false,true]) {
-            const x=tall ? w/2 : red?w-69:69, y=tall ? red?82:h-38 : h*.48
+            const [x,y]=cloudKeep(w,h,red)
             glow(c,x,y,107,82,red?"#ff7848":"#4bd9ff",.52)
             c.save();c.translate(x,y);c.scale(1.16,1.16)
             fortress(0,0,red);c.restore()

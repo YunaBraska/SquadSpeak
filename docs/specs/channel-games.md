@@ -396,6 +396,9 @@ a giant actually absorbs damage. Clients animate the pair together.
 Wind accelerates one lane for both teams. Frost increases unit health,
 sunshine helps sprouts and clouds help front-line giants. Bots can respond
 to a breach in the previous wave without seeing opponents' current orders.
+The rook counts the player's damage to the opposing castle. The crossed
+swords count defeated units. A fighter that reaches a gate and scores
+finishes its advance there, including on the last tick of a wave.
 Hits vary with the match seed, tick and attacker. Repeating a formation
 does not end a match. A castle must fall. If both fall together, the game
 ends in a draw.
@@ -854,9 +857,10 @@ ships. Island Realms projects ports once per layout and caps the size of
 each harbour by its nearest neighbour. Ships interpolate between route
 updates on the same board coordinates used for input. Zoom and screen
 rotation keep the ships on their routes.
-Software rendering composites overlapping trail segments into one image
-bounded by the projected pixel size and arena resolution. This avoids
-tracking a separate dirty region per segment.
+Software rendering draws the trail segments from a shared image atlas
+in one scene node, with one dirty region for the arena. Tangletrail samples
+intermediate positions between the host's 100 ms updates. Small margins keep
+lighting and tilt without animating particles behind the opaque board.
 Stormbridge samples the same projected paths for hit testing and travel.
 A matching seal on the card and the platform identifies the terrain bonus.
 Team colours appear on armour and personal colours on the health bars.

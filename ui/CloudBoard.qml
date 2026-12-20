@@ -50,6 +50,9 @@ ArcadeBoard {
     // Offset alternating files along the lane so small fighters can stand
     // shoulder to shoulder. Both armies keep the same contact line.
     readonly property real figureSize: Math.min(token*.9, Math.min(height,width)*.92/Math.max(2,game.capacity))
+    function lifeFraction(side) {
+        return Math.max(0,(d.lives?.[side] ?? 0)/(24+4*game.capacity))
+    }
     function spot(lane,progress,offset=0) {
         const fraction=Scenery.cloudLane(tall,lane)
         const across=fraction*Math.min(width,height)+offset
@@ -64,6 +67,18 @@ ArcadeBoard {
         return spot(lane,side ? 1-distance : distance)
     }
     property int slot: -1
+    // Keep both lanes readable until the last rank has reached the gate.
+    readonly property bool planning: !d.fighting
+    onPlanningChanged: {
+        if (planning && visible && !Theme.reducedMotion && d.wave>1) { reveal.amount=0; reveal.restart() }
+        else reveal.stop()
+    }
+    SequentialAnimation {
+        id: reveal
+        property real amount: 0
+        PauseAnimation { duration: 280 }
+        NumberAnimation { target:reveal; property:"amount"; from:0; to:1; duration:260; easing.type:Easing.OutCubic }
+    }
     onDChanged: if(d.duels && !d.fighting && d.wave!==debrief.wave) {
         debrief.wave=d.wave
         debrief.restart()
@@ -89,6 +104,8 @@ ArcadeBoard {
             model: 2
             Item {
                 id: road
+                opacity:reveal.running ? reveal.amount : 1
+                enabled:opacity>.3
                 required property int index
                 anchors.fill: parent
                 Loader {
@@ -179,8 +196,30 @@ ArcadeBoard {
             }
         }
         Repeater {
+            id: keeps
+            model: 2
+            ArcadeBurst {
+                id: keep
+                required property int index
+                readonly property var gate: Scenery.cloudKeep(root.width,root.height,index===1)
+                x:gate[0]-width/2; y:gate[1]-height/2
+                width:Math.min(root.width,root.height)*.34; height:width; z:2
+                ink:"#ffcd74"
+                readonly property real life:root.lifeFraction(index)
+                Loader {
+                    // Show lasting damage on the building itself, with no off-camera work.
+                    active:keep.life<.75 && keep.visible &&
+                           (!field.enlarged || field.inView(keep.x,keep.y,keep.width))
+                    x:keep.width*(keep.index ? .18 : .55);y:keep.height*.19
+                    width:keep.width*.28;height:width
+                    sourceComponent:SceneMotion.Blaze { sourceIndex:keep.index;clock:scenery;severe:keep.life<.38 }
+                }
+            }
+        }
+        Repeater {
             id:ranks
-            model: root.d.fighting ? root.game.capacity*4 : 0
+            // Slots survive the planning transition so the last contact can finish.
+            model: root.game.capacity*4
             Item {
                 id: soldier
                 // Sort by foot position in bands, including the vertical phone layout.
@@ -195,10 +234,22 @@ ArcadeBoard {
                 property int distance: 0
                 property real progress: 0
                 property double departed: 0
-                readonly property real exitProgress: departed ? scenery.fraction(departed,420) : 0
+                property int fullHealth: 1
+                property int credit: -1
+                property bool through: false
+                readonly property int exitDuration: !through ? 420 : u[0]===root.seat ? 1120 : 660
+                readonly property real exitProgress: departed ? scenery.fraction(departed,exitDuration) : 0
                 onCurrentChanged: {
                     if (current) {
-                        const spawning=!u.length
+                        const spawning=!u.length || departed!==0
+                        if (departed) { departed=0; through=false }
+                        if (spawning) {
+                            fullHealth=(current[2]===2 ? 13 : 8)+(root.d.wind===2 ? 2 : 0)
+                            credit=-1
+                        }
+                        // Only the last approach needs the previous public score.
+                        if (current[0]%2 ? current[3]<100 : current[3]>900)
+                            credit=root.pane.game.players[current[0]].score
                         progress=root.formation.positions[index]
                         // Only the two live values change. Replacing the complete
                         // tuple also invalidates the file, colour, size and facing.
@@ -206,17 +257,20 @@ ArcadeBoard {
                         distance=current[3]
                         if (spawning) u=current
                         if(spawning)march.finish()
-                    } else if (u.length && visible && root.d.fighting && scenery.travelActive) {
-                        departed=scenery.animateFor(420)
-                        impact.restart()
+                    } else if (u.length && !departed && visible && scenery.travelActive) {
+                        // Only the scorer at the enemy gate advances. A kill elsewhere
+                        // in the same wave cannot claim another player's hit.
+                        through=credit>=0 && root.pane.game.players?.[u[0]]?.score>credit
+                        departed=scenery.animateFor(exitDuration)
+                        if (!through) impact.restart()
                         effects.restart()
-                    } else u=[]
+                    } else if (!departed) u=[]
                 }
                 function retire() {
-                    if (!current) { u=[]; departed=0 }
+                    if (!current && exitProgress>=1) { u=[]; departed=0; through=false }
                 }
                 onExitProgressChanged: if (exitProgress>=1) Qt.callLater(retire)
-                objectName: departed ? "cloudDeparture" : ""
+                objectName: !departed ? "" : through ? "cloudBreakthrough" : "cloudDeparture"
                 readonly property int targetSlot: root.formation.targets[index] ?? -1
                 onTargetSlotChanged: {
                     if(targetSlot<0 || !visible || !u.length)return
@@ -302,10 +356,16 @@ ArcadeBoard {
                     const spread=Math.max(0,gap-width*.8)*.46
                     return (fileIndex-(files-1)/2)*gap + (index%2 ? spread : -spread)
                 }
-                readonly property point pos: root.spot(u[1]||0,progress,offset)
+                readonly property point pos: {
+                    if (!through || Theme.reducedMotion) return root.spot(u[1]||0,progress,offset)
+                    const gate=Scenery.cloudKeep(root.width,root.height,u[0]%2===0)
+                    // Keep the scoring file visible against the battlements.
+                    const spread=((index%4)-1.5)*Math.min(width*.62,Math.min(root.width,root.height)*.053)
+                    return root.tall ? Qt.point(gate[0]+spread,gate[1]) : Qt.point(gate[0],gate[1]+spread)
+                }
                 SceneMotion.Travel {
                     id:march; stride:Math.max(1,soldier.width*1.35)
-                    clock:scenery; duration:120; animate:soldier.visible
+                    clock:scenery; duration:soldier.through ? 440 : 120; animate:soldier.visible
                     destination:soldier.pos
                 }
                 x: Math.max(0,Math.min(roads.width-width,march.cx-width/2))
@@ -334,16 +394,22 @@ ArcadeBoard {
                     ink: Info.color(owner%2)
                     opacity: root.emphasis(owner)*(1-soldier.exitProgress*soldier.exitProgress)
                     transformOrigin: Item.Bottom
-                    rotation: Theme.reducedMotion ? 0 : (mirrored ? 1 : -1)*soldier.exitProgress*32
-                    scale: Theme.reducedMotion ? 1 : 1-.48*soldier.exitProgress-.18*soldier.duck
+                    rotation: Theme.reducedMotion || soldier.through ? 0 : (mirrored ? 1 : -1)*soldier.exitProgress*32
+                    scale: Theme.reducedMotion ? 1 : soldier.through ?
+                        1+(selected ? Math.min(.72,16/width) : .15)*Math.sin(Math.PI*soldier.exitProgress) :
+                        1-.48*soldier.exitProgress-.18*soldier.duck
                     transform: Translate {
                         readonly property real push:scenery.activeScene && brace.running ?
                             soldier.width*.19*guardPlate.opacity : 0
                         x:melee.lean*Math.cos(melee.direction)+fighter.course.x*push
                         y:melee.lean*Math.sin(melee.direction)+fighter.course.y*push
                     }
-                    health: soldier.hp / ((soldier.u[2] === 2 ? 13 : 8) + (root.d.wind === 2 ? 2 : 0))
-                    course:root.advance(owner%2)
+                    health: soldier.through ? 1 : soldier.hp / soldier.fullHealth
+                    course: {
+                        if (!soldier.through || Theme.reducedMotion) return root.advance(owner%2)
+                        const from=root.spot(soldier.u[1],soldier.progress,soldier.offset)
+                        return Qt.point(soldier.pos.x-from.x,soldier.pos.y-from.y)
+                    }
                     selected: soldier.u[0] === root.seat
                     onEffectRunningChanged: if (effectRunning) effects.restart()
                     onDamaged:impact.restart()
@@ -395,12 +461,14 @@ ArcadeBoard {
                     x: side.index ? 2 : parent.width-width-2
                     y: root.tall && !side.index ? -height : parent.height+2
                     onIndicated: if (amount<0) {
-                        if (!breach.running) root.cue("game-melt")
+                        const keep=keeps.itemAt(side.index)
+                        if (keep && !keep.running) keep.restart()
+                        if (keep && !breach.running) root.cueAt("game-melt",keep,keep.width/2,keep.height/2)
                         breach.restart()
                     }
                 }
                 width: parent.width; height: 14; radius: 7; color: "#dc10182b"; border.color: "#99ffffff"
-                readonly property real fraction: Math.max(0,(root.d.lives?.[side.index]||0)/(24+4*root.game.capacity))
+                readonly property real fraction: root.lifeFraction(side.index)
                 Accessible.role: Accessible.ProgressBar
                 Accessible.name: Math.round(fraction*100)+"%"
                 Canvas {
@@ -410,11 +478,6 @@ ArcadeBoard {
                     x: side.index ? parent.width-width : 0
                     width: 30; height: 24
                     property real life: parent.fraction
-                    Loader {
-                        active:castle.life<.75 && castle.visible
-                        anchors.centerIn:parent;width:21;height:21
-                        sourceComponent:SceneMotion.Blaze {sourceIndex:side.index;clock:scenery;severe:castle.life<.38}
-                    }
                     onLifeChanged: requestPaint()
                     onPaint: {
                         const c=getContext("2d"); c.reset()

@@ -11,7 +11,7 @@ Item {
     readonly property var game: pane.game
     readonly property var players: pane.players
     readonly property var dataState: game.data || ({})
-    readonly property int seat: players.findIndex(p=>p.id===pane.identity)
+    readonly property int seat: pane.localSeat
     readonly property bool owner: game.owner===pane.identity
     readonly property bool waiting: game.phase==="waiting"
     readonly property bool terminal: ["finished","cancelled"].includes(game.phase)
