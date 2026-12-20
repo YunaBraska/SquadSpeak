@@ -337,8 +337,31 @@ bool VoiceSession::setPalette(const QString& palette) {
     return edit("palette", palette);
 }
 
+// A bed pauses both directions without writing temporary state to the profile.
+// Explicit changes to one direction take precedence for the rest of this stay.
+void VoiceSession::setBedRest(bool resting) {
+    if (inBed_ == resting) return;
+    inBed_ = restInput_ = restOutput_ = resting;
+    emit preferencesChanged();
+    emit presenceChanged();
+}
+
+bool VoiceSession::setMutePreference(const QString& key, bool value, bool& temporary) {
+    if (!temporary) return edit(key, value);
+    temporary = false;
+    if (preferences_.value(key).toBool() == value) {
+        // Only the effective state changed. Do not write the profile.
+        emit preferencesChanged();
+        emit presenceChanged();
+        return true;
+    }
+    if (edit(key, value)) return true;
+    temporary = true;
+    return false;
+}
+
 bool VoiceSession::setMuted(bool muted) {
-    return edit("muted", muted);
+    return setMutePreference("muted", muted, restInput_);
 }
 
 bool VoiceSession::setMotionMode(const QString& mode) {
@@ -396,7 +419,9 @@ bool VoiceSession::setAvatar(const QString& avatar) {
     if (!supporterEnabled_ && avatars().indexOf(avatar) >= 10) return fail(tr("This avatar requires Supporter."));
     return edit("avatar", avatar);
 }
-bool VoiceSession::setDeafened(bool deafened) { return edit("deafened", deafened); }
+bool VoiceSession::setDeafened(bool deafened) {
+    return setMutePreference("deafened", deafened, restOutput_);
+}
 bool VoiceSession::setShowAddresses(bool enabled) { return edit("showAddresses", enabled); }
 bool VoiceSession::setEventSounds(bool enabled) { return edit("eventSounds", enabled); }
 bool VoiceSession::setDesktopNotifications(bool enabled) { return edit("desktopNotifications", enabled); }

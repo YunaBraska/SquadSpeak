@@ -4703,6 +4703,14 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Pen</source>
+            <translation>Πένα</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Γραμμή</translation>
+        </message>
+        <message>
             <source>Rectangle</source>
             <translation>Ορθογώνιο</translation>
         </message>

@@ -626,18 +626,22 @@ narrow window for a bottom drawer. Drag its handle to resize, pull down to dismi
 use Escape. The adjacent Hosts icon swaps the contents in place and gives
 access to room search and adding rooms. Settings and audio controls stay
 in the footer. Select the room name there to switch rooms, inspect the
-current room or leave. Office tools stay above the drawer. The camera
-centres the player in the remaining space.
-On larger windows the hammer switches the same side area to the object
-palette. Full text unloads the scene. The unread dot opens the first
+current room, manage members, control the radio when permitted or leave.
+The shield opens access controls for managers and the member list for guests.
+Room info, people, settings and radio use the same panel as chat and building.
+Office tools stay above the drawer. The camera centres the player in the
+remaining space. Full text unloads the scene. The unread dot opens the first
 unread message. A bubble opens the matching message, requesting one page
 if needed. The open chat hides duplicate bubbles. Reading through the
 latest text clears unread status. A check on a placed item appears when
 the room state confirms the edit.
-Zoom uses the wheel, pinch or keyboard. The floor plan icon edits rooms.
-The shield opens host access controls with online members first. Guests
-open the regular member list instead. Selecting a person in the office
-uses the chat member dialog and its existing host permissions.
+Zoom uses the wheel, pinch or keyboard. The hammer opens one palette for
+objects, floors, individual walls and connections. In a new one-tile room,
+the floor brush starts selected. Tap the plus next to the floor to extend it
+one tile at a time. While building, doors select the connection for editing.
+Leave build mode to walk through a door. The view follows the passage
+between the two thresholds. Selecting another person opens the chat member
+dialog with the same permissions.
 An identity determines two independent defaults. The initial voice portrait
 comes from the free set. Each client derives the office outfit locally
 until the person chooses a custom look. The portrait beside the name uses
@@ -645,8 +649,10 @@ the existing voice level, animation preference and sleep status. A sleeping
 portrait indicates one hour without speech. It says nothing about typing.
 Reduce motion and animated portraits each have System, On and Off settings.
 Reduced motion keeps walking continuous. Speech uses the portrait's own frames.
-A wardrobe opens the outfit editor. The quiet action at a bed mutes both
-directions only when explicitly selected. Leaving a bed never unmutes audio.
+Select your character or use a wardrobe to change your outfit. Lying down
+in a bed temporarily mutes the microphone and speaker. Getting up or leaving
+the room removes only these temporary mutes. Previous settings and explicit
+changes made while resting are preserved.
 The speaker strip covers speakers whose labels are out of view or too small.
 
 The optional hello field `catalog` contains the highest supported object,
@@ -913,8 +919,9 @@ While the pen moves, clients send batches of new points every 80 ms.
 A temporary session handle associates previews with the pen. Previews
 stay out of history. Visible wall boards redraw a local thumbnail at most
 once per second while the sheet changes. No images cross the network.
-Zoom and pan stay on the viewing device. Rectangles and ellipses use
-closed pen strokes. A text annotation contains two opposite corners
+Zoom and pan stay on the viewing device. The pen draws freehand. The line
+tool commits just two endpoints. Rectangles and ellipses use closed pen
+strokes. A text annotation contains two opposite corners
 and one line of plain text limited to 24 UTF-16 code units. It is
 erased, undone and expired as a single stroke.
 Lifting the pen submits one complete stroke. The host derives authorship

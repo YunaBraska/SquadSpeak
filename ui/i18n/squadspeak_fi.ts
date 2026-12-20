@@ -4703,6 +4703,14 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Pen</source>
+            <translation>Kynä</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Viiva</translation>
+        </message>
+        <message>
             <source>Rectangle</source>
             <translation>Suorakulmio</translation>
         </message>

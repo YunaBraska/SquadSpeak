@@ -541,6 +541,7 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
     connect(this, &LocalChannel::participantsChanged, this, changedView);
     connect(this, &LocalChannel::chatChanged, this, changedView);
     connect(this, &LocalChannel::roomAccessChanged, this, changedView);
+    if (!service_ && !hostOnly_) connect(this, &LocalChannel::officeChanged, this, &LocalChannel::updateBedRest);
     connect(this, &LocalChannel::officeChanged, this, [this] {
         if (service_ || hostOnly_ || remoteMode() || officeUpdateQueued_ || control_.value("controllers").toObject().isEmpty()) return;
         officeUpdateQueued_ = true;
@@ -3730,7 +3731,7 @@ void LocalChannel::closeClient(Client& c) {
         }
     }
     c.clearOffice();
-    if(c.id==chatHostId_) emit officeChanged();
+    if(c.id==chatHostId_ || c.id==joinedHostId_) emit officeChanged();
     c.accepted = false; c.rosterSeen = false; c.members.clear(); c.onlineIds.clear(); c.presenceKnown = false; c.buffer.clear();
     c.adaptiveAudio = false; c.audioBitrate = 32;
     c.historyRequest.clear(); c.messages = {}; c.hasOlder = false; c.hasNewer = false;

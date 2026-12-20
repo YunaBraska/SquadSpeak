@@ -4703,6 +4703,14 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Pen</source>
+            <translation>Pildspalva</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Līnija</translation>
+        </message>
+        <message>
             <source>Rectangle</source>
             <translation>Taisnstūris</translation>
         </message>

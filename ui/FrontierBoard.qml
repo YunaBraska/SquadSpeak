@@ -285,11 +285,14 @@ ArcadeBoard {
         id: viewport
         gameId:"frontier"
         interactive:root.mode!=="wall"
-        anchors { left:parent.left;right:parent.right;top:hud.bottom;bottom:tray.top }
+        anchors.left:parent.left;anchors.right:root.lowLandscape?tray.left:parent.right
+        anchors.top:hud.bottom;anchors.bottom:root.lowLandscape?parent.bottom:tray.top
         readonly property real aspect: root.rows*.8/root.cols
         mapWidth: Math.max(1,Math.min(width,height/aspect))
         mapHeight: mapWidth*aspect
-        detailZoom: Math.max(1.3,Math.min(106,width/6.6,Math.max(41,height/6.08))*root.cols/mapWidth)
+        // Keep the mines and woods around the village in frame, even when
+        // the command strip leaves a short landscape viewport.
+        detailZoom: Math.max(1.3,Math.min(92,width/7.8,Math.max(25,height/6.4))*root.cols/mapWidth)
         startClose:true
         home: Qt.point((root.home%root.cols+.5+root.direction*.27)/root.cols,(Math.floor(root.home/root.cols)+.5)/root.rows)
         ArcadeViewport.Contact {
@@ -998,11 +1001,11 @@ ArcadeBoard {
         anchors.fill:viewport
     }
     Rectangle {
-        anchors.bottom:tray.top;anchors.bottomMargin:8
-        anchors.horizontalCenter:parent.horizontalCenter
+        anchors.bottom:viewport.bottom;anchors.bottomMargin:8
+        anchors.horizontalCenter:viewport.horizontalCenter
         visible:relay.running
         color:"#ed112a28";radius:7
-        width:Math.min(root.width-12,bonus.implicitWidth+20);height:30
+        width:Math.min(viewport.width-12,bonus.implicitWidth+20);height:30
         border.color:root.banner
         RowLayout {
             id:bonus
@@ -1026,7 +1029,7 @@ ArcadeBoard {
         readonly property bool leading: viewport.height<305 && root.direction===1
         anchors.top:hud.bottom; anchors.topMargin:7
         // Changing both horizontal anchors on rotation can stretch the map permanently.
-        x:leading ? 7 : parent.width-width-7
+        x:leading ? 7 : viewport.width-width-7
         width:Math.min(136,root.width*.24,viewport.height*.28/viewport.aspect)
         height:width*viewport.aspect
         visible:viewport.enlarged && height>=28
@@ -1124,14 +1127,15 @@ ArcadeBoard {
     }
     Rectangle {
         id:hud
-        width:parent.width;height:root.height<350?34:41
+        width:parent.width;height:root.lowLandscape?30:root.height<350?34:41
         gradient: Gradient {
             GradientStop { position:0; color:"#1e4741" }
             GradientStop { position:1; color:"#0b282b" }
         }
         Rectangle { anchors.bottom:parent.bottom;width:parent.width;height:1;color:"#ba9f60" }
         RowLayout {
-            anchors.fill:parent;anchors.leftMargin:8;anchors.rightMargin:8
+            width:Math.min(parent.width-16,720);anchors.horizontalCenter:parent.horizontalCenter
+            anchors.top:parent.top;anchors.bottom:parent.bottom
             spacing:4
             Repeater {
                 model:3
@@ -1189,18 +1193,24 @@ ArcadeBoard {
     }
     Rectangle {
         id:tray
-        anchors.bottom:parent.bottom;width:parent.width
+        anchors.bottom:parent.bottom;anchors.right:parent.right
+        width:root.lowLandscape?Math.min(176,root.width*.27):parent.width
         readonly property bool compact:root.height<368
-        height:compact?78:94
+        height:root.lowLandscape?root.height-hud.height:compact?78:94
         gradient:Gradient {
             GradientStop {position:0;color:"#173a33"}
             GradientStop {position:1;color:"#082628"}
         }
         Rectangle {width:parent.width;height:1;color:"#c4a160"}
         Label {
+            id:trayCaption
             x:8;y:3;width:parent.width-16
             font.pixelSize:12;font.bold:true
-            color:"#ffe4a8";horizontalAlignment:Text.AlignHCenter;elide:Text.ElideRight
+            color:"#ffe4a8";horizontalAlignment:Text.AlignHCenter
+            elide:root.lowLandscape?Text.ElideNone:Text.ElideRight
+            height:root.lowLandscape?30:16
+            wrapMode:root.lowLandscape?Text.WordWrap:Text.NoWrap
+            maximumLineCount:root.lowLandscape?2:1
             text: !root.alive ? qsTranslate("GamePane","Defeat") :
                   root.mode==="wall" ? "▥  "+root.buildings[10]+"    ↔   ↕     × "+root.span :
                   root.mode==="supply" ? "◆  /  ▤     ↔     "+root.people[0] :
@@ -1216,14 +1226,18 @@ ArcadeBoard {
                   root.mode==="work" ? qsTranslate("ArcadePane","Gold")+" "+root.d.miners+"    "+qsTr("Wood")+" "+(root.d.workers-root.d.miners) :
                   qsTr("Tap open ground to build")
         }
-        RowLayout {
-            anchors { fill:parent;topMargin:root.mode==="build"?6:21;bottomMargin:5;leftMargin:5;rightMargin:5 }
-            spacing:4;visible:root.alive
+        GridLayout {
+            id:commandRow
+            width:Math.min(parent.width-10,900);anchors.horizontalCenter:parent.horizontalCenter
+            anchors.top:parent.top;anchors.bottom:parent.bottom
+            anchors.topMargin:root.mode==="build"?6:trayCaption.height+5;anchors.bottomMargin:5
+            columns:root.lowLandscape?1:3;columnSpacing:4;rowSpacing:4;visible:root.alive
             Button {
                 id:back;objectName:"frontier_back"
                 visible:root.mode!=="main"
                 Accessible.name:qsTranslate("Channels","Close")
-                Layout.preferredWidth:32;Layout.minimumWidth:32;Layout.fillHeight:true
+                Layout.preferredWidth:32;Layout.minimumWidth:32;Layout.fillHeight:!root.lowLandscape
+                Layout.fillWidth:root.lowLandscape;Layout.preferredHeight:root.lowLandscape?27:-1
                 background:Rectangle {
                     radius:7;color:back.down?"#446450":"#193e39"
                     border.color:back.visualFocus?"white":"#978357"
@@ -1237,19 +1251,27 @@ ArcadeBoard {
             Flickable {
                 id:options
                 Layout.fillWidth:true;Layout.fillHeight:true
-                readonly property bool paged: root.width<root.commands.length*84+42 && root.commands.length>3
-                readonly property int perPage: Math.max(3,Math.floor(width/84))
+                readonly property int cardWidth:88
+                readonly property int cardHeight:50
+                readonly property bool vertical:root.lowLandscape
+                readonly property real available:vertical?commandRow.height-(back.visible?31:0):commandRow.width-(back.visible?36:0)
+                readonly property bool paged: vertical?available<root.commands.length*(cardHeight+4)-4:
+                    root.commands.length>3 && available<root.commands.length*(cardWidth+4)-4
+                readonly property int perPage: Math.max(1,Math.floor(((vertical?height:width)+4)/((vertical?cardHeight:cardWidth)+4)))
                 clip:true
                 boundsBehavior:Flickable.StopAtBounds
-                contentWidth:paged ? (width+4)*root.commands.length/perPage-4 : width
-                contentHeight:height
+                flickableDirection:vertical?Flickable.VerticalFlick:Flickable.HorizontalFlick
+                contentWidth:paged && !vertical ? (width+4)*root.commands.length/perPage-4 : width
+                contentHeight:paged && vertical ? (height+4)*root.commands.length/perPage-4 : height
                 onContentWidthChanged:contentX=0
+                onContentHeightChanged:contentY=0
                 Connections {
                     target:root
-                    function onModeChanged() { options.contentX=0 }
+                    function onModeChanged() { options.contentX=0;options.contentY=0 }
                 }
-                RowLayout {
-                    width:options.contentWidth;height:options.height;spacing:4
+                GridLayout {
+                    width:options.contentWidth;height:options.contentHeight
+                    columns:options.vertical?1:Math.max(1,root.commands.length);columnSpacing:4;rowSpacing:4
             Repeater {
                 model:root.commands.length
                 delegate: Button {
@@ -1258,7 +1280,7 @@ ArcadeBoard {
                     readonly property var modelData:root.commands[index] || ({id:"",name:"",icon:""})
                     objectName:"frontier_"+modelData.id
                     readonly property var cost: modelData.cost || []
-                    readonly property bool stacked:width<124
+                    readonly property bool stacked:width<124 && !root.lowLandscape
                     text:modelData.name
                     Layout.fillWidth:true;Layout.preferredWidth:1;Layout.minimumWidth:1;Layout.fillHeight:true
                     padding:0
@@ -1277,7 +1299,7 @@ ArcadeBoard {
                         Emblem {
                             id:picture
                             icon:option.modelData.icon;ink:root.color(root.seat)
-                            width:option.stacked ? Math.min(46,parent.height-31) : Math.min(parent.height*.78,option.width*.31)
+                            width:option.stacked ? Math.max(16,Math.min(46,parent.height-31)) : Math.min(parent.height*.78,option.width*.29)
                             height:width
                             x:option.stacked ? (parent.width-width)/2 : Math.max(4,(parent.width-details.width-width-6)/2)
                             y:option.stacked ? (parent.height-31-height)/2 : (parent.height-height)/2
@@ -1354,14 +1376,18 @@ ArcadeBoard {
                 id:more
                 objectName:"frontier_more"
                 visible:options.paged
-                Layout.preferredWidth:32;Layout.minimumWidth:32;Layout.fillHeight:true
+                Layout.preferredWidth:32;Layout.minimumWidth:32;Layout.fillHeight:!root.lowLandscape
+                Layout.fillWidth:root.lowLandscape;Layout.preferredHeight:root.lowLandscape?27:-1
                 Accessible.name:qsTr("More")
                 background:Rectangle { radius:7;color:more.down?"#446450":"#193e39";border.color:more.visualFocus?"white":"#978357" }
                 contentItem:Text {
-                    text:options.atXEnd?"‹":"›";color:"#ffdf94";font.pixelSize:25
+                    text:options.vertical?(options.atYEnd?"↑":"↓"):(options.atXEnd?"‹":"›");color:"#ffdf94";font.pixelSize:25
                     horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
                 }
-                onClicked:options.contentX=options.atXEnd ? 0 : Math.min(options.contentWidth-options.width,options.contentX+options.width+4)
+                onClicked: {
+                    if(options.vertical)options.contentY=options.atYEnd?0:Math.min(options.contentHeight-options.height,options.contentY+options.height+4)
+                    else options.contentX=options.atXEnd?0:Math.min(options.contentWidth-options.width,options.contentX+options.width+4)
+                }
             }
         }
     }

@@ -4703,6 +4703,14 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Pen</source>
+            <translation>పెన్ను</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>గీత</translation>
+        </message>
+        <message>
             <source>Rectangle</source>
             <translation>దీర్ఘచతురస్రం</translation>
         </message>

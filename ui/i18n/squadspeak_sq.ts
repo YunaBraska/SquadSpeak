@@ -4703,6 +4703,14 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Pen</source>
+            <translation>Stilolaps</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Vijë</translation>
+        </message>
+        <message>
             <source>Rectangle</source>
             <translation>Drejtkëndësh</translation>
         </message>

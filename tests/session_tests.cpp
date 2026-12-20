@@ -99,6 +99,27 @@ private slots:
         QCOMPARE(existing.userName(), QString("Member"));
     }
 
+    void bedRestPublishesOnlyTheEffectiveAudioStateAndKeepsManualChanges() {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("session.json");
+        VoiceSession session(path);
+        QVERIFY(session.setMuted(true));
+        QVERIFY(session.setDeafened(false));
+        QSignalSpy changes(&session, &VoiceSession::presenceChanged);
+        session.setBedRest(true);
+        session.setBedRest(true);
+        QCOMPARE(changes.count(), 1);
+        QVERIFY(session.muted() && session.deafened() && !session.transmissionAllowed());
+        QVERIFY(!VoiceSession(path).deafened());
+        QVERIFY(session.setMuted(false));
+        QCOMPARE(changes.count(), 2);
+        QVERIFY(!session.muted() && session.deafened());
+        session.setBedRest(false);
+        QCOMPARE(changes.count(), 3);
+        QVERIFY(!session.muted() && !session.deafened());
+        QVERIFY(!VoiceSession(path).muted());
+    }
+
     void unavailableAudioPreservesIntentAndDoesNotPersistHardwareState() {
         QTemporaryDir dir;
         const auto path = dir.filePath("session.json");

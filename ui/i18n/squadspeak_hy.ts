@@ -4703,6 +4703,14 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Pen</source>
+            <translation>Գրիչ</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Գիծ</translation>
+        </message>
+        <message>
             <source>Rectangle</source>
             <translation>Ուղղանկյուն</translation>
         </message>

@@ -4703,6 +4703,14 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Pen</source>
+            <translation>Bút</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Đường thẳng</translation>
+        </message>
+        <message>
             <source>Rectangle</source>
             <translation>Hình chữ nhật</translation>
         </message>

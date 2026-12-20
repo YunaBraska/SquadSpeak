@@ -689,6 +689,7 @@ private:
     QJsonArray officeSky_;
     static constexpr int petCount=8;
     quint32 officeLayoutRevision_ = 0;
+    void updateBedRest();
     bool officeMovementPending_ = false;
     // The device owns one floor plan. Indices only exist in the live plan.
     QString createOwnedChannel(const QString& name, const QJsonObject& layout);

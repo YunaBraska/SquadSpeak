@@ -4703,6 +4703,14 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Pen</source>
+            <translation>Alƙalami</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Layi</translation>
+        </message>
+        <message>
             <source>Rectangle</source>
             <translation>Murabba’i mai tsawo</translation>
         </message>

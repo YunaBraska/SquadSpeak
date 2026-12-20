@@ -4703,6 +4703,14 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Pen</source>
+            <translation>კალამი</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>ხაზი</translation>
+        </message>
+        <message>
             <source>Rectangle</source>
             <translation>მართკუთხედი</translation>
         </message>

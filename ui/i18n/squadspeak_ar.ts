@@ -4703,6 +4703,14 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Pen</source>
+            <translation>قلم</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>خط</translation>
+        </message>
+        <message>
             <source>Rectangle</source>
             <translation>مستطيل</translation>
         </message>

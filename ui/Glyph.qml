@@ -61,6 +61,11 @@ Canvas {
         } else if (symbol === "tabletop") {
             line([3,14,21,14]); line([5,14,5,21]); line([19,14,19,21])
             line([8,5,15,5,15,9,13,11,10,11,8,9,8,5]); line([15,6,18,6,18,9,15,9])
+        } else if (symbol === "pen") {
+            line([3,21,4,15,16,3,21,8,9,20,3,21]); line([13,6,18,11]);line([4,15,9,20])
+        } else if (symbol === "line") {
+            line([6,18,18,6])
+            for (const i of [4,20]) { c.beginPath(); c.arc(i,24-i,2,0,Math.PI*2); c.stroke() }
         } else if (symbol === "eraser") {
             line([10,20,4,14,15,3,21,9,10,20]); line([8,10,14,16]); line([10,20,21,20])
         } else if (symbol === "erase") {

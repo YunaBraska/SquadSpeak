@@ -64,7 +64,7 @@ public:
     Q_INVOKABLE bool setShowInDock(bool enabled);
     [[nodiscard]] QString palette() const { return preferences_.value("palette").toString(); }
     Q_INVOKABLE bool setPalette(const QString& palette);
-    [[nodiscard]] bool deafened() const { return preferences_.value("deafened").toBool(); }
+    [[nodiscard]] bool deafened() const { return restOutput_ || preferences_.value("deafened").toBool(); }
     [[nodiscard]] bool showAddresses() const { return preferences_.value("showAddresses").toBool(); }
     [[nodiscard]] bool eventSounds() const { return preferences_.value("eventSounds").toBool(); }
     [[nodiscard]] bool desktopNotifications() const { return preferences_.value("desktopNotifications").toBool(false); }
@@ -78,7 +78,7 @@ public:
     [[nodiscard]] QString userName() const { return preferences_.value("userName").toString(); }
     [[nodiscard]] static QString suggestedName(bool channel);
     [[nodiscard]] QString legacyChannelName() const { return legacyChannelName_; }
-    [[nodiscard]] bool muted() const { return preferences_.value("muted").toBool(); }
+    [[nodiscard]] bool muted() const { return restInput_ || preferences_.value("muted").toBool(); }
     [[nodiscard]] bool pushToTalk() const { return preferences_.value("pushToTalk").toBool(); }
     [[nodiscard]] bool pttButtonHeld() const { return preferences_.value("pttButtonHeld").toBool(); }
     [[nodiscard]] bool pttKeyHeld() const { return preferences_.value("pttKeyHeld").toBool(); }
@@ -101,6 +101,7 @@ public:
     [[nodiscard]] QJsonObject portablePreferences() const;
     bool applyPreferences(const QJsonObject& values);
     Q_INVOKABLE bool setMuted(bool muted);
+    void setBedRest(bool resting);
     Q_INVOKABLE bool setPushToTalk(bool enabled);
     Q_INVOKABLE bool setPttButtonHeld(bool held);
     bool setPttKeyHeld(bool held);
@@ -119,6 +120,7 @@ signals:
 private:
     [[nodiscard]] bool save(QJsonObject preferences);
     [[nodiscard]] bool edit(const QString& key, const QJsonValue& value);
+    [[nodiscard]] bool setMutePreference(const QString& key, bool value, bool& temporary);
     bool fail(QString message);
     QString settingsFile_;
     QString legacyChannelName_;
@@ -128,6 +130,9 @@ private:
         {"pttKeyCode", -1}, {"pttKeyName", ""}, {"pttRevision", 0},
         {"pttKeyCodes", QJsonArray{}}, {"pttKeyNames", QJsonArray{}}};
     QString error_;
+    bool inBed_ = false;
+    bool restInput_ = false;
+    bool restOutput_ = false;
     bool remotePttHeld_ = false;
     bool pttLocal_ = true;
     bool testActive_ = false;

@@ -4703,6 +4703,14 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Pen</source>
+            <translation>কলম</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>রেখা</translation>
+        </message>
+        <message>
             <source>Rectangle</source>
             <translation>আয়তক্ষেত্র</translation>
         </message>

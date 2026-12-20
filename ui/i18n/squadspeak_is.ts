@@ -4703,6 +4703,14 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Pen</source>
+            <translation>Penni</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Lína</translation>
+        </message>
+        <message>
             <source>Rectangle</source>
             <translation>Rétthyrningur</translation>
         </message>

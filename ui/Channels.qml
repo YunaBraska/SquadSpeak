@@ -18,6 +18,7 @@ PanelWindow {
     readonly property bool sidebarHosts: panel === "hosts"
     readonly property bool panelOpen: splitChat && !!panel && (!details || discover.inOffice)
     readonly property bool docked: wideLayout && (office.host ? !!office.pinned : pinForSession)
+    readonly property bool sceneDetails: splitChat && !!details && !discover.inOffice
     readonly property bool building: splitChat && studioSelected && !!chat.studioView?.build
     readonly property bool buildLeft: building && wideLayout && height>=500 && !!chat.studioView?.editingCell
     onBuildingChanged: if (building) panel = ""
@@ -25,6 +26,7 @@ PanelWindow {
     property real sidebarWidth: 280
     property real drawerFraction: .39
     function openPanel(target) {
+        if (target && sceneDetails) details.close()
         if (target && building) chat.studioView.tool = ""
         if (target !== "hosts") searchOpen = false
         panel = target
@@ -146,6 +148,7 @@ PanelWindow {
         signal closed()
         function open() {
             if (opened) return
+            if (root.building) chat.studioView.tool = ""
             returnFocus = root.activeFocusItem
             root.details = pane
         }
@@ -164,9 +167,9 @@ PanelWindow {
         header: RowLayout {
             spacing: 8
             Label { color: Theme.text; text: pane.title; textFormat: Text.PlainText; font.pixelSize: Theme.fontSize(16); font.weight: Font.DemiBold; Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.leftMargin: 12; elide: Text.ElideRight }
-            ActionButton { objectName: "closeDetails"; text: qsTr("Close"); glyph: "close"; iconOnly: true; flat: true; onClicked: pane.close() }
+            ActionButton { objectName: "closeDetails"; text: pane===settings ? qsTr("Done") : qsTr("Close"); glyph: "close"; iconOnly: true; flat: true; onClicked: pane.close() }
         }
-        background: Rectangle { color: Theme.surface; radius: Theme.panelRadius }
+        background: Rectangle { color: Theme.surface; radius: root.sceneDetails ? 0 : Theme.panelRadius }
     }
     component MemberSummary: RowLayout {
         id: summary
@@ -1421,22 +1424,11 @@ PanelWindow {
             }
         }
     }
-    PanelDialog {
+    DetailPane {
         id: settings
         objectName: "settingsDialog"
-        parent: Overlay.overlay; anchors.centerIn: parent
-        width: Math.min(780, parent.width)
-        height: Math.min(890, parent.height)
-        background: Rectangle { color:Theme.surface; radius:settings.width<settings.parent.width ? Theme.panelRadius : 0 }
-        modal: true
-        palette: root.palette
-        padding: 16
-        header: RowLayout {
-            height: Math.max(52, implicitHeight)
-            Label { text: root.remote ? qsTr("Settings for this device") : qsTr("Settings"); font.pixelSize: Theme.fontSize(20); font.weight: Font.DemiBold; Layout.fillWidth: true; Layout.leftMargin: 16 }
-            StudioButton { text: qsTr("Done"); glyph: "close"; quiet: true; Layout.rightMargin: 8; onClicked: settings.close() }
-        }
-        onOpened: { if (root.notificationSettings) root.notificationSettings.refresh(); settingsScroll.contentItem.contentY = 0; teamSpeakIdentity.currentUid = root.network.teamSpeakIdentityId(); if (root.settingsPage === 3) root.pickAboutSentence() }
+        title: root.remote ? qsTr("Settings for this device") : qsTr("Settings")
+        onShown: { if (root.notificationSettings) root.notificationSettings.refresh(); settingsScroll.contentItem.contentY = 0; teamSpeakIdentity.currentUid = root.network.teamSpeakIdentityId(); if (root.settingsPage === 3) root.pickAboutSentence() }
         onClosed: { audio.stop(); teamSpeakIdentity.cancel(); teamSpeakIdentity.feedback = "" }
         contentItem: ColumnLayout {
             TabBar {
@@ -2333,7 +2325,7 @@ PanelWindow {
                     onClicked: { privateMessages.hostId = root.selectedHost; privateMessages.hostDeviceId = root.privateDeviceForHost(root.selectedHost); privateMessages.open() }
                 }
                 RoomRow {
-                    objectName:"roomAccess";visible:channelInfo.authorized
+                    objectName:"roomAccess";visible:channelInfo.authorized && !(root.studioSelected && root.selectedHost===root.activeHost)
                     glyph:"shield";text:qsTr("Manage member")
                     onClicked:channelInfo.accessFilter="all"
                 }
@@ -3234,7 +3226,7 @@ PanelWindow {
             Layout.fillWidth: true; Layout.fillHeight: true; spacing: divider.visible ? 0 : 12
             Item {
                 id: sideSlot
-                visible: root.splitChat ? root.buildLeft || (root.panelOpen && root.docked) : root.wideLayout || (!root.showChat && !root.details)
+                visible: root.splitChat ? root.buildLeft || ((root.panelOpen || root.sceneDetails) && root.docked) : root.wideLayout || (!root.showChat && !root.details)
                 Layout.preferredWidth: root.wideLayout && (root.showChat || root.details) ? divider.clamp(divider.liveWidth || root.office.sidebar || root.sidebarWidth) : -1
                 Layout.fillWidth: !root.wideLayout || (!root.showChat && !root.details)
                 Layout.fillHeight: true
@@ -3243,7 +3235,7 @@ PanelWindow {
             ColumnLayout {
                 id: sidebar
                 objectName: "channelSidebar"
-                visible: !root.buildLeft
+                visible: !root.buildLeft && !root.sceneDetails
                 parent: root.splitChat && !root.docked ? drawer : sideSlot
                 anchors.fill: parent
                 anchors.margins: drawer.visible ? 6 : 0
@@ -3481,8 +3473,9 @@ PanelWindow {
                 activeFocusOnTab: visible
                 readonly property int direction: Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1
                 function clamp(value) {
-                    const remaining = root.details && root.splitDetails && root.showChat ? 728 : 450
-                    return Math.max(256, Math.min(value, parent.width - remaining))
+                    const remaining = root.details && !root.sceneDetails && root.splitDetails && root.showChat ? 728 : 450
+                    const minimum = root.sceneDetails ? (settings.opened ? 390 : 342) : 256
+                    return Math.max(minimum, Math.min(value, parent.width - remaining))
                 }
                 Accessible.role: Accessible.Splitter
                 Accessible.name: qsTr("Hosts") + " / " + qsTr("Chat")
@@ -3516,7 +3509,7 @@ PanelWindow {
                 id: conversation
                 objectName: "conversation"
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
-                visible: root.showChat && (!root.details || root.splitDetails || discover.inOffice)
+                visible: root.showChat && (root.splitChat || !root.details || root.splitDetails || discover.inOffice)
                 padding: root.splitChat ? 0 : 8
                 Layout.bottomMargin: gamePane.visible && drawer.visible && panes.height >= 490 ? drawer.height + 4 : 0
                 background: Rectangle {
@@ -3714,13 +3707,14 @@ PanelWindow {
                         objectName: "chatPanel"
                         office: root.office
                         officeOpen: root.studioSelected && conversation.visible
+                        inspector: root.sceneDetails
                         buildInSidebar: root.panelOpen && root.docked
                         editorSlot: root.buildLeft ? sideSlot : null
                         studio: officeOpen && !root.panelOpen
                         onHistoryRequested: root.openPanel("chat")
                         musicPlaying: !!root.inspectedChannel.music
                         studioContainer: desktopOffice
-                        toolbarInset: root.panelOpen && !root.docked ? drawer.height : 0
+                        toolbarInset: drawer.visible ? drawer.height : 0
                         network: root.network; animatedAvatars: root.animateAvatars
                         hostedChannel: root.inspectedOwner
                         radioAllowed: root.canControlRadio(root.inspectedHost)
@@ -3766,20 +3760,27 @@ PanelWindow {
                 }
             }
             Item {
-                id: detailArea
-                objectName: "detailArea"
-                visible: !!root.details && !discover.inOffice
+                id: detailSlot
+                visible: !!root.details && !discover.inOffice && !root.sceneDetails
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
+                Item {
+                    id: detailArea
+                    objectName: "detailArea"
+                    parent: !root.sceneDetails ? detailSlot : root.docked ? sideSlot : drawer
+                    anchors.fill: parent
+                    z: 2
+                }
             }
         }
     }
     Rectangle {
         id: drawer
         objectName: "sceneDrawer"
-        visible: root.panelOpen && !root.docked
+        visible: (root.panelOpen || root.sceneDetails) && !root.docked
         x: mainLayout.x + panes.x; width: panes.width
         y: mainLayout.y + panes.y + panes.height - height
-        height: Math.min(Math.max(0,panes.height-(root.studioSelected ? 160 : 0)), Math.max(Math.min(panes.height,root.mobileKeyboard ? 244 : 182), panes.height * root.drawerFraction))
+        height: root.sceneDetails ? Math.max(1, panes.height-Math.min(130,panes.height*.19)) :
+                Math.min(Math.max(0,panes.height-(root.studioSelected ? 160 : 0)), Math.max(Math.min(panes.height,root.mobileKeyboard ? 244 : 182), panes.height * root.drawerFraction))
         radius: Theme.panelRadius; color: Theme.surface; clip: true
         function resize(pixels) {
             root.drawerFraction = Math.max(.18,Math.min(.94,pixels/Math.max(1,panes.height)))
@@ -3868,7 +3869,23 @@ PanelWindow {
         background: Rectangle { radius:Theme.controlRadius; color:Theme.surface; border.color:Theme.border }
         MenuAction {
             objectName:"studioRoomSwitch";text:qsTranslate("Studio","Rooms");glyph:"doors"
-            onTriggered:if(chat.studioView)chat.studioView.panel("doors")
+            enabled:!chat.studioView?.editingRoom
+            onTriggered:if(chat.studioView) {
+                if(root.sceneDetails)root.details.close()
+                chat.studioView.panel("doors")
+            }
+        }
+        MenuAction {
+            objectName:"officeAccess"
+            glyph:root.office.moderate?"shield":"person"
+            text:root.office.moderate?qsTr("Manage member"):qsTr("Show all %1 members").arg(root.members.length)
+            onTriggered:if(chat.studioView)chat.studioView.channelRequested({op:"access",to:root.activeHost})
+        }
+        MenuAction {
+            objectName:"studioRadioManagement";glyph:"music";text:qsTr("Radio")
+            visible:!!root.office.radio
+            height:visible?implicitHeight:0
+            onTriggered:root.showStations(root.activeHost)
         }
         MenuAction {
             objectName:"studioRoomInfo";text:qsTr("Room info");glyph:"info"

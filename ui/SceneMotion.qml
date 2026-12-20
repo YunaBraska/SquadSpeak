@@ -305,10 +305,12 @@ Item {
             if(root.ambience && (interval>=67 || now-root.ambientTime>=64))root.ambientTime=now
         }
     }
+    property bool followPointer:true
+    readonly property bool tracking:enabled && activeScene && followPointer && Window.active
     HoverHandler {
         id: pointer
         parent: root.parent
-        enabled: root.enabled && root.activeScene
+        enabled: root.tracking
         blocking: false
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
     }
@@ -316,7 +318,7 @@ Item {
         id: touch
         parent: root.parent
         target: null
-        enabled: root.enabled && root.activeScene
+        enabled: root.tracking
         acceptedDevices: PointerDevice.TouchScreen
     }
     readonly property var tilt: Theme.arcadeTilt
@@ -326,11 +328,16 @@ Item {
         id: motionBinding
         target: root.tilt
         property: "active"
-        when: !!root.tilt && root.enabled && root.activeScene
+        when: !!root.tilt && root.tracking
         value: true
     }
-    readonly property point drift: {
-        if(!activeScene) return Qt.point(0,0)
+    readonly property point drift: activeScene ? Qt.point(shiftX,shiftY) : Qt.point(0,0)
+    property real shiftX: direction.x
+    property real shiftY: direction.y
+    Behavior on shiftX { enabled:root.activeScene; SmoothedAnimation { duration:220;velocity:-1 } }
+    Behavior on shiftY { enabled:root.activeScene; SmoothedAnimation { duration:220;velocity:-1 } }
+    readonly property point direction: {
+        if(!tracking) return Qt.point(0,0)
         if(!touch.active && !pointer.hovered) return tilt ? tilt.offset : Qt.point(0,0)
         // Flickable delivers content coordinates to handlers on its viewport.
         // Anchor the light to the visible scene even when a large board is panned.

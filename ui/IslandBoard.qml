@@ -24,7 +24,7 @@ ArcadeBoard {
         const sizes=points.map(()=>Math.min(width*.21,height*.21,124))
         for(let i=1;i<points.length;++i) {
             for(let j=0;j<i;++j) {
-                const gap=Math.hypot(points[i].x-points[j].x,points[i].y-points[j].y)*.95
+                const gap=Math.hypot(points[i].x-points[j].x,points[i].y-points[j].y)*.88
                 sizes[i]=Math.min(sizes[i],gap)
                 sizes[j]=Math.min(sizes[j],gap)
             }
@@ -34,6 +34,7 @@ ArcadeBoard {
     readonly property real size: Math.max(1,Math.min(124,...spans))
     readonly property var inks: Array.from({length:pane.players.length},(_,i)=>Info.playerColor(i))
     readonly property bool tall: height>width
+    readonly property bool compactChart: game.capacity>=8 && Math.min(width,height)<460
     readonly property bool effectRunning: effects.running || wake.running
     Timer { id: effects; interval: 750 }
     property int oldTide: -1
@@ -41,6 +42,10 @@ ArcadeBoard {
     property double departure: 0
     readonly property real fraction: scenery.fraction(departure,100)
     function updateFleet() { fleet.snapshot(ships,chart,inks,selected) }
+    Timer {
+        id:reframe;interval:0
+        onTriggered:if(root.visible && ocean.startClose && !ocean.manualView && root.chart.length)ocean.frame(true)
+    }
     readonly property var arrivals: {
         const first=[]
         if (selected>=0) for(const ship of ships) {
@@ -52,6 +57,7 @@ ArcadeBoard {
     onChartChanged: {
         if(routes) routes.requestPaint()
         if(fleet && ships.length) updateFleet()
+        if(compactChart && visible && chart.length)reframe.restart()
     }
     onInksChanged: if(fleet && ships.length) updateFleet()
     onDChanged: {
@@ -141,7 +147,11 @@ ArcadeBoard {
     ArcadeViewport {
         id: ocean
         gameId: "islands"
-        detailZoom: Math.max(2,Math.min(3.6,64/root.size))
+        // A maximum match contains 33 ports. Start within the navigable
+        // neighborhood of our own harbour on compact screens; the overview
+        // remains a single tap away and the full chart is unchanged.
+        startClose:root.compactChart
+        detailZoom:root.compactChart ? Math.max(1.35,Math.min(2.2,38/root.size)) : Math.max(2,Math.min(3.6,64/root.size))
         anchors.fill: parent
         home: root.origin ? Qt.point(root.px(root.selected)/Math.max(1,width),root.py(root.selected)/Math.max(1,height)) : Qt.point(.5,.5)
         Accessible.description: qsTr("Tap + for a route or drag between islands.") + " " +
@@ -280,7 +290,7 @@ ArcadeBoard {
                     transform:Scale { origin.y:port.height*.57; yScale:.67 }
                     color:"transparent"; border.width:3; border.color:retiring ? removed.ink : "#88ffea"
                 }
-                readonly property real levelScale: .96+(row[8]||0)*.08
+                readonly property real levelScale: Math.min(1,.89+(row[8]||0)*.045)
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: parent.width; height: width; radius: width/2; y: width*.11
@@ -296,12 +306,12 @@ ArcadeBoard {
                     visible: port.chosen
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.top
-                    spacing: 3
+                    spacing: Math.min(3,port.width*.06)
                     Repeater {
                         model: 3
                         Rectangle {
                             required property int index
-                            width: 8; height: width; radius: 4
+                            width: Math.max(4,Math.min(8,port.width*.16)); height: width; radius:width/2
                             color: index<(port.row[4]?.length || 0) ? "#ffdc62" : "#172e44"
                             border.color: "#fff1bd"
                         }
@@ -326,7 +336,7 @@ ArcadeBoard {
                 Canvas {
                     anchors.centerIn: parent
                     width: 200; height: 200; scale: port.width/200*port.levelScale
-                    anchors.verticalCenterOffset:-port.width*(port.target ? .18 : .095)
+                    anchors.verticalCenterOffset:-port.width*(port.target ? .12 : .055)
                     Behavior on anchors.verticalCenterOffset {NumberAnimation{duration:Theme.reducedMotion?0:180}}
                     Behavior on scale { NumberAnimation { duration:Theme.reducedMotion ? 0 : 350 } }
                     readonly property int key: (port.row[0]||0)*317+(port.row[1]||0)
@@ -343,7 +353,7 @@ ArcadeBoard {
                 }
                 Loader {
                     active: port.owner>=0 && root.ports.findIndex(p=>p[2]===port.owner)===port.index
-                    x: -width*.13; y: 0; width: Math.max(16,port.width*.32); height: width
+                    x: -width*.13; y: 0; width: Math.min(port.width*.4,Math.max(14,port.width*.30)); height: width
                     sourceComponent: ArcadeAvatar { focusBoard:root; pane: root.pane; seat: port.owner }
                 }
                 Row {
@@ -365,8 +375,7 @@ ArcadeBoard {
                 }
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
-                    anchors.bottomMargin: -height*.22
-                    width: Math.max(19,port.width*.44); height: Math.max(14,port.height*.25); radius:height/2
+                    width: Math.min(port.width,Math.max(19,port.width*.44)); height: Math.max(14,port.height*.25); radius:height/2
                     color:"#f0101c38"; border.color: port.chosen?"#ffed82":port.owner>=0 ? port.ink : "#7397a3"
                     Text {
                         anchors.centerIn:parent; visible:!flag.running; text:port.row[3] || 0; color:"#fff7d9"
@@ -376,7 +385,7 @@ ArcadeBoard {
                 Rectangle {
                     visible: port.target || port.connected
                     anchors.right: parent.right; anchors.top:parent.top
-                    width:Math.max(16,port.width*.28); height:width; radius:width/2
+                    width:Math.min(port.width*.48,Math.max(14,port.width*.28)); height:width; radius:width/2
                     color:port.connected && !port.linked ? "#a2b3c9" : port.connected ? "#ff946c" : "#ffda65"; border.color:"#ffefb9"
                     Text {
                         anchors.centerIn:parent; text:port.connected?"×":"+"; color:"#231834"

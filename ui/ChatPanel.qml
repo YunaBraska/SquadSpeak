@@ -44,6 +44,7 @@ Item {
         history.scrollTo(0)
     }
     property Item studioContainer: null
+    property bool inspector: false
     property bool buildInSidebar: false
     property Item editorSlot: null
     property real toolbarInset: 0
@@ -345,6 +346,7 @@ Item {
         visible: active
         onLoaded: Qt.callLater(root.settlePassage)
         sourceComponent: Studio {
+            inspector: root.inspector
             buildInSidebar: root.buildInSidebar
             editorSlot: root.editorSlot
             historyVisible:root.readable; toolbarInset:root.toolbarInset

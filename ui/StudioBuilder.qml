@@ -17,6 +17,7 @@ Rectangle {
     function chooseMode(next) {
         resetSelection()
         mode=next
+        if(next==="floor")brush=studio.room.style?.[0]||0
     }
     function canPaintEdge(x,y,side) {
         return !dismantle && studio.canRestyle && Art.exposedEdge(studio.room,x,y,side) &&
@@ -220,7 +221,9 @@ Rectangle {
         if(!visible || !selected || dismantle)return []
         const ids=studio.catalog.layers[surface]
         const section=sections.find(g=>g[0]===category)
-        return section?ids.filter(k=>section[2].includes(k)):ids
+        const list=section?ids.filter(k=>section[2].includes(k)):ids
+        // Keep the usable wardrobe on the first shelf, even on a phone.
+        return list.includes(Art.fixtures.wardrobe)?[Art.fixtures.wardrobe].concat(list.filter(k=>k!==Art.fixtures.wardrobe)):list
     }
     function find(mount) {
         return items.find(v=>v[0]===column && v[1]===row && (v[5]||0)===mount)
@@ -241,8 +244,9 @@ Rectangle {
     onCanStackChanged:if(!canStack && surface===2)select(column,row,0)
     width:attached?parent.width:!selected?Math.min(570,studio.width-12):dismantle?Math.min(330,studio.width-12):side?250:studio.width-12
     readonly property bool materialWrap:width-12<(mode==="wall"?9:10)*34-2
-    height: attached?parent.height:!selected?(mode==="objects"?56:materialWrap?148:106):dismantle?96:side?studio.availableHeight-12:Math.min(studio.availableHeight*(kind>=0?.40:.36),kind<0?222:284)
+    height: attached?parent.height:!selected?(mode==="objects"?56:materialWrap?148:106):dismantle?118:side?studio.availableHeight-12:Math.min(Math.max(208,studio.availableHeight*(kind>=0?.47:.40)),kind<0?278:320)
     readonly property bool compact:!side
+    readonly property bool tabsTight:width-reserved<207
     readonly property bool tight:compact && height<266 && swatches.visible
     anchors.right:parent.right;anchors.rightMargin:attached?0:!selected?(studio.width-width)/2:6
     anchors.bottom:parent.bottom;anchors.bottomMargin:attached?0:6+studio.toolbarInset
@@ -255,6 +259,7 @@ Rectangle {
     Row {
         id:history
         anchors.right:done.left;anchors.verticalCenter:done.verticalCenter;spacing:2;z:2
+        anchors.verticalCenterOffset:dock.selected && dock.width<304 ? 38 : 0
         visible:dock.changes.length>0 && !dock.dismantle
         Chip {
             id:back;objectName:"studioUndo";text:"↶";font.pixelSize:21
@@ -269,7 +274,7 @@ Rectangle {
             Shortcut {sequences:[StandardKey.Redo];enabled:forward.visible && forward.enabled;onActivated:forward.clicked()}
         }
     }
-    readonly property real reserved:38+(history.visible?history.width:0)
+    readonly property real reserved:38+(history.visible && (!selected || width>=304)?history.width:0)
     Chip {
         id:done
         objectName:"studioDone";glyph:"close";width:32;height:32;z:2
@@ -279,6 +284,34 @@ Rectangle {
     ColumnLayout {
         anchors.fill:parent;anchors.margins:dock.compact?6:10;spacing:dock.compact?4:6
         RowLayout {
+            visible:!dock.selected || !dock.dismantle
+            Layout.fillWidth:true;Layout.rightMargin:dock.reserved;spacing:3
+            Chip {
+                objectName:"studioBrush_-2"
+                readonly property bool compactIcon:dock.width-dock.reserved<291
+                Layout.fillWidth:!compactIcon;Layout.preferredWidth:compactIcon?36:-1
+                glyph:compactIcon?"furnish":""
+                text:qsTranslate("Studio","Objects");picked:dock.mode==="objects"
+                enabled:!dock.dismantle || dock.mode==="objects"
+                onClicked:dock.chooseMode("objects")
+            }
+            Chip {
+                objectName:"studioBuildFloors";Layout.fillWidth:true
+                visible:!dock.dismantle;text:qsTr("Floor");glyph:dock.tabsTight?"floor":"";picked:dock.mode==="floor"
+                onClicked:dock.chooseMode("floor")
+            }
+            Chip {
+                objectName:"studioBuildWalls";Layout.fillWidth:true
+                visible:!dock.dismantle && dock.studio.canRestyle;text:qsTr("Wall");glyph:dock.tabsTight?"wall":"";picked:dock.mode==="wall"
+                onClicked:dock.chooseMode("wall")
+            }
+            Chip {
+                objectName:"studio_rooms";glyph:"blueprint";text:qsTranslate("Studio","Rooms")
+                visible:dock.studio.canEdit || dock.studio.canRemoveRoom || dock.studio.linksAllowed
+                onClicked:{dock.studio.previousRooms=dock.studio.rooms.length;dock.studio.panel("rooms")}
+            }
+        }
+        RowLayout {
             visible:dock.selected && !dock.tight
             Layout.fillWidth:true;spacing:5
             Text {
@@ -287,16 +320,15 @@ Rectangle {
                 text:(dock.locked?"🔒  ":dock.kind>=0?(Art.icons[dock.kind]||"")+"  ":"")+
                     (dock.marking?qsTr("Select a spot")+"  ↘":dock.corner.length || dock.group>=0?
                      (dock.selectionRect[2]-dock.selectionRect[0]+1)+" × "+(dock.selectionRect[3]-dock.selectionRect[1]+1)+"   ·   "+(dock.group>=0?dock.batch.length:dock.count)+" / "+dock.studio.catalog.maxGroup:
-                     [qsTr("Floor"),qsTr("Wall"),qsTr("On top"),qsTr("Rug")][dock.surface]+
+                     [dock.mode==="objects"?qsTranslate("Studio","Objects"):qsTr("Floor"),qsTr("Wall"),qsTr("On top"),qsTr("Rug")][dock.surface]+
                      "   ·   "+(dock.column+1)+" · "+(dock.row+1))
                 color:Theme.text;font.pixelSize:14;font.bold:true
             }
-            Item { Layout.preferredWidth:dock.reserved;Layout.preferredHeight:dock.compact?25:28 }
+            Item { Layout.preferredWidth:dock.dismantle?38:history.visible && dock.width<304?history.width+32:0;Layout.preferredHeight:dock.compact?21:32 }
         }
         RowLayout {
             Layout.fillWidth:true;spacing:3
             visible:dock.selected
-            Layout.rightMargin:dock.tight?dock.reserved:0
             Chip {
                 objectName:"studioBack"; text:"‹"; font.pixelSize:22;implicitWidth:32
                 Accessible.name:qsTranslate("Studio","Back")
@@ -349,29 +381,6 @@ Rectangle {
             }
             Item {Layout.fillWidth:true}
         }
-        RowLayout {
-            visible:!dock.selected
-            Layout.fillWidth:true;Layout.rightMargin:dock.reserved;spacing:4
-            Chip {
-                objectName:"studioBrush_-2"
-                readonly property bool compactIcon:dock.width<340 || (dock.compact && history.visible && dock.width<460)
-                Layout.fillWidth:!compactIcon;Layout.preferredWidth:compactIcon?36:-1
-                glyph:compactIcon?"furnish":""
-                text:qsTranslate("Studio","Objects");picked:dock.mode==="objects"
-                enabled:!dock.dismantle || dock.mode==="objects"
-                onClicked:dock.chooseMode("objects")
-            }
-            Chip {
-                objectName:"studioBuildFloors";Layout.fillWidth:true
-                visible:!dock.dismantle;text:qsTr("Floor");picked:dock.mode==="floor"
-                onClicked:dock.chooseMode("floor")
-            }
-            Chip {
-                objectName:"studioBuildWalls";Layout.fillWidth:true
-                visible:!dock.dismantle && dock.studio.canRestyle;text:qsTr("Wall");picked:dock.mode==="wall"
-                onClicked:dock.chooseMode("wall")
-            }
-        }
         Flow {
             id:materials
             visible:!dock.selected && dock.mode!=="objects" && !dock.dismantle
@@ -393,7 +402,7 @@ Rectangle {
                     ToolTip.visible:hovered;ToolTip.text:Accessible.name;ToolTip.delay:420
                     onClicked: {
                         if(materials.walls)dock.finishWall(modelData)
-                        else dock.brush=picked?-2:modelData
+                        else dock.brush=modelData
                     }
                     Canvas {
                         anchors.centerIn:parent;width:Math.min(36,parent.width-7);height:27;visible:parent.modelData>=0
@@ -436,7 +445,7 @@ Rectangle {
                 StudioButton {
                     required property var modelData
                     objectName:"studioCategory_"+modelData[0]
-                    width:Math.max(30,Math.min(45,Math.floor(parent.width/(dock.sections.length+1))))
+                    width:Math.min(46,Math.floor(parent.width/(dock.sections.length+1)))
                     height:35;font.pixelSize:18;quiet:true
                     picked:modelData[0]===dock.category
                     contentItem:Text {
@@ -463,9 +472,15 @@ Rectangle {
                 id:option
                 required property int modelData
                 objectName:"studioPick_"+modelData
+                Glyph {
+                    visible:option.modelData===Art.fixtures.wardrobe
+                    anchors.right:parent.right;anchors.bottom:parent.bottom;anchors.margins:2
+                    symbol:"outfit";color:Theme.accent;width:15;height:15;z:2
+                }
                 width:tiles.cellWidth-4;height:tiles.cellHeight-4
                 picked:dock.kind===modelData
-                Accessible.name:modelData===36?qsTranslate("ArcadeInfo","Arcade"):Art.icons[modelData]
+                Accessible.name:modelData===Art.fixtures.wardrobe?qsTranslate("Channels","Appearance"):
+                    modelData===36?qsTranslate("ArcadeInfo","Arcade"):Art.icons[modelData]
                 onClicked:{
                     dock.group=-1;dock.kind=modelData;dock.turn=0
                     if(dock.connection && !dock.marking && !dock.corner.length)dock.editDevice()
@@ -524,11 +539,11 @@ Rectangle {
             }
         }
         RowLayout {
-            visible:dock.selected
+            visible:dock.selected && (dock.kind>=0 || dock.canBuildDoor || dock.dismantle || dock.group>=0 || !!dock.corner.length)
             spacing:6
             Chip {
                 Layout.fillWidth:dock.dismantle
-                objectName:"studioErase";glyph:"erase";enabled:!!dock.current && !dock.locked
+                objectName:"studioErase";glyph:"erase";visible:dock.kind>=0 || dock.dismantle;enabled:!!dock.current && !dock.locked
                 Accessible.name:qsTranslate("Channels","Remove")
                 onClicked:{
                     dock.studio.action("erase",{x:dock.column,y:dock.row,layer:dock.surface})

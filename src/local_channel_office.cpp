@@ -89,13 +89,13 @@ bool validItem(const QJsonObject& room,const QJsonArray& item,int limit=wireId) 
 int slot(const QJsonArray& item) {
     return item[0].toInt()+40*item[1].toInt()+1200*item.at(5).toInt();
 }
-bool isSeat(const QJsonObject& room,int x,int y,int limit=wireId) {
+int seatKind(const QJsonObject& room,int x,int y,int limit=wireId) {
     for(const auto v:room["items"].toArray()) {
         const auto item=v.toArray();
         const int kind=item[2].toInt();
-        if(slot(item)==x+40*y && kind<=limit && (kind>lastItem || seats.contains(kind))) return true;
+        if(slot(item)==x+40*y && kind<=limit && (kind>lastItem || seats.contains(kind))) return kind;
     }
-    return false;
+    return 0;
 }
 bool hasBoard(const QJsonArray& items) {
     return std::any_of(items.begin(),items.end(),[](auto v){return v.toArray().at(2)==51;});
@@ -1333,6 +1333,17 @@ QVariantMap LocalChannel::officeCatalog() const {
             {"boardPoints",ChatHistory::maximumBoardPoints},{"strokePoints",ChatHistory::maximumStrokePoints}};
 }
 
+void LocalChannel::updateBedRest() {
+    // Listen to the joined voice room even while the user is reading another chat.
+    const auto c = clients_.value(joinedHostId_);
+    const auto me = c ? c->officePeople.value(ownId()).toObject() : QJsonObject{};
+    if (me["sit"].toBool()) {
+        const auto room = c->officeRooms.at(me["room"].toInt(-1)).toObject();
+        const int seat = seatKind(room, me["x"].toInt(), me["y"].toInt());
+        session_.setBedRest(seat == 10 || seat == 89);
+    } else session_.setBedRest(false);
+}
+
 QVariantMap LocalChannel::office() const {
     if (remoteMode()) return remoteView_.value("office").toMap();
     const auto* c=chatClient();
@@ -2056,7 +2067,7 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
         const bool sit=a["sit"].toBool();
         if(a.contains("sit") && !a["sit"].isBool()) return false;
         if(sit) {
-            if(!isSeat(room,a["x"].toInt(),a["y"].toInt(),limit)) return false;
+            if(!seatKind(room,a["x"].toInt(),a["y"].toInt(),limit)) return false;
             for(const auto& other:std::as_const(peers_))
                 if(other.id!=p.id && other.office["room"]==at && other.office["x"]==a["x"]
                    && other.office["y"]==a["y"] && other.office["sit"]==true) return false;
@@ -2393,7 +2404,7 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
             if((op!="erase" && (op!="place" || delta.size()==3)) || !changeItem(rooms,at,delta,limit) || !validRooms(rooms)) return false;
             for(const auto& other:std::as_const(peers_))
                 if(other.office["room"]==at && other.office["sit"]==true &&
-                   !isSeat(rooms.at(at).toObject(),other.office["x"].toInt(),other.office["y"].toInt())) return false;
+                   !seatKind(rooms.at(at).toObject(),other.office["x"].toInt(),other.office["y"].toInt())) return false;
             if(!storeRooms(rooms,at)) return false;
             publishOffice({{"index",at},{"delta",delta}});
             if(history_ && !hasBoard(room["items"].toArray()) && hasBoard(rooms.at(at).toObject()["items"].toArray()))
@@ -2501,7 +2512,7 @@ bool LocalChannel::receiveOffice(Client& c,const QJsonObject& data) {
             const auto room=c.officeRooms.at(p["room"].toInt(-1)).toObject();
             if(!position(room,v[1],v[2]))return false;
             if(v[3]==1) {
-                if(!isSeat(room,v[1].toInt(),v[2].toInt()))return false;
+                if(!seatKind(room,v[1].toInt(),v[2].toInt()))return false;
                 p.insert("sit",true);
             } else p.remove("sit");
             p.insert("x",v[1]); p.insert("y",v[2]);
@@ -2624,7 +2635,7 @@ bool LocalChannel::receiveOffice(Client& c,const QJsonObject& data) {
             if(at<0 || at>=c.officeRooms.size() || c.officeRooms.at(at).toObject()["id"]!=c.id || !position(c.officeRooms[at].toObject(),p["x"],p["y"]) ||
                !p["edit"].isBool() || (p.contains("look") && !validLook(p["look"].toArray())) ||
                (p.contains("mood") && !between(p["mood"],0,31)) || p.size()>7 ||
-               (p.contains("sit") && (p["sit"]!=true || !isSeat(c.officeRooms[at].toObject(),p["x"].toInt(),p["y"].toInt()))) ||
+               (p.contains("sit") && (p["sit"]!=true || !seatKind(c.officeRooms[at].toObject(),p["x"].toInt(),p["y"].toInt()))) ||
                (!c.officePeople.contains(id) && c.officePeople.size()>=maximumRosterPeers)) return false;
             if(data.contains("handle")) {
                 if(!between(data["handle"],1,65535)) return false;

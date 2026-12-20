@@ -92,6 +92,7 @@ Rectangle {
     SceneMotion {
         id:motion
         visible:!planLoader.active
+        followPointer:!root.inspector && !root.tool && !root.historyVisible && !root.doorWalk && !root.overview
         ambience:root.weather>=2
         petsWalking:animals.inMotion
     }
@@ -124,8 +125,7 @@ Rectangle {
     Behavior on transmission {enabled:root.entered && root.active; NumberAnimation {duration:4200; easing.type:Easing.InOutSine}}
     readonly property real sunPower:daylight*transmission
     readonly property bool active: motion.exposed
-    readonly property real drift: motion.activeScene && !overview && !build && !shifting
-        ? Math.max(-1,Math.min(1,motion.drift.x*.7+(scene.focusX/scene.width-.5)*.8)):0
+    readonly property real drift: motion.drift.x*.7
     // Include the next cell, so a moving pet enters the clip at its current host time.
     function nearViewport(x,y,w,h) {
         return scene.x+(x+w)*scene.scale>0 && scene.x+x*scene.scale<frameWidth &&
@@ -209,7 +209,7 @@ Rectangle {
         return [0,9,51,97,Art.fixtures.wardrobe].includes(kind)?"use":""
     }
     function canUseItem(spec,role=itemAction(spec)) {
-        if(build || !role)return false
+        if(editingRoom || !role)return false
         if(role==="display")return tvActive || canShare
         if(role==="arcade")return canOpenArcade
         if(role==="pet")return animals.canLure
@@ -388,22 +388,36 @@ Rectangle {
     property var doorWalk:null
     function prepareDoorWalk(request) {
         const door=doors.find(d=>d.id===request.doorId)
-        if(door && !door.portal)doorWalk={channel:request.channel,side:door.side}
+        if(!door || door.portal)return
+        // The extra 90 scene units include the rear wall and front lip.
+        // Measure the actual gap between connected tile centres for aligned rooms.
+        const lateral=door.side%2===1, sign=door.side===1 || door.side===2?1:-1
+        const dx=door.dest ? door.rx+(door.dest.x-door.x)*60 : 0
+        const dy=door.dest ? door.ry+(door.dest.y-door.y)*48 : 0
+        const aligned=door.dest && Math.abs(dx)<=60 && Math.abs(dy)<=138 &&
+                      (lateral?dx===60*sign:dy===138*sign)
+        doorWalk={channel:request.channel,origin:scene.mapToItem(root,camera.cx,camera.cy),
+                  dx:aligned?dx:lateral?60*sign:0,dy:aligned?dy:lateral?0:138*sign}
     }
     function finishDoorWalk() {
-        if(doorWalk?.channel===office.host) {
-            if(crossing.frame)uncover.restart()
-            else cue("door")
-        }
+        if(!doorWalk || doorWalk.channel!==office.host)return
+        // Preserve the last screen position across the new room's local origin.
+        // The normal walking animation then covers the full connecting passage.
+        scene.centerOnArrival()
+        const atDoor=scene.mapToItem(root,camera.cx,camera.cy)
+        scene.slideX=doorWalk.origin.x-atDoor.x
+        scene.slideY=doorWalk.origin.y-atDoor.y
+        if(crossing.frame)uncover.restart()
+        else cue("door")
         doorWalk=null
+        settleView.restart()
     }
     // Both rooms have their own origin. Rebase before the first destination
     // frame, then walk the final step in that room's local coordinates.
     readonly property point cameraTarget: {
         const x=(me.x+.5)*60, y=72+(me.y+.5)*48
         if(doorWalk?.channel!==office.host || !doorWalk)return Qt.point(x,y)
-        const side=doorWalk.side
-        return Qt.point(x+(side===1?-60:side===3?60:0),y+(side===2?-48:side===0?48:0))
+        return Qt.point(x-doorWalk.dx,y-doorWalk.dy)
     }
 
     Timer {id:arrivalMark;interval:730}
@@ -476,6 +490,8 @@ Rectangle {
     onFocusedChanged:if(focused){speech=({});root.soundOutput.stopOfficeCue()}
     readonly property var outfit: me.look || Art.defaultLook(own)
     readonly property bool build: tool==="build"
+    readonly property bool editingRoom:build || shifting || tool==="rooms" || tool==="links"
+    property bool inspector:false
     property bool buildInSidebar: false
     property Item editorSlot: null
     readonly property bool editingCell: build && editor.selected
@@ -626,12 +642,12 @@ Rectangle {
         linkPrompt.confirm(target,spec)
     }
     function interact(x,y,wall) {
-        if (build && canEdit && !wall && editor.mode==="floor" && editor.brush!==-2) {
-            if (Art.inside(room,x,y) || (editor.brush>=0 && Art.adjacent(room,x,y)))
+        if (build && editor.mode==="floor") {
+            if (canEdit && !wall && (Art.inside(room,x,y) || (editor.brush>=0 && Art.adjacent(room,x,y))))
                 action("tile",{tile:[x,y,editor.brush]})
             return
         }
-        if(build && editor.mode==="wall")return
+        if((editingRoom && !build && !shifting) || (build && editor.mode==="wall"))return
         if(!Art.inside(room,x,y)) {
             if(build && canEdit && !wall && Art.adjacent(room,x,y))
                 action("tile",{tile:[x,y,room.style?.[0]||0]})
@@ -674,6 +690,7 @@ Rectangle {
         walk({x:target.x,y:target.y,device,itemKey:JSON.stringify(spec),host:office.host})
     }
     function walk(door) {
+        if(editingRoom || doorWalk)return
         if(!door.device && office.portalPending){
             const to=door.portal?door.to:rooms[door.to]?.id
             if(to===office.portalPending){tool="";travel.ask({to,name:door.name})}
@@ -725,10 +742,25 @@ Rectangle {
         jumpTarget=-1
     }
     onToolChanged: {
-        if(tool==="build")editor.resetSelection()
+        if(tool==="build") {
+            crossing.clear()
+            settleView.stop();scene.slideX=0;scene.slideY=0
+            if(canEdit && room.tiles && room.tiles.replace(/\./g,"").length===1) {
+                editor.chooseMode("floor")
+                Qt.callLater(focusFirstTile)
+            } else editor.resetSelection()
+        }
         if(tool)walkingTo=null
         if(tool!=="picture")selectedPicture=null
         if(tool!=="shift")adjustment=null
+    }
+    function focusFirstTile() {
+        if(!build || editor.mode!=="floor" || !room.tiles)return
+        const cell=room.tiles.search(/[^.]/)
+        if(cell<0 || fit>=1)return
+        changeZoom(1/zoom)
+        scrollX=(scene.width/2-60*(cell%room.w+.5))*zoom
+        scrollY=(scene.height/2-96-48*Math.floor(cell/room.w))*zoom
     }
     onCanEditChanged: if(!canEdit && (build || shifting || tool==="picture" || tool==="rooms"))tool=""
     onCanDismantleChanged:if(!canDismantle && build)tool=""
@@ -1163,8 +1195,9 @@ Rectangle {
         visible:!planLoader.active
         transformOrigin:Item.TopLeft;scale:root.zoom
         width:root.room.w*60;height:root.room.h*48+90
-        readonly property real maxX:Math.max(0,(width*scale-root.frameWidth)/2+18)
-        readonly property real maxY:Math.max(0,(height*scale-root.frameHeight+60)/2+18)
+        // In a zoomed editor the outermost tile must be reachable at the centre.
+        readonly property real maxX:root.magnification>1?(width/2-30)*scale:Math.max(0,(width*scale-root.frameWidth)/2+18)
+        readonly property real maxY:root.magnification>1?(height/2-24)*scale:Math.max(0,(height*scale-root.frameHeight+60)/2+18)
         function aligned(value) {
             if (GraphicsInfo.api!==GraphicsInfo.Software) return value
             const dpr=Screen.devicePixelRatio || 1
@@ -1187,12 +1220,18 @@ Rectangle {
         }
         onSafeXChanged:if(camera.ready)focusX=Math.max(camera.cx-safeX,Math.min(camera.cx+safeX,focusX))
         onSafeYChanged:if(camera.ready)focusY=Math.max(camera.cy-safeY,Math.min(camera.cy+safeY,focusY))
-        x:aligned(root.frameWidth/2+(root.build?0:3*root.drift)-(root.overview||root.build||root.shifting?root.extent.x+root.extent.w/2:focusX)*scale+
+        property real slideX:0
+        property real slideY:0
+        NumberAnimation {
+            id:settleView; target:scene; properties:"slideX,slideY"; to:0
+            duration:Theme.reducedMotion?0:440; easing.type:Easing.InOutSine
+        }
+        x:aligned(root.frameWidth/2+slideX-(root.overview||root.build||root.shifting?root.extent.x+root.extent.w/2:focusX)*scale+
             (root.build?Math.min(maxX,Math.max(-maxX,root.scrollX)):0))
         // Keep the actual character visible above the wardrobe, including on phones.
         property real wardrobeInset:root.tool==="look" && !root.overview ? tools.height/2 : 0
         Behavior on wardrobeInset { NumberAnimation { duration:Theme.reducedMotion?0:180; easing.type:Easing.OutCubic } }
-        y:aligned(root.frameHeight/2-wardrobeInset-(root.overview||root.build||root.shifting?root.extent.y+root.extent.h/2:focusY-16)*scale+
+        y:aligned(root.frameHeight/2+slideY-wardrobeInset-(root.overview||root.build||root.shifting?root.extent.y+root.extent.h/2:focusY-16)*scale+
             (root.build?22+Math.min(maxY,Math.max(-maxY,root.scrollY)):root.overview?-6:0))
         Behavior on scale { enabled:!root.build; NumberAnimation {duration:Theme.reducedMotion?0:180} }
         SceneMotion.Travel {
@@ -1750,7 +1789,7 @@ Rectangle {
                         y:lateral?96+preview.gate.dest?.y*48-height/2:(side===0?0:parent.height)-18
                     }
                     MouseArea {
-                        anchors.fill:parent;enabled:!root.shifting;cursorShape:Qt.PointingHandCursor
+                        anchors.fill:parent;enabled:!root.editingRoom;cursorShape:Qt.PointingHandCursor
                         onClicked:event=>{
                             if(returnDoor.visible && returnDoor.contains(mapToItem(returnDoor,event.x,event.y))){
                                 root.walk(preview.gate)
@@ -1815,7 +1854,12 @@ Rectangle {
                     lamp:vault?sign.light:"#83efdf"
                     x:(side===1?scene.width-gate.x:side===3?-gate.x:0)-width/2
                     y:lateral ? -height/2 : (side===0?0:scene.height)+Art.seamOffset-gate.y-height/2
-                    MouseArea {anchors.fill:parent;enabled:!root.build && !root.shifting;cursorShape:Qt.PointingHandCursor;onClicked:root.walk(gate.spot)}
+                    MouseArea {
+                        anchors.fill:parent
+                        enabled:!root.editingRoom || (root.build && root.office.manager && root.canEdit && (!gate.spot.portal || !!root.office.extended))
+                        cursorShape:Qt.PointingHandCursor
+                        onClicked:root.build?root.startShift(gate.spot):root.walk(gate.spot)
+                    }
                 }
                 Rectangle {
                     visible:root.shifting && !root.movingRoom && root.adjustment.id===gate.spot.id
@@ -1825,7 +1869,7 @@ Rectangle {
                 }
                 StudioButton {
                     objectName:"studioMoveDoor_"+(gate.spot.id?.startsWith("tree:")?gate.spot.to:gate.spot.id)
-                    visible:root.build && !!root.office.manager && root.canEdit && (!gate.spot.portal || !!root.office.extended)
+                    visible:root.build && editor.mode!=="floor" && !!root.office.manager && root.canEdit && (!gate.spot.portal || !!root.office.extended)
                     scale:1/scene.scale
                     x:-width/2+(gate.spot.side===1?-20:gate.spot.side===3?20:0)*scale
                     y:-height/2+(gate.spot.side===0?10:gate.spot.side===2?-16:0)*scale
@@ -1878,7 +1922,7 @@ Rectangle {
                             color:Theme.text;elide:Text.ElideRight;font:sign.font;horizontalAlignment:Text.AlignHCenter
                         }
                     }
-                    visible:!root.build && !root.shifting
+                    visible:!root.editingRoom
                     onClicked:root.walk(gate.spot)
                 }
             }
@@ -1975,10 +2019,11 @@ Rectangle {
                 readonly property bool talking:actor.level>.001
                 readonly property bool walking:self?camera.moving:walk.moving
                 readonly property bool seated:!!person.sit && !walking
-                readonly property bool resting:seated &&
+                readonly property bool resting:seated && onBed
+                readonly property bool onBed:(self || seated) &&
                     root.room.items.some(v=>!v[5] && (v[2]===10 || v[2]===89) && v[0]===person.x && v[1]===person.y)
                 readonly property bool idle:(resting || !!member.sleeping) && !talking
-                visible:self || root.nearViewport(x-150,y-220,300,340)
+                visible:!root.build && (self || root.nearViewport(x-150,y-220,300,340))
                 scale:root.crowded && !self && !talking && !personHit.containsMouse ? .78 : 1
                 x:self?camera.cx:walk.cx;y:self?camera.cy:walk.cy;z:root.speech[unitId]?3600:self?2000:y+2
                 SceneMotion.Travel {
@@ -2005,26 +2050,6 @@ Rectangle {
                     visible:actor.resting && !actor.talking
                     x:17;y:-72;text:"zᶻ";color:"#fff8dc";style:Text.Outline;styleColor:"#473866"
                     font.pixelSize:17;font.bold:true
-                }
-                Loader {
-                    active:actor.self && actor.resting && !root.build && !root.network.remoteMode &&
-                           (!session.muted || !session.deafened)
-                    x:36;y:-56;z:15
-                    sourceComponent: StudioButton {
-                        objectName:"studioRestQuiet"
-                        width:62;height:38
-                        Accessible.name:qsTranslate("Channels","Mute microphone")+" · "+qsTranslate("Channels","Mute speakers")
-                        contentItem:Row {
-                            spacing:6
-                            Repeater {
-                                model:["mute","deafen"]
-                                Glyph {required property string modelData; symbol:modelData;color:Theme.text; width:20;height:30}
-                            }
-                        }
-                        onClicked:{
-                            if(!session.setMuted(true) || !session.setDeafened(true))problem.restart()
-                        }
-                    }
                 }
                 OfficeFigure {
                     id:figure
@@ -2085,21 +2110,22 @@ Rectangle {
                 MouseArea {
                     id:personHit;hoverEnabled:root.crowded
                     objectName:"studioPerson_"+actor.unitId
-                    enabled:!root.build && !!actor.member.id
+                    enabled:!root.editingRoom && !!actor.member.id
                     x:-23;y:-67;width:46;height:actor.resting?34:66
                     cursorShape:Qt.PointingHandCursor
                     acceptedButtons:Qt.LeftButton|Qt.RightButton
                     activeFocusOnTab:true
                     Accessible.role:Accessible.Button
                     Accessible.name:actor.member.name||""
-                    Accessible.onPressAction:root.memberRequested(actor.member,false)
-                    Keys.onReturnPressed:root.memberRequested(actor.member,false)
-                    Keys.onSpacePressed:root.memberRequested(actor.member,false)
-                    onClicked:event=>{
-                        if(actor.self && actor.resting && event.button===Qt.LeftButton)
-                            root.interact(actor.person.x,actor.person.y,false)
-                        else root.memberRequested(actor.member,event.button===Qt.RightButton)
+                    function activate(contextMenu) {
+                        if(!actor.self || contextMenu)root.memberRequested(actor.member,contextMenu)
+                        else if(actor.onBed && !actor.walking)root.interact(actor.person.x,actor.person.y,false)
+                        else root.panel("look")
                     }
+                    Accessible.onPressAction:activate(false)
+                    Keys.onReturnPressed:activate(false)
+                    Keys.onSpacePressed:activate(false)
+                    onClicked:event=>activate(event.button===Qt.RightButton)
                 }
                 Label {
                     objectName:"studioFocus_"+actor.unitId
@@ -2129,9 +2155,9 @@ Rectangle {
         function clear() {uncover.stop();frame=null;target="";opacity=1}
         SequentialAnimation {
             id:uncover
-            PauseAnimation {duration:Theme.reducedMotion?0:60}
+            PauseAnimation {duration:Theme.reducedMotion?0:24}
             ScriptAction {script:root.cue("door")}
-            NumberAnimation {target:crossing;property:"opacity";to:0;duration:Theme.reducedMotion?0:175;easing.type:Easing.InOutSine}
+            NumberAnimation {target:crossing;property:"opacity";to:0;duration:Theme.reducedMotion?0:85;easing.type:Easing.InOutSine}
             ScriptAction {script:crossing.clear()}
         }
     }
@@ -2360,7 +2386,7 @@ Rectangle {
         }
     }
     Rectangle {
-        id:tools;objectName:"studioTools";visible:!planLoader.active && root.tool!=="ink" && !root.build && !travel.visible;anchors.bottom:parent.bottom;anchors.bottomMargin:6+root.toolbarInset;anchors.horizontalCenter:parent.horizontalCenter
+        id:tools;objectName:"studioTools";visible:!root.inspector && !planLoader.active && root.tool!=="ink" && !root.build && !travel.visible;anchors.bottom:parent.bottom;anchors.bottomMargin:6+root.toolbarInset;anchors.horizontalCenter:parent.horizontalCenter
         color:Theme.surface;radius:root.tool?Theme.panelRadius:height/2
         border.color:Theme.border;border.width:root.tool?1:0
         width:Math.min(root.width-10,root.tool?(root.tool==="rooms"?544:400):buttons.implicitWidth+16)
@@ -2369,13 +2395,13 @@ Rectangle {
             id:buttons;visible:!root.shifting;height:visible?implicitHeight:0;spacing:3;y:5;anchors.horizontalCenter:parent.horizontalCenter
             StudioButton {
                 objectName:"studioReturn"
-                visible:!!root.office.canReturn && !root.office.portalPending
+                visible:!root.editingRoom && !!root.office.canReturn && !root.office.portalPending
                 text:"↩";font.pixelSize:21;quiet:true
                 Accessible.name:qsTr("Back")+" · "+(root.office.returnName||"")
                 onClicked:{root.tool="";travel.ask(null)}
             }
             StudioButton {
-                objectName:"studioReturnLobby";visible:!!root.office.canReturnLobby && !root.office.portalPending
+                objectName:"studioReturnLobby";visible:!root.editingRoom && !!root.office.canReturnLobby && !root.office.portalPending
                 text:"⌂";font.pixelSize:21;quiet:true
                 Accessible.name:qsTranslate("ArcadePane","Lobby")
                 onClicked:root.action("returnLobby",{})
@@ -2388,24 +2414,25 @@ Rectangle {
                 onClicked:root.screenRequested()
             }
             Repeater {
-                model:["mood","look","pets","build","rooms","people"]
+                model:["mood","look","pets","build"]
                 StudioButton {
                     required property int index
                     required property string modelData
-                    visible:index<2 || index===5 || (index===2?root.canManagePets:
-                        index===4?root.canEdit || root.canRemoveRoom || root.linksAllowed:root.canDismantle && !root.buildInSidebar)
-                    id:tab
-                    implicitWidth:Math.min(52,(root.width-(root.tool?88:52))/6)
+                    visible:!root.editingRoom && (index===0 || (index===1?root.tool==="mood" || root.tool==="look":
+                        index===2?root.canManagePets:(root.canDismantle || root.canRemoveRoom || root.linksAllowed) && !root.buildInSidebar))
+                    implicitWidth:Math.min(52,(root.width-(root.tool?88:52))/5)
                     implicitHeight:42;quiet:true
-                    glyph:["expression","outfit","paw",root.canEdit?"hammer":"erase","blueprint",root.office.moderate?"shield":"person"][index]
-                    Accessible.name:[qsTr("Reactions"),qsTranslate("Channels","Appearance"),qsTr("Pets"),root.canEdit?qsTr("Objects"):qsTranslate("Channels","Remove"),qsTr("Rooms")+" · "+qsTranslate("Channels","Settings"),root.office.moderate?qsTranslate("Channels","Manage member"):qsTranslate("Channels","Show all %1 members").arg(root.members.length)][index]
-                    objectName:modelData==="people"?"officeAccess":"studio_"+modelData
-                    picked:root.tool===modelData || (modelData==="rooms" && root.tool==="links")
-                    onClicked:{
-                        if(modelData==="people")root.channelRequested({op:"access",to:root.room.id})
-                        else {root.previousRooms=root.rooms.length;root.panel(modelData)}
-                    }
+                    glyph:["expression","outfit","paw",root.canEdit?"hammer":"erase"][index]
+                    Accessible.name:[qsTr("Reactions"),qsTranslate("Channels","Appearance"),qsTr("Pets"),root.canEdit?qsTr("Objects"):qsTranslate("Channels","Remove")][index]
+                    objectName:"studio_"+modelData
+                    picked:root.tool===modelData
+                    onClicked:root.panel(modelData)
                 }
+            }
+            StudioButton {
+                visible:root.tool==="rooms" || root.tool==="links"
+                glyph:"hammer";text:qsTr("Objects");quiet:true
+                onClicked:root.tool="build"
             }
             StudioButton {
                 objectName:"studioCloseTray";visible:!!root.tool;quiet:true
@@ -2428,7 +2455,7 @@ Rectangle {
                     id:styles
                     visible:root.canEdit && ((root.shifting && !root.adjustment.portal) ||
                             (root.tool==="links" && !!root.doorPlan) ||
-                            (root.tool==="rooms" && (root.create || root.room.parent>=0)))
+                            (root.tool==="rooms" && root.create && !root.doorPlan))
                     Layout.fillWidth:true;spacing:4
                     Repeater {
                         model:styles.visible?5:0
@@ -2835,7 +2862,7 @@ Rectangle {
         y:(root.frameHeight-height)/2
         active:root.tool==="ink" && root.hasPaper
         width:Math.max(1,Math.min(1180,root.frameWidth-12))
-        readonly property bool compact:width<640
+        readonly property bool compact:width<710
         readonly property int toolsHeight:compact?91:49
         height:Math.min(width*260/400*(item?.magnification??1)+toolsHeight,Math.max(toolsHeight+1,root.frameHeight-8))
         sourceComponent:Rectangle {
@@ -2845,7 +2872,7 @@ Rectangle {
             property int pen:0
             property string mode:"pen"
             readonly property bool erasing:mode==="eraser"
-            readonly property bool shaping:mode==="box" || mode==="circle"
+            readonly property bool shaping:mode==="line" || mode==="box" || mode==="circle"
             readonly property int used:root.inkPoints.reduce((n,p)=>n+(typeof p==="string"?p.length:1),0)
             readonly property var penNames:[qsTr("Navy"),qsTr("Blue"),qsTr("Red"),
                 qsTr("Green"),qsTr("Purple"),qsTr("Orange")]
@@ -2883,7 +2910,9 @@ Rectangle {
                                 if(pad.shaping) {
                                     const a=sweepStart.x,b=sweepStart.y,dx=tip.x-a,dy=tip.y-b
                                     const path=[]
-                                    if(dx && dy) {
+                                    if(pad.mode==="line") {
+                                        if(dx || dy)path.push(-1-a-500*b-pad.pen*penStride,1+tip.x+500*tip.y)
+                                    } else if(dx && dy) {
                                         if(pad.mode==="box") {
                                             path.push(1+a+500*b,1+tip.x+500*b,1+tip.x+500*tip.y,1+a+500*tip.y)
                                         } else {
@@ -2983,7 +3012,7 @@ Rectangle {
             }
             RowLayout {
                 y:boardView.height+4;height:42;spacing:0
-                width:Math.min(pad.parent.compact ? pad.width-6 : pad.width*.46,340)
+                width:Math.min(pad.parent.compact ? pad.width-6 : pad.width*.405,310)
                 x:pad.parent.compact ? (pad.width-width)/2 : tools.x-width
                 Repeater {
                     model:paper.pens
@@ -2995,16 +3024,16 @@ Rectangle {
                         Layout.fillWidth:true;Layout.minimumWidth:0;Layout.preferredWidth:36
                         quiet:true; padding:0
                         Accessible.name:pad.penNames[index]
-                        Accessible.checked:pad.mode==="pen" && pad.pen===index
+                        Accessible.checked:!pad.erasing && pad.pen===index
                         contentItem:Item {
                             Rectangle {
                                 anchors.centerIn:parent;width:Math.min(parent.width-4,25);height:width;radius:width/2
                                 color:swatch.modelData
                                 Text {anchors.centerIn:parent;text:"✓";font.bold:true;font.pixelSize:15;color:"white"
-                                    visible:pad.mode==="pen" && pad.pen===swatch.index}
+                                    visible:!pad.erasing && pad.pen===swatch.index}
                             }
                         }
-                        onClicked:{pad.pen=index;pad.select("pen")}
+                        onClicked:{pad.pen=index;if(pad.erasing || pad.mode==="pan")pad.select("pen")}
                     }
                 }
                 Rectangle {implicitWidth:1;implicitHeight:22;color:Theme.border}
@@ -3016,19 +3045,20 @@ Rectangle {
             }
             RowLayout {
                 id:tools;anchors.bottom:parent.bottom;anchors.bottomMargin:2
-                width:Math.min(pad.parent.compact ? pad.width-6 : pad.width*.53,390)
-                x:pad.parent.compact ? (pad.width-width)/2 : (pad.width+Math.min(pad.width*.46,340)-width)/2
+                width:Math.min(pad.parent.compact ? pad.width-6 : pad.width*.59,440)
+                x:pad.parent.compact ? (pad.width-width)/2 : (pad.width+Math.min(pad.width*.405,310)-width)/2
                 height:42;spacing:0
                 Repeater {
-                    model:["box","circle","label","pan"]
+                    model:["pen","line","box","circle","label","pan"]
                     StudioButton {
                         required property int index
                         required property string modelData
-                        objectName:["studioBox","studioCircle","studioLabel","studioPan"][index]
-                        text:["□","○","T","✥"][index];font.pixelSize:21
-                        Accessible.name:[qsTr("Rectangle"),qsTr("Ellipse"),qsTr("Text"),qsTranslate("Channels","Move")][index]
+                        objectName:["studioFreehand","studioLine","studioBox","studioCircle","studioLabel","studioPan"][index]
+                        glyph:index<2?modelData:""
+                        text:["","","□","○","T","✥"][index];font.pixelSize:21
+                        Accessible.name:[qsTr("Pen"),qsTr("Line"),qsTr("Rectangle"),qsTr("Ellipse"),qsTr("Text"),qsTranslate("Channels","Move")][index]
                         quiet:true;Layout.fillWidth:true;Layout.minimumWidth:0
-                        enabled:index!==3 || boardView.enlarged
+                        enabled:modelData!=="pan" || boardView.enlarged
                         picked:pad.mode===modelData
                         onClicked:pad.select(modelData)
                     }
