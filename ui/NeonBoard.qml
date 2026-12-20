@@ -16,7 +16,11 @@ ArcadeBoard {
     property int refreshMove: 0
     property real strafe: 0
     property real forward: 0
+    property int turnAxis: 0
+    property double turnStamp: 0
     property int previousHits: 0
+    property int previousScore: 0
+    property int awarded: 0
     property int previousLives: 0
     property real hitBearing: 0
     readonly property real hitDirection: hitBearing-(hitStrength===3 ? 0 : angle)
@@ -33,6 +37,13 @@ ArcadeBoard {
     SceneMotion {
         id:motion; enabled:false
         onExposedChanged:if(!exposed)root.releaseControls()
+        onFrameTimeChanged: {
+            const amount=root.turnAxis
+            if(!amount || !root.alive || !exposed)return
+            const elapsed=Math.max(0,Math.min(80,frameTime-root.turnStamp))
+            root.turnStamp=frameTime
+            if(elapsed)root.rotate(amount*elapsed*.0021)
+        }
     }
     SceneMotion.Travel {
         id:camera
@@ -60,7 +71,6 @@ ArcadeBoard {
         if(!alive || !dx)return
         angle=(angle+dx+Math.PI*4)%(2*Math.PI)
         dirty=true
-        field.requestPaint()
     }
     function pulse() {
         const now=Date.now()
@@ -81,14 +91,21 @@ ArcadeBoard {
     }
     function releaseControls() {
         const wasMoving=strafe||forward||Object.values(pressed).some(Boolean)
-        pressed={};strafe=0;forward=0;fireHeld=false
+        pressed={};turnAxis=0;strafe=0;forward=0;fireHeld=false
         if(wasMoving && alive)sendWalk()
     }
     function key(k,down) {
         if(![Qt.Key_W,Qt.Key_A,Qt.Key_S,Qt.Key_D,Qt.Key_Up,Qt.Key_Down,Qt.Key_Left,Qt.Key_Right,Qt.Key_Space].includes(k))return false
-        pressed[k]=down?1:0;dirty=true
+        const keys=Object.assign({},pressed)
+        keys[k]=down?1:0;pressed=keys;dirty=true
         if(down && k===Qt.Key_Space)pulse()
-        else if(down && (k===Qt.Key_Left||k===Qt.Key_Right))rotate(k===Qt.Key_Left?-.21:.21)
+        else if(k===Qt.Key_Left||k===Qt.Key_Right) {
+            turnAxis=(pressed[Qt.Key_Right]||0)-(pressed[Qt.Key_Left]||0)
+            if(turnAxis && alive) {
+                turnStamp=motion.animateFor(160)
+                if(down)rotate(turnAxis*.05)
+            }
+        }
         else if(k!==Qt.Key_Space)sendWalk()
         return true
     }
@@ -99,12 +116,14 @@ ArcadeBoard {
         else event.accepted=key(event.key,true)
     }
     Keys.onReleased: event=>{ if(!event.isAutoRepeat)event.accepted=key(event.key,false) }
-    onActiveFocusChanged: if(!activeFocus){pressed={};dirty=true}
+    onActiveFocusChanged: if(!activeFocus)releaseControls()
     Timer {
-        interval:100;repeat:true;running:motion.exposed&&root.alive
+        interval:100;repeat:true
+        running:motion.exposed && root.alive && (root.dirty || root.fireHeld || root.strafe!==0 ||
+            root.forward!==0 || Object.values(root.pressed).some(Boolean))
         onTriggered: {
             const k=root.pressed
-            if(k[Qt.Key_Left]||k[Qt.Key_Right])root.rotate(k[Qt.Key_Left]?-.21:.21)
+            if(root.turnAxis)motion.animateFor(160)
             const moving=root.strafe||root.forward||k[Qt.Key_W]||k[Qt.Key_A]||k[Qt.Key_S]||k[Qt.Key_D]||k[Qt.Key_Up]||k[Qt.Key_Down]
             // The host expires movement after four ticks. Renew a held direction
             // every third tick; pointer changes are coalesced to this same cadence.
@@ -135,7 +154,13 @@ ArcadeBoard {
             cue("piece-core")
         }
         previousSaves=p[13]
-        if(p[10]>previousHits && previousLives) { confirmHit.restart(); sparks.restart() }
+        const score=game.players?.[seat]?.score||0
+        if(p[10]>previousHits && previousLives) {
+            awarded=Math.max(0,score-previousScore)
+            confirmHit.restart()
+            sparks.restart()
+        }
+        previousScore=score
         if(p[4] && !previousLives) {watch=-1;angle=p[2];lastPulse=0}
         if(previousLives && p[4]<previousLives) {
             cue("game-trap");angle=p[2];lastPulse=0
@@ -260,16 +285,21 @@ ArcadeBoard {
     Canvas {
         id: field; objectName: "neonField"
         readonly property bool exposed:motion.exposed
+        // A match has one immutable maze. Only a different viewpoint, maze
+        // or viewport can invalidate its walls. Contacts use these same rays.
+        property var projection: null
         readonly property string visualKey:[root.game.id,root.viewer,root.d.theme,
-            root.pilots.map(p=>p[0]>=0 && p[4]>0 ? p.slice(0,10).join(",") : "").join(";"),
-            (root.d.gems||[]).join(";"),root.objective.slice(0,2).join(",")].join("/")
+            root.alive ? root.angle : root.eye[2]].join("/")
         onVisualKeyChanged:if(exposed)requestPaint()
         onExposedChanged:if(exposed)requestPaint()
         anchors.fill: parent
         onPaint: {
             const c=getContext("2d");c.reset()
             const p=[camera.cx,camera.cy,root.eye[2]],map=root.d.map||[], n=map.length
-            if(!root.eye.length||!n||width<1||height<1 || p[0]<=0 || p[1]<=0)return
+            if(!root.eye.length||!n||width<1||height<1 || p[0]<=0 || p[1]<=0) {
+                projection=null
+                return
+            }
             const a=root.alive?root.angle:p[2],cos=Math.cos(a),sin=Math.sin(a)
             const horizon=height*.51,focal=Math.min(width*.88,Math.max(height*.65,width*.62))
             const grad=c.createLinearGradient(0,0,0,height)
@@ -400,6 +430,71 @@ ArcadeBoard {
                 prevX=x;h1=h;u1=u
             }
             if(face>=0)facade(width)
+            projection={p,a,cos,sin,step,depth,focal}
+        }
+        MouseArea {
+            id:mouseAim;anchors.fill: parent
+            cursorShape: root.alive && root.activeFocus ? Qt.BlankCursor : Qt.ArrowCursor
+            property real last: -1
+            property real dragged: 0
+            onPressed: mouse=>{root.forceActiveFocus();last=mouse.x;dragged=0}
+            onPositionChanged: mouse=>{
+                if(pressed && last>=0 && root.activeFocus){root.rotate((mouse.x-last)*.0053);dragged+=Math.abs(mouse.x-last)}
+                last=mouse.x
+            }
+            onReleased: if(dragged<7)root.pulse()
+        }
+        MultiPointTouchArea {
+            anchors.fill:parent;mouseEnabled:false;maximumTouchPoints:1
+            property real previousX:0
+            property real travel:0
+            onPressed: points=>{
+                root.forceActiveFocus();previousX=points[0].x;travel=0
+            }
+            onUpdated: points=>{
+                const dx=points[0].x-previousX
+                root.rotate(dx*Math.PI*1.6/Math.max(220,field.width))
+                travel+=Math.abs(dx);previousX=points[0].x
+            }
+            onReleased:if(travel<7)root.pulse()
+        }
+        HoverHandler {
+            acceptedDevices:PointerDevice.Mouse | PointerDevice.TouchPad
+            blocking:false
+            cursorShape:root.alive && root.activeFocus ? Qt.BlankCursor : Qt.ArrowCursor
+            property real last: -1
+            onHoveredChanged: last=hovered?point.position.x:-1
+            onPointChanged: {
+                const x=point.position.x
+                if(hovered && last>=0 && root.activeFocus && !mouseAim.pressed)root.rotate((x-last)*.0053)
+                last=hovered?x:-1
+            }
+        }
+    }
+    // Actors occupy just the central band of the frustum. Never recast
+    // walls for a shot, a pickup or a change in a teammate’s pose.
+    Canvas {
+        id: cast
+        objectName:"neonContacts"
+        width:root.width
+        // A nearby pickup casts light farther below the horizon than a player.
+        y:Math.max(0,Math.floor(root.height*.27)-24)
+        height:Math.min(root.height-y,Math.ceil(root.height*.85)-y+2)
+        readonly property var view:field.projection
+        onViewChanged:if(motion.exposed)requestPaint()
+        // Ignore the match clock, our own reload and positions already hidden
+        // by the host. A hidden contact becomes an empty slot immediately.
+        readonly property string contactsKey: [
+            root.pilots.map((v,i)=>i===root.viewer || v[0]<0 || !v[4] ? "" :
+                [v[0],v[1],v[2],v[3],!!v[5],v[6]>=4?2:v[6]?1:0,!!v[9]].join(",")).join(";"),
+            (root.d.gems||[]).join(";"),root.objective.slice(0,2).join(",")
+        ].join("/")
+        onContactsKeyChanged:if(motion.exposed)requestPaint()
+        onPaint: {
+            const c=getContext("2d");c.reset()
+            if(!view){root.visiblePilots=[];return}
+            const {p,a,cos,sin,step,depth,focal}=view
+            const horizon=root.height*.51-y
             const sprites=[], badges=[]
             function project(v,i) {
                 const dx=v[0]-p[0],dy=v[1]-p[1],z=dx*cos+dy*sin
@@ -417,7 +512,7 @@ ArcadeBoard {
             // the canvas, so the painter's order alone cannot hide a distant one.
             for(let i=sprites.length-1;i>=0;--i) {
                 const t=sprites[i]
-                t.size=Math.min(height*.48,focal/t.z*.69)
+                t.size=Math.min(root.height*.48,focal/t.z*.69)
                 if(t.idx<0)continue
                 t.label=true
                 for(let j=i+1;j<sprites.length;++j) {
@@ -483,21 +578,28 @@ ArcadeBoard {
                         c.fillStyle="#14233c";c.fillRect(-size*.3,-size*.46,size*.6,4)
                         c.fillStyle=color;c.fillRect(-size*.3,-size*.46,size*.6*t.v[3]/3,4)
                     }
-                    if(t.label) {
-                        const name=root.game.players[t.idx].name
-                        c.fillStyle=Info.playerColor(t.idx);c.font="bold 13px sans-serif"
-                        c.lineWidth=3;c.strokeStyle="#14162e";c.strokeText(name,0,-s*.46-5)
-                        c.fillText(name,0,-s*.46-5)
-                        badges[t.idx]=[Math.round(t.x),Math.round(horizon-s*.46-21)]
-                    }
+                    if(t.label && t.x>=14 && t.x<=width-14)
+                        badges[t.idx]=[Math.round(t.x),Math.round(root.height*.51-s*.46-21)]
                 }
                 c.restore()
             }
             const prior=root.visiblePilots
             if(badges.length!==prior.length || badges.some((b,i)=>prior[i]?.[0]!==b[0] || prior[i]?.[1]!==b[1])
                 || prior.some((b,i)=>!badges[i])) root.visiblePilots=badges
-            const empty=!root.eye[5], ready=!root.eye[6]
-            c.save();c.translate(width*.5,horizon)
+        }
+    }
+    Canvas {
+        objectName:"neonReticle"
+        visible:root.alive
+        width:40;height:40;x:Math.round(root.width*.5-20);y:Math.round(root.height*.51-20)
+        readonly property int cooldown:root.eye[6]||0
+        readonly property int charge:!root.eye[5]?0:cooldown?2:1
+        onChargeChanged:requestPaint()
+        onCooldownChanged:if(charge===2)requestPaint()
+        onPaint:{
+            const c=getContext("2d");c.reset()
+            const empty=charge===0, ready=charge===1
+            c.save();c.translate(width*.5,height*.5)
             c.strokeStyle=empty?"#ff8b89":ready?"white":"#ffcb71";c.lineWidth=2
             c.beginPath()
             for(let i=0;i<4;i++){
@@ -506,57 +608,35 @@ ArcadeBoard {
                 else {const r=ready?9:13;c.moveTo(r*Math.cos(.28),r*Math.sin(.28));c.arc(0,0,r,.28,1.29)}
             }
             c.stroke()
+            if(!empty && !ready) {
+                c.beginPath();c.arc(0,0,16,-Math.PI*.5,Math.PI*(1.5-.4*cooldown))
+                c.strokeStyle="#fff6ca";c.lineWidth=2;c.stroke()
+            }
             if(!empty){c.fillStyle="white";c.fillRect(-1.5,-1.5,3,3)}
             c.restore()
-        }
-        MouseArea {
-            id:mouseAim;anchors.fill: parent
-            cursorShape: root.alive && root.activeFocus ? Qt.BlankCursor : Qt.ArrowCursor
-            property real last: -1
-            property real dragged: 0
-            onPressed: mouse=>{root.forceActiveFocus();last=mouse.x;dragged=0}
-            onPositionChanged: mouse=>{
-                if(pressed && last>=0 && root.activeFocus){root.rotate((mouse.x-last)*.0053);dragged+=Math.abs(mouse.x-last)}
-                last=mouse.x
-            }
-            onReleased: if(dragged<7)root.pulse()
-        }
-        MultiPointTouchArea {
-            anchors.fill:parent;mouseEnabled:false;maximumTouchPoints:1
-            property real previousX:0
-            property real travel:0
-            onPressed: points=>{
-                root.forceActiveFocus();previousX=points[0].x;travel=0
-            }
-            onUpdated: points=>{
-                const dx=points[0].x-previousX
-                root.rotate(dx*Math.PI*1.6/Math.max(220,field.width))
-                travel+=Math.abs(dx);previousX=points[0].x
-            }
-            onReleased:if(travel<7)root.pulse()
-        }
-        HoverHandler {
-            acceptedDevices:PointerDevice.Mouse | PointerDevice.TouchPad
-            blocking:false
-            cursorShape:root.alive && root.activeFocus ? Qt.BlankCursor : Qt.ArrowCursor
-            property real last: -1
-            onHoveredChanged: last=hovered?point.position.x:-1
-            onPointChanged: {
-                const x=point.position.x
-                if(hovered && last>=0 && root.activeFocus && !mouseAim.pressed)root.rotate((x-last)*.0053)
-                last=hovered?x:-1
-            }
         }
     }
     Repeater {
         model: root.game.capacity||0
         ArcadeAvatar {
             required property int index
+            id: portrait
             readonly property var badge: root.visiblePilots[index]
             pane: root.pane; seat: index
             visible: !!badge && badge[1]>height && (root.pilots[index]?.[0]??-1)>=0
             x: (badge?.[0]||0)-width/2; y: (badge?.[1]||0)-height
             width: 25; height: width
+            // Elide long names using the available space at either edge.
+            Text {
+                anchors.horizontalCenter:parent.horizontalCenter
+                anchors.top:parent.bottom
+                width:Math.max(0,Math.min(112,root.width-Math.abs(2*portrait.x+portrait.width-root.width)-6))
+                visible:width>=36
+                text:portrait.name; textFormat:Text.PlainText
+                elide:Text.ElideRight; horizontalAlignment:Text.AlignHCenter
+                color:Info.playerColor(portrait.index);font.pixelSize:13;font.bold:true
+                style:Text.Outline;styleColor:"#14162e";Accessible.ignored:true
+            }
         }
     }
     // Independent of the ray caster: the flash and kick do not redraw the world.
@@ -629,6 +709,12 @@ ArcadeBoard {
     Rectangle {
         anchors.fill: parent; color: "#18d61642"; border.width: 5; border.color: "#ff8089"; opacity: 0
         NumberAnimation on opacity { id: hurt; running: false; from: .9; to: 0; duration: 1050; easing.type:Easing.InQuad }
+        Text {
+            visible:root.hitStrength===3 && hurt.running
+            anchors.centerIn:parent; anchors.verticalCenterOffset:-42
+            text:"♥ −1"; color:"#ff9ba7"; font.bold:true; font.pixelSize:24
+            style:Text.Outline; styleColor:"#4c1223"
+        }
         Canvas {
             visible:root.brokenShield && root.hitStrength>0 && hurt.running
             width:Math.min(124,parent.width*.26);height:width*.62
@@ -666,7 +752,7 @@ ArcadeBoard {
         style:Text.Outline;styleColor:"#161430";font.pixelSize:17;font.bold:true
     }
     Text {
-        anchors.centerIn: parent; anchors.verticalCenterOffset: -27; color: "#baffbc"; text: root.game.mode==="classic"?"✧ +1":"✧"; font.pixelSize: 24; font.bold: true; opacity: 0
+        anchors.centerIn: parent; anchors.verticalCenterOffset: -27; color: "#baffbc"; text: root.awarded ? "✧ +"+root.awarded : "✧"; font.pixelSize: 24; font.bold: true; opacity: 0
         NumberAnimation on opacity { id: confirmHit; running: false; from: 1; to: 0; duration: 820 }
     }
     Rectangle {
@@ -807,6 +893,36 @@ ArcadeBoard {
                 Rectangle {width:parent.width*(1-root.me[6]/5);height:parent.height;radius:parent.radius;color:"#fff4c2"}
             }
         }
-        ActionButton { hints:false; visible:!root.alive;text:"▶ "+(root.game.players?.[root.viewer]?.name||"");onClicked:root.spectate() }
+        PadButton {
+            id:spectator
+            objectName:"neonSpectate"
+            visible:!root.alive
+            ink:"#acf6ff"
+            text:root.game.players?.[root.viewer]?.name||""
+            enabled:visible && root.pilots.some((p,i)=>p[4]>0 && i!==root.viewer && root.ally(i))
+            implicitWidth:Math.min(root.width-20,Math.max(108,caption.implicitWidth+78))
+            implicitHeight:44
+            contentItem:Item {
+                Glyph {
+                    id:eyeIcon
+                    symbol:root.watch<0 ? "eyeOff" : "eye"
+                    color:spectator.ink; width:20; height:width; x:14; anchors.verticalCenter:parent.verticalCenter
+                }
+                Text {
+                    id:caption
+                    anchors.left:eyeIcon.right; anchors.leftMargin:8
+                    anchors.right:parent.right; anchors.rightMargin:spectator.enabled?36:14
+                    anchors.verticalCenter:parent.verticalCenter
+                    text:spectator.text; textFormat:Text.PlainText
+                    color:"white"; font.bold:true; elide:Text.ElideRight
+                }
+                Text {
+                    visible:spectator.enabled
+                    anchors.right:parent.right; anchors.rightMargin:14; anchors.verticalCenter:parent.verticalCenter
+                    text:"›"; color:spectator.ink; font.pixelSize:26
+                }
+            }
+            onClicked:{root.spectate();root.forceActiveFocus()}
+        }
     }
 }

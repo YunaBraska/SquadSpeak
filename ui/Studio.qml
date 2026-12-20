@@ -50,6 +50,8 @@ Rectangle {
     property var rooms: []
     onLayoutKeyChanged: {
         if(tool==="shift")tool=""
+        if(walkingTo?.itemKey && !office.rooms?.[at]?.items?.some(v=>JSON.stringify(v)===walkingTo.itemKey))
+            walkingTo=null
         rooms=office.rooms || []
     }
     readonly property var room: rooms[at]?.items ? rooms[at] : ({name:"",items:[],theme:0,w:15,h:11,parent:-1})
@@ -413,6 +415,10 @@ Rectangle {
     }
     property bool create: true
     property var walkingTo: null
+    // Furniture delegates are indexed by the current room contents. Retain the
+    // highlight and action only while the original interactive fixture exists.
+    readonly property Item pendingDevice: walkingTo?.host===office.host && walkingTo?.device?.enabled &&
+        walkingTo.itemKey===walkingTo.device.itemKey ? walkingTo.device : null
     property var speech: ({})
     readonly property bool focused:room.items.some(v=>v[2]===98 && v[0]===me.x && v[1]===me.y)
     onFocusedChanged:if(focused){speech=({});root.soundOutput.stopOfficeCue()}
@@ -630,11 +636,11 @@ Rectangle {
     function crossThreshold() {
         const d=walkingTo
         if(!d || camera.moving || me.x!==d.x || me.y!==d.y)return
+        const device=pendingDevice
         walkingTo=null
         if(d.itemKey) {
             // A builder may remove or replace a target during the walk.
-            if(active && !build && d.host===office.host && d.device?.enabled &&
-                    d.itemKey===JSON.stringify(d.device.itemSpec))d.device.operate()
+            if(active && !build && device)device.operate()
             return
         }
         if(d.portal) {
@@ -1283,7 +1289,7 @@ Rectangle {
             id:interaction
             objectName:"studioInteraction"
             property Item hoverTarget
-            readonly property Item target:root.walkingTo?.device || hoverTarget
+            readonly property Item target:hoverTarget?.pressed ? hoverTarget : root.pendingDevice || hoverTarget
             parent:target || scene
             visible:!!target
             anchors.fill:parent
@@ -1485,30 +1491,85 @@ Rectangle {
                         id:use
                         objectName:"studioUse_"+obj.index
                         hoverEnabled:enabled && visible
-                        readonly property bool highlighted:enabled && visible && (pressed || containsMouse)
+                        readonly property bool highlighted:enabled && visible && (pressed || containsMouse || activeFocus)
                         onHighlightedChanged:{
                             if(highlighted) interaction.hoverTarget=use
                             else if(interaction.hoverTarget===use) interaction.hoverTarget=null
                         }
+                        onPositionChanged:if(highlighted)interaction.hoverTarget=use
+                        onPressedChanged:if(pressed)interaction.hoverTarget=use
+                        onActiveFocusChanged:if(activeFocus)interaction.hoverTarget=use
                         readonly property bool display:Art.tv(obj.kind) || [33,64,65,66].includes(obj.kind)
                         readonly property bool arcade:obj.kind===36 || obj.kind===55 || obj.kind===63
                         readonly property bool petItem:[99,100,101].includes(obj.kind)
+                        readonly property bool seat:root.catalog.seats.includes(obj.kind)
+                        readonly property bool standingUp:seat && !!root.me.sit && root.me.x===obj.spec[0] && root.me.y===obj.spec[1]
+                        readonly property bool selected:interaction.target===use
+                        readonly property string actionGlyph:display?"screen":arcade?"game":petItem?"paw":
+                            obj.connection?(obj.roomPad?"doors":"receiver"):
+                            obj.kind===51?"blueprint":obj.kind===46?"music":obj.kind===12?"image":
+                            obj.kind===Art.fixtures.wardrobe?"outfit":obj.kind===0?"furnish":
+                            standingUp?"person":obj.kind===10 || obj.kind===Art.fixtures.bed?"sleep":seat?"furnish":"tabletop"
                         width:obj.kind===89?92:obj.kind===10?68:obj.kind===1||obj.kind===102?94:display || obj.kind===51?80:48
                         height:obj.kind===89 || obj.kind===10?72:obj.kind===105?78:obj.kind===36?82:display || obj.kind===51?54:44;x:-width/2;y:petItem?-height/2-8:-height+(display?-5:4)
-                        enabled:!root.build && (root.catalog.seats.includes(obj.kind) || (obj.connection && (!root.network.remoteMode || obj.roomPad)) || [0,9,51,97,Art.fixtures.wardrobe].includes(obj.kind) ||
+                        enabled:!root.build && (seat || (obj.connection && (!root.network.remoteMode || obj.roomPad)) || [0,9,51,97,Art.fixtures.wardrobe].includes(obj.kind) ||
                                 (arcade && root.canOpenArcade) ||
                                 (petItem && animals.canLure) || (obj.kind===12 && root.canEdit) ||
                                 (obj.kind===46 && !!root.office.radio) ||
                                 (display && (root.tvActive || root.canShare)))
                         cursorShape:enabled?Qt.PointingHandCursor:Qt.ArrowCursor
                         readonly property var itemSpec:obj.spec
-                        onClicked:{
+                        readonly property string itemKey:JSON.stringify(itemSpec)
+                        onItemKeyChanged:{
+                            // A reused index must not retain the pointer or focus
+                            // of the removed object that occupied it earlier.
+                            if(interaction.hoverTarget===use)interaction.hoverTarget=null
+                            if(activeFocus)focus=false
+                        }
+                        activeFocusOnTab:enabled && visible
+                        Accessible.ignored:!enabled
+                        Accessible.role:Accessible.Button
+                        Accessible.name:display?(root.tvActive?qsTranslate("ScreenPanel","Open screen stream"):qsTranslate("Channels","Share screen")):
+                            arcade?qsTranslate("ArcadeInfo","Arcade"):petItem?qsTr("Pets")+" · "+Art.icons[obj.kind]:
+                            obj.connection?qsTranslate("Channels","Join"):
+                            obj.kind===51?qsTranslate("Channels","Open")+" · 📝":obj.kind===46?qsTranslate("Channels","Radio"):
+                            obj.kind===12?qsTranslate("Channels","Open")+" · 🖼️":obj.kind===Art.fixtures.wardrobe?qsTranslate("Channels","Appearance"):
+                            obj.kind===0 || seat?qsTranslate("Channels","Move")+" · "+(standingUp?"🧍":obj.kind===10 || obj.kind===Art.fixtures.bed?"🛏️":"🪑"):
+                            qsTr("Reactions")+" · ☕"
+                        Accessible.onPressAction:activate()
+                        Keys.onReturnPressed:activate()
+                        Keys.onSpacePressed:activate()
+                        onClicked:activate()
+                        function activate() {
+                            if(!enabled || !visible)return
                             if(petItem){
                                 root.walkingTo=null
                                 root.action("lure",{x:obj.spec[0],y:obj.spec[1]})
                             } else if(obj.kind===0)root.meet(obj.spec)
-                            else if(root.catalog.seats.includes(obj.kind))root.interact(obj.spec[0],obj.spec[1],false)
+                            else if(seat)root.interact(obj.spec[0],obj.spec[1],false)
                             else root.approach(use,obj.spec)
+                        }
+                        // Keep chairs legible as furniture, and signposted doors
+                        // as they are. Less obvious devices announce their action.
+                        Loader {
+                            objectName:"studioActionBadge_"+obj.index
+                            active:use.enabled && obj.visible && !obj.connection &&
+                                (use.selected || (!use.seat && scene.scale>=.52))
+                            visible:active
+                            x:use.seat?-1:use.width-width+1;y:0
+                            width:22;height:22
+                            scale:Math.min(1.35,Math.max(1,.92/scene.scale))
+                            transformOrigin:use.seat?Item.TopLeft:Item.TopRight
+                            sourceComponent:Rectangle {
+                                radius:width/2
+                                color:use.selected?"#fff0a8":"#f0273548"
+                                border.color:use.selected?"#372e42":"#b2f3e7ad";border.width:1
+                                Glyph {
+                                    anchors.centerIn:parent;width:16;height:16
+                                    symbol:use.actionGlyph;color:use.selected?"#293245":"#fff4c0"
+                                    Accessible.ignored:true
+                                }
+                            }
                         }
                         function operate() {
                             if(display) {

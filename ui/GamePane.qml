@@ -309,6 +309,38 @@ Pane {
                 textFormat:Text.PlainText; text:root.statusText
             }
             Item { visible:!actorRow.visible; Layout.fillWidth: true }
+            // The vacant turn slot in simultaneous games carries the live score.
+            // Keep the full playfield and use the same units as the result table.
+            Label {
+                id: progress
+                objectName:"arcadeProgress"
+                visible:text.length>0
+                Layout.rightMargin:4; Layout.minimumWidth:implicitWidth
+                color:gameHeader.parent.ink; font.bold:true
+                font.pixelSize:Theme.fontSize(root.width<440 ? 13 : 15)
+                textFormat:Text.PlainText
+                readonly property bool squad:root.game.game==="neon"
+                readonly property int points:!visibleGame ? 0 : squad ?
+                    root.players.reduce((n,p)=>p.team===root.me.team?n+p.score:n,0) : (root.me.score||0)
+                readonly property bool visibleGame:root.game.phase==="playing" &&
+                    ["cloud","storm","frontier","neon","islands"].includes(root.game.game)
+                text:{
+                    if(!visibleGame)return ""
+                    const d=root.game.data
+                    if(squad)return d?.goal ? "⚑ "+points+"/"+d.goal : ""
+                    if(root.game.game==="islands")return "⚑ "+points+"/"+(d?.ports?.length||0)
+                    return (root.game.game==="cloud" ? "⚔ " : "★ ")+points
+                }
+                Accessible.name:(squad?Info.teamName(root.game.id,root.me.team)+" ":"")+
+                    (root.game.game==="islands"?qsTranslate("ArcadePane","Islands"):
+                    root.game.game==="cloud"?qsTranslate("ArcadePane","Damage"):qsTranslate("ArcadePane","Points"))+" "+text
+                onPointsChanged:if(visible && !Theme.reducedMotion)scorePulse.restart()
+                SequentialAnimation {
+                    id:scorePulse
+                    NumberAnimation {target:progress;property:"scale";to:1.13;duration:110;easing.type:Easing.OutQuad}
+                    NumberAnimation {target:progress;property:"scale";to:1;duration:230;easing.type:Easing.InOutQuad}
+                }
+            }
             GameAction {
                 objectName: "gameRadio"
                 visible: root.canControlRadio

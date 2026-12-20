@@ -17,15 +17,68 @@ Item {
     readonly property real uiScale: Math.min(1.65,Math.max(1,width/640))
     readonly property real identityWidth: Math.min(210*uiScale,Math.max(88,width*(columns.length>=5 ? .37 : .45)))
     readonly property real columnWidth: (width-identityWidth)/Math.max(1,columns.length)
+    // Each column has one rule. Ties share the star unless every value is equal.
+    readonly property var leaders: definitions.map((column,i)=>{
+        if (!column.direction || rows.length<2) return null
+        let low=rows[0].stats[i], high=low
+        for(let j=1;j<rows.length;++j) {
+            const value=rows[j].stats[i]
+            low=Math.min(low,value)
+            high=Math.max(high,value)
+        }
+        return low===high ? null : column.direction>0 ? high : low
+    })
+    readonly property var places: {
+        const ranks=[]
+        for (let i=0;i<rows.length;++i) {
+            const tied=i>0 && pane.game.game!=="loot" && rows[i].won===rows[i-1].won &&
+                rows[i].player.score===rows[i-1].player.score
+            ranks.push(tied ? ranks[i-1] : i+1)
+        }
+        return ranks
+    }
+    readonly property int mine: rows.findIndex(row=>row.pos===seat)
+    readonly property int rowHeight: Math.max(40,Math.min(64*uiScale,Math.floor(resultsScroll.height/Math.max(1,rows.length))))
     implicitHeight: header.height+44*uiScale*rows.length
     Item {
         id: header
         visible: podium.rows.length>0
         width: parent.width; height: podium.width<440 ? 36 : 30*podium.uiScale
-        Label {
-            width: podium.identityWidth; height: parent.height
-            leftPadding: 8; text: "#"; color: Theme.muted
-            font.bold: true; verticalAlignment: Text.AlignVCenter
+        Button {
+            id: personalRank
+            objectName:"arcadePersonalRank"
+            width:podium.identityWidth; height:parent.height
+            readonly property bool jump: podium.mine>=0 && resultsScroll.contentHeight>resultsScroll.height
+            readonly property real rowTop:podium.mine*podium.rowHeight
+            readonly property string name:jump ? podium.rows[podium.mine].player.name : ""
+            flat:true; enabled:jump
+            padding:0; leftPadding:8; rightPadding:4
+            text:jump ? "#"+podium.places[podium.mine]+"  "+name : "#"
+            Accessible.name:text
+            background:Rectangle { color:personalRank.down ? Qt.alpha(Theme.accent,.14) : "transparent"
+                border.width:personalRank.visualFocus ? 2 : 0; border.color:Theme.accent; radius:Theme.controlRadius }
+            contentItem:Label {
+                text:personalRank.text; textFormat:Text.PlainText
+                elide:Text.ElideRight; rightPadding:arrow.width+4
+                color:personalRank.jump ? Theme.accent : Theme.muted
+                font.bold:true; verticalAlignment:Text.AlignVCenter
+                Text {
+                    id:arrow
+                    anchors.right:parent.right; anchors.verticalCenter:parent.verticalCenter
+                    text:!personalRank.jump ? "" : personalRank.rowTop<resultsScroll.contentY ? "↑" :
+                         personalRank.rowTop+podium.rowHeight>resultsScroll.contentY+resultsScroll.height ? "↓" : ""
+                    color:Theme.accent; font.bold:true; Accessible.ignored:true
+                }
+            }
+            onClicked:{
+                resultsScroll.cancelFlick()
+                follow.stop()
+                const y=rowTop-(resultsScroll.height-podium.rowHeight)/2
+                follow.to=Math.max(0,Math.min(resultsScroll.contentHeight-resultsScroll.height,y))
+                if(Theme.reducedMotion) resultsScroll.contentY=follow.to
+                else follow.start()
+            }
+            NumberAnimation { id:follow; target:resultsScroll; property:"contentY"; duration:240; easing.type:Easing.OutCubic }
         }
         Row {
             x: podium.identityWidth
@@ -60,6 +113,8 @@ Item {
         clip: true
         contentWidth: width
         contentHeight: table.height
+        onDraggingChanged: if(dragging) follow.stop()
+        onHeightChanged: follow.stop()
         ScrollBar.vertical: ScrollBar {}
         Column {
             id: table
@@ -71,14 +126,17 @@ Item {
                     required property var modelData
                     required property int index
                     width: table.width
-                    height: Math.max(40,Math.min(64*podium.uiScale,Math.floor(resultsScroll.height/Math.max(1,podium.rows.length))))
+                    height: podium.rowHeight
                     // One transition clock for the entire table. Never delay updates to the scores.
                     readonly property real arrived: Math.max(0,Math.min(1,(podium.reveal-.32-.045*Math.min(index,5))/.45))
                     opacity: arrived
                     transform: Translate { y: 12*(1-entry.arrived) }
                     readonly property bool isWinner: modelData.won
-                    readonly property int place: podium.pane.game.game==="loot" ? index+1 : 1+podium.rows.findIndex(row=>
-                        row.won===entry.isWinner && row.player.score===entry.modelData.player.score)
+                    readonly property int place: podium.places[index] ?? index+1
+                    Rectangle {
+                        visible:entry.index===podium.mine
+                        anchors.fill:parent; color:Qt.alpha(Theme.accent,.095)
+                    }
                     Rectangle {
                         visible: podium.teams
                         width: 4; height: parent.height*.5; anchors.verticalCenter: parent.verticalCenter
@@ -131,8 +189,7 @@ Item {
                                 required property int modelData
                                 width: podium.columnWidth; height: entry.height
                                 readonly property int direction: podium.definitions[index].direction
-                                readonly property bool best: direction!==0 && podium.rows.some(r=>r.stats[index]!==modelData) &&
-                                    podium.rows.every(r=>direction*(modelData-r.stats[index])>=0)
+                                readonly property bool best: podium.leaders[index]===modelData
                                 Label {
                                     objectName: "arcadeStat_"+entry.modelData.pos+"_"+parent.index
                                     anchors.fill: parent

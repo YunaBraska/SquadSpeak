@@ -2321,6 +2321,17 @@ TestCase {
             verify(host.act("play",{input:{op:"build",kind:data.tag,cell:cell}}))
             tryVerify(()=>!!visualChild(host.contentItem,"forestTower_"+cell))
         }
+        if(data.tag==="frost") {
+            const turret=visualChild(host.contentItem,"forestTower_"+cells[0])
+            mouseClick(turret,turret.width*.5,turret.height*.60)
+            verify(waitForFrame(view.contentItem))
+            const details=visualChild(host.contentItem,"forestTowerDetails")
+            const reach=visualChild(host.contentItem,"forestRange")
+            verify(details?.visible && reach.visible)
+            const at=details.mapToItem(reach,0,0)
+            verify(at.y+details.height<=0 || at.y>=reach.height || at.x+details.width<=0 || at.x>=reach.width,
+                   "Keep the first gate and the tower’s full firing radius clear")
+        }
         gameFeedback.target=host
         gameFeedback.clear()
         try {
@@ -2337,6 +2348,9 @@ TestCase {
             const effects=visualChild(host.contentItem,"forestProjectiles")
             const salvo=visualChild(host.contentItem,"forestSalvo")
             tryVerify(()=>salvo?.visible && effects?.visible,12000,"Show the launch before impact")
+            if(data.tag==="frost")
+                verify(visualChild(host.contentItem,"forestAim_"+cells[0])?.visible,
+                       "Show the selected tower’s contact in a simultaneous volley")
             compare(shots(),0,"The impact sound must wait for the projectile")
             if (data.tag==="wind")
                 verify(visualChild(host.contentItem,"forestLastHit")?.visible,"The bat stays visible until the gust lands")
@@ -4101,6 +4115,96 @@ TestCase {
         if(studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>!studio.overview && Math.abs(scene.scale-studio.zoom)<.01)
         screenshot("interior-phone")
+    }
+
+    function test_studioActionHintIsReadableAndActivatesDevice_data() {
+        return [{tag:"desktop",w:1150,h:840},{tag:"touch",w:390,h:760}]
+    }
+    function test_studioActionHintIsReadableAndActivatesDevice(data) {
+        verify(session.setLanguage("en"))
+        resizeGameWindow(data.w,data.h)
+        verify(session.setAvatarAnimation("on"))
+        const studio=openFreshOffice(), host=channel.ownId
+        const child=name=>visualChild(studio,name)
+        const restore=preserveTiles(studio,[[5,4,0],[9,4,0],[8,6,0]])
+        const send=a=>verify(channel.officeAction(host,Object.assign({room:0},a)))
+        const control=kind=>child("studioUse_"+studio.room.items.findIndex(v=>v[2]===kind && v[1]===(kind===2?6:4) && v[0]===(kind===36?5:kind===51?9:8)))
+        const shot=name=>{
+            if(!imageDirectory.length)return
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/studio-action-"+data.tag+"-"+name+".png"))
+        }
+        try {
+            for(const item of [[5,4,36,3,0],[9,4,51,2,0],[8,6,2,2,0]])send({op:"place",item})
+            send({op:"move",x:7,y:5})
+            tryVerify(()=>studio.me.x===7 && studio.me.y===5)
+            tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
+            tryVerify(()=>!!control(36)?.visible && !!control(51)?.visible && !!control(2)?.visible)
+            const cabinet=control(36), board=control(51), plant=control(2)
+            const picker=findChild(view,"arcadePicker")
+            mouseMove(view.contentItem,4,4)
+            shot("idle")
+            const badge=child("studioActionBadge_"+cabinet.objectName.slice(10))
+            verify(!!badge && badge.visible,"An idle Arcade cabinet has a visible action symbol before touch")
+            compare(cabinet.Accessible.name,"Arcade")
+            verify(board.Accessible.name.length>0 && board.Accessible.name!==cabinet.Accessible.name)
+            verify(!plant.enabled)
+            verify(!child("studioActionBadge_"+plant.objectName.slice(10))?.visible)
+            if(data.tag==="touch") {
+                const finger=touchEvent(cabinet)
+                finger.press(0,cabinet,cabinet.width/2,cabinet.height/2).commit()
+                tryVerify(()=>child("studioInteraction")?.visible)
+                shot("pressed")
+                finger.release(0,cabinet,cabinet.width/2,cabinet.height/2).commit()
+            } else {
+                mouseMove(cabinet,cabinet.width/2,cabinet.height/2)
+                tryVerify(()=>child("studioInteraction")?.visible)
+                shot("pressed")
+                verify(fixtures.pressAccessible(cabinet))
+            }
+            verify(!picker.visible,"Opening waits for the confirmed arrival")
+            tryCompare(picker,"opened",true)
+            compare(Math.abs(studio.me.x-5)+Math.abs(studio.me.y-4),1)
+            picker.close()
+            tryCompare(picker,"visible",false)
+            if(data.tag==="desktop") {
+                mouseMove(view.contentItem,4,4)
+                cabinet.forceActiveFocus(Qt.TabFocusReason)
+                tryVerify(()=>cabinet.activeFocus && child("studioInteraction").visible)
+                keyClick(Qt.Key_Space)
+                tryCompare(picker,"opened",true)
+                picker.close()
+                tryCompare(picker,"visible",false)
+            }
+        } finally {restore()}
+    }
+
+    function test_studioRemovedDeviceDropsItsTargetHighlightImmediately() {
+        resizeGameWindow(1150,840)
+        verify(session.setAvatarAnimation("on"))
+        const studio=openFreshOffice(), host=channel.ownId
+        const child=name=>visualChild(studio,name)
+        const restore=preserveTiles(studio,[[2,4,0],[12,4,0]])
+        const send=a=>verify(channel.officeAction(host,Object.assign({room:0},a)))
+        const cabinet=()=>child("studioUse_"+studio.room.items.findIndex(v=>v[0]===2 && v[1]===4 && v[2]===36))
+        try {
+            send({op:"place",item:[2,4,36,3,0]});send({op:"place",item:[12,4,51,2,0]})
+            send({op:"move",x:12,y:5})
+            if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
+            tryVerify(()=>studio.overview && Math.abs(child("studioScene").scale-studio.fit)<.01)
+            const actor=child("studioActor_"+host)
+            tryCompare(actor,"x",750)
+            tryVerify(()=>!!cabinet()?.visible)
+            mouseClick(cabinet())
+            tryVerify(()=>child("studioWalkDestination").visible && child("studioInteraction").visible)
+            mouseMove(view.contentItem,4,4)
+            send({op:"erase",x:2,y:4})
+            tryVerify(()=>!cabinet())
+            verify(!child("studioInteraction").visible,"A removed target must not highlight a different item while walking")
+            verify(child("studioWalkDestination").visible,"Removing an object preserves the confirmed walking destination")
+            tryCompare(child("studioWalkDestination"),"visible",false)
+            verify(!findChild(view,"arcadePicker").visible)
+        } finally {restore()}
     }
 
     function test_studioWalkingSpeedScalesWithDistance() {
@@ -6086,6 +6190,19 @@ TestCase {
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/funken-results.png"))
         }
+        resizeGameWindow(390,432)
+        const table=child("arcadeResultsTable")
+        tryVerify(()=>table.height>=40 && table.height<table.contentHeight)
+        const jump=child("arcadePersonalRank")
+        verify(jump && jump.visible && jump.enabled,"Personal rank remains reachable in long results")
+        const mine=child("arcadeName_0")
+        const first=mine.mapToItem(table,0,0).y<table.contentHeight*.5
+        table.contentY=first ? table.contentHeight-table.height : 0
+        verify(waitForFrame(view.contentItem))
+        verify(fixtures.pressAccessible(jump))
+        tryVerify(()=>{ const y=mine.mapToItem(table,0,0).y;return y>=-.5 && y+mine.height<=table.height+.5 })
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/funken-rank.png"))
+        resizeGameWindow(390,760)
         verify(fixtures.pressAccessible(child("arcadeRematch")))
         tryVerify(()=>host.game.id!==id && host.game.phase==="waiting")
         compare(host.game.capacity,8)
@@ -7063,13 +7180,16 @@ TestCase {
             const field=visualChild(pane.contentItem,"neonField")
             const pilot=()=>pane.game.data.pilots[0], position=()=>Qt.point(pilot()[0],pilot()[1])
             verify(waitForFrame(view.contentItem));wait(250)
-            let paints=0
-            const painted=()=>paints++
+            const contacts=visualChild(pane.contentItem,"neonContacts")
+            let paints=0, contactsPainted=0
+            const painted=()=>paints++, moved=()=>contactsPainted++
             field.painted.connect(painted)
+            contacts.painted.connect(moved)
             try {
                 wait(1600)
                 const idlePaints=paints
                 paints=0
+                compare(contactsPainted,0,"The countdown must not redraw stationary pilots")
                 const original=pilot()[2]
                 mouseMove(field,field.width*.42,field.height*.55)
                 wait(40)
@@ -7084,9 +7204,23 @@ TestCase {
                 console.info("Neon 1600ms idle world paints",idlePaints,"aim and walk paints",paints)
                 verify(paints>0,"The field must paint during movement and aim")
                 compare(idlePaints,0,"A countdown update alone must not repaint the 3D world")
+                paints=0
                 mouseClick(field,field.width*.47,field.height*.55)
                 tryVerify(()=>pilot()[11]===1)
-            } finally {field.painted.disconnect(painted)}
+                tryVerify(()=>pilot()[6]===0)
+                compare(paints,0,"Shooting and recharging must leave stationary walls untouched")
+                const rival=remoteChannel.currentGame.data.pilots[1], startX=rival[0], startY=rival[1]
+                verify(remoteChannel.gameAction("play",{id:pane.game.id,round:remoteChannel.currentGame.round,
+                    input:{op:"walk",angle:rival[2],x:0,y:1}}))
+                // The host's own view may have no line of sight to the guest.
+                tryVerify(()=>{const q=remoteChannel.currentGame.data.pilots[1];return q[0]!==startX || q[1]!==startY},3000,"guest walk")
+                const seconds=pane.game.data.seconds
+                tryVerify(()=>pane.game.data.seconds<seconds,3000,"host clock")
+                compare(paints,0,"Moving pilots must not cast the static arena again")
+            } finally {
+                field.painted.disconnect(painted)
+                contacts.painted.disconnect(moved)
+            }
         } finally {remoteChannel.leave()}
     }
 
@@ -7354,6 +7488,19 @@ TestCase {
         compare(pane.players.length,pane.game.capacity)
         verify(waitForPolish(view))
         const playingSurface=visualChild(pane.contentItem,"arcadePlayfield")
+        if (["cloud","storm","frontier","neon","islands"].includes(data.game)) {
+            const progress=visualChild(pane.contentItem,"arcadeProgress")
+            verify(progress && progress.visible && !progress.truncated,"Progress fits the existing header")
+            if(data.game==="neon") {
+                const team=pane.players.filter(p=>p.team===pane.players[0].team).reduce((n,p)=>n+p.score,0)
+                const goal=pane.game.data.goal
+                if(data.targetCapacity===16)compare(goal,64)
+                if(data.mode==="control")compare(goal,12)
+                verify(progress.text.includes(team+"/"+goal),progress.text)
+            } else if(data.game==="islands")
+                verify(progress.text.includes(pane.players[0].score+"/"+pane.game.data.ports.length))
+            else verify(progress.text.includes(pane.players[0].score.toString()))
+        }
         verify(Math.abs(playingSurface.width-pane.width)<1,"Play must use the entire panel width")
         readRules(false)
         if (data.mode) compare(pane.game.mode,data.mode)
@@ -8147,6 +8294,9 @@ TestCase {
         if (data.game==="neon") {
             const radar=visualChild(pane.contentItem,"neonRadar")
             verify(radar && radar.visible)
+            verify(visualChild(pane.contentItem,"neonReticle")?.visible)
+            const watch=visualChild(pane.contentItem,"neonSpectate")
+            verify(watch && !watch.visible,"While alive, only the player controls are available")
             const smallRadar=radar.width
             mouseClick(radar)
             tryVerify(()=>radar.width>smallRadar+12)

@@ -1161,9 +1161,14 @@ ArcadeBoard {
                     visible:root.effects.some(e=>e.cast && root.effectTime-e.born<e.arrival)
                     Repeater {
                         // Limit source markers when a whole row fires together.
-                        model: root.effects.filter(e=>e.cast && e.owner===root.seat).slice(-6)
+                        model: {
+                            const shots=root.effects.filter(e=>e.cast && e.owner===root.seat && e.from!==root.selectedCell).slice(-6)
+                            const focus=projectiles.focusShot
+                            return focus?shots.slice(-5).concat(focus):shots
+                        }
                         Item {
                             required property var modelData
+                            objectName:modelData.from===root.selectedCell?"forestAim_"+modelData.from:""
                             readonly property real age:Math.max(0,root.effectTime-modelData.born)
                             readonly property real p:Math.min(1,age/Math.max(1,modelData.arrival))
                             readonly property real dx:root.cellX(modelData.to)-root.cellX(modelData.from)
@@ -1209,6 +1214,16 @@ ArcadeBoard {
                     z: 6
                     visible: root.effects.length > 0
                     property real frame: root.effectTime
+                    // Track the last real attack of the selected tower, never a predicted hit.
+                    readonly property var focusShot:{
+                        if(root.selectedCell<0)return null
+                        for(let i=root.effects.length-1;i>=0;--i) {
+                            const e=root.effects[i]
+                            if(e.cast && e.from===root.selectedCell)return e
+                        }
+                        return null
+                    }
+                    onFocusShotChanged:if(visible)requestPaint()
                     onFrameChanged: if (visible) requestPaint()
                     function halo(c,x,y,r,color) {
                         const light = c.createRadialGradient(x,y,0,x,y,r)
@@ -1237,11 +1252,12 @@ ArcadeBoard {
                         // Keep paths crossing the viewport. Merge only overlapping impact
                         // decoration, never missile flights, crystal hits or status changes.
                         const left=x-t*2.7, top=y-t*2.7, right=x+width+t*2.7, bottom=y+height+t*2.7
-                        const crowded=root.effects.length>8
+                        const crowded=root.effects.length>8, still=Theme.reducedMotion
                         const lit=crowded ? new Set() : null
+                        let aim=null
                         for (let i=root.effects.length-1;i>=0;--i) {
                             const e=root.effects[i]
-                            const age = Math.max(0, frame-e.born), still = Theme.reducedMotion
+                            const age = Math.max(0, frame-e.born)
                             if (still && e.kind===3) continue
                             const col = palette[e.kind] || "#ffffff"
                             const power = e.strength || 0
@@ -1250,6 +1266,7 @@ ArcadeBoard {
                             const by = ((e.target ? root.mobY(e.target) : root.cellY(e.to))+(e.target?.type===3 ? .24 : .5))*t
                             if(e.kind!==6 && ((ax<left && bx<left) || (ax>right && bx>right) ||
                                                (ay<top && by<top) || (ay>bottom && by>bottom))) continue
+                            if(e===focusShot)aim={x:bx,y:by,p:age/root.effectLifetime}
                             if(e.kind>=8) {
                                 const f=Math.min(1,age/610), r=t*(still ? 1.8 : .3+f*2.15)
                                 const ink=["#9aefff","#aeff56","#6fefbd","#68ff99","#ffac46","#ff6135"][e.kind-8]
@@ -1286,7 +1303,7 @@ ArcadeBoard {
                             if (age<e.delay) continue
                             const p = age>=e.arrival ? 1 : (age-e.delay)/(e.arrival-e.delay)
                             if (p<1) {
-                                c.globalAlpha = 1
+                                c.globalAlpha = focusShot && e.cast && e!==focusShot ? .46 : 1
                                 if (e.cast) {
                                     if(e.owner===root.seat || e.owner===root.highlightedSeat) {
                                         c.strokeStyle="#eeffffff";c.lineWidth=Math.max(1.4,t*.08)
@@ -1384,6 +1401,20 @@ ArcadeBoard {
                                 }
                             }
                         }
+                        if(aim && aim.p<1) {
+                            const a=aim
+                            c.globalAlpha=still ? .9 : Math.min(1,(1-a.p)*4)
+                            const r=Math.max(9,t*(still ? .63 : .84-.23*Math.min(1,a.p*2)))
+                            // A dark keyline keeps the focus readable against snow and explosions.
+                            c.beginPath()
+                            for(let i=0;i<4;++i) {
+                                const dx=i&1?r:-r,dy=i&2?r:-r
+                                c.moveTo(a.x+dx*.42,a.y+dy)
+                                c.lineTo(a.x+dx,a.y+dy);c.lineTo(a.x+dx,a.y+dy*.42)
+                            }
+                            c.strokeStyle="#372639";c.lineWidth=4;c.stroke()
+                            c.strokeStyle="#fff19b";c.lineWidth=2;c.stroke()
+                        }
                         c.globalAlpha = 1
                     }
                 }
@@ -1440,6 +1471,7 @@ ArcadeBoard {
                 }
                 Rectangle {
                     id: menu
+                    objectName:"forestTowerDetails"
                     parent: mapFrame
                     visible: root.selectedCell >= 0
                     readonly property var tower: root.towerAt(root.selectedCell)
@@ -1456,9 +1488,17 @@ ArcadeBoard {
                     readonly property int rowHeight: Math.max(28, Math.min(43, Math.floor((mapFrame.height-60)/3)))
                     width: Math.min(menu.tower.id ? 264 : 324, mapFrame.width-8)
                     height: menuContent.implicitHeight+12
-                    x: Math.max(4,Math.min(mapFrame.width-width-4,px-width/2))
+                    // Keep the entire firing circle visible when space allows. An empty
+                    // build slot stays under the pointer even while previewing towers.
+                    readonly property real gap: tower.id ? coverage.width*.5+4 : board.tile*.7
+                    readonly property real above: py-height-4
+                    readonly property real below: mapFrame.height-py-height-4
+                    readonly property bool beside: !!tower.id && Math.max(above,below)<gap &&
+                        Math.max(px,mapFrame.width-px)>=gap+width+4
+                    x: beside ? (px<mapFrame.width/2 ? px+gap : px-gap-width) :
+                        Math.max(4,Math.min(mapFrame.width-width-4,px-width/2))
                     y: Math.max(4,Math.min(mapFrame.height-height-4,
-                        py+board.tile*.7+height<=mapFrame.height-4 ? py+board.tile*.7 : py-height-board.tile*.7))
+                        beside ? py-height/2 : below>=gap || below>=above ? py+gap : py-height-gap))
                     z: 9
                     radius: 10; color: "#203538"; border.color: "#b3c998"; border.width: 1
                     MouseArea { anchors.fill: parent }

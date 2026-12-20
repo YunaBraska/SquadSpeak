@@ -26,6 +26,13 @@ double direction(QPointF p) {
 double delta(double angle) {
     return std::remainder(angle, 2 * std::numbers::pi);
 }
+constexpr double neonHalfFov = .68;
+
+// Score limit for the winning check and the in-game squad counter.
+int neonGoal(const Arcade& a) {
+    // In classic play more rival squads also mean more targets for focused fire.
+    return a.mode == "classic" ? std::max(12, 4 * a.capacity) : 8 + 4 * ((a.capacity - 1) / a.teams);
+}
 double precise(double value) {
     return std::round(value * 100) / 100;
 }
@@ -731,11 +738,12 @@ bool Arcade::Neon::tick(Arcade& a) {
                 if (a.sides[i] == a.sides[j] || mark.tick<0 || mark.down ||
                     a.clock - mark.tick > 50) continue;
                 const auto known = mark.position;
-                const double distance = length(known - p.p) + (clear(p.p, known) ? 0 : 20);
+                const bool inSight = clear(p.p, known);
+                const double distance = length(known - p.p) + (inSight ? 0 : 20);
                 if (distance < nearest) {
                     nearest = distance;
                     goal = known;
-                    visible = mark.tick == a.clock - 1;
+                    visible = inSight && mark.tick == a.clock - 1;
                     target = j;
                 }
             }
@@ -780,13 +788,16 @@ bool Arcade::Neon::tick(Arcade& a) {
                                          : QPointF(map.size() * .5, map.size() * .5);
                 nearest = length(goal - p.p);
             }
-            // Reaction time and aim distinguish bots. Weapons and movement do not.
-            if (!visible || target != p.aimTarget) {
-                p.aimTarget = visible ? target : -1;
-                p.reaction = visible ? 13 + bot.patience - 2 * bot.skill : 0;
+            // A squad sighting can guide movement, but only a clear shot inside
+            // the bot's own view starts its reaction.
+            const bool aiming = visible && nearest < 12 &&
+                std::abs(delta(direction(goal - p.p) - p.angle)) <= neonHalfFov;
+            if (!aiming || target != p.aimTarget) {
+                p.aimTarget = aiming ? target : -1;
+                p.reaction = aiming ? 13 + bot.patience - 2 * bot.skill : 0;
             } else if (p.reaction) --p.reaction;
             if (nearest < 1e6) {
-                if (visible && nearest < 12 && !p.reaction && !p.reload && p.energy) {
+                if (aiming && !p.reaction && !p.reload && p.energy) {
                     // Aim within a patch of ground around the sighting. A fixed
                     // angular error made close-range tracking nearly infallible.
                     const double offset = (a.roll(21) - 10) * (.09 - .02 * bot.skill);
@@ -898,7 +909,7 @@ bool Arcade::Neon::tick(Arcade& a) {
             const auto& target = pilots[j];
             const auto diff = target.p - pilots[i].p;
             if (a.sides[j] != a.sides[i] &&
-                (length(diff) > 19 || std::abs(delta(direction(diff) - pilots[i].angle)) > .68 ||
+                (length(diff) > 19 || std::abs(delta(direction(diff) - pilots[i].angle)) > neonHalfFov ||
                  !clear(pilots[i].p, target.p)))
                 continue;
             mark = {{precise(target.p.x()), precise(target.p.y())}, a.clock, !target.lives};
@@ -912,10 +923,7 @@ bool Arcade::Neon::tick(Arcade& a) {
         } else if (points[i] == high)
             lead = -1;
     }
-    // A squad can focus fire on a single target. In classic play the point
-    // target must grow with the number of opposing squads as well as crew size.
-    const int goal = a.mode == "classic" ? std::max(12, 4 * a.capacity) : 8 + 4 * ((a.capacity - 1) / a.teams);
-    if (alive.size() <= 1 || a.clock >= a.duration * 10 || high >= goal) {
+    if (alive.size() <= 1 || a.clock >= a.duration * 10 || high >= neonGoal(a)) {
         a.finished = true;
         a.winner = lead < 0 ? -1 : a.sides.indexOf(lead);
     }
@@ -938,6 +946,7 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
     for (const auto& g : gems)
         if (!g.wait) items.append(QJsonArray{g.p.x(), g.p.y(), g.kind});
     QJsonObject data{{"pilots", list},
+            {"goal", neonGoal(a)},
             {"gems", items},
             {"map", QJsonArray::fromStringList(map)},
             {"theme", theme},

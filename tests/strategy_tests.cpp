@@ -1728,6 +1728,35 @@ private slots:
         QFAIL("Expected an impact followed by a quiet frame");
     }
 
+    void neonBotsFaceTheTargetBeforeFiringFromTeamSightings() {
+        int shots = 0, turns = 0;
+        for (int seed = 1; seed <= 8; ++seed) {
+            Arcade game;
+            game.game = "neon";
+            game.mode = "classic";
+            game.duration = 120;
+            QVERIFY(game.arrangeSeats(16, 4));
+            game.launch(1, seed);
+            // The four members of the same squad share a public view. Read one
+            // of them each time to observe the bot's heading and spent ammo.
+            auto previous = game.view(0)["pilots"].toArray();
+            while (!game.finished && game.clock < 240) {
+                game.tick();
+                const auto current = game.view(0)["pilots"].toArray();
+                for (int i : {4, 8, 12}) {
+                    const auto from = previous[i].toArray(), to = current[i].toArray();
+                    if (to[11].toInt() == from[11].toInt() || to[4] != from[4]) continue;
+                    ++shots;
+                    // The view rounds angles to hundredths of a radian.
+                    if (std::cos(to[2].toDouble() - from[2].toDouble()) < std::cos(.70)) ++turns;
+                }
+                previous = current;
+            }
+        }
+        QVERIFY(shots > 0);
+        QCOMPARE(turns, 0);
+    }
+
     void neonSquadsCanRegroupAfterTheOpeningExchange() {
         int playing = 0;
         for (int seed = 1; seed <= 12; ++seed) {
