@@ -462,7 +462,8 @@ ArcadeBoard {
                 readonly property real progress: advance.cx
                 readonly property var pos: Field.walk(field.paths[lane],progress,own)
                 // Offset the ranks across the deck without changing progress along it.
-                readonly property real offset: flank ? -.018+.045*Math.max(0,(progress-141)/39) : .027
+                readonly property real lead: Math.max(0,(progress-141)/39)
+                readonly property real offset: flank ? -.029+.056*lead : .027
                 x:pos.x+(own?-1:1)*field.width*offset; y:pos.y
                 // The raised deck is painted last. Keep the same depth order
                 // for both armies and sort by foot position on each deck.
@@ -486,6 +487,9 @@ ArcadeBoard {
                     id: fighter
                     opacity: root.emphasis(actor.owner)
                     width: actor.extent; height: width
+                    // Let the front rank stand out. Scale around the feet so
+                    // the sprite strip and the position on the deck stay fixed.
+                    scale: .76+.24*actor.lead
                     x: -width/2; y: -height
                     kind: actor.kind; owner: actor.owner; ink: actor.ink; styleName:"storm"; clock:scenery; moving:advance.moving; strideFrame:advance.strideFrame
                     actorId: actor.uid; zoom: bridges.zoom; course: Qt.point(actor.pos.dx,actor.pos.dy)

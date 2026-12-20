@@ -7094,6 +7094,25 @@ TestCase {
         return {host,guest}
     }
 
+    function test_stormTheFighterHoldingTheIslandStandsOutFromReserves() {
+        const {host}=launchStorm()
+        const field=visualChild(host.contentItem,"stormField")
+        // The uncrossed lane is the most crowded along the vertical axis.
+        const lane=host.game.data.crossing ? 0 : 2
+        mouseClick(visualChild(host.contentItem,"stormCard_0"))
+        for(let i=0;i<3;i++) {
+            mouseClick(visualChild(field,"stormLane_"+lane))
+            tryVerify(()=>host.game.data.units.length===i+1)
+        }
+        tryVerify(()=>host.game.data.control[lane]===0,6000)
+        const units=field.children.map(item=>item.children?.find(c=>c.objectName==="strategyUnit_0")).filter(Boolean)
+        compare(units.length,3)
+        const size=unit=>unit.mapToItem(field,Qt.rect(0,0,unit.width,unit.height)).width
+        // At the home end of the ramp perspective alone makes the reserves
+        // larger than the fighter who is actually contesting the island.
+        tryVerify(()=>size(units[0])>Math.max(size(units[1]),size(units[2])),1000)
+    }
+
     function test_stormBothFrontFightersStrikeBeforeRecoiling() {
         const {host,guest}=launchStorm()
         const lane=host.game.data.terrain.indexOf(0)
