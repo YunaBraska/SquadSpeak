@@ -1,9 +1,11 @@
 #pragma once
 #include <QRandomGenerator>
 #include <QString>
+#include <QSet>
+#include <algorithm>
 #include <array>
 
-inline QString displayNameSuggestion(bool channel) {
+inline QString displayNameSuggestion(bool channel, const QSet<QString>& usedNouns = {}) {
     // Display names only. Device identity and access never depend on these words.
     static constexpr std::array adjectives{
         "Cosmic", "Dancing", "Dapper", "Dreamy", "Fluffy", "Gentle", "Glowing", "Jolly",
@@ -21,7 +23,14 @@ inline QString displayNameSuggestion(bool channel) {
         "Hideout", "Igloo", "Island", "Lighthouse", "Loft", "Meadow", "Observatory", "Orchard",
         "Outpost", "Parlor", "Planetarium", "Porch", "Station", "Teahouse", "Treehouse", "Workshop"};
     auto* random = QRandomGenerator::global();
-    const auto& nouns = channel ? places : members;
+    auto nouns = channel ? places : members;
+    auto end = nouns.end();
+    if (!usedNouns.isEmpty()) {
+        end = std::remove_if(nouns.begin(), end, [&](const char* noun) {
+            return usedNouns.contains(QString::fromLatin1(noun).toCaseFolded());
+        });
+        if (end == nouns.begin()) end = nouns.end();
+    }
     return QString::fromLatin1(adjectives[random->bounded(quint32(adjectives.size()))]) + ' '
-        + QString::fromLatin1(nouns[random->bounded(quint32(nouns.size()))]);
+        + QString::fromLatin1(nouns[random->bounded(quint32(end - nouns.begin()))]);
 }

@@ -375,15 +375,19 @@ ArcadeBoard {
     Column {
         id: options
         objectName: "relicOptions"
-        visible: root.flanks && root.d.turn>=0
-        x: (root.flank-width)/2; y: (root.height-height)/2
+        // Portrait tablets have room next to the legend, but no side gutters.
+        readonly property bool inlineSummary: !root.flanks && root.picked>=0 &&
+            root.width>=width+legend.width+32
+        visible: (root.flanks || inlineSummary) && root.d.turn>=0
+        x: root.flanks ? (root.flank-width)/2 : (root.width-width-legend.width-16)/2
+        y: root.flanks ? (root.height-height)/2 : parent.height-(45+height)/2
         spacing: 10
         Row {
             anchors.horizontalCenter: parent.horizontalCenter; spacing: 6
             visible: root.picked>=0 || root.carrierSeat>=0
             Image {
                 visible: root.picked>=0
-                width: 44; height: width; sourceSize: Qt.size(96,96)
+                width: root.flanks ? 44 : 32; height: width; sourceSize: Qt.size(96,96)
                 source: !visible ? "" : "games/elements/"+["water","fire","ice"][root.element>=0 ? root.element : root.units[root.picked]?.[1]??0]+".png"
             }
             ArcadeToken { visible: root.carrierSeat>=0 && root.picked<0; kind:"relic"; width:38; height:width }
@@ -395,7 +399,7 @@ ArcadeBoard {
                 visible: root.picked>=0
                 anchors.verticalCenter: parent.verticalCenter
                 text: {
-                    if(!visible || !options.visible)return ""
+                    if(!visible)return ""
                     let steps=0, passes=0
                     for(let i=0;i<squares.count;i++) {
                         const t=squares.itemAt(i)
@@ -410,7 +414,8 @@ ArcadeBoard {
     }
     Row {
         id: legend
-        x: (root.flanks ? root.width-root.flank/2 : root.width/2)-width/2
+        x: root.flanks ? root.width-(root.flank+width)/2 :
+            options.visible ? options.x+options.width+16 : (root.width-width)/2
         y: root.flanks ? root.height*.5 : parent.height-(45+height)/2
         spacing: 6
         Text {

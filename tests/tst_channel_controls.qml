@@ -2209,6 +2209,23 @@ TestCase {
         for (const route of state.paths) for (const cell of route) roads[cell]=true
         return roads
     }
+    function test_forestUsesSpareHudSpaceBeforeTakingMapHeight() {
+        resizeGameWindow(640,360)
+        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:12,teams:2}))
+        const pane=findChild(view,"gamePane")
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        verify(pane.act("launch"))
+        const child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>child("forestPreview_0")?.visible && child("forestPreparation")?.visible)
+        verify(waitForPolish(view))
+        const unit=child("forestPreview_0"),cost=child("forestPreparation")
+        const location=unit.mapToItem(cost,unit.width,unit.height/2)
+        verify(location.x<=0 && location.y>=0 && location.y<=cost.height,
+               "First wave fits beside tower capacity, leaving the space below for the map")
+    }
     function test_arcadeForestInvalidCellsAndSelectedTowerStats() {
         resizeGameWindow(390,760)
         verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
@@ -4913,12 +4930,14 @@ TestCase {
     }
     function test_studioWhiteboardRemainsAccessibleWithFiftyPeople() {
         resizeGameWindow(390,790)
-        const studio=openFreshOffice(),host=channel.ownId
-        const child=name=>visualChild(view.contentItem,name)
+        openFreshOffice()
+        const host=channel.ownId,child=name=>visualChild(view.contentItem,name)
         verify(fixtures.populateMembers(49))
-        tryCompare(channel,"joined",true)
         tryVerify(()=>channel.participants.length===50,20000)
-        const x=studio.me.x,y=studio.me.y
+        // The channel roster and the visible office arrive separately on reconnect.
+        tryVerify(()=>channel.joined && child("studio")?.visible &&
+                  child("studio").office.host===host && !!child("studio").office.people?.[host])
+        const studio=child("studio"),x=studio.me.x,y=studio.me.y
         const restore=preserveTiles(studio,[[x,y,0]])
         try {
             verify(channel.officeAction(host,{op:"place",room:0,item:[x,y,51,3,0,0]}))
@@ -5459,7 +5478,7 @@ TestCase {
             verify(channel.officeAction(host,{op:"place",room:0,item:[2,4,87,3,0]}))
             keyClick(Qt.Key_0,Qt.ControlModifier)
             const wardrobe=()=>child("studioUse_"+studio.room.items.findIndex(v=>v[0]===2 && v[1]===4 && v[2]===87))
-            tryVerify(()=>!!wardrobe()?.enabled)
+            tryVerify(()=>!!wardrobe()?.enabled && Math.abs(child("studioScene").scale-studio.fit)<.01)
             verify(waitForFrame(view.contentItem))
             mouseClick(wardrobe())
             tryVerify(()=>child("studioFigure_"+host).phase>=0)
@@ -7378,6 +7397,49 @@ TestCase {
         compare(position(),stopped,"Releasing the movement finger stops walking")
     }
 
+    function test_neonVerticalAimDragDoesNotFire_data() {
+        return [{tag:"desktop",w:1120,h:760,touch:false},
+                {tag:"touch",w:390,h:760,touch:true},
+                {tag:"compact",w:320,h:640,touch:true}]
+    }
+    function test_neonVerticalAimDragDoesNotFire(data) {
+        resizeGameWindow(data.w,data.h)
+        view.touchControls=data.touch
+        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        verify(channel.decide(remoteChannel.ownId,true))
+        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
+        tryVerify(()=>remoteChannel.chatReady)
+        view.chatExpanded=true
+        try {
+            verify(channel.gameAction("start",{id:"",round:0,game:"neon",capacity:2,teams:2,duration:120}))
+            const pane=findChild(view,"gamePane")
+            tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+            verify(remoteChannel.gameAction("join",{id:pane.game.id,round:pane.game.round}))
+            tryVerify(()=>pane.game.players.length===2)
+            verify(pane.act("launch"))
+            const field=()=>visualChild(pane.contentItem,"neonField")
+            tryVerify(()=>pane.game.phase==="playing" && field()?.visible)
+            verify(waitForFrame(view.contentItem))
+            const x=field().width*.56,y=field().height*.49,dy=Math.min(80,field().height*.15)
+            const shots=()=>pane.game.data.pilots[0][11]
+            if(data.touch) {
+                const finger=touchEvent(field())
+                finger.press(0,field(),x,y).commit()
+                for(let i=1;i<=4;++i)finger.move(0,field(),x,y+dy*i/4).commit()
+                finger.release(0,field(),x,y+dy).commit()
+            } else mouseDrag(field(),x,y,0,dy,Qt.LeftButton,Qt.NoModifier,200)
+            if(imageDirectory.length){verify(waitForFrame(view.contentItem));verify(fixtures.saveWindow(view,imageDirectory+"/neon-vertical-drag-"+data.tag+".png"))}
+            wait(600)
+            compare(shots(),0,"Dragging vertically is an aim gesture, not a shot")
+            if(data.touch) {
+                const finger=touchEvent(field())
+                finger.press(0,field(),x,y).commit();finger.release(0,field(),x,y).commit()
+            } else mouseClick(field(),x,y)
+            tryVerify(()=>shots()===1,1500,"A deliberate tap still fires")
+        } finally {remoteChannel.leave()}
+    }
+
     function test_neonDesktopAimMoveAndPulseWithoutIdleWorldRepaints() {
         resizeGameWindow(1120,760)
         verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
@@ -8582,7 +8644,12 @@ TestCase {
             tryVerify(()=>target.enabled)
             verify(visualChild(target,"relicStep_1")?.visible,"One free step has a footprint")
             verify(waitForPolish(view))
-            if(!data.narrow)verify(visualChild(pane.contentItem,"relicOptions")?.visible,"Wide boards show legal next actions beside the field")
+            if(pane.width>=600) {
+                const actions=visualChild(pane.contentItem,"relicOptions")
+                verify(actions?.visible,"Show legal actions beside the field or in the bottom legend on tablets")
+                const corner=actions.mapToItem(pane.contentItem,0,0)
+                verify(corner.x>=0 && corner.x+actions.width<=pane.width && corner.y>=0 && corner.y+actions.height<=pane.height)
+            }
             compare(target.mapToItem(pane.contentItem,0,0),before,"Element choice must not move the board")
             if(imageDirectory.length) {
                 verify(waitForFrame(view.contentItem))

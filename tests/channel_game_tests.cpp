@@ -1171,6 +1171,22 @@ private slots:
         QCOMPARE(a.scores[a.winner], 4 * seats + 1);
     }
 
+    void fullLobbyKeepsCompactBotNamesDistinct() {
+        Match m(73);
+        QVERIFY(m.game.start(owner, "Cosmic Duck", 0, 500,
+                             {{"game","trail"},{"capacity",16},{"teams",Arcade::teamCount("trail",16)}}));
+        m.id = m.view()["id"].toString();
+        QVERIFY(m.act(0, "launch").accepted);
+        const auto players = m.view()["players"].toArray();
+        QCOMPARE(players.size(), 16);
+        QSet<QString> names;
+        for (const auto& seat : players) {
+            const QString name = seat.toObject()["name"].toString().section(' ', -1);
+            QVERIFY2(!names.contains(name), qPrintable(name));
+            names.insert(name);
+        }
+    }
+
     void expandedPartyAndStrategyTablesKeepAllSeats() {
         for (const auto& entry : QList<QPair<QString, int>>{{"islands", 8}, {"loot", 10},
                                                            {"word", 16}, {"draw", 16}}) {

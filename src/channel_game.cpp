@@ -802,11 +802,16 @@ ChannelGame::Result ChannelGame::lobby(const QString& sender, const QString& nam
     for (int i = 0; i < a.teams; ++i)
         if (!a.sides.contains(i)) return {};
     const int humans = int(players_.size());
+    // Compact labels show only the animal. Reserve human names before filling empty seats.
+    QSet<QString> usedNouns;
+    for (const auto& player : std::as_const(players_))
+        usedNouns.insert(player.name.section(' ', -1).toCaseFolded());
     while (players_.size() < a.capacity) {
         const auto id = QStringLiteral("bot-%1").arg(players_.size());
         QString label;
-        do label = "#" + displayNameSuggestion(false);
+        do label = "#" + displayNameSuggestion(false, usedNouns);
         while (std::any_of(players_.begin(), players_.end(), [&](const Player& p) { return p.name == label; }));
+        usedNouns.insert(label.section(' ', -1).toCaseFolded());
         players_.append(Player{id, label});
     }
     a.launch(humans, random_.generate());

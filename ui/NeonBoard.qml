@@ -452,28 +452,37 @@ ArcadeBoard {
         MouseArea {
             id:mouseAim;anchors.fill: parent
             cursorShape: root.alive && root.activeFocus ? Qt.BlankCursor : Qt.ArrowCursor
-            property real last: -1
+            property point previous: Qt.point(0,0)
             property real dragged: 0
-            onPressed: mouse=>{root.forceActiveFocus();last=mouse.x;dragged=0}
+            onPressed: mouse=>{root.forceActiveFocus();previous=Qt.point(mouse.x,mouse.y);dragged=0}
             onPositionChanged: mouse=>{
-                if(pressed && last>=0 && root.activeFocus){root.rotate((mouse.x-last)*.0053);dragged+=Math.abs(mouse.x-last)}
-                last=mouse.x
+                if(pressed){
+                    const dx=mouse.x-previous.x,dy=mouse.y-previous.y
+                    if(root.activeFocus)root.rotate(dx*.0053)
+                    // Vertical movement does not turn the pilot, but is still a drag.
+                    dragged+=Math.hypot(dx,dy)
+                }
+                previous=Qt.point(mouse.x,mouse.y)
             }
-            onReleased: if(dragged<7)root.pulse()
+            onReleased: mouse=>{
+                if(dragged+Math.hypot(mouse.x-previous.x,mouse.y-previous.y)<7)root.pulse()
+            }
         }
         MultiPointTouchArea {
             anchors.fill:parent;mouseEnabled:false;maximumTouchPoints:1
-            property real previousX:0
+            property point previous:Qt.point(0,0)
             property real travel:0
             onPressed: points=>{
-                root.forceActiveFocus();previousX=points[0].x;travel=0
+                root.forceActiveFocus();previous=Qt.point(points[0].x,points[0].y);travel=0
             }
             onUpdated: points=>{
-                const dx=points[0].x-previousX
+                const dx=points[0].x-previous.x,dy=points[0].y-previous.y
                 root.rotate(dx*Math.PI*1.6/Math.max(220,field.width))
-                travel+=Math.abs(dx);previousX=points[0].x
+                travel+=Math.hypot(dx,dy);previous=Qt.point(points[0].x,points[0].y)
             }
-            onReleased:if(travel<7)root.pulse()
+            onReleased: points=>{
+                if(points.length && travel+Math.hypot(points[0].x-previous.x,points[0].y-previous.y)<7)root.pulse()
+            }
         }
         HoverHandler {
             acceptedDevices:PointerDevice.Mouse | PointerDevice.TouchPad

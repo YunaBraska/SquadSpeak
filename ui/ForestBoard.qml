@@ -314,10 +314,12 @@ ArcadeBoard {
             id: hud
             Layout.columnSpan: parent.columns
             Layout.fillWidth: true
-            readonly property bool wideForecast: width>=800
+            // Reserve the earnings label even while it is blank. Gaining gold must not move the map.
+            readonly property bool wideForecast: stats.implicitWidth + forecast.implicitWidth + 64 <= width
             Layout.preferredHeight: root.building && !wideForecast ? 72 : 43
             color: Theme.gameBar
             RowLayout {
+                id: stats
                 anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
                 height: 43
                 anchors.leftMargin: 8; anchors.rightMargin: 8
@@ -352,7 +354,8 @@ ArcadeBoard {
                 }
                 Text {
                     id:totalGain
-                    Layout.fillWidth:true; Layout.minimumWidth:0; clip:true; property int amount:0
+                    Layout.fillWidth:true; Layout.minimumWidth:0; Layout.preferredWidth:0
+                    clip:true; property int amount:0
                     text:gainTime.running ? "+"+amount : ""
                     color:"#ffe18a"; font.bold:true; font.pixelSize:15
                     fontSizeMode:Text.HorizontalFit; minimumPixelSize:9
@@ -386,7 +389,7 @@ ArcadeBoard {
             // The seeded wave composition stays readable even when the map is narrow.
             Row {
                 id: forecast
-                x: hud.wideForecast ? hud.width-preparation.width-width-15 : (hud.width-width)/2
+                x: hud.wideForecast ? stats.x+preparation.x-width-8 : (hud.width-width)/2
                 y: hud.wideForecast ? (hud.height-height)/2 : hud.height-height-3
                 spacing: 3; visible: root.building
                 Repeater {

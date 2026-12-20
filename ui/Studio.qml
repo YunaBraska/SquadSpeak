@@ -690,12 +690,14 @@ Rectangle {
         walk({x:target.x,y:target.y,device,itemKey:JSON.stringify(spec),host:office.host})
     }
     function walk(door) {
-        if(editingRoom || doorWalk)return
+        if(editingRoom)return
+        // A pending admission keeps the walk alive. Its sign must still allow cancellation.
         if(!door.device && office.portalPending){
             const to=door.portal?door.to:rooms[door.to]?.id
             if(to===office.portalPending){tool="";travel.ask({to,name:door.name})}
             return
         }
+        if(doorWalk)return
         tool="";travel.intent=null;walkingTo=door
         if(me.x===door.x && me.y===door.y)Qt.callLater(crossThreshold)
         else action("move",{x:door.x,y:door.y})
