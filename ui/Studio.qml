@@ -80,6 +80,9 @@ Rectangle {
     readonly property var memberById: {
         const index={}
         for(const m of members)index[m.id]=m
+        // At home the local profile exists before the user joins voice.
+        if(!index[own] && office.host===own)
+            index[own]={id:own,name:profileName,avatarId:portrait,muted:true}
         return index
     }
     readonly property bool canDismantle:!!me.edit

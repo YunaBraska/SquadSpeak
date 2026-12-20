@@ -529,6 +529,7 @@ private:
     bool screenBusy(const Client* receiver, const LocalChannel* sender) const;
     bool receivesScreenAudio(const Client& client) const;
     Client* chatClient() const;
+    Client* officeClient() const;
     Client* passwordClient() const;
     void addNotice(Client& client, const QString& kind, const QString& member, const QString& name);
     void observeMembers(Client& client, const QVariantList& members, bool announce, const QJsonObject& departures = {});

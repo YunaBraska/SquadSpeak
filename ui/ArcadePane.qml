@@ -170,10 +170,16 @@ Item {
         seat: pos
     }
     Loader {
-        anchors.fill: parent
+        anchors.horizontalCenter:parent.horizontalCenter
+        width:Math.max(0,Math.min(860,parent.width-2*Math.min(20,Math.round(parent.width*.028))))
+        height: parent.height
         active: root.waiting
         sourceComponent: ColumnLayout {
             id: lobby
+            component LobbyButton: ActionButton {
+                hints:false
+                Layout.minimumHeight: Theme.touchTarget
+            }
             // Party lobbies also reserve a language row above the team list.
             readonly property bool compact: !!root.game.duration && root.height < (root.party ? 500 : 400)
             spacing: compact ? 4 : 8
@@ -193,13 +199,23 @@ Item {
                 wrapMode:Text.Wrap; color:Theme.text; font.pixelSize:Theme.fontSize(13)
             }
             RowLayout {
-                Label { text: qsTr("Lobby") + "   " + root.players.length + "/" + root.game.capacity; font.bold: true; color: Theme.text; Layout.fillWidth: true }
-                ActionButton { hints:false
+                Label { text:qsTr("Lobby"); font.bold:true; color:Theme.text; Layout.fillWidth:true; elide: Text.ElideRight }
+                LobbyButton {
+                    implicitWidth:Theme.touchTarget; font.pixelSize:Theme.fontSize(22)
                     objectName: "arcadeShrink"; text: "−"; flat: true; visible: root.owner && root.sizes.length>1
                     enabled: root.sizeIndex>0 && root.sizes[root.sizeIndex-1]>=root.players.length
                     onClicked: root.resize(-1)
                 }
-                ActionButton { hints:false
+                RowLayout {
+                    spacing:6
+                    Glyph { symbol:"person"; color:Theme.accent }
+                    Label {
+                        text:root.players.length+" / "+root.game.capacity
+                        color:Theme.text; font.bold:true
+                    }
+                }
+                LobbyButton {
+                    implicitWidth:Theme.touchTarget; font.pixelSize:Theme.fontSize(22)
                     objectName: "arcadeGrow"; text: "+"; flat: true; visible: root.owner && root.sizes.length>1
                     enabled: root.sizeIndex<root.sizes.length-1
                     onClicked: root.resize(1)
@@ -208,12 +224,12 @@ Item {
             RowLayout {
                 visible: root.party || (root.owner && (root.game.game==="forest" || (root.game.game==="neon" && root.game.capacity>2)))
                 Layout.fillWidth: true
-                ActionButton { hints:false
+                LobbyButton {
                     objectName: "forestTeams"
                     visible: root.game.game==="forest"; text: root.game.teams+" "+qsTranslate("ArcadePicker","teams")
                     onClicked: root.configure({teams:root.game.teams%Math.min(4,root.game.capacity)+1})
                 }
-                ActionButton { hints:false
+                LobbyButton {
                     visible: root.game.game==="neon" && root.game.capacity>2
                     text: !root.teams ? qsTranslate("ArcadePicker","Free for all") : qsTranslate("ArcadePicker","Squads")
                     onClicked: root.configure({teams:root.teams?root.game.capacity:Math.max(2,Math.ceil(root.game.capacity/4))})
@@ -232,10 +248,10 @@ Item {
                 id: variants
                 readonly property var options: root.pane.network.arcadeRules[root.game.game]?.modes || []
                 visible: options.length>1
-                Layout.fillWidth: true; spacing: 4
+                Layout.fillWidth: true; spacing: options.length>5 ? 2 : 4
                 Repeater {
                     model: variants.visible ? variants.options : []
-                    ActionButton { hints:false
+                    LobbyButton {
                         required property string modelData
                         objectName: "arcadeMode_"+modelData
                         Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
@@ -270,7 +286,7 @@ Item {
                 }
                 Repeater {
                     model: root.owner ? (root.game.durations?.length || 0) : 0
-                    ActionButton { hints:false
+                    LobbyButton {
                         required property int index
                         readonly property int seconds: root.game.durations?.[index] || 0
                         objectName: "arcadeDuration_"+seconds
@@ -396,7 +412,7 @@ Item {
                     }
                 }
             }
-            Label { visible: root.players.length<root.game.capacity; text: qsTr("Bots fill empty seats at launch."); color: Theme.muted; wrapMode: Text.Wrap; Layout.fillWidth: true }
+            Label { horizontalAlignment:Text.AlignHCenter; visible: root.players.length<root.game.capacity; text: qsTr("Bots fill empty seats at launch."); color: Theme.muted; wrapMode: Text.Wrap; Layout.fillWidth: true }
             PlayButton {
                 objectName: "arcadeLaunch"; visible: root.owner
                 text: qsTr("Start game")

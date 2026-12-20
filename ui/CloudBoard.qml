@@ -184,12 +184,15 @@ ArcadeBoard {
             Item {
                 id: soldier
                 // Sort by foot position in bands, including the vertical phone layout.
-                z: .1+Math.floor((y+height*.84)/4)/Math.max(1,roads.height)
+                z: .1+Math.floor((y+height*.84)/depthStep)*depthStep/Math.max(1,roads.height)
+                readonly property real depthStep: Math.max(4,height*.32)
                 required property int index
                 readonly property var current: root.formation.slots[index]
                 // Slots are stable until the next wave. Keep the last pose in place
                 // for the exit, never move a removed unit back to its spawn.
                 property var u: []
+                property int hp: 0
+                property int distance: 0
                 property real progress: 0
                 property double departed: 0
                 readonly property real exitProgress: departed ? scenery.fraction(departed,420) : 0
@@ -197,8 +200,11 @@ ArcadeBoard {
                     if (current) {
                         const spawning=!u.length
                         progress=root.formation.positions[index]
-                        // Within one wave only position and health can change for a slot.
-                        if (current[3]!==u[3] || current[4]!==u[4]) u=current
+                        // Only the two live values change. Replacing the complete
+                        // tuple also invalidates the file, colour, size and facing.
+                        hp=current[4]
+                        distance=current[3]
+                        if (spawning) u=current
                         if(spawning)march.finish()
                     } else if (u.length && visible && root.d.fighting && scenery.travelActive) {
                         departed=scenery.animateFor(420)
@@ -211,7 +217,6 @@ ArcadeBoard {
                 }
                 onExitProgressChanged: if (exitProgress>=1) Qt.callLater(retire)
                 objectName: departed ? "cloudDeparture" : ""
-                readonly property int hp: u[4]||0
                 readonly property int targetSlot: root.formation.targets[index] ?? -1
                 onTargetSlotChanged: {
                     if(targetSlot<0 || !visible || !u.length)return
@@ -245,6 +250,8 @@ ArcadeBoard {
                     property real direction:0
                     property real distance:0
                     readonly property real t:started ? scenery.fraction(started,425) : 1
+                    function settle() { if(t>=1)started=0 }
+                    onTChanged: if(t>=1 && started)Qt.callLater(settle)
                     readonly property bool heavy:fighter.kind===2
                     readonly property real lean:Theme.reducedMotion || t>=1 ? 0 :
                         Math.min(1,t*5)*Math.min(1,(1-t)*1.6)*Math.min(distance,soldier.width*1.35)
@@ -279,8 +286,11 @@ ArcadeBoard {
                     brace.restart();root.cueAt("game-ward",soldier,width/2,height/2,true)
                 }
                 onCoveredChanged: if(covered && visible && u.length)protectedAt=scenery.animateFor(480)
-                readonly property real duck: protectedAt ? Math.sin(Math.PI*scenery.fraction(protectedAt,480)) : 0
-                visible: u.length>0 && field.inView(x,y,width)
+                readonly property real coverProgress: protectedAt ? scenery.fraction(protectedAt,480) : 1
+                function settleCover() { if(coverProgress>=1)protectedAt=0 }
+                onCoverProgressChanged: if(coverProgress>=1 && protectedAt)Qt.callLater(settleCover)
+                readonly property real duck: protectedAt ? Math.sin(Math.PI*coverProgress) : 0
+                visible: u.length>0 && (!field.enlarged || field.inView(x,y,width))
                 width: root.figureSize
                 height: width
                 readonly property int fileIndex: Math.floor((u[0]||0)/2)
@@ -310,13 +320,13 @@ ArcadeBoard {
                         const u=soldier.u
                         if (!u.length || width*zoom>=28 || preparation>0) return march.strideFrame
                         const front=root.formation.fronts[u[1]*2+u[0]%2]
-                        return Math.abs(front-u[3])>45 ? march.strideFrame & 6 : march.strideFrame
+                        return Math.abs(front-soldier.distance)>45 ? march.strideFrame & 6 : march.strideFrame
                     }
                     actorId: soldier.index; zoom: field.zoom
                     preparation: {
                         if (!soldier.visible || !march.moving) return 0
                         const u=soldier.u, x=root.formation.fronts[u[1]*2+1-u[0]%2]
-                        const gap=Math.abs(x-u[3])-(kind===0 ? 123 : 62)
+                        const gap=Math.abs(x-soldier.distance)-(kind===0 ? 123 : 62)
                         return Math.max(0,Math.min(1,1-gap/90))
                     }
                     kind: soldier.u[2] || 0

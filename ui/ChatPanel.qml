@@ -358,7 +358,7 @@ Item {
             portraitTime:root.animationTime
             musicPlaying:root.musicPlaying
             onMessageRequested:sequence=>root.revealMessage(sequence)
-            members:root.current.participants || []
+            members:(root.current.joined ? root.current.participants : root.current.chatMembers) || []
             accessLabel:root.accessLabel;channels:root.channels
             onInvitationRequested:plan=>root.invitationRequested(plan)
             onChannelRequested:request=>root.officeChannelRequested(request)

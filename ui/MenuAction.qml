@@ -26,7 +26,7 @@ MenuItem {
             elide: Text.ElideRight
         }
     }
-    background: Rectangle { implicitWidth: 240; implicitHeight: 38; radius: Theme.controlRadius; color: action.highlighted ? Theme.raised : "transparent" }
+    background: Rectangle { implicitWidth: 240; implicitHeight: Theme.touchTarget; radius: Theme.controlRadius; color: action.down || action.highlighted ? Theme.raised : "transparent" }
     indicator: Rectangle {
         x: action.width - width - 12
         y: (action.height - height) / 2

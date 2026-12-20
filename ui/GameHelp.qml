@@ -31,6 +31,7 @@ PanelDialog {
         }
         ActionButton {
             objectName: "gameHelpClose"
+            implicitWidth: Theme.touchTarget; implicitHeight: Theme.touchTarget
             Layout.rightMargin: 8; Layout.topMargin: 8
             text: qsTranslate("Channels","Close")
             iconOnly: true; glyph: "close"; flat: true
@@ -52,8 +53,8 @@ PanelDialog {
             ["⚑", qsTranslate("ConvoyBoard","Sink the enemy fleet")]]
         case "funken": return [
             ["▦ → ✓", qsTr("Match exits. Complete routes or surround land to recover guards.")],
-            ["♟ ×5", "∅   /   🛤  /  🏘     ·     ∅   /   🌊  /  🌾"],
             ["↻", qsTr("Rotate")+"   🛤 ↔ 🛤     🌊 ↔ 🌊"],
+            ["♟ ×5", qsTranslate("FunkenBoard","Place guard")+"  /  "+qsTranslate("FunkenBoard","Keep guard")],
             ["⚑", "♟♟ > ♟     ·     ♟ = ♟   ★ + ★"],
             ["★", "🌼🌾🏛 1    🌲🛤🌊💎 2    ⛰🏘 3"],
             ["🏘", "🛤 × 2   →   ✓   ·   ♟ ↩"],
@@ -63,14 +64,14 @@ PanelDialog {
         case "frontier": return [
             ["◆ ▤", qsTranslate("FrontierBoard","Worker")+" → "+qsTranslate("ArcadePane","Gold")+" / "+qsTranslate("FrontierBoard","Wood")],
             ["▦", qsTranslate("FrontierBoard","Tap open ground to build")],
-            ["↩ 75%", qsTranslate("ForestBoard","Sell")],
+            ["➜", qsTranslate("FrontierBoard","Select troops, then tap a destination")],
             ["♜ ♞", qsTranslate("FrontierBoard","Training or research")+" · "+qsTranslate("FrontierBoard","Sawmill")+" → "+qsTranslate("FrontierBoard","Archer")],
             ["★", qsTranslate("FrontierBoard","Training or research")+"  1 · 3 · 5   →   "+qsTranslate("ForestBoard","Upgrade · %1").arg("1 / 2")],
             ["♜ II", qsTranslate("FrontierBoard","Castle")+"  ✓   +   ♞   →   "+qsTranslate("FrontierBoard","Castle")+" II   ·   ♜ ×  →  ♜ II"],
             ["⚒", qsTranslate("FrontierBoard","Forge")+" → "+qsTranslate("FrontierBoard","Workshop")+" → "+qsTranslate("FrontierBoard","Catapult")],
             ["♛", qsTranslate("FrontierBoard","Statue")+" · "+qsTranslate("FrontierBoard","Keep a unit in the circle")+" → +1 "+qsTranslate("ArcadePane","Gold")+" +1 "+qsTranslate("FrontierBoard","Wood")],
             ["♟ ♥", "♟ 100% → "+qsTranslate("FrontierBoard","8 s without enemies")+"   ·   ♟♟ ≥ 5 s"],
-            ["➜", qsTranslate("FrontierBoard","Select troops, then tap a destination")],
+            ["↩ 75%", qsTranslate("ForestBoard","Sell")],
             ["◆ / ▤", qsTranslate("ArcadeInfo","Escort")+"   ⛨     ·     ↻  "+qsTranslate("Channels","Move")],
             ["▥ ↔", qsTranslate("StudioBuilder","Wall")+"  1 … 10    ·    "+qsTranslate("FrontierBoard","Catapult")+"  →  ▥"],
             ["⚑", qsTr("Destroy the enemy castle")]]
@@ -88,10 +89,10 @@ PanelDialog {
             ["⚑", qsTr("Hold every island and defeat the last fleet")]]
         case "forest": return [
             ["♜", qsTr("Build beside the path")],
-            ["↩ 75%", qsTranslate("ForestBoard","Sell")],
             ["1 / 2", qsTr("Take turns choosing tower bonuses. They stack. Skip for an automatic pick.")],
             ["✓", qsTr("The wave starts when everyone is ready")],
             ["↻", qsTr("Survivors move clockwise to the next team")],
+            ["↩ 75%", qsTranslate("ForestBoard","Sell")],
             ["♜ ↔ ♜", qsTr("Rival towers attack each other")],
             ["⚡", qsTranslate("ForestBoard","Lightning")+"   →   ⛨     ·     "+qsTranslate("ForestBoard","Wind")+"   →   "+qsTranslate("ForestBoard","Air")],
             ["♥ "+Info.crystalLives, qsTr("One star, separate lives for each team")]]
@@ -133,9 +134,10 @@ PanelDialog {
             [Info.clock(duration), qsTr("Guess early for more points")],
             ["★", qsTr("Highest team average wins")]]
         case "echo": return [
-            ["×3", qsTranslate("EchoBoard","Bring three clues home")],
+            ["⌕", qsTranslate("EchoBoard","Tap the archive to collect a clue")],
+            ["2 / 3", qsTr("Two clues reveal the answer")],
             ["ϟ", qsTr("Complete the mission and solve the puzzle")],
-            ["2 / 3", qsTr("Two clues reveal the answer")]]
+            ["×3", qsTranslate("EchoBoard","Bring three clues home")]]
         default: return []
         }
     }
@@ -170,26 +172,30 @@ PanelDialog {
                 }
                 Repeater {
                     id: instructions
-                    model: help.rules()
+                    readonly property var steps: help.rules()
+                    // Put the objective first. A short guide fits in one glance.
+                    readonly property bool detailed: steps.length>5
+                    model: detailed && !more.checked ? 4 : steps.length
                     RowLayout {
                         id: rule
                         required property int index
-                        required property var modelData
-                        readonly property bool goal: index === instructions.count-1
+                        readonly property bool goal: index===0
+                        readonly property int number: goal ? instructions.steps.length-1 : index-1
+                        readonly property var modelData: instructions.steps[number] || []
                         Layout.fillWidth: true
                         spacing: 12
                         Rectangle {
                             implicitWidth: Math.max(59,mark.implicitWidth+10)
                             implicitHeight: Math.max(32,mark.implicitHeight+8)
-                            radius: Theme.panelRadius
-                            color: rule.goal ? Theme.accent : Theme.raised
+                            radius: Theme.controlRadius
+                            color: rule.goal ? Theme.accent : "transparent"
                             Text {
                                 id: mark
-                                objectName: "gameRuleMark_"+rule.index
+                                objectName: "gameRuleMark_"+rule.number
                                 anchors.centerIn: parent
                                 text: rule.modelData[0]==="chest" ? "" : rule.modelData[0]
                                 font.bold: true
-                                color: rule.goal ? Theme.accentText : help.gameId==="convoy" && rule.index===3 ? (Theme.dark ? "#ffc879" : "#a25800") : Theme.accent
+                                color: rule.goal ? Theme.accentText : help.gameId==="convoy" && rule.number===3 ? (Theme.dark ? "#ffc879" : "#a25800") : Theme.accent
                                 font.pixelSize: Theme.fontSize(14)
                             }
                             ArcadeToken {
@@ -198,7 +204,7 @@ PanelDialog {
                             }
                         }
                         Label {
-                            objectName: "gameRule_"+rule.index
+                            objectName: "gameRule_"+rule.number
                             Layout.fillWidth: true; Layout.minimumWidth: 0
                             text: rule.modelData[1]
                             textFormat: Text.PlainText
@@ -206,6 +212,24 @@ PanelDialog {
                             font.pixelSize: Theme.fontSize(14); font.bold: rule.goal
                         }
                     }
+                }
+                ActionButton {
+                    id: more
+                    objectName: "gameMoreRules"
+                    visible: instructions.detailed
+                    Layout.fillWidth:true; Layout.minimumHeight: Theme.touchTarget
+                    text:qsTranslate("FrontierBoard","More")
+                    flat:true; checkable:true
+                    contentItem: Row {
+                        spacing: 6
+                        leftPadding:Math.max(0,(width-label.implicitWidth-arrow.width-spacing)/2)
+                        Glyph {
+                            id:arrow; anchors.verticalCenter:parent.verticalCenter
+                            symbol:"down"; color:Theme.accent; rotation:more.checked?180:0
+                        }
+                        Label { id:label; anchors.verticalCenter:parent.verticalCenter; text:more.text; color:Theme.accent }
+                    }
+                    onCheckedChanged: if(!checked) scroll.contentItem.contentY=0
                 }
             }
         }

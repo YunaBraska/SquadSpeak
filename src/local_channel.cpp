@@ -754,7 +754,7 @@ bool LocalChannel::openConnection(const QString& id, const QString& address, int
     if (door) {
         const auto old = clients_.value(id);
         const auto saved = savedChannels_.value(id).toObject();
-        if (voice || !joined() || id == joinedHostId_ || (ownChannel(id) && doorOwner != ownId()) ||
+        if (voice || !officeClient() || id == chatHostId_ || (ownChannel(id) && doorOwner != ownId()) ||
             (old && (old->deviceId != doorOwner || old->external() || !old->privatePeer.isEmpty())) ||
             (!saved.isEmpty() && (saved.value("deviceId").toString(id) != doorOwner ||
                                  externalVoiceProvider(saved["protocol"].toString())))) return false;
@@ -2419,7 +2419,12 @@ void LocalChannel::hostMessage(QSslSocket* socket, const QJsonObject& message, c
         if (peer == peers_.end()) return;
         peer->observer = true; peer->muted = true; peer->relay.reset();
         if (!peer->office.isEmpty()) {
-            peer->office={};
+            // The local owner keeps their private view and seat while leaving
+            // voice. Everyone else receives the ordinary departure.
+            if(service_ || id!=ownId() || !socket->peerAddress().isLoopback()) {
+                peer->office={};
+                peer->officeHandle=0;
+            }
             peer->officeMoved=false;
             peer->pendingPositions=false;
             publishOffice({{"id",id}});
@@ -2677,7 +2682,7 @@ void LocalChannel::endMembership(const Peer& peer) {
     if (peer.pending) emit requestsChanged();
     if (peer.joined && !peer.controller) {
         if (hosting() && approved_.contains(peer.id)) lastVisits_.insert(peer.id, {peer.name});
-        if(!peer.office.isEmpty()) publishOffice({{"id",peer.id}});
+        if(!peer.observer && !peer.office.isEmpty()) publishOffice({{"id",peer.id}});
         endGames(peer.id, "disconnected");
         closeViewers(peer.id);
         publishPrivateContacts(peer.id);
@@ -3610,9 +3615,9 @@ void LocalChannel::connectClient(Client& c) {
             {"deafened", session_.deafened() || !session_.outputReady()}, {"avatar", VoiceSession::avatarFallback(session_.avatar())},
             {"avatarId", session_.avatar()}, {"language", session_.language()}, {"observer", !c.voice && c.id != pendingDoor_}, {"adaptiveAudio", true}, {"remoteOffers", true}};
         if (!c.meeting.isEmpty()) hello.insert("meeting",c.meeting);
-        if(c.voice || c.id==pendingDoor_) hello.insert("catalog",officeLimits());
+        if(c.voice || c.id==pendingDoor_ || c.id==ownId()) hello.insert("catalog",officeLimits());
         if(c.id==pendingDoor_) {
-            hello.insert("doorTarget",joinedHostId_);
+            hello.insert("doorTarget",chatHostId_);
             // Independently built host doors have different IDs. Send the
             // destination's own ID only when we know it from the previous crossing.
             const auto& trip=pendingJourney_;
@@ -3766,7 +3771,7 @@ bool LocalChannel::leaveChannel(bool pauseAutoJoin) {
     const auto id = std::exchange(joinedHostId_, {});
     if (auto c = clients_.value(id)) {
         c->voice = false;
-        c->clearOffice();
+        if(id!=ownId()) c->clearOffice();
         emit officeChanged();
         c->plays.clear();
         for (qsizetype i = c->games.size(); i > 0; --i)
@@ -3793,7 +3798,7 @@ void LocalChannel::clientMessage(Client& c, const QJsonObject& message, const QB
         return;
     }
     if (type == "office" && c.accepted && c.capabilities.contains("office")) {
-        if (c.voice && !receiveOffice(c,message) && c.socket) c.socket->abort();
+        if ((c.voice || c.id==ownId()) && !receiveOffice(c,message) && c.socket) c.socket->abort();
         return;
     }
     if (type == "pong") {
@@ -3884,8 +3889,9 @@ void LocalChannel::clientMessage(Client& c, const QJsonObject& message, const QB
             const auto journey=std::exchange(pendingJourney_,{});
             portalResult_=c.id;portalStatus_=result;
             if (result == "accepted") {
-                if (!joined() || chatHostId_ != joinedHostId_ || !c.socket || !journey.valid()) { closeClient(c); return; }
-                const auto source=clients_.value(joinedHostId_);
+                const auto& from=journey.returning ? journey.destination : journey.host;
+                if (!officeClient() || chatHostId_ != from || !c.socket || !journey.valid()) { closeClient(c); return; }
+                const auto source=clients_.value(from);
                 leaveChannel(true);
                 joinedHostId_ = c.id;
                 c.voice = true;

@@ -218,7 +218,7 @@ TestCase {
         Qt.inputMethod.hide()
         tryCompare(Qt.inputMethod, "visible", false)
         for (const window of [view, controllerView]) {
-            if(window.hasStudio && (window.office.chat || !window.office.pinned || window.office.sidebar!==280))
+            if(window.hasStudio && window.office.host && (window.office.chat || !window.office.pinned || window.office.sidebar!==280))
                 verify(window.network.officeAction(window.inspectedHost,{op:"view",chat:false,pinned:true,sidebar:280}))
             window.drawerFraction=.39
             window.pinForSession=false
@@ -1113,16 +1113,13 @@ TestCase {
             verify(waitForPolish(view))
             verify(waitForFrame(leave))
             mouseClick(findChild(view,"showStudio"))
-            tryVerify(()=>view.studioSelected && leave.visible)
-            mouseClick(leave); tryCompare(channel, "joined", false)
-            tryCompare(findChild(view, "conversation"), "visible", false)
-            tryCompare(findChild(view, "channelsScroll"), "visible", true)
-            verify(channel.chatReady, "Leaving voice preserves text chat")
-            if (imageDirectory.length) { verify(waitForPolish(view)); verify(waitForFrame(view.contentItem));
-                verify(fixtures.saveWindow(view, imageDirectory + "/channel-list-after-leave-" + data.tag + ".png")) }
-            const row = visualChild(view.contentItem, "channelRow_" + channel.ownId)
-            verify(row !== null && row.visible)
-            mouseClick(row, 35, row.height / 2)
+            tryVerify(()=>view.studioSelected)
+            const menu=openOfficeMenu(view)
+            verify(fixtures.pressAccessible(findChild(menu,"studioRoomLeave")))
+            tryCompare(channel, "joined", false)
+            tryCompare(menu,"visible",false)
+            tryVerify(()=>view.atHome && view.showChat && channel.chatReady)
+            showTextChat()
             tryCompare(findChild(view, "chatPanel"), "visible", true)
             verify(!channel.joined, "Opening the retained chat must not rejoin voice")
             compare(draft.text, "Keep this for later")
@@ -1148,12 +1145,13 @@ TestCase {
         tryCompare(channel, "chatReady", true)
         const footer = findChild(view, "voiceConnection")
         verify(footer.visible)
-        compare(footer.text, "Not connected")
-        verify(!footer.enabled)
-        compare(findChild(view, "chatOnlyHint").text, "Chat only")
+        tryCompare(view,"atHome",true)
+        compare(footer.text,"Workshop")
+        verify(footer.enabled)
         verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
         compare(footer.text, "Workshop"); verify(footer.enabled)
         const panel = findChild(view, "chatPanel"), history = findChild(panel, "chatHistory")
+        if(!panel.visible)mouseClick(findChild(view,"panelChat"))
         tryCompare(history.rows, "count", 1)
         verify(history.rows.itemAt(0).localNotice)
         compare(channel.messages.length, 0)
@@ -1162,8 +1160,10 @@ TestCase {
         tryCompare(history.rows, "count", 2)
         verify(channel.leave())
         tryCompare(history.rows, "count", 3)
-        compare(footer.text, "Not connected"); verify(!footer.enabled)
-        verify(history.rows.itemAt(2).localNotice)
+        tryCompare(view,"atHome",true)
+        compare(footer.text,"Workshop"); verify(footer.enabled)
+        if(!panel.visible)mouseClick(findChild(view,"panelChat"))
+        tryVerify(()=>!!history.rows.itemAt(2)?.localNotice)
         compare(channel.messages.length, 1)
         verify(channel.refreshChat()); tryCompare(channel, "historyLoading", false)
         tryCompare(history.rows, "count", 3)
@@ -1746,9 +1746,8 @@ TestCase {
             tryVerify(function() { return !channel.currentGame.id }, 5000, "Closing discards the acknowledged result")
         } else if (data.exit === "channel") {
             tryCompare(channel, "joined", false)
-            tryCompare(findChild(view, "conversation"), "visible", false)
-            verify(findChild(view, "channelsScroll").visible)
-            verify(view.openHostChat(channel.ownId))
+            tryCompare(findChild(view, "conversation"), "visible", true)
+            compare(channel.chatHostId,channel.ownId)
             showHistory(false)
             tryCompare(findChild(board, "gameResult"), "visible", true)
             boardWindow(board).requestActivate(); tryCompare(boardWindow(board), "active", true)
@@ -1784,9 +1783,9 @@ TestCase {
             tryCompare(dialog, "opened", true)
             verify(fixtures.pressAccessible(dialog.standardButton(Dialog.Ok)))
             tryCompare(channel, "joined", false)
-            tryCompare(findChild(view, "conversation"), "visible", false)
-            verify(findChild(view, "channelsScroll").visible)
-            verify(view.openHostChat(channel.ownId))
+            // Leaving voice returns to the home conversation automatically.
+            tryCompare(findChild(view, "conversation"), "visible", true)
+            compare(channel.chatHostId,channel.ownId)
             verify(waitForPolish(view))
             if(findChild(view,"panelChat").checked) mouseClick(findChild(view,"panelChat"))
             const result = findChild(pane, "gameResult")
@@ -2718,6 +2717,68 @@ TestCase {
         verify(fixtures.pressAccessible(map))
         tryCompare(visualChild(window.contentItem,"studio"),"tool","map")
     }
+    function test_leavingAnotherRoomReturnsToPrivateHome() {
+        verify(fixtures.startHost()); verify(fixtures.startRemoteHost())
+        verify(remoteChannel.decide(channel.ownId,true))
+        verify(channel.decide(remoteChannel.ownId,true))
+        verify(channel.openSavedChat(channel.ownId))
+        tryCompare(view,"atHome",true)
+        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
+        tryVerify(()=>!!remoteChannel.office.people?.[remoteChannel.ownId])
+        tryVerify(()=>!!channel.office.people?.[remoteChannel.ownId])
+        verify(!remoteChannel.office.people[channel.ownId],"A local preview is not a voice participant")
+        verify(channel.join(remoteChannel.ownId,"127.0.0.1",remoteChannel.servicePort))
+        tryVerify(()=>view.viewingVoice && view.studioSelected && channel.office.host===remoteChannel.ownId)
+        const menu=openOfficeMenu(view)
+        verify(fixtures.pressAccessible(findChild(menu,"studioRoomLeave")))
+        tryVerify(()=>view.atHome && view.showChat && channel.chatReady)
+        verify(!channel.joined)
+        compare(channel.office.host,channel.ownId)
+        verify(!remoteChannel.office.people[channel.ownId])
+    }
+
+    function test_homeOfficeWithoutVoice_data() {
+        return [{tag:"phone",w:390},{tag:"desktop",w:1160}]
+    }
+    function test_homeOfficeWithoutVoice(row) {
+        view.width=row.w;view.height=760
+        verify(fixtures.startHost())
+        verify(channel.setChannelName("Workshop"))
+        verify(channel.initialize())
+        tryCompare(channel,"chatReady",true)
+        compare(channel.chatHostId,channel.ownId)
+        const office=()=>visualChild(view.contentItem,"studio")
+        tryVerify(()=>office()?.visible && view.studioSelected)
+        verify(!channel.joined)
+        const me=()=>visualChild(office(),"studioActor_"+channel.ownId)
+        tryVerify(()=>me()?.member.name===session.userName)
+        const footer=findChild(view,"voiceConnection")
+        compare(footer.text,"Workshop")
+        verify(fixtures.pressAccessible(footer))
+        const menu=findChild(view,"studioRoomMenu")
+        tryCompare(menu,"opened",true)
+        verify(!findChild(menu,"studioRoomLeave").visible)
+        const join=findChild(menu,"studioRoomJoin")
+        verify(join.visible && join.height>=44)
+        verify(findChild(menu,"studioRoomInfo").height>=44)
+        verify(waitForPolish(view))
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/home-menu-"+row.tag+".png"))
+        verify(fixtures.pressAccessible(join))
+        tryVerify(()=>channel.joined && view.studioSelected)
+        verify(fixtures.pressAccessible(footer))
+        tryCompare(menu,"opened",true)
+        const original=office()
+        verify(fixtures.pressAccessible(findChild(menu,"studioRoomLeave")))
+        tryVerify(()=>!channel.joined && view.studioSelected && office()?.visible)
+        compare(office(),original,"Disconnecting voice keeps the scene alive")
+        compare(channel.chatHostId,channel.ownId)
+        tryCompare(menu,"visible",false)
+        verify(waitForPolish(view))
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/home-"+row.tag+".png"))
+    }
+
     function test_studioKeepsVoiceControlsInOneRow() {
         view.width=360;view.height=690
         const office=openFreshOffice()
@@ -3089,6 +3150,9 @@ TestCase {
         // The grid creates its delegates over several frames after a resize.
         tryVerify(()=>!!child("studioFurniture")?.itemAtIndex(2)?.contentItem.available)
         verify(waitForFrame(view.contentItem))
+        verify(child("studioDone").height>=44 && child("studioDone").width>=44,"Close the build drawer with a full-size touch target")
+        const objects=child("studioBrush_-2")
+        verify(objects.iconOnly || objects.availableWidth>=objects.contentItem.implicitWidth,"Object tab fits without ellipsis")
         shot("mobile-selection")
         for (const id of ["studioBuildFloors","studioBuildWalls","studio_rooms","studioPick_87"]) {
             const option=child(id)
@@ -3362,7 +3426,8 @@ TestCase {
             tryVerify(()=>!!actor(controllerView,id) && !!actor(view,id))
             compare(actor(controllerView,id).outfit.length,5)
             compare(actor(controllerView,id).outfit,actor(view,id).outfit)
-            tryVerify(()=>!!actor(controllerView,id).member.avatarId)
+            // The two rosters arrive independently of the floor plan.
+            tryVerify(()=>!!actor(controllerView,id).member.avatarId && !!actor(view,id).member.avatarId)
             compare(actor(controllerView,id).member.avatarId,actor(view,id).member.avatarId)
         }
         const access=findChild(openOfficeMenu(controllerView),"officeAccess")
@@ -7899,6 +7964,8 @@ TestCase {
             const id=pane.game.id
             const button=visualChild(pane.contentItem,"gameInfo")
             verify(button && button.visible && button.Accessible.name.length>0, data.game+" has accessible help")
+            if(data.narrow && pane.height>=410)
+                verify(button.width>=44 && button.height>=44, "Game help needs a finger-sized target")
             verify(visualChild(pane.contentItem,"gameRadio")?.visible, data.game+" host can open the channel radio")
             if (lobby) press(button)
             else {
@@ -7922,6 +7989,16 @@ TestCase {
             verify(guide.contentWidth<=guide.width+1,"No sideways scrolling")
             compare(guide.contentY,0)
             const close=findChild(help,"gameHelpClose")
+            if(data.narrow)verify(close.width>=44 && close.height>=44)
+            if(["frontier","convoy","forest","funken"].includes(data.game)){
+                const expand=visualChild(picture.parent,"gameMoreRules")
+                verify(expand?.visible && !expand.checked,"Start with the objective and core actions")
+                const initial=guide.contentHeight
+                press(expand)
+                tryVerify(()=>guide.contentHeight>initial)
+                press(expand)
+                tryVerify(()=>guide.contentHeight===initial)
+            }
             const edge=close.mapToItem(view.contentItem,close.width,close.height)
             verify(edge.x<=view.width+1 && edge.y<=view.height+1)
             if (data.game==="loot") {
@@ -7933,7 +8010,12 @@ TestCase {
             if (data.narrow) {
                 compare(close.text,"Schließen")
                 if(data.game==="word") compare(findChild(picture,"wordExample").text,"F_chs")
-                if(data.game==="echo") compare(visualChild(picture.parent,"gameRule_2").text,"Zwei Spuren verraten die Lösung")
+                if(data.game==="echo") {
+                    const goal=visualChild(picture.parent,"gameRule_3")
+                    verify(goal.font.bold)
+                    compare(goal.text,"Bring drei Spuren zum Bunker")
+                    compare(visualChild(picture.parent,"gameRule_1").text,"Zwei Spuren verraten die Lösung")
+                }
             }
             if(data.game!=="elements") {
                 const rule=visualChild(picture.parent,"gameRule_0")
@@ -8491,7 +8573,9 @@ TestCase {
                 verify(visualChild(own,"localMarker").visible)
                 verify(visualChild(field,"stormTerrain_"+crossing).visible)
             }
-            tryVerify(()=>pane.game.data.points.some(v=>v>0),9000)
+            // The first push may be contested. A bridge scores only after
+            // uninterrupted control, so allow a counterattack to resolve.
+            tryVerify(()=>pane.game.data.points.some(v=>v>0),20000,"A controlled bridge scores its first point")
             for(const team of [0,1]) {
                 const gain=visualChild(pane.contentItem,"stormGain_"+team)
                 verify(gain && gain.visible===(pane.game.data.points[team]>0),"Only the scoring side gets a gain")
@@ -8625,7 +8709,11 @@ TestCase {
                     verify(unit(0).width>=Math.min(arena.width,arena.height)/20,
                            "An eight-player line should still show the fighters at overview scale")
                 }
-                verify(!unit(0).mirrored && unit(1).mirrored)
+                const board=visualChild(pane.contentItem,"arcadeViewport_cloud")
+                if(board.height>board.width) {
+                    compare(unit(0).course,Qt.point(0,-1))
+                    compare(unit(1).course,Qt.point(0,1))
+                } else verify(!unit(0).mirrored && unit(1).mirrored)
                 compare(unit(0).ink,unit(2).ink)
                 verify(unit(0).ink!==unit(1).ink)
                 verify(visualChild(unit(0),"localMarker").visible)
@@ -15834,7 +15922,7 @@ TestCase {
         view.width=1280;view.height=810
         verify(fixtures.startHost())
         const home=channel.ownId
-        verify(channel.joinSaved(home))
+        verify(channel.openSavedChat(home))
         view.chatExpanded=true
         const child=name=>visualChild(view.contentItem,name)
         const studio=()=>child("studio")

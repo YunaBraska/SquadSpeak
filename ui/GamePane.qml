@@ -233,7 +233,7 @@ Pane {
         }
         component GameAction: StudioButton {
             id: button
-            implicitHeight: root.height<410 ? 34 : 40
+            implicitHeight: root.height<410 && root.width<360 ? 38 : Theme.touchTarget
             implicitWidth: implicitHeight
             quiet: true
             contentItem: Glyph {

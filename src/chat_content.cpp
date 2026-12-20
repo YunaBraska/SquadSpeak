@@ -505,12 +505,23 @@ bool ChatContent::prepare(const QByteArray& source, QObject* context, std::funct
     timeout->start(20000);
     return true;
 #else
-    auto* process = new QProcess(context);
+    // A room change can retire the image request mid-decode. Let the OS
+    // report exit asynchronously, without waiting in QProcess's destructor.
+    auto* process = new QProcess(QCoreApplication::instance());
+    QObject::connect(process, &QProcess::finished, process, &QObject::deleteLater);
+    QObject::connect(process, &QProcess::errorOccurred, process, [process](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) process->deleteLater();
+    });
+    QObject::connect(context, &QObject::destroyed, process, [process] {
+        if (process->state() == QProcess::Starting)
+            QObject::connect(process, &QProcess::started, process, &QProcess::kill);
+        else if (process->state() == QProcess::Running) process->kill();
+    });
     struct State { QByteArray output; QByteArray diagnostic; bool done = false, timedOut = false; };
     const auto state = QSharedPointer<State>::create();
-    const auto finish = [process, state, completion](QByteArray result, QString error) {
+    const auto finish = [state, completion](QByteArray result, QString error) {
         if (state->done) return;
-        state->done = true; process->deleteLater(); completion(std::move(result), std::move(error));
+        state->done = true; completion(std::move(result), std::move(error));
     };
     QObject::connect(process, &QProcess::readyReadStandardOutput, context, [process, state] {
         state->output.append(process->readAllStandardOutput());

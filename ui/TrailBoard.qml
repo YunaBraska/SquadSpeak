@@ -198,24 +198,65 @@ ArcadeBoard {
                 for(let x=30;x<w;x+=30)for(let y=30;y<h;y+=30)c.fillRect(x-1,y-1,2.4,2.4)
             }
         }
+        // Territory is sent as rows. One retained canvas is sufficient even
+        // on the largest field. A move usually repaints just the head cell.
+        Layer {
+            id: territory
+            visible:root.mode==="territory"
+            readonly property var rows:visible ? root.d.marks || [] : []
+            property var drawn:[]
+            onRowsChanged:if(visible)requestPaint()
+            onCanvasSizeChanged:drawn=[]
+            onAvailableChanged:drawn=[]
+            onPaint:{
+                if(!visible)return
+                const c=getContext("2d")
+                if(!drawn.length)c.reset()
+                c.save()
+                c.scale(width/root.arenaW,height/root.arenaH)
+                c.globalAlpha=.30
+                let last=-1
+                for(let row=0; row<rows.length; ++row){
+                    const line=rows[row], before=drawn[row] || ""
+                    if(before===line)continue
+                    for(let col=0; col<line.length; ++col){
+                        if(line[col]===before[col])continue
+                        if(before[col])c.clearRect(col*30,row*30,30,30)
+                        const owner=line.charCodeAt(col)-65
+                        if(owner<0)continue
+                        if(owner!==last){c.fillStyle=Info.playerColor(owner);last=owner}
+                        c.fillRect(col*30,row*30,29,29)
+                    }
+                }
+                c.restore()
+                drawn=rows
+            }
+        }
         Layer {
             id: terrain
-            visible: root.mode==="territory" || root.mode==="symbiosis" || root.d.token?.[2]<0
-                     || !!root.d.debris?.length || !!root.d.traces?.length || !!root.d.gold?.length
-            readonly property var snapshot: visible ? root.d : null
-            onSnapshotChanged: if(visible)requestPaint()
+            readonly property var links: {
+                const pairs=[]
+                if(root.mode!=="symbiosis")return pairs
+                const abilities=root.d.abilities || [], snakes=root.d.snakes || []
+                for(let i=0;i<abilities.length;i++) {
+                    const partner=abilities[i][1]
+                    if(partner<=i)continue
+                    const a=snakes[i]?.[0], b=snakes[partner]?.[0]
+                    if(a===undefined || b===undefined)continue
+                    const x=a%root.arenaW,y=Math.floor(a/root.arenaW),xx=b%root.arenaW,yy=Math.floor(b/root.arenaW)
+                    if(Math.abs(x-xx)<=root.arenaW/2 && Math.abs(y-yy)<=root.arenaH/2)pairs.push([x,y,xx,yy])
+                }
+                return pairs
+            }
+            visible:!!links.length || root.d.token?.[2]<0 || !!root.d.debris?.length
+                    || !!root.d.traces?.length || !!root.d.gold?.length
+            // Only fields actually drawn here may invalidate this texture.
+            readonly property string snapshot:visible ? [links.join(";"),root.d.token?.[2]<0?root.d.token.join(","):"",
+                (root.d.debris||[]).join(";"),(root.d.traces||[]).join(";"),(root.d.gold||[]).join(",")].join("|") : ""
+            onSnapshotChanged:if(visible)requestPaint()
             onPaint: {
                 if(!visible) return
                 const c=terrain.beginFrame()
-                if(root.mode==="territory" && root.d.marks) {
-                    const cols=root.arenaW/30
-                    for(let k=0;k<cols*root.arenaH/30;k++) {
-                        const owner=root.d.marks[Math.floor(k/cols)].charCodeAt(k%cols)-65
-                        if(owner<0) continue
-                        c.globalAlpha=.30; c.fillStyle=Info.playerColor(owner)
-                        c.fillRect((k%cols)*30,Math.floor(k/cols)*30,29,29); c.globalAlpha=1
-                    }
-                }
                 if(root.mode==="baton" && root.d.token?.[2]<0) {
                     const t=root.d.token
                     terrain.dot(c,t[0],t[1],22,"#805c35"); terrain.dot(c,t[0],t[1],13,"#ffe384")
@@ -230,16 +271,8 @@ ArcadeBoard {
                     c.globalAlpha=Math.min(1,t[3]/22)
                     terrain.dot(c,t[0],t[1],10,"#805c35"); terrain.dot(c,t[0],t[1],6,"#ffe384"); c.globalAlpha=1
                 }
-                if(root.mode==="symbiosis") {
-                    for(let i=0;i<root.d.abilities.length;i++) {
-                        const partner=root.d.abilities[i][1]
-                        if(partner<=i) continue
-                        const a=root.current[i]?.[0]?.[0], b=root.current[partner]?.[0]?.[0]
-                        if(a===undefined || b===undefined) continue
-                        const x=a%root.arenaW,y=Math.floor(a/root.arenaW),xx=b%root.arenaW,yy=Math.floor(b/root.arenaW)
-                        if(Math.abs(x-xx)>root.arenaW/2 || Math.abs(y-yy)>root.arenaH/2) continue
-                        c.strokeStyle="#b9f4dc";c.lineWidth=5;c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.stroke()
-                    }
+                for(const [x,y,xx,yy] of terrain.links) {
+                    c.strokeStyle="#b9f4dc";c.lineWidth=5;c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.stroke()
                 }
                 if(root.d.gold?.length)terrain.dot(c,root.d.gold[0],root.d.gold[1],95,"#4cb89720")
             }

@@ -274,11 +274,11 @@ Rectangle {
             Shortcut {sequences:[StandardKey.Redo];enabled:forward.visible && forward.enabled;onActivated:forward.clicked()}
         }
     }
-    readonly property real reserved:38+(history.visible && (!selected || width>=304)?history.width:0)
+    readonly property real reserved:done.width+6+(history.visible && (!selected || width>=304)?history.width:0)
     Chip {
         id:done
-        objectName:"studioDone";glyph:"close";width:32;height:32;z:2
-        anchors.right:parent.right;anchors.top:parent.top;anchors.margins:dock.compact?7:10
+        objectName:"studioDone";glyph:"close";width:Theme.touchTarget;height:width;z:2
+        anchors.right:parent.right;anchors.top:parent.top;anchors.margins:dock.compact?3:5
         Accessible.name:qsTranslate("Channels","Close");onClicked:dock.studio.tool=""
     }
     ColumnLayout {
@@ -286,10 +286,11 @@ Rectangle {
         RowLayout {
             visible:!dock.selected || !dock.dismantle
             Layout.fillWidth:true;Layout.rightMargin:dock.reserved;spacing:3
+            Layout.minimumHeight:dock.selected && !dock.tight?Theme.touchTarget:34
             Chip {
                 objectName:"studioBrush_-2"
                 readonly property bool compactIcon:dock.width-dock.reserved<291
-                Layout.fillWidth:!compactIcon;Layout.preferredWidth:compactIcon?36:-1
+                Layout.fillWidth:!compactIcon;Layout.preferredWidth:compactIcon?36:contentItem.implicitWidth+16
                 glyph:compactIcon?"furnish":""
                 text:qsTranslate("Studio","Objects");picked:dock.mode==="objects"
                 enabled:!dock.dismantle || dock.mode==="objects"
@@ -320,8 +321,8 @@ Rectangle {
                 text:(dock.locked?"🔒  ":dock.kind>=0?(Art.icons[dock.kind]||"")+"  ":"")+
                     (dock.marking?qsTr("Select a spot")+"  ↘":dock.corner.length || dock.group>=0?
                      (dock.selectionRect[2]-dock.selectionRect[0]+1)+" × "+(dock.selectionRect[3]-dock.selectionRect[1]+1)+"   ·   "+(dock.group>=0?dock.batch.length:dock.count)+" / "+dock.studio.catalog.maxGroup:
-                     [dock.mode==="objects"?qsTranslate("Studio","Objects"):qsTr("Floor"),qsTr("Wall"),qsTr("On top"),qsTr("Rug")][dock.surface]+
-                     "   ·   "+(dock.column+1)+" · "+(dock.row+1))
+                     (dock.surface===2?qsTr("On top")+"   ·   ":dock.surface===3?qsTr("Rug")+"   ·   ":"⌖  ")+
+                     (dock.column+1)+" · "+(dock.row+1))
                 color:Theme.text;font.pixelSize:14;font.bold:true
             }
             Item { Layout.preferredWidth:dock.dismantle?38:history.visible && dock.width<304?history.width+32:0;Layout.preferredHeight:dock.compact?21:32 }
@@ -446,7 +447,7 @@ Rectangle {
                     required property var modelData
                     objectName:"studioCategory_"+modelData[0]
                     width:Math.min(46,Math.floor(parent.width/(dock.sections.length+1)))
-                    height:35;font.pixelSize:18;quiet:true
+                    height:dock.height>=270?Theme.touchTarget:35;font.pixelSize:18;quiet:true
                     picked:modelData[0]===dock.category
                     contentItem:Text {
                         text:parent.modelData[1];font.pixelSize:18;color:Theme.text

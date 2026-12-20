@@ -1078,7 +1078,7 @@ QJsonArray LocalChannel::petTrip(int index,int kind,int roomId,qint64 now,int lu
     const auto epoch=quint32(now/pet.period(kind)),seed=pet.seed;
     QSet<int> busy, laps;
     int count[maxRooms]={};
-    for(const auto entry:rooms)for(const auto& p:std::as_const(ownChannel(entry.toObject()["id"].toString())->peers_)) if(!p.office.isEmpty()) {
+    for(const auto entry:rooms)for(const auto& p:std::as_const(ownChannel(entry.toObject()["id"].toString())->peers_)) if(!p.observer && !p.office.isEmpty()) {
         const int at=p.office["room"].toInt();
         if(at<0 || at>=rooms.size())continue;
         ++count[at];
@@ -1344,10 +1344,19 @@ void LocalChannel::updateBedRest() {
     } else session_.setBedRest(false);
 }
 
+// The owner's loopback chat can show the home office without a voice session.
+// Inspecting another chat never subscribes it to a private floor plan.
+LocalChannel::Client* LocalChannel::officeClient() const {
+    auto* c=chatClient();
+    if(!c || !c->accepted || c->officeRooms.isEmpty() || remoteMode()) return nullptr;
+    if(joinedHostId_.isEmpty()) return c->id==ownId() ? c : nullptr;
+    return c->voice && c->id==joinedHostId_ ? c : nullptr;
+}
+
 QVariantMap LocalChannel::office() const {
     if (remoteMode()) return remoteView_.value("office").toMap();
-    const auto* c=chatClient();
-    if(!c || !c->voice || !c->accepted || c->id!=joinedHostId_ || c->officeRooms.isEmpty()) return {};
+    const auto* c=officeClient();
+    if(!c) return {};
     auto people=c->officePeople.toVariantMap();
     // Only the local host presents the permission picker. No extra presence field on the wire.
     if(const auto* host=ownChannel(c->id)) {
@@ -1413,9 +1422,8 @@ QVariantMap LocalChannel::office() const {
 }
 
 QVariantList LocalChannel::officePortalTargets() const {
-    const auto* c=chatClient();
-    if(!c || !c->voice || !c->accepted || remoteMode() || c->id!=joinedHostId_ ||
-       (c->deviceId!=ownId() && !c->management.value("admin").toBool()))return {};
+    const auto* c=officeClient();
+    if(!c || (c->deviceId!=ownId() && !c->management.value("admin").toBool()))return {};
     QVariantList targets;
     for(const auto value:c->officeRooms) {
         const auto room=value.toObject();
@@ -1438,9 +1446,8 @@ QVariantList LocalChannel::officePortalTargets() const {
 bool LocalChannel::officeAction(const QString& host,const QVariantMap& action) {
     if (remoteMode()) return host==remoteView_.value("joinedHostId") &&
         remoteAction("office",{{"hostId",host},{"edit",action}});
-    auto* c=chatClient();
-    if(!c || !c->accepted || !c->voice || c->id!=host || joinedHostId_!=host ||
-       !c->socket || !c->capabilities.contains("office") || c->officeRooms.isEmpty()) return false;
+    auto* c=officeClient();
+    if(!c || c->id!=host || !c->socket || !c->capabilities.contains("office")) return false;
     auto command=QJsonObject::fromVariantMap(action);
     const auto op=command["op"].toString();
     if(op=="grant")return false;
@@ -1642,10 +1649,11 @@ void LocalChannel::publishOffice(const QJsonObject& data,const QSet<int>& audien
                                                : QJsonDocument(packet).toJson(QJsonDocument::Compact);
     for(auto* s:peers_.keys()) {
         const auto it=peers_.constFind(s);
-        if(it==peers_.cend() || !it->joined || it->controller || it->observer || !it->capabilities.contains("office") ||
+        if(it==peers_.cend() || !it->joined || it->controller || !it->officeHandle || !it->capabilities.contains("office") ||
            (!audience.isEmpty() && !audience.contains(it->office["room"].toInt(-1))) ||
            ((data.contains("pet") || data.contains("touch")) && !it->capabilities.contains("office-pets")) ||
            (data.contains("touch") && it->office["room"]!=data["touch"].toArray().at(2)))continue;
+        if(it->observer && data["id"]==it->id) continue;
         if(data.contains("preview") && it->officeHandle==data["preview"].toInt()) continue;
         if(data.contains("pet")) {
             const auto update=data["pet"].toArray();
@@ -1688,7 +1696,7 @@ static constexpr qsizetype maxPlanParts = 3;
 
 bool LocalChannel::sendPlan(QSslSocket* socket,QJsonObject envelope,bool accessChange) {
     auto it=peers_.find(socket);
-    if(it==peers_.end() || !it->joined || it->observer || it->controller ||
+    if(it==peers_.end() || !it->joined || !it->officeHandle || it->controller ||
        it->office.isEmpty() || !it->capabilities.contains("office"))return false;
     auto* source=service_?service_:this;
     const int at=it->office["room"].toInt();
@@ -1839,7 +1847,7 @@ void LocalChannel::rebuildPlan(bool removed) {
         auto* channel=ownChannel(rooms[index].toObject()["id"].toString());
         for(auto* socket:channel->peers_.keys()) {
             auto it=channel->peers_.find(socket);
-            if(it==channel->peers_.end() || it->office.isEmpty() || !it->joined || it->observer)continue;
+            if(it==channel->peers_.end() || it->office.isEmpty() || !it->joined || !it->officeHandle)continue;
             it->office.insert("room",index);
             channel->sendPlan(socket,{});
         }
@@ -1848,7 +1856,10 @@ void LocalChannel::rebuildPlan(bool removed) {
 
 void LocalChannel::openOffice(QSslSocket* socket) {
     auto& p=peers_[socket];
-    if(p.observer) return;
+    // Only the authenticated local owner may receive the plan in chat-only
+    // mode. Keep this seat private until they explicitly join voice.
+    if(p.observer && (service_ || hostOnly_ || p.id!=ownId() || !socket->peerAddress().isLoopback()
+                      || p.officeLimits.isEmpty())) {p.office={};return;}
     const bool interactive=p.capabilities.contains("office");
     const auto& rooms=officePlan();
     if(rooms.isEmpty()){p.office={};return;}
@@ -1944,7 +1955,9 @@ void LocalChannel::openOffice(QSslSocket* socket) {
         if(it!=peers_.cend() && other!=socket && it->joined && !it->observer && !it->office.isEmpty())
             if(!writeMessage(socket,{{"type","office"},{"id",it->id},{"handle",it->officeHandle},{"person",it->office}})) return;
     }
-    publishOffice({{"id",id},{"handle",handle},{"person",person}});
+    if(peers_.value(socket).observer)
+        writeMessage(socket,{{"type","office"},{"id",id},{"handle",handle},{"person",person}});
+    else publishOffice({{"id",id},{"handle",handle},{"person",person}});
     source->refreshOfficeMedia();
 }
 
@@ -1952,7 +1965,7 @@ void LocalChannel::refreshBoard() {
     // Undo and independent expiry can remove a stroke in the middle.
     // Append is the frequent operation and carries only the new points.
     for(const auto& peer:std::as_const(peers_)) {
-        if(peer.office.isEmpty() || !peer.joined || peer.observer || peer.controller) continue;
+        if(peer.office.isEmpty() || !peer.joined || !peer.officeHandle || peer.controller) continue;
         const int at=peer.office["room"].toInt(-1);
         const auto room=officePlan().at(at).toObject();
         if(room["id"]==channelId() && hasBoard(room["items"].toArray()))
@@ -1963,7 +1976,7 @@ void LocalChannel::refreshBoard() {
 
 bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
     auto& p=peers_[socket];
-    if(!p.joined || p.observer || p.controller || p.office.isEmpty() || a.size()>10) return false;
+    if(!p.joined || !p.officeHandle || p.controller || p.office.isEmpty() || a.size()>10) return false;
     const auto now=controlClock_.elapsed();
     if(now-p.officeWindow>=1000) {p.officeWindow=now; p.officeRequests=p.officeEdits=0;}
     if(++p.officeRequests>24) return false;
@@ -2069,12 +2082,13 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
         if(sit) {
             if(!seatKind(room,a["x"].toInt(),a["y"].toInt(),limit)) return false;
             for(const auto& other:std::as_const(peers_))
-                if(other.id!=p.id && other.office["room"]==at && other.office["x"]==a["x"]
+                if(!other.observer && other.id!=p.id && other.office["room"]==at && other.office["x"]==a["x"]
                    && other.office["y"]==a["y"] && other.office["sit"]==true) return false;
         }
         const bool changedSeat=sit || p.office["sit"].toBool();
         p.office.insert("x",a["x"]); p.office.insert("y",a["y"]);
         if(sit) p.office.insert("sit",true); else p.office.remove("sit");
+        if(p.observer) return writeMessage(socket,{{"type","office"},{"id",p.id},{"person",p.office}});
         p.officeMoved=true;
         if(changedSeat)sendOfficePositions();
         else if(!snapshotTimer_.isActive())snapshotTimer_.start();
@@ -2438,6 +2452,7 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
     }
     const auto current=peers_.constFind(socket);
     if(current==peers_.cend())return false;
+    if(current->observer) return writeMessage(socket,{{"type","office"},{"id",current->id},{"person",current->office}});
     publishOffice({{"id",current->id},{"person",current->office}});
     return true;
 }
@@ -2460,7 +2475,7 @@ bool LocalChannel::receiveOffice(Client& c,const QJsonObject& data) {
         const auto points=data["points"].toArray();
         if(!between(data["preview"],1,65535) || !c.officeHandles.contains(handle) ||
            !data["points"].isArray() || !ChatHistory::validBoardChunk(points,offset)) return false;
-        if(c.id==joinedHostId_) emit officeInkPreview(c.id,handle,offset,points.toVariantList());
+        if(&c==officeClient()) emit officeInkPreview(c.id,handle,offset,points.toVariantList());
         return true;
     }
     if(data.contains("pets") && !data.contains("rooms")) {

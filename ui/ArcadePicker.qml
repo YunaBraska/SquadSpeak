@@ -68,7 +68,11 @@ Popup {
                     ArcadeBurst { id: glitter; anchors.centerIn: parent; width: 86; height: width }
                 }
             }
-            ActionButton { text: qsTranslate("Channels","Close"); iconOnly: true; glyph: "close"; flat: true; onClicked: root.close() }
+            ActionButton {
+                text: qsTranslate("Channels","Close"); iconOnly:true; glyph:"close"; flat:true
+                implicitHeight:Theme.touchTarget; implicitWidth:Theme.touchTarget
+                onClicked:root.close()
+            }
         }
         Flickable {
             id: scroll
@@ -78,13 +82,16 @@ Popup {
             Grid {
                 id: cards
                 width: scroll.width - 8; spacing: 8; columns: width < 470 ? 2 : 3
+                readonly property int lines: Math.max(1,Math.ceil(root.choices.length/columns))
+                readonly property real room: root.parent.height-24-2*root.padding-header.implicitHeight-8
+                readonly property int cardHeight: Math.min(118,Math.max(72,Math.floor((room-(lines-1)*spacing)/lines)))
                 Repeater {
                     model: root.choices
                     Button {
                         id: option
                         required property string modelData
                         objectName: "pick_"+modelData
-                        width: (cards.width-(cards.columns-1)*cards.spacing)/cards.columns; height: Math.min(118, Math.max(72, Math.floor((root.parent.height-150)/Math.ceil(root.choices.length/cards.columns))))
+                        width: (cards.width-(cards.columns-1)*cards.spacing)/cards.columns; height: cards.cardHeight
                         padding: 3; text: Info.title(modelData)
                         readonly property var config: root.rules[modelData]
                         readonly property var seats: config.sizes
@@ -96,9 +103,10 @@ Popup {
                         Accessible.description: count+" · "+clock
                         onClicked: root.invite(modelData)
                         background: Rectangle {
-                            color: Theme.surface; radius: Theme.panelRadius
+                            color: option.down ? Theme.raised : Theme.surface
+                            radius: Theme.panelRadius
                             border.width: 2
-                            border.color: option.activeFocus ? Theme.accent : option.hovered ? Theme.border : "transparent"
+                            border.color: option.down || option.visualFocus ? Theme.accent : option.hovered ? Theme.border : "transparent"
                         }
                         contentItem: ColumnLayout {
                             spacing: 2

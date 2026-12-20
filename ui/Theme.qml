@@ -14,6 +14,7 @@ QtObject {
     readonly property bool dark: mode === "dark" || (mode === "system" && Qt.styleHints.colorScheme === Qt.Dark)
     id: theme
     readonly property color gameBar: "#182b30"
+    readonly property int touchTarget: 44
     readonly property int controlRadius: 9
     readonly property int smallRadius: 5
     readonly property int panelRadius: 14

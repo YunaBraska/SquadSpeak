@@ -423,12 +423,14 @@ PanelWindow {
     Timer { interval: root.animateAvatars ? Atlas.frameInterval() : 80; running: root.visible; repeat: true; onTriggered: root.avatarTime = Date.now() }
     readonly property bool showChat: chatExpanded && (inspectedHost.length > 0 || (gameSelected && !!gamePane.game.id))
     readonly property var office: {
-        if(!viewingVoice)return {}
+        // The channel publishes an office only for the current participant
+        // or the local owner. Voice changes must not destroy the room.
         const snapshot=network.office
         return snapshot?.host===inspectedHost ? snapshot : {}
     }
     readonly property bool hasStudio: (!!office.people?.[current.ownId] || !!chat.walkSource) && !gamePane.game.id
     readonly property bool studioSelected: hasStudio && !office.chat
+    readonly property bool atHome: !remote && !activeHost && studioSelected && inspectedHost===network.ownId
     readonly property bool viewingVoice: !!current.joined && inspectedHost === activeHost
     readonly property bool externalVoice: viewingVoice && (voiceChannel.protocol === "teamspeak" || voiceChannel.protocol === "mumble")
     readonly property Component participantContent: viewingVoice && !splitChat && !inspectedChannel.private
@@ -750,7 +752,9 @@ PanelWindow {
             const left = root.remote ? root.network.remoteAction("leave", {}) : root.network.leave()
             if (left) {
                 root.gameSelected = false
-                root.showChannelList()
+                if (!root.remote && root.network.hosting && root.openHostChat(root.network.ownId))
+                    root.openPanel("")
+                else root.showChannelList()
             }
         })
         return true
@@ -3599,7 +3603,7 @@ PanelWindow {
                         spacing: 6
                     Rectangle {
                         objectName: "chatContext"
-                        visible: !root.viewingVoice
+                        visible: !root.viewingVoice && !root.studioSelected
                         Layout.fillWidth: true
                         implicitHeight: chatContextRow.implicitHeight + 12
                         radius: Theme.controlRadius
@@ -3864,9 +3868,15 @@ PanelWindow {
         objectName:"studioRoomMenu"
         parent: voiceConnection
         popupType: Popup.Item
-        x: 0; y: -implicitHeight-4
-        width: Math.min(240,root.width-16)
+        x: Math.min(0,root.width-voiceConnection.mapToItem(root.contentItem,0,0).x-width-8)
+        y: -implicitHeight-6
+        width: Math.min(264,root.width-16)
         background: Rectangle { radius:Theme.controlRadius; color:Theme.surface; border.color:Theme.border }
+        MenuAction {
+            objectName:"studioRoomJoin";text:qsTr("Join");glyph:"headphones"
+            visible:root.atHome
+            onTriggered:root.joinHost(root.inspectedHost)
+        }
         MenuAction {
             objectName:"studioRoomSwitch";text:qsTranslate("Studio","Rooms");glyph:"doors"
             enabled:!chat.studioView?.editingRoom
@@ -3879,20 +3889,20 @@ PanelWindow {
             objectName:"officeAccess"
             glyph:root.office.moderate?"shield":"person"
             text:root.office.moderate?qsTr("Manage member"):qsTr("Show all %1 members").arg(root.members.length)
-            onTriggered:if(chat.studioView)chat.studioView.channelRequested({op:"access",to:root.activeHost})
+            onTriggered:if(chat.studioView)chat.studioView.channelRequested({op:"access",to:root.inspectedHost})
         }
         MenuAction {
             objectName:"studioRadioManagement";glyph:"music";text:qsTr("Radio")
             visible:!!root.office.radio
-            height:visible?implicitHeight:0
-            onTriggered:root.showStations(root.activeHost)
+            onTriggered:root.showStations(root.inspectedHost)
         }
         MenuAction {
             objectName:"studioRoomInfo";text:qsTr("Room info");glyph:"info"
-            onTriggered:root.showChannelInfo(root.activeHost,false)
+            onTriggered:root.showChannelInfo(root.inspectedHost,false)
         }
         MenuAction {
             objectName:"studioRoomLeave";text:qsTr("Leave");glyph:"leave";destructive:true
+            visible:root.viewingVoice
             onTriggered:root.leaveHost()
         }
     }
@@ -4051,12 +4061,12 @@ PanelWindow {
                     id: voiceConnection
                     objectName: "voiceConnection"
                     Layout.fillWidth: true; Layout.minimumWidth: root.splitChat ? 38 : 100
-                    enabled: !!root.current.joined
-                    text: root.current.joined ? [root.voiceScope, root.channelLabel(root.voiceChannel) || qsTr("Connected to voice")].filter(Boolean).join(" · ") : qsTr("Not connected")
+                    enabled: !!root.current.joined || root.atHome
+                    text: root.atHome ? root.channelLabel(root.inspectedChannel) : root.current.joined ? [root.voiceScope, root.channelLabel(root.voiceChannel) || qsTr("Connected to voice")].filter(Boolean).join(" · ") : qsTr("Not connected")
                     glyph: "headphones"; flat: true
                     opacity: 1
                     horizontalAlignment: Text.AlignLeft
-                    Accessible.name: !root.current.joined ? qsTranslate("LocalChannel", "Not joined to a voice room.") : [qsTr("Connected to voice") + ": " + text,
+                    Accessible.name: root.atHome ? text+", "+qsTr("Chat only") : !root.current.joined ? qsTranslate("LocalChannel", "Not joined to a voice room.") : [qsTr("Connected to voice") + ": " + text,
                         !!root.voiceChannel.owned || root.activeHost === (root.current.ownId || root.network.ownId) ? qsTr("You host") : "",
                         root.voiceChannel.music ? qsTr("Radio") : ""].filter(Boolean).join(", ")
                     contentItem: RowLayout {
