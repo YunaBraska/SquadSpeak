@@ -15,7 +15,10 @@ PanelWindow {
     property bool gameSelected: false
     readonly property bool splitChat: chatExpanded && (studioSelected || (gameSelected && !!gamePane.game.id))
     color: scenePalette.window
-    readonly property Palette scenePalette: gamePane.visible && gamePane.game.id ? gamePane.palette : root.palette
+    // Outside a game, inherit live window colours. Assigning the window
+    // palette to each nested panel leaves copied roles behind on theme changes.
+    readonly property var gamePalette: gamePane.visible && gamePane.game.id ? gamePane.palette : undefined
+    readonly property Palette scenePalette: gamePalette || root.palette
     property string panel: ""
     readonly property bool sidebarHosts: panel === "hosts"
     readonly property bool panelOpen: splitChat && !!panel && (!details || discover.inOffice)
@@ -3248,7 +3251,7 @@ PanelWindow {
             Layout.fillWidth: true; Layout.fillHeight: true; spacing: divider.visible ? 0 : 12
             Item {
                 id: sideSlot
-                palette: root.scenePalette
+                palette: root.gamePalette
                 visible: root.splitChat ? root.buildLeft || ((root.panelOpen || root.sceneDetails) && root.docked) : root.wideLayout || (!root.showChat && !root.details)
                 Layout.preferredWidth: root.wideLayout && (root.showChat || root.details) ? divider.clamp(divider.liveWidth || root.office.sidebar || root.sidebarWidth) : -1
                 Layout.fillWidth: !root.wideLayout || (!root.showChat && !root.details)
@@ -3625,7 +3628,7 @@ PanelWindow {
                     }
                     ColumnLayout {
                         id: gameChatColumn
-                        palette: root.scenePalette
+                        palette: root.gamePalette
                         parent: chat.studio && chat.invitations.length ? invitationSlot : root.splitChat ? sidebarChatContent : conversationLayout
                         visible: !root.splitChat || (chat.studio ? chat.invitations.length > 0 : root.panelOpen && !root.sidebarHosts)
                         Layout.fillWidth: true; Layout.fillHeight: true
@@ -3680,7 +3683,7 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: parent === chatActions
                         parent: root.hasStudio ? viewActions : root.splitChat && root.viewingVoice ? hostActions : chatActions
-                        palette: root.scenePalette
+                        palette: root.gamePalette
                         visible: !root.compactInput && !root.inspectedChannel.private
                         spacing: root.hasStudio ? 1 : 5
                         MemberSummary {
@@ -3739,7 +3742,7 @@ PanelWindow {
                     }
                     ChatPanel {
                         id: chat
-                        palette: root.scenePalette
+                        palette: root.gamePalette
                         showAddresses: root.showAddresses
                         objectName: "chatPanel"
                         office: root.office
@@ -3812,7 +3815,7 @@ PanelWindow {
     }
     Rectangle {
         id: drawer
-        palette: root.scenePalette
+        palette: root.gamePalette
         objectName: "sceneDrawer"
         visible: (root.panelOpen || root.sceneDetails) && !root.docked
         x: mainLayout.x + panes.x; width: panes.width
@@ -3946,7 +3949,7 @@ PanelWindow {
         }
     }
     footer: Rectangle {
-        palette: root.scenePalette
+        palette: root.gamePalette
         visible: !root.mobileKeyboard || root.showChat
         implicitHeight: visible ? controls.implicitHeight + 16 : 0
         color: root.scenePalette.alternateBase

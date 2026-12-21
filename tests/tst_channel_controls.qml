@@ -554,7 +554,6 @@ TestCase {
         }
         verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(fixtures.populateMembers(data.count - 1))
-        view.chatExpanded = true
         showTextChat()
         const chat = findChild(view, "chatPanel"), history = findChild(chat, "chatHistory")
         tryVerify(function() { return chat.showingEmptyContent && chat.records.length >= 5 })
@@ -697,7 +696,7 @@ TestCase {
         verify(fixtures.startHost())
         verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(fixtures.populateMembers(data.count - 1))
-        view.width = data.width; view.chatExpanded = true
+        view.width = data.width
         showTextChat()
         tryVerify(function() { return findChild(view, "voiceRoster") !== null })
         const roster = findChild(view, "voiceRoster")
@@ -2266,7 +2265,7 @@ TestCase {
         gameFeedback.clear()
         press("arcadeLaunch")
         tryVerify(()=>pane.game.phase==="playing")
-        verify(visualChild(pane.contentItem,"echoMission").text.length>3)
+        tryVerify(()=>visualChild(pane.contentItem,"echoMission")?.text.length>3)
         verify(visualChild(pane.contentItem,"echoNextAction").text.includes("Archiv"))
         if(size.crew) {
             for(let step=0;step<40;++step) {
@@ -2952,6 +2951,7 @@ TestCase {
         host.finishClose()
     }
     function showTextChat() {
+        view.chatExpanded = true
         tryVerify(()=>view.hasStudio)
         if(view.studioSelected) {
             const chat = findChild(view,"panelChat")
@@ -7991,6 +7991,7 @@ TestCase {
         verify(remoteChannel.gameAction("launch",{id:id,round:remoteChannel.currentGame.round}))
         tryVerify(()=>remoteChannel.currentGame.phase==="playing")
         const info=openOwnChannelInfo()
+        openRoomSection("roomPreferences")
         verify(!findChild(info,"stopPaused_"+id))
         verify(channel.kick(remoteChannel.ownId))
         let stop
@@ -11981,7 +11982,6 @@ TestCase {
         tryCompare(dialog, "visible", false)
         verify(remoteChannel.sendChat("Click my portrait to inspect."))
         tryVerify(function() { return channel.messages.some(function(m) { return m.sender === remoteChannel.ownId && m.text === "Click my portrait to inspect." }) })
-        view.chatExpanded = true
         showTextChat()
         const chat = findChild(view, "chatPanel")
         const history = findChild(view, "chatHistory")
@@ -12135,7 +12135,6 @@ TestCase {
         verify(remoteChannel.openChat(channel.ownId, "127.0.0.1", channel.servicePort))
         tryCompare(channel, "chatReady", true)
         tryCompare(remoteChannel, "chatReady", true)
-        view.chatExpanded = true
         showTextChat()
         verify(audio.language.configureChannel(channel.ownId, false, "", false, ""))
         // Same-language translation exercises native detection without installing models in CI.
@@ -12897,7 +12896,9 @@ TestCase {
                         imageDirectory + "/language-" + entry.code + "-" + size[0] + "-" + page + ".png"))
                 }
                 const info = openOwnChannelInfo()
+                openRoomSection("roomPreferences")
                 const lifetime = findChild(info, "messageLifetimeLabel")
+                tryCompare(lifetime,"visible",true)
                 waitForRendering(info.contentItem)
                 verify(lifetime.contentWidth <= lifetime.width + 1, entry.code + " lifetime width")
                 verify(lifetime.contentHeight <= lifetime.height + 1, entry.code + " lifetime height")
@@ -15640,6 +15641,7 @@ TestCase {
             verify(channel.decide(remoteChannel.ownId, true))
             verify(remoteChannel.join(channel.ownId, "127.0.0.1", channel.servicePort))
             tryCompare(remoteChannel, "chatReady", true)
+            view.chatExpanded = false
             const avatarName = "channelAvatar_" + channel.ownId + "_" + remoteChannel.ownId
             tryVerify(function() { return visualChild(view.contentItem, avatarName) !== null })
             const avatar = visualChild(view.contentItem, avatarName)
@@ -15977,7 +15979,6 @@ TestCase {
         tryVerify(function() { return channel.messages.length === 1 })
         fixtures.advanceTime()
         const initialCount = channel.messages.length
-        view.chatExpanded = true
         showTextChat()
         const panel = findChild(view, "chatPanel")
         tryCompare(panel, "visible", true)
@@ -16147,7 +16148,9 @@ TestCase {
         verify(fixtures.startHost())
         verify(channel.openSavedChat(channel.ownId))
         tryCompare(channel, "chatReady", true)
+        showTextChat()
         view.chatExpanded = data.expanded
+        verify(waitForPolish(view))
         const row = visualChild(view.contentItem, "channelRow_" + channel.ownId)
         view.update()
         verify(row && waitForRendering(row))
@@ -16167,7 +16170,6 @@ TestCase {
         verify(remoteChannel.decide(channel.ownId, true))
         verify(channel.join(channel.ownId, "127.0.0.1", channel.servicePort))
         tryVerify(function() { return channel.chatReady && !channel.historyLoading })
-        view.chatExpanded = true
         showTextChat()
         for (let i = 0; i < 24; ++i) {
             if (i % 10 === 0) fixtures.advanceTime()
@@ -16251,7 +16253,6 @@ TestCase {
         tryVerify(function() { return channel.notices.some(function(m) { return m.event.kind === "joined" }) })
         verify(!visualChild(view.contentItem, markerName).visible)
         // A long page prevents new arrivals from being read by a stationary reader.
-        view.chatExpanded = true
         showTextChat()
         verify(remoteChannel.sendChat(("Long message with enough text to scroll.\n\n").repeat(60)))
         tryCompare(remoteChannel, "chatPending", false)
@@ -16346,16 +16347,23 @@ TestCase {
             tryCompare(remoteChannel, "chatPending", false)
             verify(remoteChannel.sendChat("```\ntest\n  indented_line\nconst path = '/a/long/path/that/must/stay/readable/in/a/small/chat/window';\n```\n\n[Link](https://example.org) and ~~struck text~~."))
             tryCompare(remoteChannel, "chatPending", false)
-            view.chatExpanded = true
+            showTextChat()
             const panel = findChild(view, "chatPanel"), history = findChild(panel, "chatHistory")
             tryCompare(history.rows, "count", 3)
             tryCompare(panel, "updating", false)
             history.scrollTo(0)
-            waitForRendering(history)
+            verify(waitForFrame(history))
+            const ownRow=history.rows.itemAt(0)
+            const ownText=findChild(ownRow,"messageText_"+channel.messages[0].sequence)
+            const ownBody=findChild(ownRow,"messageBody_"+channel.messages[0].sequence)
+            // Sample the bubble padding, outside the glyphs and the focus outline.
+            verifyTextContrast(ownText.color,fixtures.renderedColor(ownBody,6,-3),"Outgoing chat")
             const message = channel.messages[2]
             history.scrollTo(history.rows.itemAt(2).y)
-            tryVerify(function() { return history.rows.itemAt(2) !== null })
+            verify(waitForFrame(history))
             const text = findChild(history.rows.itemAt(2), "messageText_" + message.sequence)
+            verifyTextContrast(text.color,fixtures.renderedColor(history,history.width-14,history.height/2),"Incoming chat")
+            verifyTextContrast(text.color,Theme.codeBackground,"Code block")
             verify(text.text.indexOf(Theme.codeBackground.toString()) >= 0)
             verify(text.contentWidth <= text.width + 1, "Long code stays within the message width")
             view.requestActivate()
@@ -16397,7 +16405,7 @@ TestCase {
             tryCompare(channel, "chatReady", true)
             verify(channel.sendChat(data.markdown))
             tryCompare(channel, "chatPending", false)
-            view.chatExpanded = true
+            showTextChat()
             const panel = findChild(view, "chatPanel"), history = findChild(panel, "chatHistory")
             tryCompare(history.rows, "count", 1)
             tryCompare(panel, "updating", false)
@@ -16427,7 +16435,7 @@ TestCase {
             verify(channel.sendChat(("Message " + i + " with **formatting** and `code`.\n\n").repeat(i % 5 === 0 ? 12 : 1)))
             tryCompare(channel, "chatPending", false)
         }
-        view.chatExpanded = true
+        showTextChat()
         const panel = findChild(view, "chatPanel"), history = findChild(panel, "chatHistory")
         tryCompare(history.rows, "count", 40)
         tryCompare(panel, "updating", false)
@@ -16541,7 +16549,7 @@ TestCase {
             for (let i = 1; i <= lineCount; ++i) lines.push("Scroll test **" + i + "** with `inline code`.")
             verify(channel.sendChat(lines.join("\n\n")))
             tryCompare(channel, "chatPending", false)
-            view.chatExpanded = true
+            showTextChat()
             let panel = findChild(view, "chatPanel"), history = findChild(panel, "chatHistory")
             tryCompare(history.rows, "count", 2)
             tryCompare(panel, "updating", false)
@@ -16627,7 +16635,7 @@ TestCase {
         for (let i = 1; i <= 60; ++i) lines.push("Touch scroll **" + i + "** with `inline code`.")
         verify(channel.sendChat(lines.join("\n\n")))
         tryCompare(channel, "chatPending", false)
-        view.chatExpanded = true
+        showTextChat()
         const panel = findChild(view, "chatPanel"), history = findChild(panel, "chatHistory")
         tryCompare(history.rows, "count", 1)
         tryCompare(panel, "updating", false)
@@ -16729,7 +16737,7 @@ TestCase {
         verify(fixtures.startHost())
         verify(channel.openChat(channel.ownId, "127.0.0.1", channel.servicePort))
         tryVerify(function() { return channel.chatReady && !channel.historyLoading })
-        view.chatExpanded = true
+        showTextChat()
         const panel = findChild(view, "chatPanel"), history = findChild(panel, "chatHistory")
         try {
             for (let i = 0; i < data.days.length; ++i) {
@@ -16772,7 +16780,7 @@ TestCase {
         compare(channel.messages.length, 40)
         verify(channel.hasOlderMessages)
         const panel = findChild(view, "chatPanel"), history = findChild(panel, "chatHistory")
-        view.chatExpanded = true
+        showTextChat()
         tryCompare(history.rows, "count", 40)
         tryCompare(panel, "updating", false)
         history.scrollTo(history.rows.itemAt(20).y - history.height / 2)
