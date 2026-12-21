@@ -2752,6 +2752,7 @@ TestCase {
         verify(!channel.joined)
         const me=()=>visualChild(office(),"studioActor_"+channel.ownId)
         tryVerify(()=>me()?.member.name===session.userName)
+        const portrait=()=>visualChild(me(),"avatarCanvas")
         const footer=findChild(view,"voiceConnection")
         compare(footer.text,"Workshop")
         verify(fixtures.pressAccessible(footer))
@@ -2775,6 +2776,12 @@ TestCase {
         compare(channel.chatHostId,channel.ownId)
         tryCompare(menu,"visible",false)
         verify(waitForPolish(view))
+        verify(waitForFrame(view.contentItem))
+        // The voice handshake can finish before the new profile picture decodes.
+        // On the first frame, clothing and accessories must not appear on their own.
+        const hasHead=()=>portrait()?.isImageLoaded(portrait().atlas)
+        verify(me().opacity===0 || hasHead(),"Never draw a headless resident")
+        tryVerify(()=>me().opacity===1 && hasHead())
         verify(waitForFrame(view.contentItem))
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/home-"+row.tag+".png"))
     }
@@ -4126,6 +4133,9 @@ TestCase {
         tryVerify(()=>controllerView.studioSelected && child("studio")?.visible)
         let studio=child("studio"), draft=child("chatDraft")
         draft.text="Bis gleich"
+        verify(waitForPolish(controllerView))
+        verify(waitForFrame(studio))
+        verify(studio.fit>0)
         mouseWheel(studio,180,300,0,-2400)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         const sign=child("studioDoor_1")

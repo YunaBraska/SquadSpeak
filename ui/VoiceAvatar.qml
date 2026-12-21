@@ -17,6 +17,7 @@ Item {
     property bool music: false
     // The office places this portrait between the figure's coat and collar.
     property bool officeHead: false
+    readonly property bool headReady: circle.headReady
     property string provider: ""
     property bool systemMessage: false
     property string identity: name
@@ -94,9 +95,11 @@ Item {
         property url atlas: root.atlasSource
         readonly property rect crop: Atlas.frameRect(root.atlasLayout, root.clipRow, root.column)
         property url loadedAtlas: ""
+        property bool headReady: false
         function syncImage() {
             const next = visible ? atlas : ""
             if (loadedAtlas.toString() !== next.toString()) {
+                headReady = false
                 if (loadedAtlas.toString().length > 0) unloadImage(loadedAtlas)
                 loadedAtlas = next
                 if (loadedAtlas.toString().length > 0) loadImage(loadedAtlas)
@@ -129,6 +132,7 @@ Item {
                 c.quadraticCurveTo(-30, -70, -29, -83)
                 c.closePath(); c.clip()
                 c.drawImage(atlas, crop.x, crop.y, crop.width, crop.height, -23, -73, 46, 43)
+                headReady = true
                 return
             }
             if (root.circular) {
