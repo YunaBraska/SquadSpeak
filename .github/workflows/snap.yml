@@ -1,10 +1,7 @@
 name: Snap package
 
 on:
-  pull_request:
-    paths:
-      - snap/**
-      - .github/workflows/snap.yml
+  workflow_call:
   workflow_dispatch:
     inputs:
       release_tag:
@@ -14,9 +11,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: snap-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   package:
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_snap_package.yml@f85648f04fc06c1035c5dda8be03d160a2ab6400
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_snap_package.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:
       snap_name: squadspeak
       amd64_asset: squadspeak-linux-x86_64.tar.gz

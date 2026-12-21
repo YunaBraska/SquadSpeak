@@ -28,7 +28,7 @@ if test "$ios" = true; then
     for tool in xcrun lipo; do command -v "$tool" >/dev/null || { printf '%s\n' "$tool is required." >&2; exit 2; }; done
     deployment_target=${minimum:-18.0}
     if test "$mode" = ios-simulator; then
-        config_revision=4
+        config_revision=5
         sdk=${IOS_SDK:-iphonesimulator}
         architecture=${IOS_ARCH:-$(uname -m)}
         test "$sdk" = iphonesimulator || { printf '%s\n' 'iOS Simulator builds require the iphonesimulator SDK.' >&2; exit 2; }
@@ -40,7 +40,7 @@ if test "$ios" = true; then
         apple_platform=7 # PLATFORM_IOSSIMULATOR
         deployment_flag=-mios-simulator-version-min
     else
-        config_revision=2
+        config_revision=3
         sdk=${IOS_SDK:-iphoneos}
         architecture=${IOS_ARCH:-arm64}
         test "$sdk" = iphoneos || { printf '%s\n' 'iOS device builds require the iphoneos SDK.' >&2; exit 2; }
@@ -57,7 +57,7 @@ if test "$ios" = true; then
     clangxx=$(xcrun --sdk "$sdk" --find clang++)
     archive_tool=ar
 else
-    config_revision=7
+    config_revision=8
     api=${minimum:-28}
     case "$api" in ''|*[!0-9]*) printf '%s\n' 'Android API must be numeric.' >&2; exit 2 ;; esac
     architecture=${MOBILE_ARCH:-$(uname -m)}
@@ -211,13 +211,13 @@ fetch() {
     directory="$build_root/sources/${name%.tar.gz}"; directory="${directory%.tar.xz}"
     if test ! -d "$directory"; then tar -xf "$archive" -C "$build_root/sources"; fi
 }
-fetch openssl-3.6.5.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.6.5/openssl-3.6.5.tar.gz a2157c2830efdec3788939b00c9b0638306d3f0bbb76dc4832ee503bb397df98
+fetch openssl-3.5.10.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
 fetch opus-1.6.1.tar.gz https://distfiles.macports.org/libopus/opus-1.6.1.tar.gz 6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1
 fetch libsamplerate-0.2.2.tar.xz https://github.com/libsndfile/libsamplerate/releases/download/0.2.2/libsamplerate-0.2.2.tar.xz 3258da280511d24b49d6b08615bbe824d0cacc9842b0e4caf11c52cf2b043893
 fetch FFmpeg-n9.0.2.tar.gz https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n9.0.2.tar.gz 6e374ed621e48faa40639307dff48ba6fe574a509977956d2cce9669b7cc27e9
 ffmpeg_source="$build_root/sources/FFmpeg-n9.0.2"
 
-openssl_source="$build_root/sources/openssl-3.6.5"
+openssl_source="$build_root/sources/openssl-3.5.10"
 (
     cd "$openssl_source"
     if test "$ios" = true; then

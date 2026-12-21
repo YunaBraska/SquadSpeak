@@ -15,6 +15,13 @@ TestCase {
         item.Window.window.update()
         return waitForRendering(item)
     }
+    function verifyLayout(target) {
+        // Cocoa may withhold display updates on hosted runners. A software grab
+        // renders the pending layout synchronously without waiting for a refresh.
+        if (Qt.platform.pluginName === "cocoa" && isPolishScheduled(target))
+            verify(grabImage(target.contentItem).width > 0)
+        verify(waitForPolish(target))
+    }
     width: 560
     height: 760
     readonly property var view: scene.item ? scene.item.view : null
@@ -205,13 +212,14 @@ TestCase {
         session.setMuted(true)
         session.setPttButtonHeld(false)
         session.setPushToTalk(false)
-        view.update()
-        verify(waitForRendering(view.contentItem))
-
+        verifyLayout(view)
     }
     function cleanup() {
         verify(fixtures.populateMembers(0))
         view.language = audio.language
+        const translation = audio.language.channelPreferences(channel.ownId)
+        if (translation.messages || translation.voice || translation.outgoing || translation.voiceTarget)
+            verify(audio.language.configureChannel(channel.ownId, false, "", false, ""))
         languageDisplay.preparation = ({})
         languageDisplay.downloads = 0
         view.network = channel
@@ -315,7 +323,7 @@ TestCase {
     function test_chatActionsLiveBesideTheConversation(data) {
         view.width = data.width; view.height = data.height
         verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         view.screen = captureDisplay
         verify(channel.openChat(channel.ownId, "127.0.0.1", channel.servicePort))
         tryCompare(channel, "chatReady", true); tryCompare(channel, "historyLoading", false)
@@ -359,7 +367,7 @@ TestCase {
     function test_stationBrowserOpensForTheRequestedOwnChannel(data) {
         view.width = data.width; view.height = data.height
         verify(fixtures.startHost()); verify(fixtures.startRemoteHost())
-        verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(channel.openChat(remoteChannel.ownId, "127.0.0.1", remoteChannel.servicePort))
         const browser = findChild(view, "radioBrowser")
         verify(!view.showStations(remoteChannel.ownId))
@@ -437,11 +445,12 @@ TestCase {
 
     function test_stationTransportUsesTheViewedChannel() {
         verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(fixtures.populateMembers(8)); tryVerify(function() { return channel.participants.length === 9 })
         verify(fixtures.startRemoteHost())
         verify(remoteChannel.decide(channel.ownId, true))
-        verify(channel.join(remoteChannel.ownId, "127.0.0.1", remoteChannel.servicePort)); tryCompare(channel, "joined", true)
+        verify(channel.join(remoteChannel.ownId, "127.0.0.1", remoteChannel.servicePort))
+        verify(fixtures.waitForVoiceJoin(remoteChannel.ownId), channel.status)
         verify(channel.openChat(channel.ownId, "127.0.0.1", channel.servicePort))
         tryCompare(channel, "chatReady", true)
         view.chatExpanded = true; view.width = 360; view.height = 440
@@ -540,10 +549,10 @@ TestCase {
         verify(channel.openChat(channel.ownId, "127.0.0.1", channel.servicePort))
         tryCompare(channel, "chatReady", true); tryCompare(channel, "historyLoading", false)
         for (let i = 0; i < 3; ++i) {
-            verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+            verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
             verify(channel.leave()); tryCompare(channel, "joined", false)
         }
-        verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(fixtures.populateMembers(data.count - 1))
         view.chatExpanded = true
         showTextChat()
@@ -686,7 +695,7 @@ TestCase {
     }
     function test_participantPortraitsResizeWithoutSteps(data) {
         verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(fixtures.populateMembers(data.count - 1))
         view.width = data.width; view.chatExpanded = true
         showTextChat()
@@ -713,7 +722,7 @@ TestCase {
 
     function test_voiceStatusAndHoverAvoidDuplicateText() {
         verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(session.setDeafened(true))
         view.chatExpanded = true
         const strip = findChild(view, "activeSpeakers")
@@ -748,8 +757,7 @@ TestCase {
 
     function test_joinedChannelCannotBeJoinedAgain() {
         verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryCompare(channel, "joined", true)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         view.selectedHost = channel.ownId
         tryCompare(findChild(view, "joinChannel"), "enabled", false)
         for (let i = 0; i < 3; ++i) {
@@ -958,11 +966,11 @@ TestCase {
             if (ancestor.objectName === "discoverDialog") { ancestor.open(); break }
             ancestor = ancestor.parent
         }
-        waitForFrame(target.contentItem)
+        verifyLayout(target)
         const scroll = findChild(target, scrollName)
         const flick = scroll.contentItem
         flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, item.mapToItem(flick.contentItem, 0, 0).y - 20))
-        waitForFrame(item)
+        verifyLayout(target)
     }
 
     function visualChild(parent, name) {
@@ -1082,7 +1090,7 @@ TestCase {
             const surface = findChild(view, "conversationBackground")
             verify(surface !== null, "The conversation itself shows its voice connection state")
             const chatOnlyColor = surface.color.toString()
-            verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+            verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
             verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
             verify(surface.color.toString() !== chatOnlyColor, "Joining changes the full conversation surface")
             const voiceColor = surface.color.toString()
@@ -1148,7 +1156,7 @@ TestCase {
         tryCompare(view,"atHome",true)
         compare(footer.text,"Workshop")
         verify(footer.enabled)
-        verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         compare(footer.text, "Workshop"); verify(footer.enabled)
         const panel = findChild(view, "chatPanel"), history = findChild(panel, "chatHistory")
         if(!panel.visible)mouseClick(findChild(view,"panelChat"))
@@ -1277,7 +1285,7 @@ TestCase {
         verify(fixtures.startHost()); verify(fixtures.startRemoteHost())
         verify(channel.setChannelName("Workshop")); verify(remoteChannel.setChannelName("Lounge"))
         verify(remoteChannel.decide(channel.ownId, true))
-        verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(channel.openChat(remoteChannel.ownId, "127.0.0.1", remoteChannel.servicePort))
         tryCompare(channel, "chatReady", true)
         const footer = findChild(view, "voiceConnection"), info = findChild(view, "channelInfoDialog")
@@ -1311,7 +1319,7 @@ TestCase {
         verify(remoteChannel.setRemotePermission(channel.ownId, true))
         try {
             tryVerify(function() { return channel.remoteOffers.length === 1 })
-            verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+            verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
             verify(fixtures.setBotMusicState("Test radio", "playing", true))
             verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
             const name = findChild(view, "voiceChannelName")
@@ -1429,10 +1437,10 @@ TestCase {
         verify(waitForRendering(foreignGroup))
         verify(foreignGroup.width <= view.width)
         verify(foreignGroup.height > 0)
-        verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(fixtures.pressAccessible(findChild(view, "backToChannels")))
         tryVerify(function() { return position(extra) < position(channel.ownId) })
-        verify(channel.joinSaved(extra)); tryCompare(channel, "joinedHostId", extra)
+        verify(fixtures.joinSavedVoice(extra), channel.status)
         verify(fixtures.pressAccessible(findChild(view, "backToChannels")))
         tryVerify(function() { return position(extra) < position(channel.ownId) })
         const icon = visualChild(view.contentItem, "channelMusic_" + remoteChannel.ownId)
@@ -11299,7 +11307,7 @@ TestCase {
         verify(remoteChannel.decide(channel.ownId, true))
         verify(channel.openChat(remoteChannel.ownId, "127.0.0.1", remoteChannel.servicePort))
         tryCompare(channel, "chatReady", true)
-        verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         const draft = findChild(view, "chatDraft")
         draft.text = "Keep this draft"
         const toggle = findChild(view, "searchChannels")
@@ -11959,14 +11967,14 @@ TestCase {
         tryCompare(view, "active", true)
         languageDisplay.preparation = {source: "fr", target: "de"}
         tryCompare(dialog, "opened", true)
-        verify(waitForRendering(dialog.contentItem))
+        verifyLayout(view)
         if (imageDirectory.length > 0) verify(fixtures.saveWindow(view, imageDirectory + "/language-download.png"))
         mouseClick(findChild(dialog, "cancelLanguageDownload"))
         tryCompare(dialog, "visible", false)
         compare(languageDisplay.downloads, 0)
         languageDisplay.preparation = {source: "en", target: "de", speech: true}
         tryCompare(dialog, "opened", true)
-        verify(waitForRendering(dialog.contentItem))
+        verifyLayout(view)
         mouseClick(findChild(dialog, "confirmLanguageDownload"))
         tryCompare(dialog, "visible", false)
         tryCompare(languageDisplay, "downloads", 1)
@@ -12011,12 +12019,22 @@ TestCase {
             reveal(messages)
             verify(waitForFrame(messages))
             mouseClick(messages)
+            tryCompare(messages, "checked", true)
             compare(audio.language.channelPreferences(channel.ownId).messages, true)
             compare(outgoing.enabled, true)
-            outgoing.forceActiveFocus()
-            keyClick(Qt.Key_Down); keyClick(Qt.Key_Return)
-            tryVerify(function() { return outgoing.currentValue !== "" })
-            compare(audio.language.channelPreferences(channel.ownId).outgoing, outgoing.currentValue)
+            reveal(outgoing)
+            tryVerify(() => outgoing.count > 1)
+            const language = outgoing.valueAt(1)
+            verify(language.length > 0)
+            mouseClick(outgoing)
+            tryCompare(outgoing.popup, "opened", true)
+            verifyLayout(view)
+            const choices = outgoing.popup.contentItem
+            tryVerify(() => choices.itemAtIndex(1) !== null)
+            mouseClick(choices.itemAtIndex(1))
+            tryCompare(outgoing.popup, "visible", false)
+            tryCompare(outgoing, "currentValue", language)
+            compare(audio.language.channelPreferences(channel.ownId).outgoing, language)
             verify(!speech.checked)
         }
         if (speech.enabled) {
@@ -12048,7 +12066,6 @@ TestCase {
         menu.open(); tryCompare(menu, "opened", true)
         compare(messages.checked, audio.language.available)
         compare(speech.checked, audio.language.speechAvailable && audio.language.available)
-        verify(audio.language.configureChannel(channel.ownId, false, "", false, ""))
     }
 
     function test_incomingChannelTranslationKeepsOriginalAndHostHistory() {
@@ -12077,7 +12094,8 @@ TestCase {
         verify(audio.language.configureChannel(channel.ownId, true, "", false, ""))
         tryCompare(row, "hasTranslation", true, 15000)
         verify(toggle.visible && !original.visible)
-        verify(waitForRendering(toggle)); mouseClick(toggle)
+        verifyLayout(view)
+        mouseClick(toggle)
         tryCompare(original, "visible", true)
         verify(original.text.includes("Hello, this sentence"))
         compare(channel.messages.find(m => m.sequence === record.sequence).text, message)
@@ -12117,7 +12135,7 @@ TestCase {
     function test_memberInspectionReusesCopyableDetailsWithoutAdmissionActions() {
         verify(fixtures.startHost())
         verify(channel.joinAddress("127.0.0.1:" + channel.servicePort))
-        tryCompare(channel, "joinedHostId", channel.ownId)
+        verify(fixtures.waitForVoiceJoin(channel.ownId), channel.status)
         tryVerify(function() { return channel.participants.some(function(item) { return item.id === channel.ownId }) })
         const member = channel.participants.find(function(item) { return item.id === channel.ownId })
         verify(member)
@@ -13021,7 +13039,7 @@ TestCase {
             verify(channel.leave()); tryCompare(channel, "joined", false)
             verify(remoteChannel.sendChat("Text without voice"))
             tryVerify(() => banners().length === 2)
-            verify(channel.joinSaved(channel.ownId)); tryCompare(channel, "joined", true)
+            verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
             verify(remoteChannel.gameAction("start", {id: "", round: 0}))
             tryVerify(() => channel.games.length === 1 && banners().length === 3)
             compare(banners()[2].title, "Elements")
@@ -13530,7 +13548,7 @@ TestCase {
     function test_channelInfoOwnsConfigurationWithoutChangingVoiceOrForeignHosts() {
         verify(fixtures.startHost())
         verify(channel.join(channel.ownId, "127.0.0.1", channel.servicePort))
-        tryCompare(channel, "joined", true)
+        verify(fixtures.waitForVoiceJoin(channel.ownId), channel.status)
         session.setMuted(false)
         const settings = findChild(view, "settingsDialog")
         view.openSettings(0)
@@ -14107,7 +14125,7 @@ TestCase {
     function test_systemBotUsesNamedChatIdentityAndStaysOutOfHumanRows() {
         verify(fixtures.startHost())
         verify(channel.join(channel.ownId, "127.0.0.1", channel.servicePort))
-        tryCompare(channel, "joined", true)
+        verify(fixtures.waitForVoiceJoin(channel.ownId), channel.status)
         tryCompare(channel, "chatReady", true)
         verify(channel.setBotName("Clockwork"))
         verify(fixtures.setBotMusicState("Test station", "playing", true))
@@ -14961,7 +14979,7 @@ TestCase {
         verify(row)
         waitForRendering(row)
         mouseDoubleClickSequence(row, 35, row.height / 2)
-        tryCompare(channel, "joined", true)
+        verify(fixtures.waitForVoiceJoin(channel.ownId), channel.status)
         mouseClick(findChild(view, "deafen")); compare(session.deafened, true)
         compare(findChild(view, "deafen").glyph, "deafen")
         mouseClick(findChild(view, "deafen")); compare(session.deafened, false)
@@ -16077,7 +16095,7 @@ TestCase {
         view.update()
         verify(row && waitForRendering(row))
         mouseDoubleClickSequence(row, 35, row.height / 2)
-        tryCompare(channel, "joined", true)
+        verify(fixtures.waitForVoiceJoin(channel.ownId), channel.status)
         compare(findChild(view, "chatPanel").visible, true)
     }
 
@@ -16172,7 +16190,7 @@ TestCase {
         verify(channel.sendChat("My reply")); tryCompare(channel, "chatPending", false)
         view.chatExpanded = false
         verify(channel.join(remoteChannel.ownId, "127.0.0.1", remoteChannel.servicePort))
-        tryCompare(channel, "joined", true)
+        verify(fixtures.waitForVoiceJoin(remoteChannel.ownId), channel.status)
         tryVerify(function() { return channel.notices.some(function(m) { return m.event.kind === "joined" }) })
         verify(!visualChild(view.contentItem, markerName).visible)
         // A long page prevents new arrivals from being read by a stationary reader.
@@ -16238,8 +16256,7 @@ TestCase {
         tryVerify(function() { return remoteChannel.messages.some(m => m.text === "Reading here, still talking in **Workshop**.") })
         const join = findChild(view, "joinViewedChannel")
         verify(join.visible); mouseClick(join)
-        tryCompare(channel, "joinedHostId", remoteChannel.ownId)
-        tryCompare(channel, "joined", true)
+        verify(fixtures.waitForVoiceJoin(remoteChannel.ownId), channel.status)
         tryCompare(channel, "historyLoading", false)
         tryCompare(findChild(panel, "chatHistory").rows, "count", panel.records.length)
         verify(!findChild(view, "chatContext").visible)
@@ -16897,10 +16914,8 @@ TestCase {
     function test_addChannelRetriesAnAddressWithoutInterruptingVoice(data) {
         view.width = data.width; view.height = 760
         verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         tryCompare(channel, "chatReady", true)
-        tryCompare(channel, "joined", true)
-        compare(channel.joinedHostId, channel.ownId)
         compare(channel.chatHostId, channel.ownId)
         verify(fixtures.startRemoteHost())
         verify(remoteChannel.decide(channel.ownId, true))

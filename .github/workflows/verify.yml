@@ -11,10 +11,9 @@ on:
         description: Build, stable release or signed macOS preflight.
         type: string
         default: build
-      force:
-        description: Release unchanged source. Never replaces a stable release.
-        type: boolean
-        default: false
+      planned_version:
+        description: Shared UTC date for a planned delivery.
+        type: string
       windows_store_version:
         description: Run only the Windows Store build for this date SemVer.
         type: string
@@ -43,20 +42,11 @@ on:
         description: Version shared by every package.
         value: ${{ jobs.prepare.outputs.version }}
 
-env:
-  SQUADSPEAK_UPDATE_PUBLIC_KEY: ${{ vars.SQUADSPEAK_UPDATE_PUBLIC_KEY }}
-
 permissions:
   contents: read
 
 jobs:
-  changes:
-    if: github.event_name == 'pull_request'
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_changes.yml@f85648f04fc06c1035c5dda8be03d160a2ab6400
-
   prepare:
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.result != 'failure' && needs.changes.outputs.docs_only != 'true' }}
     name: "🧾 Prepare"
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -64,15 +54,66 @@ jobs:
       commit_sha: ${{ steps.mode.outputs.commit_sha }}
       release_mode: ${{ steps.mode.outputs.release_mode }}
       sign_macos: ${{ steps.mode.outputs.sign_macos }}
-      version: ${{ steps.resolve.outputs.version }}
+      version: ${{ steps.mode.outputs.version }}
       qt_version: ${{ steps.sdk.outputs.qt_version }}
     steps:
       - name: "🧑‍💻 Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 0
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
+      - id: date
+        uses: YunaBraska/YunaBraska/.github/actions/app-version@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
+        with:
+          version: ${{ inputs.planned_version }}
+      - name: "🧾 Read build mode"
+        id: mode
+        env:
+          RELEASE_VERSION: ${{ steps.date.outputs.version }}
+          PLANNED_VERSION: ${{ inputs.planned_version }}
+          REQUEST_MODE: ${{ inputs.release_mode }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        shell: sh
+        run: |
+          set -eu
+          commit_sha=$(git rev-parse HEAD)
+          release_mode=build
+          case "$REQUEST_MODE" in
+            build) ;;
+            release|preflight)
+              if [ "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH" ] && [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+                if [ "$REQUEST_MODE" = preflight ] || [ -n "$PLANNED_VERSION" ]; then release_mode=$REQUEST_MODE; fi
+              elif [ "$REQUEST_MODE" = preflight ]; then
+                echo "Preflight requires a manual run on the default branch." >&2
+                exit 1
+              fi ;;
+            *) echo "Unknown release mode: $REQUEST_MODE" >&2; exit 1 ;;
+          esac
+          version=$RELEASE_VERSION
+          sign_macos=false
+          if test "$release_mode" = build; then
+            version="$version-SNAPSHOT"
+          else
+            test "$commit_sha" = "$GITHUB_SHA" || { echo "Unexpected signing revision" >&2; exit 1; }
+            sign_macos=true
+          fi
+          cmake "-DSQUADSPEAK_VERSION=$version" -P cmake/Version.cmake
+          {
+            printf 'commit_sha=%s\n' "$commit_sha"
+            printf 'release_mode=%s\n' "$release_mode"
+            printf 'sign_macos=%s\n' "$sign_macos"
+            printf 'version=%s\n' "$version"
+          } >> "$GITHUB_OUTPUT"
+          printf 'Version: %s\n\nCommit: %s\n\nMode: %s\n' "$version" "$commit_sha" "$release_mode" >> "$GITHUB_STEP_SUMMARY"
+      - name: "🔐 Validate update signing"
+        if: steps.mode.outputs.sign_macos == 'true'
+        uses: YunaBraska/YunaBraska/.github/actions/apple-signing/check-updates@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
+        env:
+          MACOS_DISTRIBUTION_READY: ${{ secrets.MACOS_SIGNING_CERTIFICATE != '' && secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD != '' && secrets.MACOS_NOTARY_KEY != '' && secrets.MACOS_NOTARY_KEY_ID != '' && secrets.MACOS_NOTARY_ISSUER_ID != '' }}
+          UPDATE_PUBLIC_KEY: ${{ vars.SQUADSPEAK_UPDATE_PUBLIC_KEY }}
+          UPDATE_PRIVATE_KEY: ${{ secrets.SQUADSPEAK_UPDATE_PRIVATE_KEY }}
+      - id: sdk
+        run: jq -er '"qt_version=" + .qt_version' cmake/source_archives.json >> "$GITHUB_OUTPUT"
       - name: "🛡️ Validate Workflows"
         shell: sh
         run: |
@@ -82,7 +123,8 @@ jobs:
             https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$archive"
           printf '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  %s\n' "$archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
-          "$RUNNER_TEMP/actionlint" -shellcheck=''
+          # actionlint 1.7.12 predates GitHub's concurrency queue.
+          "$RUNNER_TEMP/actionlint" -shellcheck='' -ignore '^unexpected key "queue" for "concurrency" section\.'
       - name: "🛡️ Validate PowerShell Entry Points"
         shell: pwsh
         run: |
@@ -110,107 +152,8 @@ jobs:
           python3 tests/acceptance_tests.py
           python3 tests/process_deadline_tests.py
           for script in tests/*.sh; do sh -n "$script"; done
-      - id: date
-        uses: YunaBraska/YunaBraska/.github/actions/app-version@f85648f04fc06c1035c5dda8be03d160a2ab6400
-        with:
-          release: ${{ inputs.release_mode == 'release' && (inputs.force && 'force' || 'auto') || '' }}
-      - id: sdk
-        run: jq -er '"qt_version=" + .qt_version' cmake/source_archives.json >> "$GITHUB_OUTPUT"
-      - name: "🧾 Read build mode"
-        id: mode
-        env:
-          PUBLISH: ${{ steps.date.outputs.release }}
-          REQUEST_MODE: ${{ inputs.release_mode }}
-          SOURCE_REF: ${{ github.ref }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          TRIGGER: ${{ github.event_name }}
-        shell: sh
-        run: |
-          set -eu
-          case "$REQUEST_MODE" in
-            build|release|preflight) ;;
-            *) printf 'Unknown release mode: %s\n' "$REQUEST_MODE" >&2; exit 1 ;;
-          esac
-          commit_sha=$(git rev-parse HEAD)
-          release_mode=build
-          if test "$REQUEST_MODE" = preflight; then
-            if test "$SOURCE_REF" != "refs/heads/$DEFAULT_BRANCH" || test "$TRIGGER" != workflow_dispatch; then
-              printf 'Preflight requires a manual run on the default branch.\n' >&2
-              exit 1
-            fi
-            release_mode=preflight
-          elif test "$REQUEST_MODE" = release && test "$SOURCE_REF" = "refs/heads/$DEFAULT_BRANCH" && test "$PUBLISH" = true; then
-            release_mode=release
-          fi
-          sign_macos=false
-          case "$release_mode" in release|preflight) sign_macos=true ;; esac
-          {
-            printf 'commit_sha=%s\n' "$commit_sha"
-            printf 'release_mode=%s\n' "$release_mode"
-            printf 'sign_macos=%s\n' "$sign_macos"
-          } >> "$GITHUB_OUTPUT"
-      - name: "🏷️ Resolve build version"
-        id: resolve
-        env:
-          RELEASE_MODE: ${{ steps.mode.outputs.release_mode }}
-          RELEASE_VERSION: ${{ steps.date.outputs.version }}
-          SNAPSHOT_VERSION: ${{ steps.date.outputs.version }}-SNAPSHOT
-        shell: sh
-        run: |
-          set -eu
-          if test "$RELEASE_MODE" != release && test "$RELEASE_MODE" != preflight; then
-            case "$SNAPSHOT_VERSION" in
-              *-SNAPSHOT) version="$SNAPSHOT_VERSION" ;;
-              *) printf 'Missing or invalid snapshot version.\n' >&2; exit 1 ;;
-            esac
-            cmake "-DSQUADSPEAK_VERSION=$version" -P cmake/Version.cmake
-          else
-            version="$RELEASE_VERSION"
-            cmake "-DSQUADSPEAK_VERSION=$version" -P cmake/Version.cmake
-          fi
-          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
-      - name: "🔐 Validate update signing"
-        env:
-          SIGN_MACOS: ${{ steps.mode.outputs.sign_macos }}
-          MACOS_DISTRIBUTION_READY: ${{ secrets.MACOS_SIGNING_CERTIFICATE != '' && secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD != '' && secrets.MACOS_NOTARY_KEY != '' && secrets.MACOS_NOTARY_KEY_ID != '' && secrets.MACOS_NOTARY_ISSUER_ID != '' }}
-          UPDATE_PUBLIC_KEY: ${{ vars.SQUADSPEAK_UPDATE_PUBLIC_KEY }}
-          UPDATE_PRIVATE_KEY: ${{ steps.mode.outputs.sign_macos == 'true' && secrets.SQUADSPEAK_UPDATE_PRIVATE_KEY || '' }}
-        shell: sh
-        run: |
-          set -eu
-          if test "$SIGN_MACOS" != true; then exit 0; fi
-          if test "$MACOS_DISTRIBUTION_READY" != true; then
-            printf 'Stable releases require Apple signing and notarization credentials.\n' >&2
-            exit 1
-          fi
-          umask 077
-          key="$RUNNER_TEMP/update-key.der"
-          trap 'rm -f "$key"' EXIT
-          python3 - "$key" <<'PYKEY'
-          import base64, os, pathlib, subprocess, sys
-          try:
-              seed = base64.b64decode(os.environ["UPDATE_PRIVATE_KEY"].strip(), validate=True)
-              expected = base64.b64decode(os.environ["UPDATE_PUBLIC_KEY"], validate=True)
-          except ValueError:
-              raise SystemExit("Update signing keys must use base64")
-          if len(seed) != 32 or len(expected) != 32:
-              raise SystemExit("Update signing needs a 32-byte private seed and public key")
-          key = pathlib.Path(sys.argv[1])
-          key.write_bytes(bytes.fromhex("302e020100300506032b657004220420") + seed)
-          result = subprocess.run(["openssl", "pkey", "-inform", "DER", "-in", str(key),
-                                   "-pubout", "-outform", "DER"], capture_output=True)
-          if result.returncode or result.stdout[-32:] != expected:
-              raise SystemExit("Update private/public key mismatch")
-          PYKEY
       - name: "🛡️ Check unchanged source"
         run: git diff --exit-code
-      - name: "🧾 Summarize build"
-        env:
-          BUILD_VERSION: ${{ steps.resolve.outputs.version }}
-          BUILD_COMMIT: ${{ steps.mode.outputs.commit_sha }}
-          RELEASE_MODE: ${{ steps.mode.outputs.release_mode }}
-        run: |
-          printf 'Version: %s\n\nCommit: %s\n\nMode: %s\n' "$BUILD_VERSION" "$BUILD_COMMIT" "$RELEASE_MODE" >> "$GITHUB_STEP_SUMMARY"
 
   linux:
     needs: prepare
@@ -227,7 +170,7 @@ jobs:
             mode: store
           - runner: ubuntu-24.04
             mode: sanitizers
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@f85648f04fc06c1035c5dda8be03d160a2ab6400
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -286,7 +229,7 @@ jobs:
   macos:
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@f85648f04fc06c1035c5dda8be03d160a2ab6400
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -346,7 +289,7 @@ jobs:
   windows:
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.release_mode != 'preflight' }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@f85648f04fc06c1035c5dda8be03d160a2ab6400
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ inputs.windows_store_version || needs.prepare.outputs.version }}

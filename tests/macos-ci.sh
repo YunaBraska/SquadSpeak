@@ -1,6 +1,8 @@
 #!/bin/sh
 # Build the same native bundle locally and on a disposable macOS runner.
 set -eu
+update_seed=${UPDATE_PRIVATE_KEY:-}
+unset UPDATE_PRIVATE_KEY
 
 test "$#" -ge 2 && test "$#" -le 3 || {
     printf 'Usage: sh tests/macos-ci.sh QT_PREFIX|auto BUILD_DIRECTORY [tools|prepare|build|test|package|all]\n' >&2; exit 2;
@@ -19,13 +21,28 @@ if test "$qt_prefix" = auto; then qt_prefix="$build_root/toolchain/Qt/$qt_versio
 host_tools="$build_root/toolchain/host"
 export PATH="$host_tools/bin:$PATH"
 if test "$phase" = tools || test "$phase" = prepare; then
-    for tool in cmake ninja pkg-config python3; do
-        command -v "$tool" >/dev/null || { printf 'Missing macOS build tool: %s\n' "$tool" >&2; exit 1; }
+    for tool in cmake ninja pkg-config; do
+        if ! command -v "$tool" >/dev/null; then
+            prefix=$(brew --prefix 2>/dev/null || true)
+            test -n "$prefix" && test -x "$prefix/bin/$tool" || {
+                printf 'Missing macOS build tool: %s\n' "$tool" >&2; exit 1;
+            }
+            mkdir -p "$host_tools/bin"
+            ln -s "$prefix/bin/$tool" "$host_tools/bin/$tool"
+        fi
     done
     # Keep build tools out of the runner's shared Homebrew prefix. In particular,
     # Intel runners can rebuild LLVM and relink Python when installing ccache.
     if ! command -v meson >/dev/null; then
-        python3 -m venv "$host_tools"
+        python=python3
+        if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+            prefix=$(brew --prefix 2>/dev/null || true)
+            python="$prefix/bin/python3"
+            test -n "$prefix" && test -x "$python" && "$python" -c 'import sys; sys.exit(sys.version_info < (3, 10))' || {
+                printf 'Meson requires Python 3.10 or later.\n' >&2; exit 1;
+            }
+        fi
+        "$python" -m venv "$host_tools"
         "$host_tools/bin/python3" -m pip install --only-binary=:all: --disable-pip-version-check meson==1.12.1
     fi
     meson --version
@@ -104,13 +121,13 @@ if test -f "$stamp"; then
     done
     printf 'Reusing validated native dependencies.\n'
 else
-fetch openssl-3.6.5.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.6.5/openssl-3.6.5.tar.gz a2157c2830efdec3788939b00c9b0638306d3f0bbb76dc4832ee503bb397df98
+fetch openssl-3.5.10.tar.gz https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
 fetch opus-1.6.1.tar.gz https://distfiles.macports.org/libopus/opus-1.6.1.tar.gz 6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1
 fetch libsamplerate-0.2.2.tar.xz https://github.com/libsndfile/libsamplerate/releases/download/0.2.2/libsamplerate-0.2.2.tar.xz 3258da280511d24b49d6b08615bbe824d0cacc9842b0e4caf11c52cf2b043893
 fetch FFmpeg-n9.0.2.tar.gz https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n9.0.2.tar.gz 6e374ed621e48faa40639307dff48ba6fe574a509977956d2cce9669b7cc27e9
 
 (
-    cd "$build_root/dependencies/openssl-3.6.5"
+    cd "$build_root/dependencies/openssl-3.5.10"
     ./Configure "$openssl_target" shared no-tests --prefix="$prefix" --libdir=lib \
         "-O3" "-mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET"
     make -j 3
@@ -223,14 +240,28 @@ if ! cmake --install "$build_root/app" --prefix "$stage_root/install"; then
 fi
 app="$stage_root/install/squadspeak.app"
 if test "${MACOS_SIGNING_IDENTITY:--}" != -; then
+    keychain=${MACOS_SIGNING_KEYCHAIN:?Missing signing keychain}
     # macdeployqt signs the framework, but not Sparkle's nested executables.
     sparkle="$app/Contents/Frameworks/Sparkle.framework/Versions/B"
     for helper in XPCServices/Installer.xpc Autoupdate Updater.app; do
-        codesign --force --sign "$MACOS_SIGNING_IDENTITY" --options runtime --timestamp "$sparkle/$helper"
+        codesign --force --keychain "$keychain" --sign "$MACOS_SIGNING_IDENTITY" --options runtime --timestamp "$sparkle/$helper"
     done
-    codesign --force --sign "$MACOS_SIGNING_IDENTITY" --options runtime --timestamp \
+    codesign --force --keychain "$keychain" --sign "$MACOS_SIGNING_IDENTITY" --options runtime --timestamp \
         --preserve-metadata=entitlements "$sparkle/XPCServices/Downloader.xpc"
-    "$qt_prefix/bin/macdeployqt" "$app" "-sign-for-notarization=$MACOS_SIGNING_IDENTITY"
+    # Qt invokes codesign by name but has no option for a signing keychain.
+    mkdir "$stage_root/signing"
+    cat > "$stage_root/signing/codesign" <<'SH'
+#!/bin/sh
+for arg do
+    case "$arg" in
+        -s|--sign) exec /usr/bin/codesign --keychain "$MACOS_SIGNING_KEYCHAIN" "$@" ;;
+    esac
+done
+exec /usr/bin/codesign "$@"
+SH
+    chmod 700 "$stage_root/signing/codesign"
+    MACOS_SIGNING_KEYCHAIN="$keychain" PATH="$stage_root/signing:$PATH" \
+        "$qt_prefix/bin/macdeployqt" "$app" "-sign-for-notarization=$MACOS_SIGNING_IDENTITY"
     # macdeployqt can replace the patched FFmpeg ABI libraries with the Qt SDK
     # copies while scanning multimedia plugins. Restore the tested runtime and
     # sign the final bundle after that mutation.
@@ -240,7 +271,7 @@ if test "${MACOS_SIGNING_IDENTITY:--}" != -; then
         test -s "$source"
         cp -f "$source" "$target"
         cmp -s "$source" "$target"
-        codesign --force --sign "$MACOS_SIGNING_IDENTITY" --options runtime --timestamp "$target"
+        codesign --force --keychain "$keychain" --sign "$MACOS_SIGNING_IDENTITY" --options runtime --timestamp "$target"
     done
 fi
 # Sign only the final app here. --deep would also give its microphone access to
@@ -248,7 +279,7 @@ fi
 # it to every library it deploys. Ad-hoc packages exercise the same capabilities.
 set -- --force --sign "${MACOS_SIGNING_IDENTITY:--}" --entitlements "$source_root/scripts/macos.entitlements"
 if test "${MACOS_SIGNING_IDENTITY:--}" != -; then
-    set -- "$@" --options runtime --timestamp
+    set -- "$@" --keychain "$keychain" --options runtime --timestamp
 fi
 codesign "$@" "$app"
 python3 "$source_root/tests/check_macos_bundle.py" "$app" \
@@ -258,10 +289,10 @@ if test -n "${MACOS_NOTARY_PROFILE:-}"; then
     ditto -c -k --sequesterRsrc --keepParent "$app" "$stage_root/notarization.zip"
     report="$build_root/artifacts/notarization.json"
     xcrun notarytool submit "$stage_root/notarization.zip" --keychain-profile "$MACOS_NOTARY_PROFILE" \
-        --keychain "$RUNNER_TEMP/native-build.keychain-db" --wait --timeout 15m --output-format json > "$report"
+        --keychain "$keychain" --wait --timeout 15m --output-format json > "$report"
     submission=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["id"])' "$report")
     xcrun notarytool log "$submission" --keychain-profile "$MACOS_NOTARY_PROFILE" \
-        --keychain "$RUNNER_TEMP/native-build.keychain-db" "$build_root/artifacts/notarization-log.json"
+        --keychain "$keychain" "$build_root/artifacts/notarization-log.json"
     cat "$build_root/artifacts/notarization-log.json"
     python3 - "$report" <<'PYNOTARY'
 import json, sys
@@ -283,24 +314,20 @@ python3 "$source_root/tests/check_macos_bundle.py" "$stage_root/unpacked/squadsp
     --minimum-system "$MACOSX_DEPLOYMENT_TARGET" --architecture "$architecture" --report "$build_root/artifacts/archive.json" \
     --qml-reference "$build_root/app/qt-qml/lib/QtQml.framework/Versions/A/QtQml"
 if test "${SIGN_UPDATES:-false}" = true; then
-    test -n "${UPDATE_PRIVATE_KEY:-}" && test -n "${SQUADSPEAK_UPDATE_PUBLIC_KEY:-}"
-    key="$stage_root/update-key.b64"
-    (umask 077; printf '%s' "$UPDATE_PRIVATE_KEY" > "$key")
-    python3 - "$key" "$stage_root/update-key.der" "$SQUADSPEAK_UPDATE_PUBLIC_KEY" "$prefix/bin/openssl" <<'PYKEY'
-import base64, pathlib, subprocess, sys
-seed = base64.b64decode(pathlib.Path(sys.argv[1]).read_text().strip(), validate=True)
-if len(seed) != 32:
-    raise SystemExit("Update signing key must contain 32 bytes")
-der = pathlib.Path(sys.argv[2])
-der.write_bytes(bytes.fromhex("302e020100300506032b657004220420") + seed)
-pub = subprocess.check_output([sys.argv[4], "pkey", "-inform", "DER", "-in", str(der), "-pubout", "-outform", "DER"])
-if base64.b64encode(pub[-32:]).decode() != sys.argv[3]:
+    printf '%s' "$update_seed" | python3 -I -c '
+import base64, subprocess, sys
+seed = base64.b64decode(sys.stdin.buffer.read().strip(), validate=True)
+der = bytes.fromhex("302e020100300506032b657004220420") + seed
+pub = subprocess.check_output([sys.argv[1], "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der)
+if len(seed) != 32 or base64.b64encode(pub[-32:]).decode() != sys.argv[2]:
     raise SystemExit("Update private/public key mismatch")
-PYKEY
-    signer="$build_root/app/_deps/sparkle-src/bin/sign_update"
+' "$prefix/bin/openssl" "$SQUADSPEAK_UPDATE_PUBLIC_KEY"
+    sign_update() {
+        printf '%s' "$update_seed" | "$build_root/app/_deps/sparkle-src/bin/sign_update" --ed-key-file - "$@"
+    }
     archive="$build_root/artifacts/squadspeak-macos-$architecture.zip"
-    signature=$("$signer" --ed-key-file "$key" -p "$archive")
-    "$signer" --ed-key-file "$key" --verify "$archive" "$signature"
+    signature=$(sign_update -p "$archive")
+    sign_update --verify "$archive" "$signature"
     case "$architecture" in arm64) flag=arm ;; x86_64) flag=x86 ;; esac
     set --
     if test "${SQUADSPEAK_PREFLIGHT:-false}" = true; then set -- --preflight; fi
@@ -308,7 +335,7 @@ PYKEY
         --repository YunaBraska/SquadSpeak --output-dir "$build_root/artifacts" \
         --public-key "$SQUADSPEAK_UPDATE_PUBLIC_KEY" "--$flag-archive" "$archive" "--$flag-signature" "$signature" "$@"
     feed="$build_root/artifacts/appcast-macos-$architecture.xml"
-    "$signer" --ed-key-file "$key" "$feed"
-    "$signer" --ed-key-file "$key" --verify "$feed"
+    sign_update "$feed"
+    sign_update --verify "$feed"
 fi
 fi

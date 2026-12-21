@@ -4,6 +4,7 @@ set -eu
 test "$#" -eq 2 || { printf '%s\n' 'Expected marketing version and build number.' >&2; exit 2; }
 : "${APP_STORE_BUNDLE_ID:?}" "${APP_STORE_TEAM_ID:?}"
 : "${IOS_APP_STORE_DISTRIBUTION_IDENTITY:?}" "${IOS_APP_STORE_PROFILE_NAME:?}"
+: "${MACOS_SIGNING_KEYCHAIN:?}" "${OTHER_CODE_SIGN_FLAGS:?}"
 : "${IOS_APP_STORE_PROFILE_PATH:?}" "${IOS_APP_STORE_PROFILE_UUID:?}"
 
 case "$1" in
@@ -41,6 +42,8 @@ test "$("$ios_qt/bin/qmake" -query QT_VERSION)" = "$qt_version"
 test -x "$host_qt/bin/qmake"
 
 rustup target add aarch64-apple-ios
+# Xcode uses the isolated signing home. Keep the toolchain that received the iOS target.
+rustup_home=$(rustup show home)
 sh "$root/cmake/build-mobile-dependencies.sh" ios-device "$deps" "$stage/dependency-build" "$ios_minimum"
 
 unset SQUADSPEAK_UPDATE_PUBLIC_KEY UPDATE_PUBLIC_KEY
@@ -53,9 +56,11 @@ unset SQUADSPEAK_UPDATE_PUBLIC_KEY UPDATE_PUBLIC_KEY
     -DSQUADSPEAK_MOBILE_DEPS_ROOT="$deps" -DSQUADSPEAK_STORE_BUILD=ON \
     -DSQUADSPEAK_BUNDLE_ID="$APP_STORE_BUNDLE_ID" \
     -DSQUADSPEAK_VERSION="$1" -DSQUADSPEAK_APPLE_BUILD_NUMBER="$2" \
+    -DCMAKE_XCODE_ATTRIBUTE_RUSTUP_HOME="$rustup_home" \
     -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGN_STYLE=Manual \
     -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED=YES \
     -DCMAKE_XCODE_ATTRIBUTE_DEVELOPMENT_TEAM="$APP_STORE_TEAM_ID" \
+    -DCMAKE_XCODE_ATTRIBUTE_OTHER_CODE_SIGN_FLAGS="$OTHER_CODE_SIGN_FLAGS" \
     -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY="$IOS_APP_STORE_DISTRIBUTION_IDENTITY" \
     -DCMAKE_XCODE_ATTRIBUTE_PROVISIONING_PROFILE="$IOS_APP_STORE_PROFILE_UUID" \
     -DCMAKE_XCODE_ATTRIBUTE_PROVISIONING_PROFILE_SPECIFIER="$IOS_APP_STORE_PROFILE_NAME"

@@ -4,63 +4,57 @@ name: "🏷️ CD · Release"
 on:
   workflow_dispatch:
     inputs:
-      force:
-        description: Release unchanged source. Never replaces a published version.
-        required: true
-        default: false
-        type: boolean
       macos_preflight:
-        description: Build signed macOS test archives without publishing a release.
-        default: false
+        description: Sign and test on macOS without publishing or uploading to TestFlight.
         type: boolean
+        default: false
+      force:
+        description: Release unchanged source without replacing an existing version.
+        type: boolean
+        default: false
       chocolatey_version:
-        description: Retry Chocolatey for an existing stable GitHub release. Feature branches only test the package.
-        default: ''
+        description: Retry Chocolatey for an existing release. Ignored during preflight.
         type: string
+        default: ''
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
-  group: release-${{ github.repository }}
-  cancel-in-progress: false
+  group: app-delivery
+  queue: max
 
 jobs:
-  verify:
-    if: inputs.chocolatey_version == ''
-    uses: ./.github/workflows/verify.yml
+  delivery:
+    if: inputs.macos_preflight || inputs.chocolatey_version == ''
+    uses: ./.github/workflows/delivery.yml
     with:
-      ref: ${{ github.sha }}
-      release_mode: ${{ inputs.macos_preflight && 'preflight' || 'release' }}
+      mode: ${{ inputs.macos_preflight && 'preflight' || 'release' }}
       force: ${{ inputs.force }}
     secrets: inherit
 
-  publish:
-    needs: verify
-    if: needs.verify.outputs.release_mode == 'release'
-    permissions:
-      actions: read
-      contents: write
-    uses: ./.github/workflows/publish.yml
-    with:
-      commit_sha: ${{ needs.verify.outputs.commit_sha }}
-      version: ${{ needs.verify.outputs.version }}
-
   windows_store:
-    needs: [verify, publish]
+    needs: delivery
+    if: "!inputs.macos_preflight && needs.delivery.outputs.version != ''"
+    permissions:
+      contents: read
     uses: ./.github/workflows/windows-store.yml
     with:
-      version: ${{ needs.verify.outputs.version }}
+      version: ${{ needs.delivery.outputs.version }}
 
   chocolatey:
-    needs: [verify, publish]
-    if: ${{ !cancelled() && (needs.publish.result == 'success' || inputs.chocolatey_version != '') }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_chocolatey_publish.yml@f85648f04fc06c1035c5dda8be03d160a2ab6400
+    needs: delivery
+    if: >-
+      !cancelled() && !inputs.macos_preflight &&
+      (inputs.chocolatey_version != '' || (needs.delivery.result == 'success' && needs.delivery.outputs.version != ''))
+    permissions:
+      contents: read
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_chocolatey_publish.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:
       package_id: squadspeak
       display_name: SquadSpeak
-      version: ${{ inputs.chocolatey_version || needs.verify.outputs.version }}
-      release_tag: ${{ inputs.chocolatey_version || needs.verify.outputs.version }}
+      version: ${{ inputs.chocolatey_version || needs.delivery.outputs.version }}
       asset_name: squadspeak-windows-x86_64.zip
       executable_path: bin/squadspeak.exe
       project_url: https://yunabraska.github.io/SquadSpeak/

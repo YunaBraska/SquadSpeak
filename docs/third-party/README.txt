@@ -4,7 +4,7 @@ This directory is installed with release packages as THIRD_PARTY_NOTICES.
 The license texts below are copied from the exact source revisions used by the
 release build:
 
-- OpenSSL 3.6.5: OPENSSL-LICENSE.txt
+- OpenSSL 3.5.10: OPENSSL-LICENSE.txt
 - Opus 1.6.1: OPUS-COPYING.txt
 - Unicode CLDR 48.0.0 (cldr-annotations-full, selected and adapted short
   names for the offline drawing and word decks): UNICODE-LICENSE.txt
@@ -22,7 +22,7 @@ release build:
   plog and usrsctp submodules: LIBJUICE-LICENSE.txt, LIBSRTP-LICENSE.txt,
   PLOG-LICENSE.txt and USRSCTP-LICENSE.txt. Exact source hashes are in
   cmake/source_archives.json.
-- Sparkle 2.10.1 (configured direct macOS updates only): SPARKLE-LICENSE.txt
+- Sparkle 2.11.0 (configured direct macOS updates only): SPARKLE-LICENSE.txt
 
 Qt 6.12.1 and its multimedia plugin are supplied by the selected Qt SDK.
 macOS rebuilds the matching FFmpeg 9.0.2 runtime with the VideoToolbox

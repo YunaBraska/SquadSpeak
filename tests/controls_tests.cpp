@@ -7,6 +7,7 @@
 #include "identity_fixture.hpp"
 #include "local_channel.hpp"
 #include "channel_game.hpp"
+#include "voice_join.hpp"
 #include "chat_content.hpp"
 #include "ptt_key.hpp"
 #include "license.hpp"
@@ -733,6 +734,8 @@ public slots:
     }
 
     Q_INVOKABLE bool startHost() { return channel_->listen(QHostAddress::LocalHost); }
+    bool waitForVoiceJoin(const QString& hostId) { return ::waitForVoiceJoin(*channel_, hostId); }
+    bool joinSavedVoice(const QString& hostId) { return ::joinSavedVoice(*channel_, hostId); }
     void qmlEngineAvailable(QQmlEngine* engine) {
         QDesktopServices::setUrlHandler("https", this, "captureOpenedUrl");
         QDesktopServices::setUrlHandler("x-apple.systempreferences", this, "captureOpenedUrl");

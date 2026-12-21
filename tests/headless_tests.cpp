@@ -1,5 +1,6 @@
 #include "headless.hpp"
 #include "local_channel.hpp"
+#include "voice_join.hpp"
 #include "radio_player.hpp"
 #include "radio_station.hpp"
 #include "voice_session.hpp"
@@ -1657,7 +1658,7 @@ with (root / 'replies').open('wb') as replies:
         QVERIFY(configureReply.value("error").toString().contains("requests off"));
         controller.process(QJsonObject{{"command", "requests"}});
         controller.process(QJsonObject{{"command", "approve"}, {"id", requestId}});
-        QTRY_VERIFY(client.joined());
+        QVERIFY2(waitForVoiceJoin(client, host.ownId()), qPrintable(client.status()));
         QCOMPARE(client.notices().size(), 1);
         const auto joined = client.notices().first().toMap().value("event").toMap();
         QCOMPARE(joined.value("kind").toString(), QString("joined"));
@@ -1672,7 +1673,7 @@ with (root / 'replies').open('wb') as replies:
         controller.process(QJsonObject{{"command", "kick"}, {"id", requestId}});
         QTRY_VERIFY(!client.joined());
         QVERIFY(client.join(host.ownId(), "127.0.0.1", host.port()));
-        QTRY_VERIFY(client.joined());
+        QVERIFY2(waitForVoiceJoin(client, host.ownId()), qPrintable(client.status()));
         controller.process(QJsonObject{{"command", "ban"}, {"id", requestId}});
         QTRY_COMPARE(host.blockedClients().size(), 1);
         QCOMPARE(host.blockedClients().first().toMap().value("id").toString(), requestId);
