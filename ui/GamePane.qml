@@ -30,6 +30,11 @@ Pane {
     signal closed()
     signal feedbackRequested(string kind, real pan)
     function feedback(kind, pan=0) { feedbackRequested(kind,pan) }
+    function elementContact(field, kind, point) {
+        if (!visible || !participant || width <= 0) return
+        const local = field.mapToItem(root, point.x, point.y)
+        feedback(kind, Math.max(-1, Math.min(1, 2 * local.x / width - 1)))
+    }
     readonly property alias speakerSlot: speakerSlot
     property bool canControlRadio: false
     signal radioRequested(string channelId)
@@ -81,6 +86,11 @@ Pane {
     function avatar(id) { const p = member(id); return p.avatarId || p.avatar || (id === network.ownId ? voice.avatar : "mossling") }
     function remaining(id) { return (game.board || []).filter(p => p.owner === id).length }
     function captured(id) { const opponent = players.find(p => p.id !== id); return opponent ? 14 - remaining(opponent.id) : 0 }
+    function marksTurn(player, field) {
+        if (!player?.id) return false
+        if (game.phase === "duel") return needsChoice(player.id) && !player.chosen
+        return game.phase === "playing" && (field.effectRunning ? field.motion.attacker : game.turn) === player.id
+    }
     function needsChoice(id) {
         const piece = attacker.owner === id ? attacker : defender.owner === id ? defender : ({})
         return game.phase === "duel" && (piece.kind === "neutral"
@@ -106,17 +116,14 @@ Pane {
         else if (game.error) core = -1
         if (!myTurn) selected = -1
         const battle = game.lastBattle || ({})
-        const outcome = JSON.stringify(battle), newBattle = battle.number && outcome !== JSON.stringify(previous.lastBattle || ({}))
+        const newBattle = battle.number && (battle.number !== previous.lastBattle?.number
+                                             || battle.effect !== previous.lastBattle?.effect)
         if (visible && participant && previous.id === game.id) {
             if (game.arcade && previous.phase === "waiting" && game.phase !== "waiting" && playing)
                 feedback("game-start")
-            if (newBattle) {
-                if (["tie", "choose"].includes(battle.effect)) { if (choosing) feedback("game-choose") }
-                else feedback(battle.effect === "capture" ? "piece-core" : "game-" + battle.effect)
-            }
+            if (newBattle && choosing && ["tie", "choose"].includes(battle.effect)) feedback("game-choose")
             if (game.phase !== previous.phase && game.phase === "finished") {
-                if (game.arcade) pendingResultId = game.id
-                else feedback(!game.winner ? "game-draw" : game.winner === identity ? "game-win" : "game-end")
+                pendingResultId = game.id
             } else if (game.game === "elements" && !newBattle && game.phase === "playing" && (previous.phase !== "playing" || game.round !== previous.round))
                 feedback("game-move")
         }
@@ -395,9 +402,8 @@ Pane {
                     required property int index
                     objectName: "gamePlayer_" + index
                     readonly property var player: root.players[index] || ({})
-                    readonly property bool highlighted: !!player.id && (root.game.phase === "playing" ? root.game.turn === player.id
-                        : root.game.phase === "duel" ? root.needsChoice(player.id) && !player.chosen
-                        : ["waiting", "preparing"].includes(root.game.phase) && !!player.ready)
+                    readonly property bool acting: root.marksTurn(player, board)
+                    readonly property bool highlighted: acting || (["waiting", "preparing"].includes(root.game.phase) && !!player.ready)
                     Layout.fillWidth: true; spacing: 4
                     Item {
                         Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: root.height < 430 ? 52 : 70; Layout.preferredHeight: Layout.preferredWidth
@@ -406,6 +412,10 @@ Pane {
                             property color team: playerHud.player.id === root.identity ? board.selfColor : board.opponentColor
                             color: playerHud.highlighted ? Qt.rgba(team.r, team.g, team.b, 0.25) : "transparent"
                             border.color: playerHud.player.id ? team : Theme.border; border.width: playerHud.highlighted ? 3 : 1
+                        }
+                        SceneMotion.TurnMarker {
+                            visible: playerHud.acting
+                            radius: playerHud.player.id === root.identity ? width / 2 : 15
                         }
                         PlayerAvatar { objectName: "gameAvatar_" + playerHud.index; anchors.fill: parent; anchors.margins: 5; visible: !!playerHud.player.id; identity: playerHud.player.id || "" }
                         ActionButton { hints:false
@@ -440,6 +450,7 @@ Pane {
                 onCellPicked: cell => root.pick(cell)
                 onElementPicked: kind => root.act("choose", {choice: kind})
                 onPieceHeard: kind => root.feedback("piece-" + kind)
+                onImpactCue: (kind, point) => root.elementContact(board, kind, point)
                 Accessible.role: Accessible.Grouping; Accessible.name: root.statusText
             }
             Rectangle {
@@ -449,7 +460,12 @@ Pane {
                 visible: ["finished","cancelled"].includes(root.game.phase) && !board.effectRunning
                 color: Theme.dark ? "#ef102624" : "#eff3edda"
                 property real reveal: 1
-                onVisibleChanged: if (visible) celebration.restart()
+                function playOutcome() {
+                    if (!visible || !root.pendingResultId || root.pendingResultId !== root.game.id) return
+                    root.pendingResultId = ""
+                    root.feedback(!root.game.winner ? "game-draw" : root.game.winner === root.identity ? "game-win" : "game-end")
+                }
+                onVisibleChanged: if (visible) { celebration.restart(); Qt.callLater(playOutcome) }
                 NumberAnimation { id: celebration; target: result; property: "reveal"; from: 0; to: 1; duration: 800 }
                 Canvas {
                     anchors.fill: parent

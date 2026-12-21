@@ -89,6 +89,9 @@ qt_add_resources(squad_audio event_sounds PREFIX /qt/qml/SquadSpeak/ui BASE ui
           ui/sounds/game-ward-left.wav ui/sounds/game-ward-right.wav
           ui/sounds/game-mist-left.wav ui/sounds/game-mist-right.wav
           ui/sounds/game-trap-left.wav ui/sounds/game-trap-right.wav
+          ui/sounds/game-freeze-left.wav ui/sounds/game-freeze-right.wav
+          ui/sounds/game-extinguish-left.wav ui/sounds/game-extinguish-right.wav
+          ui/sounds/game-melt-left.wav ui/sounds/game-melt-right.wav
           ui/sounds/game-bolt-left.wav ui/sounds/game-bolt-right.wav
           ui/sounds/game-fire-left.wav ui/sounds/game-fire-right.wav
           ui/sounds/game-frost-left.wav ui/sounds/game-frost-right.wav

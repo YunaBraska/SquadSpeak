@@ -11,6 +11,23 @@ namespace {
 constexpr int campWidth = 7;
 constexpr int pairedCampInset = 3;
 
+// The first seven slots are the protected rank in the camp's own orientation.
+// Use the same coordinates for the initial layout and a replacement's setup.
+int campCell(int width, int seat, int slot) {
+    const int rank = slot / campWidth, column = slot % campWidth;
+    if (width == 7) return seat == 0 ? (5 - rank) * width + column : slot;
+    const bool paired = width == 23;
+    const int inset = paired ? pairedCampInset : (width - campWidth) / 2;
+    int x = inset + column, y = width - 1 - rank;
+    if (paired && seat % 2 == 0) x = width - 1 - x;
+    for (int turns = paired ? seat / 2 : seat; turns; --turns) {
+        const int previous = x;
+        x = width - 1 - y;
+        y = previous;
+    }
+    return y * width + x;
+}
+
 bool playerId(const QString& id) {
     return id.size() == 64 && std::all_of(id.begin(), id.end(), [](QChar c) {
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
@@ -115,7 +132,7 @@ bool ChannelGame::start(const QString& owner, const QString& name, qint64 now, q
     players_ = {{owner, name}};
     if (!arcade_) {
         board_.resize(42);
-        for (int i = 28; i < 42; ++i) board_[i] = {0, "neutral", false};
+        for (int i = 0; i < campWidth * 2; ++i) board_[campCell(width_, 0, i)] = {0, "neutral", false};
     }
     return true;
 }
@@ -145,7 +162,7 @@ ChannelGame::Result ChannelGame::act(const QString& id, int round, const QString
         if (sender != players_.front().id || phase_ != "waiting" || players_.size() != 1
             || round != round_ || !selection.isEmpty()) return {};
         players_.push_back({"computer", "Computer"});
-        for (int i = 0; i < 14; ++i) board_[i] = {1, "neutral", false};
+        for (int i = 0; i < campWidth * 2; ++i) board_[campCell(width_, 1, i)] = {1, "neutral", false};
         phase_ = "preparing";
         return {true, true};
     }
@@ -154,7 +171,7 @@ ChannelGame::Result ChannelGame::act(const QString& id, int round, const QString
         if (player != players_.end()) return {true, false};
         if (players_.size() == 2 || phase_ != "waiting" || !playerId(sender) || !playerName(name)) return {};
         players_.push_back({sender, name});
-        for (int i = 0; i < 14; ++i) board_[i] = {1, "neutral", false};
+        for (int i = 0; i < campWidth * 2; ++i) board_[campCell(width_, 1, i)] = {1, "neutral", false};
         phase_ = "preparing";
         return {true, true};
     }
@@ -315,12 +332,11 @@ ChannelGame::Result ChannelGame::advanceComputer(qint64 now) {
     QString action;
     QJsonObject selection;
     if (phase_ == "preparing") {
-        QVector<int> cells;
-        for (int i = 0; i < board_.size(); ++i)
-            if (board_[i].owner == seat) cells.append(i);
-        if (cells.size() != 14) return {};
-        const int core = cells.takeAt(random_.bounded(width_ == 7 ? 7 : 14)), trap = cells[random_.bounded(13)];
-        action = "setup"; selection = {{"core", core}, {"trap", trap}};
+        const int core = random_.bounded(campWidth);
+        const int trap = random_.bounded(2 * campWidth - 1);
+        action = "setup";
+        selection = {{"core", campCell(width_, seat, core)},
+                     {"trap", campCell(width_, seat, trap < core ? trap : trap + 1)}};
     } else if (phase_ == "duel") {
         const bool attacking=board_[duelFrom_].owner==seat;
         const auto fighter=visible(attacking?duelFrom_:duelTo_);
@@ -331,13 +347,35 @@ ChannelGame::Result ChannelGame::advanceComputer(qint64 now) {
             for (const auto& candidate : elements) if (beats(candidate, opponent)) choice = candidate;
         action = "choose"; selection = {{"choice", choice}};
     } else {
-        // Ownership is public even for a hidden piece. Index opposing cells
-        // once per turn, keeping all combat choices on the redacted view.
-        QVector<int> opponents;
-        if(width_>7) {
-            for(int i=0;i<board_.size();++i) {
-                const int owner=board_[i].owner;
-                if(owner>=0 && !allied(seat,owner)) opponents.append(i);
+        // One distance field for the whole army. Route around gaps between
+        // camps. The core is still among the hidden pieces, so chasing a
+        // revealed fighter cannot pull the whole army away from its goal.
+        QVector<int> distance(board_.size(), -1);
+        QVector<int> frontier;
+        frontier.reserve(board_.size());
+        for (int i = 0; i < board_.size(); ++i) {
+            const int owner = board_[i].owner;
+            if (owner >= 0 && !allied(seat, owner) && visible(i) == "hidden") {
+                distance[i] = 0;
+                frontier.append(i);
+            }
+        }
+        // Once we reach a legal step, expand only far enough for the
+        // personality's score variation to change the decision.
+        constexpr int stepCost = 6;
+        const int variation = std::max(0, 5 * (2 - profile.skill));
+        int lastLayer = board_.size();
+        for (int i = 0; i < frontier.size(); ++i) {
+            const int cell = frontier[i];
+            if (distance[cell] > lastLayer) break;
+            for (int next : {cell - width_, cell + width_, cell - 1, cell + 1}) {
+                if (next < 0 || next >= board_.size() || !adjacent(cell, next, width_)) continue;
+                if (board_[cell].owner < 0 && board_[next].owner == seat && movable(board_[next].kind))
+                    lastLayer = std::min(lastLayer, distance[cell] + variation / stepCost);
+                if (distance[next] >= 0 || !playable(next)) continue;
+                if (board_[next].owner >= 0 && visible(next) == "trap") continue;
+                distance[next] = distance[cell] + 1;
+                frontier.append(next);
             }
         }
         QVector<QJsonObject> best;
@@ -347,16 +385,9 @@ ChannelGame::Result ChannelGame::advanceComputer(qint64 now) {
             const auto kind=visible(from);
             for (const auto to : {from - width_, from + width_, from - 1, from + 1}) {
                 if (!canMove(seat, from, to)) continue;
-                int score = (to / 7 - from / 7) * (seat ? 10 : -10);
-                if (width_ > 7) {
-                    int distance = 2 * width_;
-                    for (const int cell : opponents) {
-                        distance=std::min(distance,std::abs(cell%width_-to%width_)+std::abs(cell/width_-to/width_));
-                        if (!distance) break;
-                    }
-                    score = -distance * 6;
-                }
-                if (board_[to].owner>=0) {
+                int score = 0;
+                if (board_[to].owner < 0) score = -stepCost * (distance[to] < 0 ? 2 * width_ : distance[to]);
+                else {
                     const auto defence=visible(to);
                     score += defence == "trap" ? -1000 : defence == "core" ? 1000
                         : defence == "hidden" ? 35 : kind == "neutral" && element(defence) ? 80
@@ -379,7 +410,7 @@ ChannelGame::Result ChannelGame::advanceComputer(qint64 now) {
                     if (defence=="hidden")
                         score += profile.style == BotProfile::Bold ? 20 : profile.style == BotProfile::Cautious ? -25 : 0;
                 }
-                if (profile.skill < 2) score += random_.bounded(1 + 5*(2-profile.skill));
+                if (variation) score += random_.bounded(1 + variation);
                 if (score > bestScore) { bestScore = score; best.clear(); }
                 if (score == bestScore) best.append(QJsonObject{{"from", from}, {"to", to}});
             }
@@ -820,26 +851,9 @@ ChannelGame::Result ChannelGame::lobby(const QString& sender, const QString& nam
         phase_ = "preparing";
         width_ = a.capacity == 2 ? 7 : a.capacity == 4 ? 11 : 23;
         board_.resize(width_ == 7 ? 42 : width_ * width_);
-        const bool paired = a.capacity == 8;
-        const int inset = paired ? pairedCampInset : (width_ - campWidth) / 2;
-        for (int seat = 0; seat < a.capacity; ++seat) {
-            // Clockwise seats alternate teams. Each pair shares an edge, mirrored about its midpoint.
-            const int turns = paired ? seat / 2 : seat;
-            for (int j = 0; j < 2 * campWidth; ++j) {
-                int cell = seat == 0 ? 28 + j : j;
-                if (width_ > 7) {
-                    int x = inset + j % campWidth, y = width_ - 1 - j / campWidth;
-                    if (paired && seat % 2 == 0) x = width_ - 1 - x;
-                    for (int i = 0; i < turns; ++i) {
-                        const int prev = x;
-                        x = width_ - 1 - y;
-                        y = prev;
-                    }
-                    cell = y * width_ + x;
-                }
-                board_[cell] = {seat, "neutral", false};
-            }
-        }
+        for (int seat = 0; seat < a.capacity; ++seat)
+            for (int i = 0; i < 2 * campWidth; ++i)
+                board_[campCell(width_, seat, i)] = {seat, "neutral", false};
     }
     return {true, true};
 }

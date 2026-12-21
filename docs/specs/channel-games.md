@@ -972,9 +972,19 @@ historical ICQ detail has been recovered:
   must never be included in the opponent's or an uninvolved reader's snapshot.
 - A trap removes an attacker and remains on its square. Capturing the opposing
   Core or eliminating their movable pieces wins the match.
+- A computer setting up a seat picks its Core on the back rank of that camp
+  and a trap on any other starting square. During play it routes towards
+  concealed opponents using a single distance field per turn. Gaps between
+  camps and known traps block routes. This estimate treats fighters as mobile.
+  The normal move rules still check each step. No bot can inspect a concealed
+  enemy role or a pending selection.
 
 Fire, water and ice have distinct shapes as well as colors. Short melting,
-extinguishing and freezing effects explain outcomes while keeping the board visible. Reduced motion retains a brief visible impact and fade without travel or shaking. Artwork and
+extinguishing and freezing effects explain outcomes while keeping the board visible.
+The impact sound follows the meeting point on screen. The turn marker passes to
+the next player after recovery. The last arrow points from the source towards the
+contested square, even if the defender won. Reduced motion retains a visible
+impact and fade without travel or shaking. Artwork and
 effects follow SquadSpeak's style and do not reuse ICQ assets. Pieces use detailed,
 dimensional character artwork matching the avatars, with transparent silhouettes.
 Concealed opponents share one neutral character with no role clues. Selection,

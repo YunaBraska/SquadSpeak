@@ -60,6 +60,74 @@ private slots:
         QFAIL("Expected a collision on the fixed route");
     }
 
+    void elementsBotsProtectTheSameRankInEveryCamp_data() {
+        QTest::addColumn<int>("seats");
+        for(int size:{2,4,8}) QTest::newRow(qPrintable(QString::number(size)))<<size;
+    }
+
+    void elementsBotsProtectTheSameRankInEveryCamp() {
+        QFETCH(int,seats);
+        Match m(1);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","elements"},{"capacity",seats},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        for(const auto& id:{owner,guest}) {
+            QVERIFY(m.game.end("disconnected",id));
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            QVERIFY(m.game.resume(id));
+        }
+        while(m.view()["phase"]=="preparing") QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        const auto state=m.view(observer);
+        QCOMPARE(state["phase"].toString(),QString("playing"));
+        const int width=state["width"].toInt();
+        const auto board=state["board"].toArray();
+        for(const auto& player:state["players"].toArray()) {
+            const auto view=m.view(player.toObject()["id"].toString());
+            const int core=view["core"].toInt(-1);
+            QVERIFY(core>=0 && core<board.size());
+            QVERIFY(core<width || core>=board.size()-width ||
+                    (width>7 && (core%width==0 || core%width==width-1)));
+            QCOMPARE(board.at(core).toObject()["kind"].toString(),QString("hidden"));
+            QVERIFY(core!=view["trap"].toInt());
+        }
+    }
+
+    void elementsBotsReachTheOpposingCamp_data() {
+        QTest::addColumn<int>("seats");
+        QTest::addColumn<int>("seed");
+        QTest::newRow("advance-past-the-core") << 2 << 106;
+        QTest::newRow("gap-between-camps") << 8 << 1;
+        QTest::newRow("revealed-trap-on-the-route") << 8 << 104;
+        QTest::newRow("chasing-a-revealed-fighter") << 8 << 9;
+    }
+
+    void elementsBotsReachTheOpposingCamp() {
+        QFETCH(int,seats);
+        QFETCH(int,seed);
+        Match m(seed);
+        QVERIFY(m.game.start(owner,"Owner",0,500,{{"game","elements"},{"capacity",seats},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        // Keep both human seats connected between turns so their teams stay in play.
+        // The budget catches repeated retreats. Matches have no turn limit.
+        for(int step=0;step<200*seats && m.game.active();++step) {
+            QString substitute;
+            if(!m.game.computerPending()) {
+                for(const auto& id:{owner,guest}) {
+                    QVERIFY(m.game.end("disconnected",id));
+                    if(m.game.computerPending()) { substitute=id; break; }
+                    QVERIFY(m.game.resume(id));
+                }
+            }
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            if(!substitute.isEmpty() && m.game.active()) QVERIFY(m.game.resume(substitute));
+        }
+        QCOMPARE(m.view()["phase"].toString(),QString("finished"));
+        QVERIFY(!m.view()["winner"].toString().isEmpty());
+    }
+
     void elementsSubstituteDefendsTheCoreBeforeTakingABait() {
         Match m(1);
         QVERIFY(m.game.start(owner,"Host",0,500,{{"game","elements"},{"capacity",2},{"teams",2}}));

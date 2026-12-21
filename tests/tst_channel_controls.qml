@@ -1605,7 +1605,8 @@ TestCase {
         compare(responder.game.choice, "")
         verify(fixtures.pressAccessible(visualChild(responder.contentItem, "gameChoice_fire")))
         tryVerify(function() { return ownGame().round === 5 && otherGame().round === 5 })
-        verify(gameFeedback.signalArguments.some(args => args[0] === "game-extinguish"))
+        const hitCount = () => gameFeedback.signalArguments.filter(args => args[0] === "game-extinguish").length
+        compare(hitCount(), 0, "The impact cue must wait for the pieces to make contact")
         verify(findChild(board, "battleEffect").visible, "Combat stays visible, including reduced motion")
         const duelInk=findChild(board,"battleEffect").children.find(item=>typeof item.requestPaint==="function")
         if (duelInk)
@@ -1614,11 +1615,23 @@ TestCase {
         boardWindow(board).requestActivate(); tryCompare(boardWindow(board), "active", true)
         // Capture the visible impact, driven by rendered frames rather than a sleep.
         const captureDeadline = Date.now() + 2000
-        while (ownBoard.effectRunning && ownBoard.progress < 0.4 && Date.now() < captureDeadline) {
+        while (ownBoard.effectRunning && ownBoard.progress < 0.55 && Date.now() < captureDeadline) {
             boardWindow(board).update(); verify(waitForRendering(board.contentItem))
         }
+        compare(hitCount(), 1)
+        const attackerSeat = mover === board ? 0 : 1
+        verify(visualChild(board.contentItem, "gamePlayer_" + attackerSeat).highlighted,
+               "Keep the attacker marked until the clash resolves")
+        const hit = gameFeedback.signalArguments.find(args => args[0] === "game-extinguish")
+        verify(hit[1] < -1/3, "The duel in the leftmost column must sound on the left")
         if (imageDirectory.length) verify(fixtures.saveWindow(boardWindow(board), imageDirectory + "/combat-" + data.tag + ".png"))
         tryCompare(ownBoard, "effectRunning", false)
+        compare(hitCount(), 1, "The impact must not replay during recovery")
+        verify(visualChild(board.contentItem, "lastMoveDirection").visible)
+        verify(visualChild(board.contentItem, "battleSurvivor").visible)
+        verify(visualChild(board.contentItem, "gamePlayer_" + (1-attackerSeat)).highlighted,
+               "Hand the turn marker to the next player after recovery")
+        if (imageDirectory.length) verify(fixtures.saveWindow(boardWindow(board), imageDirectory + "/resulting-move-" + data.tag + ".png"))
         const nextFrom = mover === board ? 8 : 29, nextTo = mover === board ? 15 : 22
         move(responder, nextFrom, nextTo)
         tryVerify(function() { return ownGame().round === 6 && otherGame().round === 6 })
@@ -8497,6 +8510,9 @@ TestCase {
         compare(Info.actionCue("neon","game-ward",.04),"game-ward")
         compare(Info.actionCue("cloud","piece-core",.6),"game-tower-right")
         compare(Info.actionCue("funken","piece-core",-.6),"game-spark-left")
+        compare(Info.actionCue("elements","game-freeze",.72),"game-freeze-right")
+        compare(Info.actionCue("elements","game-extinguish",-.86),"game-extinguish-left")
+        compare(Info.actionCue("elements","game-melt",0),"game-melt")
         compare(Info.actionCue("forest","game-win",-1),"game-win")
     }
 

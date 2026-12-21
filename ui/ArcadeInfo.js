@@ -12,7 +12,7 @@ const materials = {
 }
 // Keep speech, UI and outcomes centred. Only localisable contacts have a
 // stereo pair. The middle third stays stable while the camera tracks a unit.
-const directional = new Set(["game-tower","game-ward","game-mist","game-trap","game-bolt","game-fire","game-frost","game-wind","game-reef","game-coins","game-spark","game-rigging"])
+const directional = new Set(["game-tower","game-ward","game-mist","game-trap","game-freeze","game-extinguish","game-melt","game-bolt","game-fire","game-frost","game-wind","game-reef","game-coins","game-spark","game-rigging"])
 function actionCue(game, kind, pan=0) {
     const sounds=materials[game]
     let sample=kind

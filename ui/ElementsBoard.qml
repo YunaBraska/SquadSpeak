@@ -58,10 +58,16 @@ ArcadeBoard {
             onCellPicked: cell=>root.pane.pick(cell,board)
             onElementPicked: kind=>root.pane.act("choose",{choice:kind})
             onPieceHeard: kind=>root.pane.feedback("piece-"+kind)
+            onImpactCue: (kind, point) => root.pane.elementContact(board, kind, point)
             onChoosingChanged: if (choosing) Qt.callLater(function() {
                 if (!board.choosing || !board.visible) return
-                if (!viewport.enlarged && board.tileSize<31) viewport.frame(true)
-                if (viewport.enlarged) viewport.centerAt(viewport.tileCenter(board.fighter))
+                if (!viewport.enlarged && !viewport.manualView && board.tileSize<31) viewport.frame(true)
+                if (!viewport.enlarged) return
+                const area = board.duelBounds
+                const p = board.mapToItem(viewport, area.x, area.y)
+                if (p.x < 0 || p.y < 0 || p.x + area.width > viewport.width || p.y + area.height > viewport.height)
+                    viewport.positionAt(board.x+area.x+(area.width-viewport.width)/2,
+                                        board.y+area.y+(area.height-viewport.height)/2, true)
             })
             onSelectedChanged: if (selected>=0 && tileSize<26 && !viewport.manualView)
                 Qt.callLater(function() { if (board.selected>=0 && board.visible) viewport.frame(true) })
@@ -84,8 +90,7 @@ ArcadeBoard {
                                 index<3 || index===7 ? board.height-dy : dy)
             }
             // The host can already have advanced the turn while a move is still travelling.
-            turnMarker:root.game.phase==="playing" &&
-                (board.effectRunning ? board.motion.attacker : root.game.turn)===identity
+            turnMarker:root.pane.marksTurn(root.pane.players[index],board)
             width:byCamp ? Math.min(66,board.tileSize*1.6) : root.portraitSize
             height:width
             readonly property real slot: (Math.floor(index/2)-1.5)*(width+6)-width/2

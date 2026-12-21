@@ -37,6 +37,15 @@ Item {
     signal cellPicked(int cell)
     signal elementPicked(string kind)
     signal pieceHeard(string kind)
+    signal impactCue(string kind, point position)
+    readonly property rect duelBounds: {
+        if (!choosing) return Qt.rect(0,0,0,0)
+        const left = Math.min(choices.x, choices.anchor.x, choices.other.x)
+        const top = Math.min(choices.y, choices.anchor.y, choices.other.y)
+        return Qt.rect(left, top,
+                       Math.max(choices.x+choices.width, Math.max(choices.anchor.x, choices.other.x)+tileSize)-left,
+                       Math.max(choices.y+choices.height, Math.max(choices.anchor.y, choices.other.y)+tileSize)-top)
+    }
     implicitWidth: 560; implicitHeight: width * cellCount / (columnsCount * columnsCount)
     LayoutMirroring.enabled: false; LayoutMirroring.childrenInherit: true
     function tile(cell) { return flipped ? cellCount - 1 - cell : cell }
@@ -57,10 +66,10 @@ Item {
         if (!visible || before.id !== game.id || !before.board || !game.board) { travel.stop(); motion = ({}); return }
         const battle = game.lastBattle || ({})
         let next = ({})
-        if (battle.number && JSON.stringify(battle) !== JSON.stringify(before.lastBattle || ({}))) {
+        if (battle.number && (battle.number !== before.lastBattle?.number || battle.effect !== before.lastBattle?.effect)) {
             next = Object.assign({battle: true, pending: ["choose", "tie"].includes(battle.effect)}, battle)
         } else if (game.round !== before.round && game.phase === "playing") {
-            const from = before.board.findIndex((p, i) => p.owner && !(game.board[i] || {}).owner)
+            const from = before.board.findIndex((p, i) => p.owner === before.turn && !(game.board[i] || {}).owner)
             const to = game.board.findIndex((p, i) => p.owner && !(before.board[i] || {}).owner)
             if (from >= 0 && to >= 0) next = {from: from, to: to, attack: game.board[to].kind, attacker: game.board[to].owner, winner: game.board[to].owner, battle: false}
         }
@@ -170,8 +179,8 @@ Item {
                 Accessible.name: String.fromCharCode(65 + cell % root.columnsCount) + (Math.floor(cell / root.columnsCount) + 1) + ": "
                     + (piece.owner ? ((root.game.players || []).find(p => p.id === piece.owner) || {}).name + ", " + root.label(kind) : qsTranslate("GamePane", "Empty"))
                 onClicked: root.cellPicked(cell)
-                Keys.onLeftPressed: { const next = cells.itemAt(index - 1); if (next && next.enabled) next.forceActiveFocus() }
-                Keys.onRightPressed: { const next = cells.itemAt(index + 1); if (next && next.enabled) next.forceActiveFocus() }
+                Keys.onLeftPressed: if (index % root.columnsCount > 0) { const next = cells.itemAt(index - 1); if (next && next.enabled) next.forceActiveFocus() }
+                Keys.onRightPressed: if (index % root.columnsCount < root.columnsCount - 1) { const next = cells.itemAt(index + 1); if (next && next.enabled) next.forceActiveFocus() }
                 Keys.onUpPressed: { const next = cells.itemAt(index - root.columnsCount); if (next && next.enabled) next.forceActiveFocus() }
                 Keys.onDownPressed: { const next = cells.itemAt(index + root.columnsCount); if (next && next.enabled) next.forceActiveFocus() }
                 background: Rectangle {
@@ -180,20 +189,10 @@ Item {
                     color: root.inArcade ? (cellButton.piece.owner ?
                         Qt.alpha(Info.color(root.game.sides?.[cellButton.seat]??0),.48) : "transparent") :
                         darkTile ? (Theme.dark ? "#253e3e" : "#d8cfb4") : (Theme.dark ? "#34514b" : "#eee4c9")
-                    border.color: root.selected === cellButton.cell || cellButton.fighting || cellButton.activeFocus || (cellButton.candidate && cellButton.hovered) ?
+                    border.color: cellButton.fighting ? (cellButton.cell===root.duel.to ? "#ff8e52" : "#fcdb63") :
+                        root.selected === cellButton.cell || cellButton.activeFocus || (cellButton.candidate && cellButton.hovered) ?
                         (root.inArcade ? "#ffd872" : Theme.accent) : root.inArcade ? "transparent" : Qt.rgba(0,0,0,.13)
                     border.width: root.selected === cellButton.cell || cellButton.fighting || (cellButton.candidate && cellButton.hovered) ? 3 : 1
-                    Rectangle {
-                        anchors.fill: parent; radius: width/4
-                        visible: cellButton.fighting
-                        color: "transparent"; border.width: 3
-                        border.color: cellButton.cell===root.duel.to ? "#ff8e52" : "#fcdb63"
-                        SequentialAnimation on scale {
-                            running: cellButton.fighting && !Theme.reducedMotion; loops: Animation.Infinite
-                            NumberAnimation { to: 1.16; duration: 360 }
-                            NumberAnimation { to: 0.96; duration: 360 }
-                        }
-                    }
                     Rectangle {
                         visible: root.inArcade && !root.effectRunning && !cellButton.fighting &&
                                  (root.motion.from===cellButton.cell || root.motion.to===cellButton.cell)
@@ -267,18 +266,32 @@ Item {
                  && root.motion.from!==root.motion.to
         readonly property point start:duelPath.center(root.motion.from)
         readonly property point end:duelPath.center(root.motion.to)
-        width:Math.hypot(end.x-start.x,end.y-start.y)*.54; height:2
-        x:(start.x+end.x-width)/2; y:(start.y+end.y-height)/2
+        width:Math.hypot(end.x-start.x,end.y-start.y)*.49; height:Math.max(3,Math.min(5,root.tileSize*.09))
+        x:start.x+(end.x-start.x)*.27-width/2; y:start.y+(end.y-start.y)*.27-height/2
         rotation:Math.atan2(end.y-start.y,end.x-start.x)*180/Math.PI
-        Rectangle { anchors.fill:parent; color:"#ffe6a1"; radius:1 }
+        Rectangle { anchors.fill:parent; color:"#ffe6a1"; radius:height/2; border.color:"#493529" }
+        Rectangle { anchors.left:parent.left; anchors.verticalCenter:parent.verticalCenter
+            width:parent.height*1.65; height:width; radius:width/2; color:"#ffe6a1"; border.color:"#493529" }
         Repeater {
             model:2
             Rectangle {
                 required property int index
                 anchors.right:parent.right; anchors.verticalCenter:parent.verticalCenter
-                width:Math.min(10,root.tileSize*.18); height:2; color:"#ffe6a1"
-                transformOrigin:Item.Right; rotation:index ? 38 : -38
+                width:Math.min(14,root.tileSize*.21); height:parent.height; color:"#ffe6a1"; radius:height/2
+                border.color:"#493529"; transformOrigin:Item.Right; rotation:index ? 38 : -38
             }
+        }
+    }
+    Rectangle {
+        objectName:"battleSurvivor"
+        visible: !root.effectRunning && !!root.motion.winner && !!root.motion.battle && !root.motion.pending
+        x:encounter.end.x+1; y:encounter.end.y+1
+        width:Math.max(0,root.tileSize-2); height:width; radius:width*.15
+        color:"transparent"; border.width:Math.max(1.5,Math.min(3,width*.045)); border.color:encounter.ink
+        Rectangle {
+            anchors.right:parent.right; anchors.bottom:parent.bottom; anchors.margins:width*.3
+            width:Math.max(5,Math.min(12,parent.width*.22)); height:width; rotation:45
+            color:encounter.ink; border.color:"#322733"
         }
     }
     Item {
@@ -291,66 +304,81 @@ Item {
         // Reveal both identities on their original tiles. Reach contact
         // together, then let only the surviving attacker occupy the square.
         readonly property bool fight:!!root.motion.battle && !root.motion.pending
-        readonly property real step:Math.max(0,Math.min(1,(root.progress-.26)/.19))
+        readonly property color ink: root.motion.effect === "freeze" ? "#b8eeff" : root.motion.effect === "melt" ? "#ff983a"
+            : root.motion.effect === "extinguish" ? "#69ccff" : root.motion.effect === "trap" ? "#b0dc5b" : "#ffe298"
+        readonly property real dx:end.x-start.x
+        readonly property real dy:end.y-start.y
+        readonly property point contact:Qt.point((start.x+end.x+root.tileSize)/2,(start.y+end.y+root.tileSize)/2)
         readonly property real impact:Math.max(0,(root.progress-.45)/.55)
-        readonly property real focusScale:!fight ? 1 : Theme.reducedMotion ? 1.12 :
-            1+Math.min(.52,22/root.tileSize)*Math.min(1,root.progress*8,1-impact)
-        readonly property real approach: !root.motion.battle ? root.progress*root.progress*(3-2*root.progress) :
-            Theme.reducedMotion ? (fight && attackerWins && root.progress>=.72 ? 1 : 0) :
-            root.motion.pending ? Math.sin(root.progress*Math.PI)*.14 :
-            step*step*(3-2*step)*.47+(attackerWins?.53:0)*impact*impact
+        readonly property bool struck:visible && fight && impact>0
+        onStruckChanged: if (struck)
+            root.impactCue(root.motion.effect==="capture" ? "piece-core" : "game-"+root.motion.effect, contact)
+
+        // Keep the silhouettes on opposite sides of the contact. Recover on
+        // the winning square only when the losing figure has cleared it.
+        function smooth(t) {
+            const p=Math.max(0,Math.min(1,t))
+            return p*p*(3-2*p)
+        }
+        readonly property real brace: fight && !Theme.reducedMotion ? Math.sin(Math.PI*Math.min(1,root.progress/.34)) : 0
+        readonly property real strike: fight && !Theme.reducedMotion ? smooth((root.progress-.27)/.18)*(1-smooth(impact*2.35)) : 0
+        readonly property real fall: smooth(impact*1.75)
+        readonly property real advance: Theme.reducedMotion ? (root.progress>.76 ? 1 : 0)
+            : !root.motion.battle ? smooth(root.progress)
+            : fight && attackerWins ? smooth((impact-.32)/.64) : 0
+        readonly property real emphasis: Theme.reducedMotion || !fight ? 0 : smooth(root.progress*5)*(1-smooth(impact))
         Rectangle {
-            anchors.fill:parent;color:"#0c0c25"
-            opacity:encounter.fight ? (Theme.reducedMotion?.28:.34*Math.min(1,root.progress*10,1-encounter.impact)):0
+            anchors.fill:parent; color:"#0c0c25"
+            opacity:encounter.fight ? (Theme.reducedMotion ? .24 : .48*encounter.emphasis) : 0
         }
-        readonly property real lift: Theme.reducedMotion ? 0 : root.tileSize*(
-            fight ? .18*Math.sin(Math.PI*step) : .22*Math.sin(Math.PI*approach))
-        readonly property real ground: start.y+(end.y-start.y)*approach
-        readonly property real recoil: !fight || Theme.reducedMotion ? 0 :
-            .19*Math.sin(Math.PI*Math.min(1,impact*2.7))
-        SceneMotion.GroundShadow {
-            z:0; width:root.tileSize*.71; elevation:encounter.lift
-            x:striker.x+(root.tileSize-width)/2; y:encounter.ground+root.tileSize*.76
-            opacity:striker.opacity*(.45-.29*softness)
+        component Combatant: Item {
+            id: actor
+            required property bool attacking
+            readonly property bool falls: encounter.fight && attacking!==encounter.attackerWins
+            readonly property real shove: Theme.reducedMotion ? 0 :
+                (attacking ? .115 : -.065)*encounter.strike + (attacking ? -.11 : .065)*encounter.brace +
+                (falls ? (attacking ? -.24 : .24)*encounter.fall : 0)
+            readonly property real at: (attacking ? encounter.advance : 1) + shove
+            readonly property real lift: Theme.reducedMotion ? 0 : root.tileSize*(attacking ?
+                .17*Math.sin(Math.PI*encounter.advance) + .075*encounter.strike : .065*encounter.brace)
+            readonly property real lean: encounter.dx ? Math.sign(encounter.dx) : (encounter.start.x<root.width/2 ? 1 : -1)
+            width:root.tileSize; height:width
+            x:encounter.start.x+encounter.dx*at
+                + (encounter.dy && attacking ? lean*width*.24*encounter.emphasis : 0)
+            y:encounter.start.y+encounter.dy*at
+            opacity:falls ? 1-encounter.fall : 1
+            z:falls ? 1 : 2
+            SceneMotion.GroundShadow {
+                width:actor.width*.82; elevation:actor.lift
+                anchors.horizontalCenter:parent.horizontalCenter; y:actor.height*.77
+            }
+            Image {
+                width:actor.width; height:width; y:-actor.lift
+                source:visible ? root.art(actor.attacking ? root.motion.attack : root.motion.defence) : ""
+                sourceSize:Qt.size(256,256); fillMode:Image.PreserveAspectFit; smooth:true; mipmap:true
+                scale:1+.1*encounter.emphasis-.15*encounter.strike-(actor.falls && !Theme.reducedMotion ? .32*encounter.fall : 0)
+                rotation:Theme.reducedMotion ? 0 : actor.lean*(actor.attacking ? 1 : -1)*
+                    (13*encounter.strike-10*encounter.brace+(actor.falls ? -34*encounter.fall : 6*Math.sin(Math.PI*encounter.advance)))
+                transform: Scale {
+                    origin.x:actor.width/2; origin.y:actor.height
+                    yScale:Theme.reducedMotion ? 1 : 1-.10*encounter.brace -
+                        (actor.falls && root.motion.effect==="melt" ? .75*encounter.fall : 0)
+                }
+            }
         }
-        Image {
-            id: striker
-            width: root.tileSize; height: width
-            scale:encounter.focusScale
-            x: encounter.start.x + (encounter.end.x - encounter.start.x) * encounter.approach
-            y: encounter.ground-encounter.lift
-            source: visible ? root.art(root.motion.attack) : ""
-            sourceSize: Qt.size(256, 256); fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
-            opacity: root.motion.battle && !root.motion.pending && !encounter.attackerWins ? 1 - encounter.impact : 1
-            rotation: Theme.reducedMotion ? 0 : Math.sign(encounter.end.x-encounter.start.x)*
-                (encounter.fight ? -9*Math.sin(encounter.step*Math.PI)+26*encounter.recoil : 7*Math.sin(encounter.approach*Math.PI))
-        }
-        Image {
-            id: victim
-            scale:encounter.focusScale
-            rotation:Theme.reducedMotion || !encounter.fight ? 0 : Math.sin(encounter.impact*Math.PI*2)*(encounter.attackerWins?12:-6)
-            visible: !!root.motion.battle
-            width: root.tileSize; height: width
-            x: encounter.end.x+(encounter.end.x-encounter.start.x)*encounter.recoil
-            y: encounter.end.y+(encounter.end.y-encounter.start.y)*encounter.recoil
-            source: visible ? root.art(root.motion.defence) : ""
-            sourceSize: Qt.size(256, 256); fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
-            opacity: !root.motion.pending && encounter.attackerWins ? 1 - encounter.impact : 1
-            transform: Scale { origin.x: victim.width / 2; origin.y: victim.height; yScale: !Theme.reducedMotion && root.motion.effect === "melt" && encounter.attackerWins ? 1 - encounter.impact * 0.9 : 1 }
-        }
+        Combatant { attacking:true }
+        Combatant { attacking:false; visible:!!root.motion.battle }
         ArcadeBurst {
-            visible: !!root.motion.battle && !root.motion.pending
-            width:root.tileSize*2.3; height:width
-            x:encounter.end.x+(root.tileSize-width)/2; y:encounter.end.y+(root.tileSize-height)/2
-            progress:encounter.impact
-            ink:root.motion.effect==="freeze" ? "#a4e7ff" : root.motion.effect==="melt" ? "#ff7039" : "#ffe294"
+            visible:encounter.struck && !Theme.reducedMotion
+            width:root.tileSize*1.72; height:width; z:3
+            x:encounter.contact.x-width/2; y:encounter.contact.y-height/2
+            progress:encounter.impact; ink:encounter.ink
         }
         Canvas {
             // The halo and the longest droplet fit inside 1.2 tiles of the hit.
             width:Math.ceil(root.tileSize*2.4);height:width
-            x:encounter.end.x+(root.tileSize-width)/2
-            y:encounter.end.y+(root.tileSize-height)/2
-            visible: !!root.motion.battle
+            x:encounter.contact.x-width/2; y:encounter.contact.y-height/2; z:4
+            visible: parent.visible && (root.motion.pending || encounter.struck) && !Theme.reducedMotion
             property real frame: visible ? root.progress : 0
             onFrameChanged: if(visible) requestPaint()
             onWidthChanged: if(visible) requestPaint()
@@ -358,18 +386,18 @@ Item {
                 const c = getContext("2d"); c.reset()
                 const m = root.motion, p = root.progress, s = root.tileSize
                 const x = width/2, y = height/2
-                const ink = m.effect === "freeze" ? "#b8eeff" : m.effect === "melt" ? "#ff983a"
-                    : m.effect === "extinguish" ? "#69ccff" : m.effect === "trap" ? "#b0dc5b" : m.effect === "capture" ? "#ffe298" : "#f4dfad"
-                const strength = Math.sin((m.pending?p:encounter.impact) * Math.PI)
+                const ink = encounter.ink.toString()
+                const strength = Math.sin((m.pending?p:Math.sqrt(encounter.impact)) * Math.PI)
                 c.globalAlpha = strength; c.fillStyle = ink; c.strokeStyle = ink; c.lineWidth = 2
                 const halo = c.createRadialGradient(x, y, 0, x, y, s * 0.95)
                 halo.addColorStop(0, ink); halo.addColorStop(1, "transparent")
-                c.globalAlpha = strength * 0.5; c.fillStyle = halo; c.fillRect(x-s, y-s, s*2, s*2)
+                c.globalAlpha = strength * 0.3; c.fillStyle = halo; c.fillRect(x-s, y-s, s*2, s*2)
                 c.globalAlpha = strength; c.fillStyle = ink
                 for (let i=0; i<14; ++i) {
-                    const a = i * Math.PI * 2 / 14, distance = s * (Theme.reducedMotion ? 0.4 :
-                        0.15 + (m.pending?p:encounter.impact) * (i%2?.54:.75))
-                    const px = x + Math.cos(a) * distance, py = y + Math.sin(a) * distance
+                    const a = i * Math.PI * 2 / 14
+                    const distance = s * (.22 + (m.pending?p:encounter.impact) * (i%2?.54:.75))
+                    const px = x + Math.cos(a) * distance * (encounter.dx ? .52 : 1)
+                    const py = y + Math.sin(a) * distance * (encounter.dy ? .52 : 1)
                     c.beginPath()
                     if (m.effect === "freeze") {
                         c.moveTo(px, py-s*0.08); c.lineTo(px+s*0.035, py); c.lineTo(px, py+s*0.08); c.lineTo(px-s*0.035, py); c.closePath(); c.fill()
@@ -390,7 +418,12 @@ Item {
         width: Math.min(root.width, 174); height: 62; radius: 24
         x: Math.max(0, Math.min(root.width - width, anchor.x + root.tileSize / 2 - width / 2))
         readonly property point other: root.point(root.fighter===root.duel.from ? root.duel.to||0 : root.duel.from||0)
-        y: anchor.y >= height + 8 && (other.y>=anchor.y || anchor.y+root.tileSize+height+6>root.height) ? anchor.y - height - 6 : anchor.y + root.tileSize + 6
+        y: {
+            const above = Math.min(anchor.y,other.y)-height-6
+            const below = Math.max(anchor.y,other.y)+root.tileSize+6
+            if (above>=0 && (anchor.y<=other.y || below+height>root.height)) return above
+            return Math.max(0,Math.min(root.height-height,below))
+        }
         color: Theme.surface; border.color: Theme.accent; border.width: 2
         onVisibleChanged: if (visible && !Theme.reducedMotion) appear.restart()
         NumberAnimation on opacity { id: appear; from: .2; to: 1; duration: 280; running: false }
