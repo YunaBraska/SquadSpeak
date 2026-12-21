@@ -1241,7 +1241,16 @@ PanelWindow {
                     onClicked:{discover.manualAddress=!discover.manualAddress;directAddress.forceActiveFocus()}
                 }
             }
-            Label { visible: !!text; Layout.fillWidth: true; text: root.network.status; textFormat: Text.PlainText; color: Theme.muted; wrapMode: Text.Wrap }
+            Label {
+                id: roomAddressStatus
+                objectName: "roomAddressStatus"
+                visible: !!text
+                Layout.fillWidth: true
+                text: root.network.status
+                textFormat: Text.PlainText
+                color: Theme.muted
+                wrapMode: Text.Wrap
+            }
             Label {
                 objectName: "discoveryStatus"
                 visible: (root.network.discoverySearching || !!root.network.discoveryError || discoveryList.count === 0)
@@ -3561,7 +3570,8 @@ PanelWindow {
                                 model: gameSpeakers.visible ? root.speakers : []
                                 delegate: Rectangle {
                                     required property var modelData
-                                    visible: !gameSpeakers.inOffice || !chat.studioView?.showsSpeaker(modelData.id)
+                                    // The loader can invalidate the Studio before it clears its item.
+                                    visible: !chat.officeOpen || !chat.studioView?.showsSpeaker(modelData.id)
                                     width: Math.min(148, gameSpeakers.width, speaker.nameWidth + 50)
                                     height: 34; radius: 17; color: "#e512252e"
                                     border.color: "#65ffffff"
@@ -4115,7 +4125,14 @@ PanelWindow {
                     id: statusMessage
                     objectName: "channelStatus"
                     Layout.fillWidth: true
-                    text: (!root.network.ready ? root.network.status : "") || root.voice.error || root.notice || (root.remote && (!root.network.controlConnected || !root.network.remoteAllowed) ? root.network.controlStatus : "")
+                    text: {
+                        if (!root.network.ready && root.network.status) return root.network.status
+                        if (root.voice.error) return root.voice.error
+                        if (root.notice && !(roomAddressStatus.visible && roomAddressStatus.text === root.notice))
+                            return root.notice
+                        return root.remote && (!root.network.controlConnected || !root.network.remoteAllowed) ?
+                            root.network.controlStatus : ""
+                    }
                     textFormat: Text.PlainText; font.pixelSize: Theme.fontSize(11); color: root.voice.error ? Theme.danger : Theme.muted
                     maximumLineCount: 2; wrapMode: Text.Wrap; elide: Text.ElideRight
                     TextToolTip { parent: statusMessage; text: statusMessage.text; visible: statusMessage.truncated && statusHover.hovered }

@@ -2695,9 +2695,18 @@ TestCase {
     function showTextChat() {
         tryVerify(()=>view.hasStudio)
         if(view.studioSelected) {
-            if (!findChild(view,"chatPanel").visible) mouseClick(findChild(view,"panelChat"))
+            const chat = findChild(view,"panelChat")
+            if (!chat.picked) {
+                tryCompare(chat,"visible",true)
+                verify(waitForPolish(view))
+                verify(waitForFrame(chat))
+                mouseClick(chat)
+            }
+            const expand = findChild(view,"expandTextChat")
+            tryCompare(expand,"visible",true)
             verify(waitForPolish(view))
-            mouseClick(findChild(view,"expandTextChat"))
+            verify(waitForFrame(expand))
+            mouseClick(expand)
         }
         tryVerify(()=>!view.studioSelected)
     }
@@ -3573,6 +3582,7 @@ TestCase {
             arcadeSpeech.start()
             tryVerify(()=>!!face()?.speaking && !face().sleeping)
             arcadeSpeech.stop()
+            failOnWarning(/QQmlVMEMetaObject: .*invalid context/)
             showTextChat()
             verify(remoteChannel.sendChat("Wer kommt mit in den Dämmerwald?"))
             const portrait=()=>visualChild(view.contentItem,"messageAvatar_"+id)
@@ -15948,13 +15958,27 @@ TestCase {
         const pane = findChild(view, "discoverDialog")
         const field = findChild(pane, "directAddress")
         const add = findChild(pane, "joinAddress")
-        const openAdd = findChild(view, "addChannel")
-        verify(waitForPolish(view)); verify(waitForFrame(openAdd))
-        mouseClick(openAdd)
-        tryCompare(pane, "opened", true)
+        function openAddRoom() {
+            const addRoom = findChild(view, "addChannel")
+            if (!addRoom.visible) mouseClick(findChild(view, "panelHosts"))
+            tryCompare(addRoom, "visible", true)
+            verify(waitForPolish(view))
+            verify(waitForFrame(addRoom))
+            mouseClick(addRoom)
+            tryCompare(pane, "opened", true)
+        }
+        openAddRoom()
         field.text = "localhost:65536"
         mouseClick(add)
         verify(channel.status.includes("valid host or IP address"))
+        const feedback = findChild(pane, "roomAddressStatus")
+        verify(feedback && feedback.visible && feedback.text===channel.status)
+        const footer = findChild(view,"channelStatus")
+        verify(!footer.visible || footer.text!==feedback.text,"Do not repeat the room error below the voice toolbar")
+        if (imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/room-address-error-"+data.tag+".png"))
+        }
         compare(channel.joinedHostId, channel.ownId)
         verify(pane.opened)
         const endpoint="127.0.0.1:" + remoteChannel.servicePort
@@ -15971,8 +15995,7 @@ TestCase {
         field.clear()
         verify(channel.closeChat(remoteChannel.ownId))
         verify(channel.removeChannel(remoteChannel.ownId))
-        mouseClick(findChild(view, "addChannel"))
-        tryCompare(pane, "opened", true)
+        openAddRoom()
         const list = findChild(pane, "discoveryList")
         tryVerify(function() { return list.model.some(function(host) { return host.id === remoteChannel.ownId }) })
         const index = list.model.findIndex(function(host) { return host.id === remoteChannel.ownId })
