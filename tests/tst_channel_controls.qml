@@ -9249,7 +9249,17 @@ TestCase {
             const n=pane.game.capacity
             for(let s=0;s<n;++s)
                 verify(visualChild(pane.contentItem,"arcadeAvatar_"+s).visible)
-            const pos=pane.game.data.units[0][0]
+            for(let i=0;i<pane.game.teams;++i) {
+                const label=visualChild(pane.contentItem,"relicTeamScore_"+i)
+                verify(label?.visible && !label.truncated && label.contentWidth<=label.parent.width-2 &&
+                       label.x>=1 && label.x+label.width<=label.parent.width-1,
+                       "Team mana and attack symbols must fit between both portraits")
+            }
+            // Exercise the objective as a one- or two-step destination whenever
+            // a starting scout faces it. The relic must not hide the price.
+            const stone=pane.game.data.stone
+            const scout=n===2 ? Math.floor((stone%7)/2) : 0
+            const pos=pane.game.data.units[scout][0]
             const dst=pos-(n===2 ? 7 : 9)
             if(n>2) {
                 const mate=pane.game.data.units[3*n/2][0]
@@ -9260,12 +9270,19 @@ TestCase {
             const tile=visualChild(pane.contentItem,"relicTile_"+pos)
             const target=visualChild(pane.contentItem,"relicTile_"+dst)
             const before=target.mapToItem(pane.contentItem,0,0)
-            const piece=visualChild(pane.contentItem,"relicPiece_0")
+            const piece=visualChild(pane.contentItem,"relicPiece_"+scout)
             compare(piece.mapToItem(tile,0,0),Qt.point(0,0),"Zoom must not detach a piece from its tile")
             mouseClick(tile)
             tryVerify(()=>target.enabled)
             verify(visualChild(target,"relicStep_1")?.visible,"One free step has a footprint")
             verify(waitForPolish(view))
+            if(n===2 && pos%7===stone%7) {
+                const objective=visualChild(pane.contentItem,"relicTile_"+stone)
+                const steps=visualChild(objective,"relicStep_"+((pos-stone)/7))
+                verify(steps?.visible && objective.enabled,"Show movement cost on the relic itself")
+                const gem=visualChild(objective,"relicGem")
+                verify(gem.mapToItem(objective,0,gem.height).y<=steps.mapToItem(objective,0,0).y+1)
+            }
             if(pane.width>=600) {
                 const actions=visualChild(pane.contentItem,"relicOptions")
                 verify(actions?.visible,"Show legal actions beside the field or in the bottom legend on tablets")
@@ -9344,6 +9361,7 @@ TestCase {
             const chest=visualChild(pane.contentItem,"chest_0")
             const choice=pane.game.data.hand.findIndex(code=>[0,1,6,8,9].includes(code))
             if(choice>=0) {
+                if (data.fullTable) resizeGameWindow(320,680)
                 const held=visualChild(pane.contentItem,"lootCard_"+choice)
                 verify(waitForPolish(view))
                 const before=chest.mapToItem(view.contentItem,0,0)
@@ -9355,6 +9373,8 @@ TestCase {
                 verify(visualChild(pane.contentItem,"lootTargetChest")?.visible)
                 verify(waitForPolish(view))
                 compare(chest.mapToItem(view.contentItem,0,0),before)
+                verify(!detail.truncated && detail.contentHeight<=detail.height+1,
+                       "Even a two-line card description fits without moving the table")
                 verify(detail.mapToItem(table,0,detail.height).y<=0,
                        "Card hints stay in the header, clear of the avatars and chests")
                 if(imageDirectory.length) {
@@ -9364,6 +9384,7 @@ TestCase {
                 }
                 press(held)
                 tryVerify(()=>!held.Accessible.checked)
+                if (data.fullTable) resizeGameWindow(390,760)
             }
             if(imageDirectory.length) {
                 verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))

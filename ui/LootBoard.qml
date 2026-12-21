@@ -122,6 +122,9 @@ ArcadeBoard {
         cueAt("game-trap",effectLayer,effectLayer.tx,effectLayer.ty)
     }
     NumberAnimation { id: flight; target: root; property: "progress"; from: 0; to: 1; duration: 1650 }
+    // Reserve the same two lines for a status or a card, including on hover.
+    FontMetrics { id: hintFont; font: hintText.font }
+    readonly property int statusHeight: Math.max(36,Math.ceil(hintFont.height*2))
     ArcadeLandscape { id:lootAtmosphere; scene:"loot"; match:root.game.id || "" }
     readonly property real candleWave:Math.sin(lootAtmosphere.phase(4900)*2*Math.PI)
     Rectangle { visible: !root.offering; width: parent.width; height: 36; color: "#e3160f25" }
@@ -131,7 +134,7 @@ ArcadeBoard {
         RowLayout {
             visible: !root.offering && !root.readingCard
             Layout.columnSpan: parent.columns
-            Layout.fillWidth: true; Layout.preferredHeight: 36
+            Layout.fillWidth: true; Layout.preferredHeight: root.statusHeight
             Layout.leftMargin: 8; Layout.rightMargin: 8
             Text {
                 color:"#ffd579"; font.bold: true; font.pixelSize: 15
@@ -167,11 +170,13 @@ ArcadeBoard {
         RowLayout {
             visible: root.readingCard
             Layout.columnSpan: parent.columns
-            Layout.fillWidth: true; Layout.preferredHeight: 36
+            Layout.fillWidth: true; Layout.preferredHeight: root.statusHeight
             Layout.leftMargin: 6; Layout.rightMargin: 6
             Label {
+                id: hintText
                 objectName: "lootHandHint"
-                Layout.fillWidth: true; Layout.preferredHeight: Math.max(36,implicitHeight); Layout.minimumWidth: 0
+                Layout.fillWidth: true; Layout.minimumWidth: 0
+                Layout.minimumHeight: 0; Layout.preferredHeight: root.statusHeight
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                 wrapMode: Text.Wrap; fontSizeMode: Text.Fit; minimumPixelSize: 10
                 color: "#fff1cc"; font.bold: true

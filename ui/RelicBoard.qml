@@ -180,6 +180,7 @@ ArcadeBoard {
                     readonly property int base: root.camp(index)
                     readonly property color ink: Info.color(base)
                     readonly property int steps: root.distance(index)
+                    readonly property bool objective: index===root.d.stone
                     readonly property bool moveHere: visible && root.allowed(index,steps,unit)
                     readonly property bool passing: unit>=0 && root.game.sides?.[Math.floor(unit/root.perSeat)]===root.side
                     readonly property bool mine: unit>=0 && Math.floor(unit/root.perSeat)===root.seat
@@ -189,7 +190,7 @@ ArcadeBoard {
                     padding: 0
                     background: Rectangle {
                         radius: root.hex ? width/2 : width*.16
-                        color: tile.moveHere ? (tile.passing ? "#7756efca" : "#99f2ae3b") : tile.base>=0 ? Qt.alpha(tile.ink,.65) : "transparent"
+                        color: tile.moveHere ? (tile.passing ? "#7756efca" : "#ae75451a") : tile.base>=0 ? Qt.alpha(tile.ink,.65) : "transparent"
                         border.color: tile.activeFocus || (tile.mine && tile.unit===root.picked) ? "white" :
                                       tile.moveHere ? (tile.unit<0 ? "#ffdb76" : tile.passing ? "#61ffd5" : "#ff746e") : tile.base>=0 ? Qt.alpha(tile.ink,.8) : "transparent"
                         border.width: tile.moveHere || (tile.mine && tile.unit===root.picked) ? 2 : 1
@@ -201,10 +202,18 @@ ArcadeBoard {
                             Rectangle { anchors.centerIn:parent;width:parent.width*.68;height:width;radius:width/2
                                 color:"#533d4a9e";border.color:"#91f9ff";border.width:2 }
                         }
-                        Loader { anchors.fill:parent; active:tile.index===root.d.stone; sourceComponent: ArcadeToken { kind:"relic" } }
                         Loader {
-                            active: tile.moveHere && tile.unit<0 && tile.index!==root.d.stone
-                            anchors.centerIn:parent
+                            active: tile.objective
+                            anchors.centerIn: parent
+                            width: tile.width*(tile.moveHere ? .56 : 1); height: width
+                            anchors.verticalCenterOffset: tile.moveHere ? -tile.height*.20 : 0
+                            sourceComponent: ArcadeToken { objectName:"relicGem"; kind:"relic" }
+                        }
+                        Loader {
+                            active: tile.moveHere && tile.unit<0
+                            anchors.centerIn: parent
+                            anchors.verticalCenterOffset: tile.objective ? tile.height*.28 : 0
+                            scale: tile.objective ? Math.min(1,tile.height*.32/Math.max(1,height)) : 1
                             sourceComponent: Row {
                                 objectName:"relicStep_"+tile.steps
                                 readonly property bool jump:root.portal(tile.index)
@@ -367,6 +376,10 @@ ArcadeBoard {
                         }
                     }
                     Text {
+                        objectName: "relicTeamScore_"+team.index
+                        width: root.paired ? team.size-3 : implicitWidth
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: 7
                         x: (root.paired ? (parent.width-width)/2 : parent.width-width-4)
                         anchors.verticalCenter: parent.verticalCenter
                         readonly property int card:root.d.cards?.[team.index]??-1
