@@ -626,44 +626,54 @@ public:
 class SceneTrails : public SceneStamps {
     Q_OBJECT
     int selected = -1;
+    // The front of a scale overlaps its neighbour. Quantise only the artwork,
+    // keeping sub-pixel travel and the authoritative collision path unchanged.
+    static constexpr int link = 28;
+    static constexpr int band = link * 2;
+    static QRectF scaleTile(int seat, int sector, bool dim) {
+        return {double(2*cell+sector*link), double(seat*band+dim*link), link, link};
+    }
     void rebuild() {
-        atlas = QImage(cell * 5, cell * (int(palette.size()) + 1), QImage::Format_ARGB32_Premultiplied);
+        atlas = QImage(cell*2 + 8*link, band*int(palette.size())+cell, QImage::Format_ARGB32_Premultiplied);
         atlas.fill(Qt::transparent);
         QPainter p(&atlas);
         p.setRenderHint(QPainter::Antialiasing);
         for (int i = 0; i < palette.size(); ++i) {
-            for (int j = 0; j < 4; ++j) {
-                const bool head = j % 2, own = i == selected;
-                const QPointF center((j + .5) * cell, (i + .5) * cell);
-                p.setOpacity(j >= 2 ? .6 : 1);
+            const bool own = i == selected;
+            const QColor tint(palette[i]);
+            for (int dim = 0; dim < 2; ++dim) {
+                const QPointF center((dim + .5)*cell, (i + .5)*band);
+                p.setOpacity(dim ? .6 : 1);
                 p.setPen(Qt::NoPen);
-                if (own || head) {
-                    p.setBrush(own ? QColor("#fcfffc") : QColor("#051c2e"));
-                    p.drawEllipse(center, head ? 15 : 10, head ? 15 : 10);
+                p.setBrush(own ? QColor("#fcfffc") : QColor("#051c2e"));
+                p.drawEllipse(center,15,15);
+                p.setBrush(tint);
+                p.drawEllipse(center,13,13);
+                for (int sector = 0; sector < 8; ++sector) {
+                    p.save();
+                    p.translate(scaleTile(i,sector,dim).center());
+                    p.rotate(sector*45.);
+                    // Bevels catch the same light along straight runs and through turns.
+                    QLinearGradient cross(0,-9,0,9);
+                    cross.setColorAt(0,tint.lighter(145));
+                    cross.setColorAt(.42,tint);
+                    cross.setColorAt(1,tint.darker(165));
+                    p.setPen(QPen(own ? QColor("#e6feff") : tint.darker(172),1.25));
+                    p.setBrush(cross);
+                    p.drawPolygon(QPolygonF{{-11,0},{-7,-7},{-2,-9},{8,-8},{10,0},
+                                             {8,8},{-2,9},{-7,7}});
+                    p.setPen(Qt::NoPen);
+                    p.setBrush(QColor("#80ffffff"));
+                    p.drawPolygon(QPolygonF{{-7,0},{0,-4},{6,0},{0,2}});
+                    p.setBrush(QColor("#430a2038"));
+                    p.drawPolygon(QPolygonF{{-7,0},{0,2},{6,0},{0,5}});
+                    p.restore();
                 }
-                // Shade once per colour. Even a long coil stays one stamp per segment.
-                const qreal radius = head ? 13 : 9;
-                QRadialGradient light(center - QPointF(3, 4), radius + 5);
-                const QColor tint(palette[i]);
-                light.setColorAt(0, tint.lighter(138));
-                light.setColorAt(.55, tint);
-                light.setColorAt(1, tint.darker(198));
-                p.setBrush(light);
-                p.drawEllipse(center, radius, radius);
-                p.setBrush(QColor("#90ffffff"));
-                p.drawEllipse(center - QPointF(3, 3), 3, 3);
             }
         }
-        const double y = (palette.size() + .5) * cell;
         p.setOpacity(1);
         p.setBrush(QColor("#e7b54b"));
-        p.drawEllipse(QPointF(24, y), 23.5, 23.5);
-        p.setBrush(Qt::NoBrush);
-        for (int i = 0; i < 4; ++i) {
-            p.setOpacity(i >= 2 ? .6 : 1);
-            p.setPen(QPen(QColor(i % 2 ? "#c998ed" : "#62ddff"), 3));
-            p.drawEllipse(QPointF((1.5 + i) * cell, y), 19, 19);
-        }
+        p.drawEllipse(QPointF(cell/2.,palette.size()*band + cell/2.),23.5,23.5);
     }
 
 public:
@@ -686,23 +696,24 @@ public:
             const auto row = rows[i].toList();
             const auto path = row.value(0).toList();
             const auto last = old.value(i).toList().value(0).toList();
-            const int faded = row.value(6).toBool() ? 2 : 0;
-            if (path.isEmpty())
-                continue;
-            auto tile = [](int x, int y) { return QRectF(x * cell, y * cell, cell, cell); };
-            for (int j = int(path.size()) - 1; j >= 0; --j) {
+            const bool dim = row.value(6).toBool();
+            const int y = i * band;
+            for (int j = int(path.size())-1; j >= 0; --j) {
                 const auto end = point(path[j].toInt());
                 auto start = j < last.size() ? point(last[j].toInt()) : end;
                 if (std::abs(start.x() - end.x()) >= 100 || std::abs(start.y() - end.y()) >= 100)
                     start = end;
-                // Clip only the empty border. Leave two pixels for filtered edges.
-                const int pad = j == 0 ? 7 : 12;
-                if (!j && i == carrier)
-                    stamps.append({tile(0, palette.size()), start, end - start});
-                stamps.append({tile(faded + int(j == 0), i).adjusted(pad,pad,-pad,-pad), start, end - start});
-                if (!j && (row.value(4).toBool() || row.value(5).toBool()))
-                    stamps.append(
-                        {tile(faded + (row.value(4).toBool() ? 1 : 2), palette.size()), start, end - start});
+                if (j == 0) {
+                    if (i == carrier)
+                        stamps.append({QRectF(0,palette.size()*band,cell,cell),start,end-start});
+                    stamps.append({QRectF(dim*cell + 7,y+(band-34)/2,34,34),start,end-start});
+                } else {
+                    auto d = point(path[j-1].toInt())-end;
+                    if (std::abs(d.x()) > columns/2.) d.rx() += d.x()<0 ? columns : -columns;
+                    if (std::abs(d.y()) > height()/2.) d.ry() += d.y()<0 ? height() : -height();
+                    const int sector = qRound(std::atan2(d.y(),d.x()) * 4/std::numbers::pi) & 7;
+                    stamps.append({scaleTile(i,sector,dim),start,end-start});
+                }
             }
         }
         update();

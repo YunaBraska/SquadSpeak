@@ -3611,6 +3611,10 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Magnet</source>
+            <translation>Maighnéad</translation>
+        </message>
+        <message>
             <source>Time per round</source>
             <translation>Am in aghaidh an bhabhta</translation>
         </message>

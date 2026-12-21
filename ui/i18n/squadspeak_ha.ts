@@ -3611,6 +3611,10 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Magnet</source>
+            <translation>Maganadisu</translation>
+        </message>
+        <message>
             <source>Time per round</source>
             <translation>Lokacin kowane zagaye</translation>
         </message>

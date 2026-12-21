@@ -3611,6 +3611,10 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Magnet</source>
+            <translation>Μαγνήτης</translation>
+        </message>
+        <message>
             <source>Time per round</source>
             <translation>Χρόνος ανά γύρο</translation>
         </message>

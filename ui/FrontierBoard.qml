@@ -715,11 +715,14 @@ ArcadeBoard {
                         fraction:site.hp/root.costs.hp[site.kind]
                         tint:root.color(site.owner); player:site.owner; zoom:viewport.zoom; local:site.owner===root.seat
                     }
-                    Text {
-                        visible:site.busy; anchors.centerIn:parent
-                        text:"◷ "+site.remaining+(site.queued>1?"   ×"+site.queued:"")
-                        color:"white";style:Text.Outline;styleColor:"#1b2036";font.bold:true;font.pixelSize:15
+                    Loader {
+                        active:site.visible && site.busy; anchors.centerIn:parent
                         scale:Math.min(1,viewport.zoom/2)/viewport.zoom
+                        sourceComponent: ArcadeToken.Counter {
+                            objectName:"frontierClock_"+site.cell; mark:"control"
+                            text:site.remaining+(site.queued>1?"   ×"+site.queued:"")
+                            color:"white";style:Text.Outline;styleColor:"#1b2036";font.pixelSize:15
+                        }
                     }
                     Loader {
                         active:site.visible && site.busy && root.selected?.[0]===site.cell
@@ -1226,7 +1229,7 @@ ArcadeBoard {
                   root.mode==="supply" ? "◆  /  ▤     ↔     "+root.people[0] :
                   root.mode==="move" && root.tactic==="via" ? "⚑  "+(root.waypoint<0?"1 / 2":"2 / 2")+"  ⌖" :
                   root.mode==="rally" ? "⚑   "+qsTr("Rally point")+"   ⌖" :
-                  root.recruits.length ? "◷ "+root.selected[5]+" s"+root.nextShipment+"   "+root.recruits.map(u=>root.people[u]).join("  ›  ")+
+                  root.recruits.length ? root.selected[5]+" s"+root.nextShipment+"   "+root.recruits.map(u=>root.people[u]).join("  ›  ")+
                       "     "+root.recruits.length+"/"+root.costs.trainingSlots :
                   root.selected ? root.buildings[root.kind]+root.nextShipment+(root.selected[3]<root.costs.hp[root.kind]?"  ♥ "+root.selected[3]+"/"+root.costs.hp[root.kind]:"")+
                       (root.cell===root.d.depot?"   +"+root.costs.woodBonus+" "+qsTr("Wood"):"") :
@@ -1427,12 +1430,12 @@ ArcadeBoard {
         }).filter(b=>b!==null)
         if((mode==="site" || mode==="rally") && selected) {
             const b=selected,k=b[2],choices=[]
-            if(b[4] && b[4]!==2) return [{id:"busy",name:"◷",icon:"house"+k,hint:b[5]+" s",lock:true}]
+            if(b[4] && b[4]!==2) return [{id:"busy",name:buildings[k],icon:"house"+k,hint:b[5]+" s",lock:true}]
             costs.train.forEach((unit,i)=>{
                 if(unit.site!==k)return
                 const missing=!ready(unit.need)
                 const why=missing ? "← "+buildings[unit.need] :
-                    recruits.length>=costs.trainingSlots ? "◷ "+recruits.length+"/"+costs.trainingSlots :
+                    recruits.length>=costs.trainingSlots ? recruits.length+"/"+costs.trainingSlots :
                     d.pop>=d.cap ? "♟ "+d.pop+"/"+d.cap :
                     i===0 && d.workers+recruits.length>=8 ? people[0]+" 8/8" : ""
                 choices.push({id:"train_"+i,icon:"person"+i,name:((d.specialists&(1<<i))?"★ ":"")+people[i],

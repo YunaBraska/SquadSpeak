@@ -208,9 +208,17 @@ ArcadeBoard {
         RowLayout {
             Text { text: (root.d.round||1)+"/"+(root.d.total||1); color: "#decaf6"; font.bold: true }
             Label {
-                text: Info.teamName(root.game.id,root.game.sides?.[root.seat]||0)+"   ★ "+(root.game.players?.[root.seat]?.score||0)
-                color: Info.color(root.game.sides?.[root.seat]); Layout.fillWidth: true; elide: Text.ElideRight; font.bold: true
+                objectName:"partyTeam"
+                text:Info.teamName(root.game.id,root.game.sides?.[root.seat]||0)
+                color:Info.color(root.game.sides?.[root.seat]); Layout.minimumWidth:0; elide:Text.ElideRight; font.bold:true
             }
+            ArcadeToken.Counter {
+                objectName:"partyScore"; mark:"classic"
+                text:root.game.players?.[root.seat]?.score||0
+                color:Info.color(root.game.sides?.[root.seat])
+                Accessible.name:qsTranslate("ArcadePane","Points")+" "+text
+            }
+            Item { Layout.fillWidth:true }
             ActionButton { hints:false
                 objectName: "previewSketchFrame"
                 visible: root.canPreview && Theme.reducedMotion
@@ -218,7 +226,18 @@ ArcadeBoard {
                 Accessible.name: Info.variantName("flip") + " " + text
                 onClicked: root.previewFrame=!root.previewFrame
             }
-            Text { text: root.d.phase===1 ? "★ "+root.d.value+"    ◷ "+Info.clock(root.d.seconds) : ""; color: "#ffda8b"; font.bold: true }
+            Text {
+                objectName:"guessReward"
+                visible:root.d.phase===1; font.bold:true
+                text:"+"+(root.d.value||0); color:"#ffda8b"
+                Accessible.name:qsTranslate("ArcadePane","Points")+" "+text
+            }
+            ArcadeToken.Counter {
+                objectName:"roundClock"; mark:"control"
+                visible:root.d.phase===1
+                text:Info.clock(root.d.seconds||0); color:"#ffda8b"
+                Accessible.name:qsTranslate("ArcadePane","Time per round")+" "+text
+            }
         }
         RowLayout {
             objectName:"partyFocus"
@@ -246,13 +265,17 @@ ArcadeBoard {
                             visible:root.drawing && !role.index && root.d.phase!==2
                             anchors.right:parent.right; anchors.bottom:parent.bottom; anchors.margins:-3
                             width:20; height:width; radius:10; color:"#ffde94"; z:5
-                            Text { anchors.centerIn:parent; text:"✎";font.pixelSize:16; color:"#362042" }
+                            Glyph { anchors.centerIn:parent; symbol:"arcade-relay"; width:16; height:16; color:"#362042" }
                         }
+                    }
+                    Glyph {
+                        visible:!role.index && !root.drawing; symbol:"arcade-relay"; color:role.activeRole ? "#fff0c4" : "#b8aac9"
+                        width:16; height:16
                     }
                     Label {
                         Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText
                         color: role.activeRole ? "#fff0c4" : "#b8aac9"; font.bold: role.activeRole
-                        text: (role.index ? "?  " : root.drawing ? "" : "✎  ")+(root.game.players?.[role.who]?.name||"")
+                        text: (role.index ? "?  " : "")+(root.game.players?.[role.who]?.name||"")
                         Accessible.name: role.activeRole ? Info.turnLabel(root.game.players,root.seat,role.who) : text
                     }
                 }
@@ -741,7 +764,7 @@ ArcadeBoard {
             }
             Label { text: (root.d.strokes?.length||0)+"/"+root.limit; color: "#ddccea"; Layout.fillWidth: true }
             ActionButton { hints:false
-                text: qsTr("Clear")
+                objectName:"clearDrawing"; text: qsTr("Clear")
                 enabled: !root.clearing && (root.acknowledged>0 || root.pending.length>0)
                 onClicked: {
                     root.clearing=!!(root.acknowledged || root.submitted)

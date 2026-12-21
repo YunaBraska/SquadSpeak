@@ -3611,6 +3611,10 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Magnet</source>
+            <translation>అయస్కాంతం</translation>
+        </message>
+        <message>
             <source>Time per round</source>
             <translation>ప్రతి రౌండ్ సమయం</translation>
         </message>

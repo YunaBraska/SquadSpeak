@@ -85,7 +85,6 @@ ArcadeBoard {
         const score=game.players?.[seat]?.score || 0
         if(visible && old[seat] && current[seat]){
             if(old[seat][3]<current[seat][3]) {
-                delta=old[seat][1]===current[seat][1] ? "◈" : "✹ −"+(old[seat][1]-current[seat][1])
                 const body=old[seat][0]
                 fracture.pos=current[seat][0][0]
                 fracture.source=current[seat][7]-1
@@ -112,9 +111,12 @@ ArcadeBoard {
                         marks.push({pos:path[k],ours:false,i:Math.abs(nearest-k)})
                 }
                 fracture.trace=marks
-                fracture.loss=delta
+                feedback.stop()
+                feedbackPhase=1
+                fracture.loss=lost ? "−"+lost : ""
+                fracture.blocked=!lost && old[seat][1]>3 && !!old[seat][4] && !current[seat][4]
                 fractureMark.restart()
-                feedback.restart(); cueAt("game-trap",field,fracture.x,fracture.y)
+                cueAt("game-trap",field,fracture.x,fracture.y)
             } else if(mode!=="territory" && previousScore>=0 && score>previousScore) {
                 delta="+"+(score-previousScore)+" ★"
                 feedback.restart()
@@ -129,6 +131,7 @@ ArcadeBoard {
         highlightedSeat<0 || highlightedSeat===i ? Info.playerColor(i) : "#65"+Info.playerColor(i).slice(1))
     onTrailInksChanged: if(current.length && bodies) refreshTrails()
     function refreshTrails() {
+        Qt.callLater(field.layoutTags)
         bodies.snapshot(current,old,trailInks,seat,
                         mode==="baton" ? (d.token?.[2] ?? -1) : -1)
     }
@@ -148,45 +151,92 @@ ArcadeBoard {
         height: width*root.arenaH/root.arenaW; rotation: root.tall?90:0
         anchors.centerIn: parent; anchors.verticalCenterOffset: (5-hudHeight)/2
         readonly property real headSize: Math.max(21,Math.min(39,width*42/root.arenaW))
-        readonly property real tagLimit: Math.max(52,Math.min(90,(root.tall?height:width)/5.5))
-        // Decide once per snapshot, in screen coordinates. Reserve the local name first.
-        readonly property var labelSide: {
-            const result=[], used=[]
-            if(!root.current.length)return result
-            const span=root.tall?height:width, depth=root.tall?width:height, gap=headSize/2+13
+        readonly property real tagLimit: Math.max(52,Math.min(96,(root.tall?height:width)/4))
+        // Reserve the swept area of each name once per snapshot. Interpolated
+        // positions are only used when drawing, never for a new layout pass.
+        readonly property var slots:[{x:0,y:-1},{x:0,y:1},{x:-1,y:0},{x:1,y:0},
+                                     {x:-.55,y:-1},{x:.55,y:-1},{x:-.55,y:1},{x:.55,y:1},
+                                     {x:-1,y:-1},{x:1,y:-1},{x:-1,y:1},{x:1,y:1}]
+        property var labelSide:[]
+        onVisibleChanged:if(visible)Qt.callLater(layoutTags)
+        onWidthChanged:Qt.callLater(layoutTags)
+        onHeightChanged:Qt.callLater(layoutTags)
+        onRotationChanged:Qt.callLater(layoutTags)
+        function layoutTags() {
+            const result=[], used=[], obstacles=[]
+            const n=root.current.length, w=root.arenaW
+            if(!visible || !n)return
+            const span=root.tall?height:width, depth=root.tall?width:height, r=headSize/2
             function project(x,y) {
-                const px=x*width/root.arenaW, py=y*height/root.arenaH
+                const px=x*width/w, py=y*height/root.arenaH
                 return root.tall ? {x:height-py,y:px} : {x:px,y:py}
             }
-            const heads=root.current.map(snake=>{
-                const p=snake[0][0]
-                return project(p%root.arenaW,Math.floor(p/root.arenaW))
+            function point(pos) { return project(pos%w,Math.floor(pos/w)) }
+            function sweep(a,b,rx,ry) {
+                return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,
+                        rx:rx+Math.abs(a.x-b.x)/2,ry:ry+Math.abs(a.y-b.y)/2}
+            }
+            const paths=root.current.map((snake,i)=>{
+                const p=snake[0][0], prev=root.old[i]?.[0]?.[0]??p
+                const a=point(p), b=project(Math.abs(p%w-prev%w)<100 ? prev%w : p%w,
+                    Math.abs(Math.floor(p/w)-Math.floor(prev/w))<100 ? Math.floor(prev/w) : Math.floor(p/w))
+                const face=sweep(a,b,r,r)
+                face.player=i
+                obstacles.push(face)
+                if(i===root.seat) {
+                    const ang=(root.course+rotation)*Math.PI/180
+                    const tip=sweep(a,b,7,7)
+                    tip.x+=(r+9)*Math.cos(ang)
+                    tip.y+=(r+9)*Math.sin(ang)
+                    tip.course=true
+                    obstacles.push(tip)
+                }
+                return {a,b}
             })
-            // Keep the two scarce pickups visible even while the name travels
-            // from the previous head position. Ordinary fruit stays low priority.
-            const specials=[]
             for(const {from,to} of root.pickups)if(to[2]>=3) {
-                specials.push(project(to[0],to[1]))
-                if(from!==to)specials.push(project(from[0],from[1]))
+                const pad=field.pickupScale*21
+                obstacles.push(sweep(project(from[0],from[1]),project(to[0],to[1]),pad,pad))
             }
-            const pad=field.pickupScale*24
-            for(let k=0;k<heads.length;++k) {
-                const i=(k+Math.max(0,root.seat))%heads.length, y=heads[i].y
-                const half=i===root.seat || root.game.capacity<=8 ? 55 : tagLimit/2
-                const x=Math.max(half+2,Math.min(span-half-2,heads[i].x))
-                const clear=pos=>pos>=10 && pos<depth-10 &&
-                    !specials.some(p=>Math.abs(p.x-x)<half+pad && Math.abs(p.y-pos)<9+pad)
-                const fits=pos=>clear(pos) &&
-                    !used.some(tag=>Math.abs(x-tag.x)<half+tag.half+2 && Math.abs(pos-tag.y)<20) &&
-                    !heads.some(h=>Math.abs(x-h.x)<half+headSize/2 && Math.abs(pos-h.y)<headSize/2+10)
-                // Never cover a neighbour just to squeeze in a name. Tap or hover
-                // still reveals any crowded player without moving their hit area.
-                const first=i===root.seat && Math.sin((root.course+rotation)*Math.PI/180)<-.4 ? 1 : -1
-                result[i]=fits(y+first*gap) ? first : fits(y-first*gap) ? -first :
-                    (i===root.seat || i===root.highlightedSeat) ? (clear(y+gap)||y-gap<10 ? 1 : -1) : 0
-                if(result[i]) used.push({x,y:y+result[i]*gap,half})
+            const options=slots
+            const prior=labelSide
+            let changed=prior.length!==n
+            for(let k=0;k<n;++k) {
+                const i=(k+Math.max(0,root.seat))%n, {a,b}=paths[i]
+                const half=(heads.itemAt(i)?.tagWidth || 110)/2
+                const neck=root.current[i][0].slice(1,6).map(point)
+                // Keep a clear position rather than jumping back to the
+                // default on every bend. Corners are the last resort.
+                const important=i===root.seat || i===root.highlightedSeat
+                let best=Infinity, chosen
+                const last=prior[i]
+                for(let j=-1;j<options.length;++j) {
+                    const slot=j<0 ? last : options[j]
+                    if(!slot || (j>=0 && slot===last))continue
+                    const dx=slot.x*(r+half+6), dy=slot.y*(r+15)
+                    const clamp=x=>Math.max(half+2,Math.min(span-half-2,x))
+                    const x=clamp(a.x+dx), from=clamp(b.x+dx)
+                    if(!dy && Math.min(Math.abs(a.x-x),Math.abs(b.x-from))<half+r+3)continue
+                    const tag=sweep({x,y:a.y+dy},{x:from,y:b.y+dy},half+1,9)
+                    if(tag.y<tag.ry || tag.y>depth-tag.ry)continue
+                    const hit=p=>Math.abs(p.x-tag.x)<tag.rx+p.rx && Math.abs(p.y-tag.y)<tag.ry+p.ry
+                    if(used.some(hit))continue
+                    let cost=neck.some(p=>Math.abs(p.x-tag.x)<tag.rx+3 && Math.abs(p.y-tag.y)<tag.ry+3)?1:0
+                    for(const p of obstacles) {
+                        if(p.player!==i && hit(p)) {
+                            const covered=Math.abs(p.x-tag.x)<tag.rx && Math.abs(p.y-tag.y)<tag.ry
+                            cost+=covered ? (p.course ? 12 : 7) : 4
+                            if(!important || cost>=best)break
+                        }
+                    }
+                    if(cost>=best || (cost>=4 && !important))continue
+                    best=cost; result[i]=slot; chosen=tag
+                    if(!cost)break
+                }
+                if(chosen)used.push(chosen)
+                if(result[i]!==last)changed=true
             }
-            return result
+            result.length=n
+            if(changed)labelSide=result
         }
         component Layer: Canvas {
             smooth:false
@@ -372,6 +422,10 @@ ArcadeBoard {
             property var remnants:[]
             property int pos: 0
             property string loss
+            property bool blocked:false
+            readonly property real screenX:root.tall ? field.height-y : x
+            readonly property real screenY:root.tall ? x : y
+            readonly property real above:screenY>=46 ? -44 : 20
             property int source:0
             property real bearing: NaN
             Item {
@@ -402,15 +456,20 @@ ArcadeBoard {
                 }
                 Loader {
                     active:fractureMark.running && fracture.source%16!==root.seat
-                    width:25;height:25;x:fracture.x>field.width-55 ? -23:34;y:6
+                    width:25;height:25;x:fracture.screenX>(root.tall?field.height:field.width)-44 ? -25:36;y:6
                     sourceComponent: ArcadeAvatar {
                         objectName:"trailCollisionOwner"
                         pane:root.pane;seat:fracture.source%16
                     }
                 }
             }
+            ArcadeToken.Pickup {
+                visible:fracture.blocked; kind:3; width:30;height:30
+                x:-width/2;y:fracture.above
+            }
             Text {
-                x:-width/2;y:-43;text:fracture.loss;font.bold:true;font.pixelSize:17
+                x:Math.max(-fracture.screenX,Math.min(-width/2,(root.tall?field.height:field.width)-fracture.screenX-width))
+                y:fracture.above;text:fracture.loss;font.bold:true;font.pixelSize:17
                 style:Text.Outline;styleColor:"#160c25";color:"#ffb79b"
             }
         }
@@ -444,6 +503,10 @@ ArcadeBoard {
                 focusBoard:root; pane: root.pane; seat: index
                 opacity:root.emphasis(index)
                 z:index===root.highlightedSeat ? 3 : index===root.seat ? 2 : 1
+                readonly property bool holder:root.d.token?.[2]===index
+                readonly property real tagWidth:Math.min(root.game.capacity>8 && index!==root.seat ? field.tagLimit : 110,
+                                                        label.implicitWidth+10+(holder?14:0))
+                onTagWidthChanged:Qt.callLater(field.layoutTags)
                 readonly property int pos: root.current[index]?.[0]?.[0] || 0
                 readonly property int prev: root.old[index]?.[0]?.[0] ?? pos
                 function blend(a,b) { return Math.abs(a-b)<100 ? a+(b-a)*root.fraction : b }
@@ -472,14 +535,29 @@ ArcadeBoard {
                         }
                     }
                 }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    visible: head.index===root.seat && root.feedbackPhase<1 && root.delta.startsWith("+")
-                    text: root.delta; font.bold: true; font.pixelSize: 16
-                    style: Text.Outline; styleColor: "#160c25"
-                    color: "#ffe275"
-                    opacity: Math.min(1,(1-root.feedbackPhase)*2)
-                    y: parent.height+4+(Theme.reducedMotion ? 0 : 19*root.feedbackPhase)
+                // A shield on the left and magnetic poles on the right can
+                // coexist. Keep them outside the avatar at every map scale.
+                SceneFigure {
+                    readonly property bool shield:!!root.current[head.index]?.[4]
+                    readonly property bool magnet:!!root.current[head.index]?.[5]
+                    visible:shield || magnet
+                    anchors.fill:parent;anchors.margins:-9
+                    pixels:96
+                    design:visible ? "trail/status/"+Number(shield)+Number(magnet) : ""
+                    onPaintPose:c=>{
+                        if(shield) {
+                            c.path([12,23,4,26,3,48,9,66,23,81,27,76,15,62,11,45],
+                                   "#56edff","#101930",2)
+                            c.path([6,30,7,48,12,62],"","#edffff",3)
+                        }
+                        if(magnet) {
+                            const arc=[80,25,88,36,90,48,88,60,80,71]
+                            c.path(arc,"","#101930",11)
+                            c.path(arc,"","#d892ff",7)
+                            c.path([80,25,84,31],"","#ffffff",7)
+                            c.path([80,71,84,65],"","#ffffff",7)
+                        }
+                    }
                 }
                 Rectangle {
                     visible: root.mode==="baton"
@@ -490,17 +568,19 @@ ArcadeBoard {
                 Rectangle {
                     readonly property real centerX:root.tall?field.height-head.y-head.height/2:head.x+head.width/2
                     readonly property real span:root.tall?field.height:field.width
-                    x:head.width/2+Math.min(span-width-2,Math.max(2,centerX-width/2))-centerX
-                    visible:!!field.labelSide[head.index]
-                    y:field.labelSide[head.index]>0 ? head.height+4:-height-4
+                    readonly property var slot:field.labelSide[head.index]
+                    readonly property real dx:(slot?.x||0)*(head.width/2+width/2+6)
+                    x:head.width/2+Math.min(span-width-2,Math.max(2,centerX+dx-width/2))-centerX
+                    visible:!!slot
+                    y:(head.height-height)/2+(slot?.y||0)*(head.height/2+15)
                     border.color: head.index===root.seat ? "white" : "transparent"
                     border.width: head.index===root.seat ? 1 : 0
-                    radius: 7; width: Math.min(root.game.capacity>8 && head.index!==root.seat?field.tagLimit:110,label.implicitWidth+10+flag.width); height: 17
+                    radius: 7; width:head.tagWidth; height: 17
                     color: "#d60c1127"
                     Glyph {
                         id:flag
-                        x:3; y:2; height:13; width:visible?14:0; color:"#ffe279"
-                        visible:root.d.token?.[2]===head.index; symbol:"arcade-baton"
+                        x:3; y:2; height:13; width:head.holder?14:0; color:"#ffe279"
+                        visible:head.holder; symbol:"arcade-baton"
                         description:Info.variantName("baton","trail")
                     }
                     Text { id: label; objectName: "snakeName_"+head.index; anchors.verticalCenter:parent.verticalCenter
@@ -530,10 +610,12 @@ ArcadeBoard {
     RowLayout {
         anchors.bottom:parent.bottom; anchors.horizontalCenter:parent.horizontalCenter
         width:parent.width-18; height:field.hudHeight
-        spacing:width<360 ? 5 : 10
-        Text {
+        spacing:width<400 ? 5 : 10
+        ArcadeToken.Counter {
+            objectName:"roundClock"; mark:"control"
             readonly property bool urgent:root.d.seconds<=15
-            text:"◷ "+Info.clock(root.d.seconds||0)
+            text:Info.clock(root.d.seconds||0)
+            Accessible.name:qsTranslate("ArcadePane","Game time")+" "+text
             color:urgent ? "#ffac80" : "white";font.bold:true
             font.pixelSize:urgent ? 17 : 15
         }
@@ -554,6 +636,7 @@ ArcadeBoard {
             color:root.mode==="territory" ? Info.playerColor(root.seat) : "#ffe279"
             font.bold:true; font.pixelSize:14
             Layout.fillWidth:true
+            Layout.minimumWidth:leftPadding+totalWidth.implicitWidth
             horizontalAlignment:Text.AlignHCenter
             Accessible.name:title+" "+total
             leftPadding:19
@@ -562,7 +645,32 @@ ArcadeBoard {
                 x:Math.max(0,(points.width-points.leftPadding-points.contentWidth)/2)
                 width:16;height:16;color:points.color;symbol:"arcade-"+root.mode
             }
+            Text {
+                anchors.horizontalCenter:parent.horizontalCenter
+                visible:root.feedbackPhase<1
+                text:root.delta; font.bold:true; font.pixelSize:16
+                style:Text.Outline; styleColor:"#160c25"; color:"#ffe275"
+                opacity:Math.min(1,(1-root.feedbackPhase)*2)
+                y:-height-(Theme.reducedMotion ? 0 : 13*root.feedbackPhase)
+            }
+            Text { id:totalWidth; visible:false; font:points.font; text:points.total }
             Text { id:implicitText; visible:false; font:points.font; text:points.title+" "+points.total }
+        }
+        Row {
+            visible:!!root.stats[3] || !!root.stats[4]
+            spacing:-2
+            ArcadeToken.Pickup {
+                objectName:"trailShield"; kind:3; width:26; height:26
+                visible:!!root.stats[3]
+                Accessible.role:Accessible.Graphic
+                Accessible.name:qsTranslate("ConvoyBoard","Shield")
+            }
+            ArcadeToken.Pickup {
+                objectName:"trailMagnet"; kind:4; width:26; height:26
+                visible:!!root.stats[4]
+                Accessible.role:Accessible.Graphic
+                Accessible.name:qsTranslate("ArcadePane","Magnet")
+            }
         }
         Text {
             objectName:"trailPlace"
@@ -578,15 +686,17 @@ ArcadeBoard {
             visible:root.mode==="symbiosis" && root.ability[1]>=0
             text:root.ability[2]+"s";color:"#ffe279";font.bold:true
         }
-        Text {
-            text:"〰︎ "+(root.stats[0]||0)+(root.stats[1]>root.stats[0]?" / "+root.stats[1]:"")
+        ArcadeToken.Counter {
+            objectName:"trailLength"; mark:"length"
+            text:(root.stats[0]||0)+(root.width>=420 && root.stats[1]>root.stats[0]?" / "+root.stats[1]:"")
             Accessible.name:text+" "+qsTranslate("ArcadePane","Longest")+" "+(root.stats[1]||0)
-            color:Info.playerColor(root.seat);font.bold:true;font.pixelSize:14
+            color:Info.playerColor(root.seat)
         }
-        Text {
-            text:"✹︎ "+(root.stats[2]||0)
+        ArcadeToken.Counter {
+            objectName:"trailCrashes"; mark:"impact"
+            text:root.stats[2]||0
             Accessible.name:qsTranslate("ArcadePane","Crashes")+" "+(root.stats[2]||0)
-            color:"#ffab8b";font.bold:true;font.pixelSize:14
+            color:"#ffab8b"
         }
         ActionButton {
             visible:root.mode==="shed"

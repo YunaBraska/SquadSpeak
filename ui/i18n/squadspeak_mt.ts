@@ -3611,6 +3611,10 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Magnet</source>
+            <translation>Kalamita</translation>
+        </message>
+        <message>
             <source>Time per round</source>
             <translation>Ħin għal kull rawnd</translation>
         </message>

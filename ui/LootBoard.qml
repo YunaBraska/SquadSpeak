@@ -135,9 +135,11 @@ ArcadeBoard {
             Layout.columnSpan: parent.columns
             Layout.fillWidth: true; Layout.preferredHeight: root.statusHeight
             Layout.leftMargin: 8; Layout.rightMargin: 8
-            Text {
-                color:"#ffd579"; font.bold: true; font.pixelSize: 15
-                text: (root.d.reverse?"↺ ":"↻ ")+(root.d.round||1)
+            ArcadeToken.Counter {
+                objectName:"treasureRound"
+                color:"#ffd579"; font.pixelSize:15
+                mark:root.d.reverse ? "counterclockwise" : "clockwise"
+                text:root.d.round||1
             }
             Text {
                 color: "#fff1cc"; font.bold: true; font.pixelSize: 14; textFormat: Text.PlainText
@@ -145,7 +147,7 @@ ArcadeBoard {
                 readonly property bool waiting: root.drafting || (root.d.stage==="place" && !root.placing)
                 text: waiting ? "✓ "+(root.d.ready||[]).filter((v,i)=>v && root.d.life?.[i]).length+"/"+
                                 (root.d.life||[]).filter(v=>v>0).length :
-                      root.placing ? qsTr("Place a trap") : root.refilling ? "✦   ↻   ✦" :
+                      root.placing ? qsTr("Place a trap") : root.refilling ? "" :
                       root.suggesting ? root.labels[11]+" → ?" :
                       root.canTrade ? root.game.players[root.d.merchant].name+" ⇄" :
                       root.d.briber!==undefined && root.d.briber!==root.d.turn ? root.labels[10]+" · "+Info.turnLabel(root.game.players,root.seat,root.d.turn) :
@@ -436,10 +438,12 @@ ArcadeBoard {
                             anchors.fill: parent; anchors.margins: -3; z: 5
                             visible: chest.sprung
                             radius: 8; color: "transparent"; border.width: 2; border.color: root.blast
-                            Text {
-                                anchors.centerIn: parent
-                                text: "✹"; color: root.blast; font.pixelSize: Math.max(16,chest.height*.64)
-                                style: Text.Outline; styleColor: "#421d35"
+                            Glyph {
+                                objectName:"trapImpact"
+                                anchors.centerIn:parent
+                                width:Math.max(16,chest.height*.64); height:width
+                                symbol:"arcade-impact"; color:root.blast
+                                description:qsTr("Trap")
                             }
                         }
                         rotation: sprung && !Theme.reducedMotion && root.progress<root.wakeAt ?
@@ -508,6 +512,11 @@ ArcadeBoard {
             ArcadeBurst {
                 width: Math.min(felt.width,felt.height); height:width; anchors.centerIn:parent
                 visible: root.refilling; progress: root.progress; ink:"#ffce63"
+            }
+            Glyph {
+                anchors.centerIn:parent; visible:root.refilling
+                symbol:root.d.reverse ? "arcade-counterclockwise" : "arcade-clockwise"
+                width:36; height:36; color:"#ffed92"
             }
             Item {
                 id: effectLayer; anchors.fill: parent; z: 5
@@ -662,7 +671,7 @@ ArcadeBoard {
                     objectName:"lootImpactHeart"
                     readonly property int displayLife: effectLayer.receiver?.displayLife ?? 0
                     readonly property bool reward: root.hit || root.gold
-                    readonly property real showAt: reward ? root.arrival : root.refilling ? .3 : 0
+                    readonly property real showAt: reward ? root.arrival : 0
                     readonly property real rise: Theme.reducedMotion ? 0 : 9*Math.max(0,root.progress-showAt)/(1-showAt)
                     readonly property var seat: reward ? effectLayer.receiver : null
                     // A reward floats just inside the player's edge, clear of their portrait.
@@ -671,7 +680,7 @@ ArcadeBoard {
                        Math.max(0,Math.min(parent.width-width,effectLayer.tx-width/2))
                     y: !seat ? (parent.height-height)/2 : table.sides ? effectLayer.ty-height/2 :
                        effectLayer.ty<parent.height/2 ? seat.y+seat.height+rise : seat.y-height-rise
-                    text: root.gold ? "+1" : root.hit ? "−1 ♥" : root.refilling ? "✦  ↻  ✦" :
+                    text: root.gold ? "+1" : root.hit ? "−1 ♥" :
                           root.effect.startsWith("card") && !exchange.giver ? root.labels[Number(root.effect.slice(4))]||"" : ""
                     color: root.hit ? "#ff8f87" : "#ffed92"
                     style: Text.Outline; styleColor: "#380f24"; font.pixelSize: 24; font.bold: true

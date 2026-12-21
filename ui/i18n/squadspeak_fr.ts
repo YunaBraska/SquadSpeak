@@ -3611,6 +3611,10 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Magnet</source>
+            <translation>Aimant</translation>
+        </message>
+        <message>
             <source>Time per round</source>
             <translation>Temps par manche</translation>
         </message>

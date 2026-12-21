@@ -4,6 +4,21 @@ import Squad.Scene 1.0
 // Fixed internal coordinates keep bevels, lighting and silhouettes consistent at any zoom.
 Canvas {
     id: token
+    // A counter stays numeric when a system font has no game symbols.
+    component Counter: Text {
+        id: counter
+        required property string mark
+        font.bold:true
+        font.pixelSize:14
+        leftPadding:font.pixelSize+3
+        Accessible.role:Accessible.StaticText
+        Glyph {
+            width:counter.font.pixelSize; height:width
+            anchors.verticalCenter:parent.verticalCenter
+            symbol:"arcade-"+counter.mark; color:counter.color
+            Accessible.ignored:true
+        }
+    }
     // A single, cached face for the airborne prize, prices and tiny HUD icons.
     component Coin: SceneFigure {
         design: "coin"

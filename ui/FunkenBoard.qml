@@ -651,12 +651,13 @@ ArcadeBoard {
     component TerritoryToggle:Button {
         id:toggle
         objectName:visible?"funkenOwnership":""
-        text:"◫";padding:0
+        padding:0
         Layout.preferredWidth:44;Layout.preferredHeight:hud.twoRows?26:36
         Accessible.name:qsTr("Ownership")
         Accessible.checkable:true;Accessible.checked:root.territory
-        contentItem:Text {text:toggle.text;color:root.territory?"#ffe09a":"#becdb0"
-            font.pixelSize:17;horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter}
+        contentItem:Item {
+            Glyph { anchors.centerIn:parent; symbol:"arcade-territory"; color:root.territory?"#ffe09a":"#becdb0" }
+        }
         background:ArcadeKey {control:toggle;surface:"#203f3c";ink:"#e0ce92";selected:root.territory}
         onClicked:root.territory=!root.territory
     }
@@ -695,8 +696,12 @@ ArcadeBoard {
         visible:!inspector.visible
         readonly property bool beside:root.lowLandscape
         readonly property bool tight:width<210
-        height:(root.width<520?61:68)+48
-        width:beside ? Math.min(268,root.width*.5) : Math.min(430,root.width)
+        // The hand keeps its footprint when rotation or confirmation appears.
+        // Leave the board most of the height in a short landscape window.
+        readonly property int edge:beside ? 53 :
+            Math.floor(Math.max(53,Math.min(96,(root.height-hud.height)*.17,(width-144)/3)))
+        height:edge+56
+        width:beside ? Math.min(268,root.width*.5) : Math.min(456,root.width)
         x:beside ? root.width-width : (root.width-width)/2
         y:beside ? (root.height+hud.height-height)/2 : root.height-height
         color:"#ee203b42";radius:beside || width<root.width ? 10 : 0
@@ -762,27 +767,41 @@ ArcadeBoard {
                     readonly property bool chosen:root.choice===index
                     highlighted:chosen && root.mine
                     enabled:root.mine && root.sites.some(s=>s[1]&(15<<(4*index)));objectName:"funkenPiece_"+index
-                    Layout.fillWidth:true;Layout.preferredWidth:57
+                    Layout.fillWidth:true;Layout.preferredWidth:controls.edge
                     Accessible.name:Art.symbols[pair[0]]
                     onClicked:{
                         root.choice=index;root.turns=0;root.showSpots=true;root.inspected=-1
                         if(root.selected>=0) root.orient(root.selected,0)
                     }
-                    contentItem:TileImage {
-                        terrainId:offer.pair[0];mask:offer.chosen?root.direction:offer.pair[1]
-                        opacity:offer.enabled ? 1 : root.mine ? .35 : .73
-                        Rectangle {
-                            anchors.horizontalCenter:parent.horizontalCenter;y:parent.height-3
-                            visible:offer.chosen && root.mine
-                            width:parent.width*.78;height:3;radius:1.5;color:"#fff0a7"
+                    background:Item {}
+                    contentItem:Item {
+                        TileImage {
+                            objectName:"handTile_"+offer.index
+                            anchors.centerIn:parent
+                            width:Math.max(0,Math.min(parent.width,parent.height)-4); height:width
+                            terrainId:offer.pair[0];mask:offer.chosen?root.direction:offer.pair[1]
+                            opacity:offer.enabled ? 1 : root.mine ? .35 : .73
+                            Rectangle {
+                                anchors.fill:parent;anchors.margins:-2
+                                visible:offer.highlighted || offer.visualFocus || (offer.enabled && offer.hovered)
+                                radius:5;color:"transparent";border.width:offer.highlighted ? 3 : 1
+                                border.color:offer.highlighted ? "#ffdf80" : "#c2eeff"
+                            }
+                            Glyph {
+                                anchors.right:parent.right;anchors.bottom:parent.bottom
+                                visible:root.d.contracts?.includes(offer.pair[0])??false
+                                symbol:"arcade-bounty";color:"#fff5ae"; width:16;height:16
+                            }
                         }
-                        Text {anchors.right:parent.right;anchors.bottom:parent.bottom;visible:root.d.contracts?.includes(offer.pair[0])??false
-                            text:"✦";font.pixelSize:13;color:"#ffe7a0";style:Text.Outline;styleColor:"#41534c"}
                     }
                 }
             }
             TileButton {
-                objectName:"funkenRotate";text:"↻";visible:root.mine && !!root.card[1] && root.card[1]!==15
+                objectName:"funkenRotate"
+                contentItem:Item {
+                    Glyph { anchors.centerIn:parent; symbol:"arcade-clockwise"; color:"#ffe69c"; width:25; height:25 }
+                }
+                visible:root.mine && !!root.card[1] && root.card[1]!==15
                 enabled:visible
                 Accessible.name:qsTranslate("GameHelp","Rotate")
                 Layout.preferredWidth:Math.max(44,Math.min(58,controls.width*.15))

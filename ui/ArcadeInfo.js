@@ -111,6 +111,20 @@ function mark(c,id,x,y,size,ink) {
     case "symbiosis": ring(7.5,12,5.5); ring(16.5,12,5.5); break
     case "core": line(12,2,21,12,12,22,3,12,12,2); ring(12,12,2); break
     case "escort": line(7,4,14,12,7,20,1,12,7,4); line(13,12,23,12); line(19,8,23,12,19,16); break
+    case "length":
+        c.beginPath(); c.moveTo(2,18)
+        c.bezierCurveTo(17,21,6,6,17,6); c.stroke()
+        ring(19,6,2.6)
+        break
+    case "impact":
+        line(12,2,15,7,21,5,19,12,23,17,16,17,12,22,9,17,2,19,5,12,2,6,9,8,12,2)
+        break
+    case "counterclockwise":
+    case "clockwise":
+        if(id==="counterclockwise") { c.translate(24,0); c.scale(-1,1) }
+        c.beginPath(); c.arc(12,12,8,.86,Math.PI*2); c.stroke()
+        line(15,9,20,12,23,7)
+        break
     case "control": ring(12,12,9); line(12,6,12,12,16,14); break
     case "rescue":
         line(12,21,2,11,2,7,5,4,9,4,12,7,15,4,19,4,22,7,22,11,12,21); line(9,12,15,12); line(12,9,12,15)

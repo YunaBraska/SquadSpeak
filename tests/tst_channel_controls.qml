@@ -6545,6 +6545,9 @@ TestCase {
             verify(aim && aim.visible,"The dragon targets the affected player first")
             const origin=visualChild(host.contentItem,"trapOrigin_1")
             verify(origin && origin.visible,"The opened chest stays marked through the dragon strike")
+            verify(visualChild(origin,"trapImpact")?.visible,"The trapped chest has a drawn impact marker")
+            const round=visualChild(host.contentItem,"treasureRound")
+            verify(round?.visible && round.text===String(host.game.data.round),"Show the turn direction without a symbol font")
             verify(heart && heart.displayLife===life,"The heart breaks at impact")
             if(imageDirectory.length) {
                 verify(waitForFrame(view.contentItem))
@@ -7108,11 +7111,15 @@ TestCase {
             const d=host.game.data
             const k=d.offer.findIndex((t,k)=>!!t[1] && field.sites.some(s=>s[1]&(15<<(4*k))))
             press("funkenPiece_"+Math.max(0,k))
+            const tile=visualChild(host.contentItem,"handTile_"+Math.max(0,k))
             if(k>=0 && d.offer[k][1]!==15)press("funkenRotate")
             verify(field.frontier.length>0)
             const cell=field.frontier[Math.floor(field.frontier.length/2)]
             press("funkenCell_"+cell)
             verify(field.ready && (field.rotations(cell)&(1<<field.turns)))
+            verify(waitForPolish(view))
+            verify(tile.visible && tile.width>0 && Math.abs(tile.width-tile.height)<=1,
+                   "Adding confirm and rotation actions never stretches the selected landscape")
             compare(host.game.data.moves,i*2)
             if((i===0 && (field.preview.allowed&1)) || (!split && k>=0 && field.preview.allowed===3)) {
                 press("funkenGuard_0")
@@ -7423,6 +7430,15 @@ TestCase {
         const submit=visualChild(host.contentItem,"partySubmit")
         const feedback=visualChild(host.contentItem,"partyFeedback")
         verify(answer && submit && feedback)
+        const score=visualChild(host.contentItem,"partyScore")
+        verify(score?.visible && score.text===String(host.game.players[0].score),"The score stays visible when the team name is elided")
+        const squad=visualChild(host.contentItem,"partyTeam")
+        verify(squad?.visible && score.x>=squad.x+squad.width && score.x-(squad.x+squad.paintedWidth)<16,
+               "Keep the score beside the team, separate from the points for solving the word")
+        const potential=visualChild(host.contentItem,"guessReward")
+        compare(potential.text,"+"+host.game.data.value)
+        const timer=visualChild(host.contentItem,"roundClock")
+        verify(timer?.visible && /^\d+:\d\d$/.test(timer.text),"The countdown is readable without a symbol font")
         verify(answer.height>=44 && submit.width>=44 && submit.height>=44,"The guess and submit controls need full-sized touch targets")
         const feather=visualChild(host.contentItem,"wordTurnFeather")
         verify(!!feather)
@@ -7714,13 +7730,20 @@ TestCase {
         const answer=field("partyAnswer"), submit=field("partySubmit")
         answer.text="Blaue Eule"
         verify(!submit.enabled,"A relay needs ink before a caption can be sent")
-        verify(host.act("play",{input:{op:"ink",points:[-1,200]}}))
-        tryVerify(()=>submit.enabled)
+        // Each client receives the round independently. Exercise the pen only
+        // once the artist can touch it, even when the writer is a tick ahead.
+        const paper=()=>visualChild(host.contentItem,"drawingPaper")
+        tryVerify(()=>paper()?.visible && paper().width>80 && paper().height>70)
+        mouseDrag(paper(),10,10,60,55,Qt.LeftButton)
+        tryVerify(()=>host.game.data.strokes?.length>1,5000,"The artist receives the stroke acknowledgement")
+        tryVerify(()=>guest.game.data.strokes?.length>1,5000,"The caption writer sees the drawn line")
         compare(answer.text,"Blaue Eule")
+        verify(answer.acceptableInput,"A two-word caption is valid before submission")
+        tryVerify(()=>submit.enabled,5000,"Ink unlocks submission without requiring another edit")
         verify(answer.height>=44 && submit.width>=44 && submit.height>=44)
-        verify(host.act("play",{input:{op:"clear"}}))
-        tryVerify(()=>!submit.enabled)
-        verify(host.act("play",{input:{op:"ink",points:[-1,200]}}))
+        verify(fixtures.pressAccessible(visualChild(host.contentItem,"clearDrawing")))
+        tryVerify(()=>!submit.enabled && !host.game.data.strokes.length)
+        mouseDrag(paper(),12,12,56,52,Qt.LeftButton)
         tryVerify(()=>submit.enabled)
         verify(fixtures.pressAccessible(submit))
         tryVerify(()=>guest.game.data.phase===2 && !answer.text)
@@ -8484,6 +8507,24 @@ TestCase {
             SceneTrails { id: strips; anchors.fill: parent }
         }
     }
+    function test_trailScalesJoinAroundCornersWithoutBridgingTheArenaSeam() {
+        const surface=createTemporaryObject(trailSurface,view.contentItem)
+        const paths=surface.layerItem
+        // At the normal 14-unit pitch the flank stays continuous. A wrapped
+        // link has a 14-unit step too, but cannot paint across the whole board.
+        const cell=(x,y)=>x+260*y
+        const rows=[[[cell(108,40),cell(94,40),cell(80,40),cell(66,40),
+                      cell(66,54),cell(66,68),cell(66,82)]],
+                    [[cell(18,18),cell(4,18),cell(250,18),cell(236,18)]]]
+        paths.snapshot(rows,rows,["#fd8844","#20bfe8"],-1,-1)
+        paths.time=1
+        verify(waitForFrame(surface))
+        const sample=(x,y)=>fixtures.renderedColor(surface,x,y)
+        verify(sample(73,46).r>.35 && sample(72,61).r>.35,
+               "The flanks of horizontal and vertical scales meet")
+        verify(sample(140,18).b<.05,"A wrap cannot create a hazard in the middle")
+    }
+
     function test_sceneTrailCrownStaysWithTheHeadDuringATurn() {
         const surface=createTemporaryObject(trailSurface,view.contentItem)
         const paths=surface.layerItem
@@ -9208,10 +9249,33 @@ TestCase {
         }
         if (data.game === "draw" || data.game === "word")
             compare(pane.game.language, deck)
+        if (data.game==="funken") {
+            verify(waitForPolish(view))
+            for(let i=0;i<3;i++) {
+                const offer=visualChild(pane.contentItem,"funkenPiece_"+i)
+                const tile=visualChild(offer,"handTile_"+i)
+                verify(tile.visible && Math.abs(tile.width-tile.height)<=1,
+                       "Hand tiles keep the same square edges as the board, including when rotation is hidden")
+                verify(tile.height>=(data.narrow?48:78),"Show terrain at a readable scale")
+            }
+        }
         if (data.game==="trail") {
             const field=visualChild(pane.contentItem,"board_trail")
             const score=visualChild(field,"trailScore")
             verify(score && score.visible,"The active scoring rule is visible throughout the match")
+            const timer=visualChild(field,"roundClock")
+            verify(timer?.visible && /^\d+:\d\d$/.test(timer.text),"The countdown is readable without a symbol font")
+            for(const [name,column] of [["trailLength",0],["trailCrashes",2]]) {
+                const stat=visualChild(field,name)
+                verify(stat?.visible && stat.text.startsWith(String(pane.game.data.stats[0][column])))
+                verify(stat.Accessible.name.length>0)
+            }
+            for(const [key,column] of [["trailShield",3],["trailMagnet",4]]) {
+                const effect=visualChild(field,key)
+                verify(!!effect && effect.width>=20 && effect.height>=20,"Dedicated status slot for "+key)
+                compare(effect.visible,!!pane.game.data.stats[0][column])
+                verify(effect.Accessible.name.length>0)
+            }
             if(data.mode==="territory") {
                 verify(score.text.includes(qsTranslate("ArcadeInfo","Territory")))
                 tryVerify(()=>score.text.endsWith(" "+(pane.game.data.marks.join("").split("A").length-1)))
@@ -9513,6 +9577,8 @@ TestCase {
             captureVillage("barracks")
             press(train)
             tryVerify(()=>pane.game.data.pop===7)
+            const queue=visualChild(field,"frontierClock_"+(cell+2))
+            verify(queue?.visible && /^\d+/.test(queue.text),"The training time does not rely on a symbol font")
             if(!data.narrow) {
                 const orders=()=>pane.game.data.sites.find(b=>b[0]===cell+2)?.[6] || []
                 tryVerify(()=>orders()[1]===1,1500,"Training stays visible in the selected barracks")
