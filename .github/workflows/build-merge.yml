@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   snapshot:
+    name: "🔄 Snapshot"
     uses: ./.github/workflows/delivery.yml
     with:
       mode: snapshot

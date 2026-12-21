@@ -1,4 +1,4 @@
-name: Microsoft Store
+name: "🪟 CI · Microsoft Store"
 
 on:
   workflow_call:
@@ -18,18 +18,20 @@ concurrency:
 
 jobs:
   version:
+    name: "🗓️ Version"
     uses: YunaBraska/YunaBraska/.github/workflows/wc_app_version.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:
       version: ${{ inputs.version }}
 
   build:
-    name: Windows Store build
+    name: "🛠️ Windows Store build"
     needs: version
     uses: ./.github/workflows/verify.yml
     with:
       windows_store_version: ${{ needs.version.outputs.version }}
 
   package:
+    name: "📦 MSIX"
     needs: [version, build]
     uses: YunaBraska/YunaBraska/.github/workflows/wc_windows_msix.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:

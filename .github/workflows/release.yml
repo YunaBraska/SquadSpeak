@@ -27,6 +27,7 @@ concurrency:
 
 jobs:
   delivery:
+    name: "🏷️ Release"
     if: inputs.macos_preflight || inputs.chocolatey_version == ''
     uses: ./.github/workflows/delivery.yml
     with:
@@ -35,6 +36,7 @@ jobs:
     secrets: inherit
 
   windows_store:
+    name: "🪟 Microsoft Store"
     needs: delivery
     if: "!inputs.macos_preflight && needs.delivery.outputs.version != ''"
     permissions:
@@ -44,6 +46,7 @@ jobs:
       version: ${{ needs.delivery.outputs.version }}
 
   chocolatey:
+    name: "🍫 Chocolatey"
     needs: delivery
     if: >-
       !cancelled() && !inputs.macos_preflight &&

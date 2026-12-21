@@ -1,4 +1,4 @@
-name: Build and deliver app
+name: "📦 CD · Common Delivery"
 
 on:
   workflow_call:
@@ -15,12 +15,14 @@ on:
 
 jobs:
   plan:
+    name: "📋 Plan delivery"
     uses: YunaBraska/YunaBraska/.github/workflows/wc_app_plan.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:
       mode: ${{ inputs.mode }}
       force: ${{ inputs.force }}
 
   verify:
+    name: "🧪 Verify packages"
     needs: plan
     if: needs.plan.outputs.mode != ''
     uses: ./.github/workflows/verify.yml
@@ -30,6 +32,7 @@ jobs:
     secrets: inherit
 
   prepare:
+    name: "📦 Prepare release"
     needs: [plan, verify]
     if: needs.plan.outputs.mode == 'release' && needs.verify.outputs.release_mode == 'release'
     runs-on: ubuntu-24.04
@@ -103,6 +106,7 @@ jobs:
           compression-level: 0
 
   delivery:
+    name: "🚀 Deliver packages"
     needs: [plan, verify, prepare]
     if: >-
       !cancelled() && needs.verify.result == 'success' &&

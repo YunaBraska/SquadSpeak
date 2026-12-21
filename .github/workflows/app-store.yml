@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   macos:
+    name: "🍎 macOS"
     uses: YunaBraska/YunaBraska/.github/workflows/wc_macos_app_store.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:
       app_name: SquadSpeak
@@ -21,6 +22,7 @@ jobs:
     secrets: inherit
 
   ios:
+    name: "📱 iOS and iPadOS"
     uses: YunaBraska/YunaBraska/.github/workflows/wc_ios_app_store.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:
       app_name: SquadSpeak
