@@ -200,7 +200,10 @@ reconnect, using the same snapshots and deltas as the other Arcade games.
 Funkenhain uses the shared lobby, seeded bots, camera, results and rematch.
 Each player starts at a castle. Pick one of three tiles. Solid dots match
 the current rotation. A hollow dot turns the tile to fit when selected.
-Mint marks show connections. The preview shows the change in your score.
+Gold traces the selected district. Hollow diamonds mark its remaining
+open edges, including those on distant tiles. A star shows the district
+value. The score strip highlights the leaders, and the check mark shows
+your score change including contracts. An arrow shows returning guards.
 Tap the check mark or the same square again to confirm. Only confirmation
 sends a move to the host.
 
@@ -226,12 +229,15 @@ sends a move to the host.
   possible. It fills an open edge or caps a route and spends no guard.
 
 Tap an occupied tile to inspect the separate features, owners, open edges,
-tile score and district total. Contract points stay separate. The optional
-overlay outlines land and traces routes down the centre. Ties split the
+tile score and district total in place of the hand. Selecting a clipped
+tile reveals it before confirmation. Contract points stay separate.
+The optional overlay traces boundaries and route centres. Ties split the
 line between leaders. Clients derive outlines and legal rotations locally.
 Bots weigh connections to their guarded features, completion, contract
-rewards and remaining guards. Joining an unrelated feature earns no
-automatic connection bonus. Each quarter of a match changes the season.
+rewards and remaining guards. On their own final turn they maximise the
+margin over their strongest rival instead of keeping guards in reserve.
+Joining an unrelated feature earns no automatic connection bonus.
+Each quarter of a match changes the season.
 Lighting, reflections, weather and placement highlights are drawn locally.
 
 The camera follows the growing footprint within a 17 × 17 grid. There are

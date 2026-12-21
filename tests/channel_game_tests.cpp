@@ -681,6 +681,26 @@ private slots:
         QVERIFY(!ChannelGame::validView(bad));
     }
 
+    void funkenhainPreviewFollowsTheChosenSideAndDistantOpenings() {
+        QJsonArray rows{QJsonArray{7,8,9,15,0,0},QJsonArray{8,8,4,0,0,0}};
+        QJsonObject data{{"board",rows},{"turn",0},{"moves",1},{"limit",48},
+                         {"offer",QJsonArray{QJsonArray{5,5},QJsonArray{1,0},QJsonArray{2,0}}},
+                         {"contracts",QJsonArray{1,2,3}}};
+        const auto town=Arcade::Funken::preview(data,1,9,8,0,0,2);
+        QCOMPARE(town["guard"].toInt(),2);
+        QCOMPARE(town["owners"].toInt(),1);
+        QCOMPARE(town["open"].toInt(),5);
+        QCOMPARE(town["gaps"].toArray(),QJsonArray({5,7}));
+        QCOMPARE(town["votes"].toArray(),QJsonArray({1}));
+        rows.append(QJsonArray{9,8,5,5,0,2});
+        data["board"]=rows;
+        const auto info=Arcade::Funken::inspect(data,1,9,8);
+        for(auto key:{"terrain","cells","gaps","owners","votes","region","open","closed"})
+            QCOMPARE(town[key],info["other"].toObject()[key]);
+        QCOMPARE(info["owners"].toInt(),0);
+        QCOMPARE(info["open"].toInt(),2);
+    }
+
     void funkenhainInspectionSeparatesLandAndEarnedContracts() {
         Match m(73);
         QVERIFY(m.game.start(owner,"Owner",m.now++,123456,{{"game","funken"},{"capacity",1},{"teams",1}}));
@@ -837,6 +857,42 @@ private slots:
         std::sort(timings.begin(),timings.end());
         qInfo()<<"Funkenhain bot turns"<<turns<<"two or fewer"<<low<<"none"<<empty
                <<"advanceComputer microseconds p50"<<timings[turns/2]/1000<<"p95"<<timings[turns*95/100]/1000;
+    }
+
+    void funkenhainBotDoesNotSaveGuardsForANonexistentTurn() {
+        Arcade a;
+        a.game="funken";
+        QVERIFY(a.arrangeSeats(4,4));
+        a.launch(1,37);
+        for(int move=0;move<69;++move) {
+            if(move%4) { QVERIFY(a.tick()); continue; }
+            const auto sites=Arcade::Funken::map(a.view(0),4)["sites"].toArray();
+            QVERIFY(!sites.isEmpty());
+            const auto spot=sites.at((move+37)%sites.size()).toArray();
+            const int cell=spot[0].toInt(),slot=qCountTrailingZeroBits(unsigned(spot[1].toInt()));
+            QVERIFY(a.act(0,{{"op","place"},{"x",cell%17},{"y",cell/17},{"kind",slot/4},{"rotation",slot%4}}));
+        }
+        const auto data=a.view(0);
+        QCOMPARE(data["turn"].toInt(),1);
+        const int before=a.scores[1];
+        QVERIFY(a.tick());
+        QVERIFY(!a.finished);
+        const auto placed=a.view(0)["board"].toArray().last().toArray();
+        const auto cards=data["offer"].toArray();
+        int best=-1;
+        for(int k=0;k<cards.size();++k) {
+            const auto card=cards[k].toArray();
+            if(card[0]!=placed[2]) continue;
+            const int mask=card[1].toInt();
+            for(int r=0;r<4;++r) {
+                if((((mask<<r)|(mask>>(4-r)))&15)!=placed[3].toInt()) continue;
+                for(int guard=0;guard<=2;++guard) {
+                    const auto move=Arcade::Funken::preview(data,4,placed[0].toInt(),placed[1].toInt(),k,r,guard);
+                    if(!move.isEmpty()) best=std::max(best,move["points"].toInt());
+                }
+            }
+        }
+        QCOMPARE(a.scores[1]-before,best);
     }
 
     void funkenhainLastTurnUsesPointsInsteadOfSavingGuards() {

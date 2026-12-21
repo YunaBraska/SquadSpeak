@@ -227,12 +227,29 @@ function landTile(c,row,land,seed,season) {
 }
 // A single contour follows the land. Routes have a coloured centreline,
 // so two features on one tile never produce nested ownership boxes.
+// Gold follows the actual land perimeter or the centre of a route.
+// A hollow cut in the line marks each exit that still needs a neighbour.
+function district(c,route,rim,gaps) {
+    for(let d=0;d<4;d++) {
+        const bit=1<<d
+        if((route || rim)&bit) {
+            const edge=route?[50,50,50,0]:[3,3,97,3]
+            line(c,edge,"#34413b",8)
+            line(c,edge,"#ffdf83",4)
+        }
+        if(gaps&bit) {
+            const diamond=[50,2,61,13,50,24,39,13,50,2]
+            poly(c,diamond,"#253b43")
+            line(c,diamond,"#ffe591",4)
+        }
+        c.translate(100,0);c.rotate(Math.PI/2)
+    }
+}
 function rim(c,row,land,showOwners,focus,self) {
     const [x,y,kind,mask]=row
     const route=kind===5 || kind===6
     function colours(id,votes) {
-        if(typeof focus==="object") return focus.has(id)?["#fff6a4"]:[]
-        if(id===focus && focus>=0)return ["#fff2b0"]
+        if(focus) return focus.has(id)?["#fff6a4"]:[]
         const hues=[]
         for(let s=0;s<8;s++)if((showOwners || s===self) && (votes&(1<<s)))hues.push(Info.playerColor(s))
         return hues
@@ -244,7 +261,7 @@ function rim(c,row,land,showOwners,focus,self) {
     if(!showOwners) c.globalAlpha=.72
     for(let d=0;d<4;d++) {
         const [dx,dy]=neighbors[d],other=land[y+dy]?.[x+dx]
-        if(!other && !inks.length && typeof focus!=="object") {
+        if(!other && !inks.length && !focus) {
             c.beginPath();c.moveTo(18,2);c.quadraticCurveTo(50,7,82,2)
             c.strokeStyle="#536f61";c.lineWidth=2.5;c.stroke()
         }
@@ -258,7 +275,7 @@ function rim(c,row,land,showOwners,focus,self) {
         c.translate(100,0);c.rotate(Math.PI/2)
     }
     c.restore()
-    if(typeof focus!=="object" && row[6])guard(c,row[6]===2?25:56,row[6]===2?54:87,1.10,row[4])
+    if(!focus && row[6])guard(c,row[6]===2?25:56,row[6]===2?54:87,1.10,row[4])
 }
 // A soft shoal around occupied ground gives the coastline depth.
 function shoal(c) {

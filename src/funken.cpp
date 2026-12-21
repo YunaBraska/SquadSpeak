@@ -124,7 +124,7 @@ struct Map {
         at.fill(-1);free.fill(5);
         for(int i=0;i<board.size();++i) if(!add(board,i,board[i],board[i].guard)) {valid=false;break;}
     }
-    struct Options { int allowed=0, guard=0, connections=0, emptyEdges=0; };
+    struct Options { int allowed=0, guard=0, connections=0; };
     bool add(const QVector<Tile>& board,int i,const Tile& t,int choice,Options* out=nullptr) {
         const int cell=indexOf(t.x,t.y),start=i*2;
         if(i>=128 || cell<0 || at[cell]!=-1 || choice< -1 || choice>2) return false;
@@ -139,7 +139,7 @@ struct Map {
         if(path(t.terrain)!=(t.mask!=0) || !site(board,cell).fits(t.terrain,t.mask)) return false;
         const int layers=1+int(path(t.terrain));
         std::array<int,10> touched{};
-        int count=0,connections=0,emptyEdges=0;
+        int count=0,connections=0;
         auto account=[&](int k,int type,int sign) {
             const auto& region=districts[k];
             const int owners=region.owners(),points=region.points(type);
@@ -155,7 +155,6 @@ struct Map {
             if(n<0) continue;
             const bool exit=t.mask&(1<<d);
             if(at[n]<0) {
-                emptyEdges |= 1<<d;
                 if(!path(t.terrain) || exit) ++districts[start].open;
                 if(layers==2) ++districts[start+1].open;
                 continue;
@@ -192,7 +191,7 @@ struct Map {
             if(free[t.seat] && !districts[start+l].owners()) allowed|=1<<l;
         if(choice<0) choice=(allowed&1)?1:(allowed&2)?2:0;
         if(choice && !(allowed&choice)) return false;
-        if(out) *out={allowed,choice,connections,emptyEdges};
+        if(out) *out={allowed,choice,connections};
         if(choice) {
             ++districts[start+choice-1].votes[t.seat];
             --free[t.seat];
@@ -209,6 +208,34 @@ struct Map {
         }
         at[cell]=i;
         return true;
+    }
+    // Selection and placement use the same connected component. A gap is an
+    // unoccupied neighbour that still counts towards closing this feature.
+    QJsonObject describe(const QVector<Tile>& board,int i,int layer,int seats) const {
+        const int type=feature(board[i].terrain,layer),id=root(2*i+layer);
+        const auto& district=districts[id];
+        const int owners=district.owners();
+        QJsonArray leaders,votes,members,gaps;
+        for(int s=0;s<seats;++s) {
+            votes.append(district.votes[s]);
+            if(owners&(1<<s)) leaders.append(s);
+        }
+        for(int j=0;j<board.size();++j) {
+            const auto& tile=board[j];
+            if(root(2*j)!=id && !(path(tile.terrain) && root(2*j+1)==id)) continue;
+            const int cell=indexOf(tile.x,tile.y);
+            int mask=0;
+            if(type!=Game::castle && !district.closed()) for(int d=0;d<4;++d) {
+                const int next=adjacent(cell,d);
+                if(next>=0 && at[next]<0 && (!path(type) || (tile.mask&(1<<d)))) mask|=1<<d;
+            }
+            members.append(cell);
+            gaps.append(mask);
+        }
+        return {{"terrain",type},{"owners",owners},{"leaders",leaders},{"votes",votes},
+                {"cells",members},{"gaps",gaps},{"closed",district.closed()},
+                {"open",district.closed() || type==Game::castle?0:district.open},
+                {"field",district.points(type)/district.size},{"region",district.points(type)}};
     }
     // When guards run low, cap a route or surround land instead of extending
     // an already long district indefinitely. A tip never spends a guard.
@@ -248,6 +275,7 @@ struct Map {
 QVector<Tile> readBoard(const QJsonArray& rows, int seats) {
     if (seats<1 || seats>8 || rows.size()<seats || rows.size()>128) return {};
     QVector<Tile> board;
+    board.reserve(rows.size()+1);
     std::array<bool,cells> seen{};
     for (auto v:rows) {
         const auto r=v.toArray();
@@ -332,6 +360,7 @@ bool Arcade::Funken::tick(Arcade& a) {
     const auto goals=contracts(a.botSeed,moves/(3*a.capacity));
     const Map before(board);
     const auto profile=a.profile(turn);
+    const bool finalMove=moves+a.capacity>=limit;
     int best=std::numeric_limits<int>::min(), bestCell=-1,bestKind=0,bestRotation=0,bestGuard=0;
     for (const auto& spot:before.frontier(board)) {
         const int cell=spot.cell;
@@ -347,7 +376,6 @@ bool Arcade::Funken::tick(Arcade& a) {
                 Map::Options options;
                 if(!after.add(board,board.size(),tile,0,&options)) continue;
                 // All guard choices share the same position and opposing scores.
-                const bool finalMove=moves+1==limit;
                 int rival=0;
                 for(int s=0;s<a.capacity;++s) if(s!=turn)
                     rival=std::max(rival,after.score[s]+(finalMove?earned[s]:-before.score[s]));
@@ -381,9 +409,9 @@ bool Arcade::Funken::tick(Arcade& a) {
                     const int gain=extra+after.score[turn]-before.score[turn]+after.reward(tile,board.size(),goals,guard);
                     int score=gain*12+position;
                     score+=(stock-before.free[turn])*(profile.style==BotProfile::Cautious?13:7);
-                    if(!stock && before.free[turn] && moves+a.capacity<limit)
+                    if(!stock && before.free[turn] && !finalMove)
                         score-=profile.style==BotProfile::Bold?35:55;
-                    // After the last tile only the finishing margin matters.
+                    // On this seat's last turn there is no future use for spare guards.
                     if(finalMove) score=gain-rival;
                     if(score>best) {
                         best=score;bestCell=cell;bestKind=kind;bestRotation=r;bestGuard=guard;
@@ -411,7 +439,7 @@ QJsonObject Arcade::Funken::preview(const QJsonObject& data,int seats,int x,int 
     const auto rows=data["board"].toArray(), cards=data["offer"].toArray(), goals=data["contracts"].toArray();
     const int turn=data["turn"].toInt(-1);
     if (rows.size()<seats || rows.size()>128 || cards.size()!=3 || goals.size()!=3 || data["moves"].toInt()>=data["limit"].toInt()) return {};
-    const auto board=readBoard(rows,seats);
+    auto board=readBoard(rows,seats);
     if (board.isEmpty()) return {};
     QVector<QPair<int,int>> offer;
     QVector<int> contract;
@@ -429,12 +457,14 @@ QJsonObject Arcade::Funken::preview(const QJsonObject& data,int seats,int x,int 
     const Tile tile{x,y,terrain,rotated(mask,rotation),turn};
     Map::Options options;
     if(!after.valid || !after.add(board,board.size(),tile,guard,&options)) return {};
-    const int layer=options.guard==2 ? 1 : 0;
-    const auto& region=after.districts[board.size()*2+layer];
-    const int open=region.closed() ? 0 : options.emptyEdges & (path(terrain) && !layer ? tile.mask : 15);
-    return {{"points",after.score[turn]-before+after.reward(tile,board.size(),contract)},
-            {"open",open},{"returned",after.free[turn]-reserve+int(options.guard!=0)},
-            {"allowed",options.allowed},{"guard",options.guard},{"connections",options.connections},{"owners",after.districts[board.size()*2].owners()}};
+    const int i=board.size();
+    board.append(tile);
+    auto result=after.describe(board,i,options.guard==2 ? 1 : 0,seats);
+    result["points"]=after.score[turn]-before+after.reward(tile,i,contract);
+    result["returned"]=after.free[turn]-reserve+int(options.guard!=0);
+    result["allowed"]=options.allowed;
+    result["guard"]=options.guard;
+    return result;
 }
 QJsonObject Arcade::Funken::map(const QJsonObject& data,int seats) {
     const auto board=readBoard(data["board"].toArray(),seats);
@@ -479,21 +509,8 @@ QJsonObject Arcade::Funken::inspect(const QJsonObject& data,int seats,int x,int 
     const Map state(board);
     const int i=state.at[pos];
     if(!state.valid || i<0) return {};
-    const auto& tile=board[i];
-    auto describe=[&](int layer) {
-        const int type=feature(tile.terrain,layer);
-        const auto& district=state.districts[state.root(2*i+layer)];
-        const int owners=district.owners();
-        QJsonArray leaders,cells;
-        for(int s=0;s<seats;++s) if(owners&(1<<s)) leaders.append(s);
-        for(int j=0;j<board.size();++j)
-            for(int side=0;side<=int(path(board[j].terrain));++side)
-                if(state.root(2*j+side)==state.root(2*i+layer)) cells.append(indexOf(board[j].x,board[j].y));
-        return QJsonObject{{"terrain",type},{"owners",owners},{"leaders",leaders},{"cells",cells},
-            {"closed",district.closed()},{"open",district.closed()?0:district.open},{"field",district.points(type)/district.size},{"region",district.points(type)}};
-    };
-    auto result=describe(0);
-    if(path(tile.terrain)) result["other"]=describe(1);
+    auto result=state.describe(board,i,0,seats);
+    if(path(board[i].terrain)) result["other"]=state.describe(board,i,1,seats);
     return result;
 }
 bool Arcade::Funken::valid(const QJsonObject& state) {

@@ -6674,8 +6674,12 @@ TestCase {
         mouseRelease(space)
         tryVerify(()=>field.ready && !ghost.visible)
         compare(field.direction,orientation)
+        gameFeedback.target=host;gameFeedback.clear()
+        const impacts=()=>gameFeedback.signalArguments.filter(args=>args[0]==="game-move" || args[0]==="piece-core")
         verify(fixtures.pressAccessible(visualChild(host.contentItem,"funkenPlace")))
         tryVerify(()=>host.game.data.moves===1)
+        compare(impacts().length,0,"The tile has not touched the board yet")
+        tryVerify(()=>impacts().length===1)
         verify(tile && tile===visualChild(host.contentItem,"funkenInspectCell_"+cell),
                "Adding land must keep the previous inspection target")
         const placed=host.game.data.board[1]
@@ -6683,8 +6687,11 @@ TestCase {
         verify(fixtures.pressAccessible(plot))
         tryVerify(()=>card.visible && field.inspection.field>0)
         compare(field.inspection.region,host.players[0].score-host.game.data.bonuses[0])
-        const location=plot.mapToItem(card.parent,0,0)
-        verify(card.y+card.height<=location.y || card.y>=location.y+plot.height,"Selected plot remains visible")
+        const board=field.camera
+        verify(card.y>=board.y+board.height || card.x>=board.x+board.width,
+               "Inspecting a district must keep the entire board visible")
+        verify(visualChild(card,"funkenInspectClose").width>=44)
+        verify(!visualChild(host.contentItem,"funkenPiece_0").visible)
         verify(!visualChild(card,"funkenContractTitle"),"The tile panel must not mix in scores from other turns")
         tryCompare(field,"stock",field.inspection.closed?5:4)
         if(imageDirectory.length) {
@@ -6745,13 +6752,13 @@ TestCase {
             press("funkenCell_"+cell)
             verify(field.ready && (field.rotations(cell)&(1<<field.turns)))
             compare(host.game.data.moves,i*2)
-            if((i===0 && (field.suggestion.allowed&1)) || (!split && k>=0 && field.suggestion.allowed===3)) {
+            if((i===0 && (field.preview.allowed&1)) || (!split && k>=0 && field.preview.allowed===3)) {
                 press("funkenGuard_0")
                 compare(field.preview.guard,0)
                 if(i===0)compare(field.preview.points,0)
                 press("funkenGuard_1")
                 compare(field.preview.guard,1)
-                if(k>=0 && field.suggestion.allowed===3) {
+                if(k>=0 && field.preview.allowed===3) {
                     press("funkenGuard_2")
                     compare(field.preview.guard,2)
                     split=true
@@ -6765,7 +6772,15 @@ TestCase {
             verify(Number.isInteger(points))
             const reserve=field.stock+field.preview.returned-Number(!!field.preview.guard)
             verify(Number.isInteger(reserve) && reserve>=0 && reserve<=5)
-            verify(Number.isInteger(field.preview.open) && field.preview.open>=0)
+            const gain=visualChild(host.contentItem,"funkenGain_0")
+            verify(gain.mapToItem(field,0,0).y>=field.camera.y,"Score changes leave the contract strip clear")
+            const district=field.preview
+            const summary=visualChild(host.contentItem,"funkenDistrictValue")
+            verify(summary && summary.visible)
+            verify(summary.text.includes("★ "+district.region))
+            verify(summary.text.includes(district.closed?"✓":"◇ "+district.open))
+            verify(district.cells.includes(cell))
+            compare(district.gaps.reduce((sum,mask)=>sum+mask.toString(2).split("1").length-1,0),district.open)
             const total=host.players[0].score+points
             tryCompare(visualChild(host.contentItem,"funkenPreview"),"opacity",1)
             if(i===14 && imageDirectory.length) {
@@ -6776,6 +6791,10 @@ TestCase {
             tryVerify(()=>host.game.data.moves===i*2+1)
             compare(host.players[0].score,total)
             compare(field.stock,reserve,"Return preview matches the authoritative guard supply")
+            verify(!summary.visible)
+            const actual=channel.funkenInspect(cell%field.n,Math.floor(cell/field.n))
+            const feature=district.guard===2 ? actual.other : actual
+            for(const key of ["region","open","cells","gaps","leaders","votes"])compare(feature[key],district[key],key)
             if(k>=0 && field.tiles[d.board.length][6]===2) {
                 press("funkenInspectCell_"+cell)
                 compare(field.inspection.terrain,d.offer[k][0]===5?4:3)
@@ -6783,6 +6802,7 @@ TestCase {
                 compare(field.inspection.terrain,d.offer[k][0])
                 press("funkenRegion_1")
                 if(imageDirectory.length){
+                    tryVerify(()=>!field.effectRunning)
                     verify(waitForFrame(view.contentItem));verify(waitForFrame(view.contentItem))
                     verify(fixtures.saveWindow(view,imageDirectory+"/funken-split.png"))
                 }
@@ -6792,7 +6812,7 @@ TestCase {
         verify(host.act("leave"))
     }
 
-    function test_arcadeFunkenEightSeatsCompeteAndRematch() {
+    function openFullGrove() {
         verify(session.setLanguage("de"))
         view.width=390; view.height=760
         verify(fixtures.startHost())
@@ -6802,7 +6822,6 @@ TestCase {
         verify(channel.gameAction("start",{id:"",round:0,game:"funken",capacity:8,teams:8}))
         const host=findChild(view,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
-        const id=host.game.id
         verify(host.act("launch"))
         tryVerify(()=>host.game.phase==="playing" && host.game.data?.turn===0)
         compare(host.players.length,8)
@@ -6813,6 +6832,31 @@ TestCase {
         const zoom=child("arcadeZoom")
         verify(viewport && zoom && field)
         tryVerify(()=>viewport.enlarged && viewport.zoom*field.unit>=42)
+        return {host,child,field,viewport,zoom}
+    }
+    function test_arcadeFunkenAccessibleSelectionRevealsClippedLand() {
+        const {host,child,field,viewport}=openFullGrove()
+        const inside=item=>{
+            const r=item.mapToItem(viewport,Qt.rect(0,0,item.width,item.height))
+            return r.x>=-.5 && r.x+r.width<=viewport.width+.5 && r.y>=-.5 && r.y+r.height<=viewport.height+.5
+        }
+        const plots=field.tiles.map(row=>child("funkenInspectCell_"+(row[0]+row[1]*field.n)))
+        const plot=plots.find(item=>!inside(item))
+        verify(!!plot)
+        verify(fixtures.pressAccessible(plot))
+        tryVerify(()=>inside(plot),1200,"Reveal all edges of the inspected plot")
+        verify(fixtures.pressAccessible(child("funkenInspectClose")))
+        const space=field.frontier.map(cell=>child("funkenCell_"+cell)).find(item=>!inside(item))
+        verify(!!space)
+        verify(fixtures.pressAccessible(space))
+        tryVerify(()=>inside(space),1200,"Reveal the placement before confirming")
+        compare(host.game.data.moves,0)
+        verify(host.act("leave"))
+    }
+
+    function test_arcadeFunkenEightSeatsCompeteAndRematch() {
+        const {host,child,field,viewport,zoom}=openFullGrove()
+        const id=host.game.id
         verify(fixtures.pressAccessible(zoom))
         tryVerify(()=>!viewport.enlarged)
         verify(fixtures.pressAccessible(zoom))
@@ -6869,14 +6913,24 @@ TestCase {
         }
         resizeGameWindow(390,432)
         const table=child("arcadeResultsTable")
-        tryVerify(()=>table.height>=40 && table.height<table.contentHeight)
-        const jump=child("arcadePersonalRank")
-        verify(jump && jump.visible && jump.enabled,"Personal rank remains reachable in long results")
-        const mine=child("arcadeName_0")
-        const first=mine.mapToItem(table,0,0).y<table.contentHeight*.5
-        table.contentY=first ? table.contentHeight-table.height : 0
-        verify(waitForFrame(view.contentItem))
-        verify(fixtures.pressAccessible(jump))
+        tryVerify(()=>table.height>=40 && table.contentHeight>0)
+        const jump=child("arcadePersonalRank"), mine=child("arcadeName_0")
+        // Full-screen phones can ignore a window resize. Exercise both real layouts.
+        if(view.height<=432)verify(table.height<table.contentHeight)
+        if(table.contentHeight>table.height) {
+            verify(jump && jump.visible && jump.enabled,"Personal rank remains reachable in long results")
+            const first=mine.mapToItem(table,0,0).y<table.contentHeight*.5
+            table.contentY=first ? table.contentHeight-table.height : 0
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.pressAccessible(jump))
+        } else {
+            verify(!jump.enabled)
+            for(let seat=0;seat<8;seat++) {
+                const name=child("arcadeName_"+seat)
+                const y=name.mapToItem(table,0,0).y
+                verify(y>=-.5 && y+name.height<=table.height+.5)
+            }
+        }
         tryVerify(()=>{ const y=mine.mapToItem(table,0,0).y;return y>=-.5 && y+mine.height<=table.height+.5 })
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/funken-rank.png"))
         resizeGameWindow(390,760)
@@ -8442,6 +8496,7 @@ TestCase {
         compare(Info.actionCue("neon","game-ward",.85),"game-ward-right")
         compare(Info.actionCue("neon","game-ward",.04),"game-ward")
         compare(Info.actionCue("cloud","piece-core",.6),"game-tower-right")
+        compare(Info.actionCue("funken","piece-core",-.6),"game-spark-left")
         compare(Info.actionCue("forest","game-win",-1),"game-win")
     }
 
