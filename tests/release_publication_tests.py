@@ -232,6 +232,7 @@ class PublicationTests(unittest.TestCase):
         preserved = re.search(r"--preserve-env=([^\s]+)",
                               (self.repo / "CMakeLists.txt").read_text())[1].split(",")
         self.assertIn("SQUAD_SOAK_PACING", preserved)
+        self.assertIn("SQUADSPEAK_TEST_AUDIO_IO", preserved)
 
     def test_media_transport_relies_on_its_bounded_protocol_assertions(self):
         source = (self.repo / "CMakeLists.txt").read_text(encoding="utf-8")
