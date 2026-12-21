@@ -508,7 +508,11 @@ Forest and city depots supply three rations, coastal and snowy depots supply
 three hearts. The two routes out offer different landscapes and up to two
 extra rations or hearts. Bots help on site. People choose departures,
 the first visit and when to return. The first bot changes with the sector
-so the same seat does not always miss out on short expeditions.
+so the same seat does not always miss out on short expeditions. Companions
+try to keep the mission site and its required role available. After a disconnect,
+the remaining people still get help from the crew at the end of their turns.
+On the map, the crew travels together. Cover and the arrival sound follow
+the last step. Reduced motion preserves the journey and simplifies the flash.
 
 A scout visiting the depot secures a ration on each of the next two
 crossings. A medic answering SOS restores one health on both crossings.

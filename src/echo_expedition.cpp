@@ -219,17 +219,23 @@ EchoExpedition::Move EchoExpedition::suggested(const Arcade& a) const {
     if (stage_ != "field") return best;
     int rank = -1;
     const auto bot = a.profile(turn_);
+    const bool computer = a.bot(turn_);
+    const bool needClue = !sites_[Archive].used && total() < 3;
+    const bool carryingCrate = std::any_of(items_.cbegin(), items_.cend(), [](const Cargo& item) { return item.kind != 0; });
+    const int objective = missionSeat_ >= 0 ? -1 : mission_ == Evacuate ? Distress :
+                          mission_ == Cure ? Camp : mission_ == Water && !carryingCrate ? Depot : -1;
     for (int i : {Archive, Distress, Camp, Depot}) {
         const bool relay = need() && sites_[i].relay;
-        if (sites_[Archive].used && (food_ < 2 || (i != Distress && !(i == Camp && hp_ <= 4)))) continue;
         for (int role : {Guard, Scout, Medic, Technician}) {
+            const bool task = i == objective && (i != Camp || role == Medic);
+            if (!needClue && !task && (food_ < 2 || (i != Distress && !(i == Camp && hp_ <= 4)))) continue;
             if (!available(i, role)) continue;
             const int delta = healthChange(i, role);
             if (hp_ + delta <= 0) continue;
             const int lost = lostSite(i, role);
             if (lost == Archive || (lost >= 0 && need() && sites_[lost].relay && !relay)) continue;
             // Keep enough food and a free role to reach the next objective.
-            if (a.bot(turn_) && i != Archive && !sites_[Archive].used) {
+            if (computer && i != Archive && needClue) {
                 const bool refuel = (i == Depot && gear_[turn_] == Pack) || (i == Camp && assisted(Fox));
                 const int remaining = food_ - 1 + (refuel ? 2 : 0);
                 if (remaining < need() - int(relay) + 1) continue;
@@ -243,7 +249,12 @@ EchoExpedition::Move EchoExpedition::suggested(const Arcade& a) const {
             }
             int value = i == Archive ? 100 : relay ? 55 : i == Distress ? 18 : 0;
             value += delta * 8 + (i == Distress ? 8 : 0) + (i == Depot && food_ <= 3 ? 10 : 0);
-            if (a.bot(turn_)) {
+            if (computer) {
+                // A safe mission visit matters more than optional salvage. Keep the
+                // archive and its power supply reachable before pursuing it.
+                if (task) value += 80;
+                if (objective >= 0 && !task && (lost == objective || i == objective ||
+                    (objective == Camp && role == Medic))) value -= 40;
                 const int specialty = bot.style == BotProfile::Cautious ? Medic :
                                       bot.style == BotProfile::Bold ? Guard : Scout;
                 if (role == specialty) value += 5;
@@ -270,8 +281,9 @@ void EchoExpedition::advance(const Arcade& a) {
     // People handle departures and the first visit. Rotate the first bot so short outings
     // don't always leave the same player without a turn.
     const int bots = a.capacity - a.humans;
-    if (!bots || turn_ + 1 < a.humans || stage_ != "field" || lastSite_ < 0) {
-        turn_ = a.nextHuman(turn_);
+    const int human = a.nextHuman(turn_);
+    if (!bots || human > turn_ || stage_ != "field" || lastSite_ < 0) {
+        turn_ = human;
         return;
     }
     const int first = (sector_ - 1) % bots;

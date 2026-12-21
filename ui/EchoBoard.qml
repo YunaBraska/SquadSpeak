@@ -11,7 +11,7 @@ ArcadeBoard {
     id: root
     readonly property real speakerTop: scene.y + scene.parent.y
 
-    readonly property bool effectRunning: impact.running || echoes.running
+    readonly property bool effectRunning: trek.moving || impact.running || echoes.running
     readonly property var sites: d.sites || []
     readonly property var roles: [qsTr("Guard"), qsTr("Scout"), qsTr("Medic"), qsTr("Technician")]
     readonly property var marks: ["◇ −3", "↪", "✚ +4", "⌕ → ▣"]
@@ -19,7 +19,7 @@ ArcadeBoard {
     readonly property var labels: [qsTr("Archive"), qsTr("Supplies"), qsTr("Rest"), qsTr("Rescue")]
     readonly property var siteMarks: ["⌕", "▣", "✚", "SOS"]
     readonly property bool medical: themeIndex>=2
-    readonly property string depotBonus: medical?"♥ +3":"▣ +3"
+    readonly property string depotBonus: medical?"⌂+3♥":"⌂+3▣"
     readonly property bool pack: d.gear?.[d.turn]===0
     function findsFood(site) { return (site===1 && pack) || (site===2 && assisted(3)) }
     function visitCost(cost,site=meeting) {
@@ -33,13 +33,16 @@ ArcadeBoard {
         qsTr("Plants match lab samples"), qsTr("Flowers contain an antidote"), qsTr("First bloom opened the airlock"),
         qsTr("The rails are still warm"), qsTr("Voices on platform 3"), qsTr("The last train never left")
     ]
-    readonly property bool field: d.stage === "field"
-    readonly property bool mine: d.turn === seat
+    // Keep the actual last scene in place until the shared results transition takes over.
+    readonly property bool exhausted: d.hp===0
+    // Read the stage and health from one snapshot. Hiding the field cancels the last walk.
+    readonly property bool field: d.stage==="field" || d.hp===0
+    readonly property bool mine: d.turn===seat && d.stage!=="finished"
     readonly property int count: (d.clues||[]).length
     readonly property bool bunker: d.stage==="bunker"
     readonly property bool missionDone: d.missionSeat>=0
     readonly property bool panelOpen: d.stage==="puzzle"
-    readonly property bool finale: d.stage==="final"
+    readonly property bool finale: d.stage==="final" || (d.stage==="finished" && d.result>=0)
     readonly property bool hasCrate: (d.items||[]).some(item=>item>0)
     readonly property bool returningCrew: !!sites[3]?.used && !sites[3]?.lost
     readonly property bool firstStep: field && count===0 && lastSite<0 && !sites[0]?.used && d.food>0
@@ -51,12 +54,14 @@ ArcadeBoard {
         (d.focus<0 && !canFinishTask) || d.items?.length>=3 || (d.mission===2 && !missionDone && hasCrate))
     readonly property string mission: Info.echoMission(d.mission)
     readonly property string instruction: {
+        if(exhausted) return qsTranslate("GamePane","Defeat")
         if(firstStep) return qsTr("Tap the archive to collect a clue")
         if(field && d.need && !sites[0]?.lost) return power+"  ϟ ×"+d.need
         if(!missionDone && (canFinishTask || (bunker && d.mission===3 && parts>0) ||
                            (d.mission===2 && hasCrate)))
             return [qsTr("Rescue a group at SOS"),qsTr("Visit the camp as a medic"),
-                    qsTr("Bring supplies back to the bunker"),qsTr("Build a room in the bunker")][d.mission]
+                    hasCrate ? qsTr("Bring supplies back to the bunker") : labels[1]+"  →  ⌂ "+qsTr("Bunker"),
+                    qsTr("Build a room in the bunker")][d.mission]
         if(bunker && count>=3) return qsTr("Sector %1").arg(d.sector+1)+" →"
         if(field && sites[0]?.lost) return "× "+labels[0]+"  →  ⌂ "+qsTr("Bunker")
         return qsTr("Bring three clues home")
@@ -84,12 +89,9 @@ ArcadeBoard {
     property int discard: -1
     property int selectedRole: 1
     property bool ready: false
-    property string eventKey: ""
     property int visitedSector: -1
     readonly property int themeIndex: (d.seed || 0) % 4
     readonly property int lastSite: field ? (d.last?.site ?? -1) : -1
-    readonly property point party: !field ? Qt.point(550,313) : lastSite >= 0 && sites[lastSite] ?
-        point(sites[lastSite].x, sites[lastSite].y) : point(6, 6)
     function point(x,y) { return Qt.point(550+40*(x-y), 83+19.7*(x+y)) }
     function healthChange(i) {
         const delta=d.moves?.[i]?.[selectedRole]
@@ -120,15 +122,7 @@ ArcadeBoard {
             }
             visitedSector=d.sector
         }
-        const last=d.last || {}, key=[d.sector,last.site,last.role,d.used?.join(""),d.stage].join(":")
-        if (d.stage!=="field" || last.site<0) { impact.stop(); flash.opacity=0; return }
-        if (key!==eventKey) {
-            eventKey=key
-            impact.restart()
-            echoes.restart()
-            cueAt(rescued ? "rescue" : last.damage>0 ? "game-trap" : last.site===0 ? "piece-core" :
-                  last.site===3 ? "rescue" : "game-move",map,party.x/1100*map.width,party.y/680*map.height)
-        }
+        if (!field || lastSite<0) { impact.stop(); flash.opacity=0 }
     }
     onDChanged: update()
     Component.onCompleted: { ready=true; update() }
@@ -137,7 +131,7 @@ ArcadeBoard {
         id: explorer
         required property int index
         property bool lowerRow: false
-        readonly property bool acting: index===root.d.turn
+        readonly property bool acting: index===root.d.turn && root.d.stage!=="finished"
         pane: root.pane; seat: index
         Accessible.description: acting ? Info.turnLabel(root.game.players,root.seat,index) : ""
         Rectangle {
@@ -152,7 +146,7 @@ ArcadeBoard {
             Accessible.ignored: true
             anchors.horizontalCenter: parent.horizontalCenter
             // Point inward from the free edge so the second row never hides another face.
-            y: explorer.lowerRow ? explorer.height-3 : 3-height
+            y: explorer.lowerRow ? explorer.height*1.52-2 : 3-height
             text: explorer.lowerRow ? "▲" : "▼"
             color: root.mine ? "#adffba" : "#ffda77"
             font.bold: true; font.pixelSize: Math.min(20,Math.max(14,explorer.width*.62))
@@ -632,8 +626,7 @@ ArcadeBoard {
         }
         if(d.target>=0 && sites[d.target]) {
             const start=point(7,5)
-            const dest=selectedRole===1 ? point(11,6) : point(sites[d.target].x,sites[d.target].y)
-            const color=selectedRole===1 ? "#adffcf" : "#ff9569"
+            const color="#ffca72"
             oval(start.x,start.y,22,10,"#60142124")
             for(let k=-1;k<=1;k+=2) {
                 line(start.x,start.y-26,start.x+k*23,start.y-33,"#243947",6)
@@ -642,9 +635,6 @@ ArcadeBoard {
             }
             block(start.x,start.y-18,16,8,14,"#7d98a6","#2c3b4b","#17293a")
             beacon(start.x,start.y-25,8,color)
-            ctx.strokeStyle=color;ctx.lineWidth=4;ctx.setLineDash([12,7])
-            ctx.beginPath();ctx.moveTo(start.x,start.y-30);ctx.lineTo(dest.x,dest.y);ctx.stroke();ctx.setLineDash([])
-            ctx.beginPath();ctx.ellipse(dest.x-42,dest.y-20,84,40);ctx.stroke()
         }
     }
 
@@ -716,11 +706,34 @@ ArcadeBoard {
             }
             Text {
                 objectName:"echoNextAction"
+                visible: !feedback.visible
                 anchors.top:missionTitle.bottom; anchors.horizontalCenter:parent.horizontalCenter
                 width:parent.width-12; horizontalAlignment:Text.AlignHCenter
                 text:root.instruction; elide:Text.ElideRight
                 font.pixelSize:root.compact?12:13; fontSizeMode:Text.Fit; minimumPixelSize:9
                 color:"#daf2f4"
+            }
+            // The mission strip has a reserved line on every screen. Keep the
+            // outcome off the next player's targets, even in a short landscape view.
+            Text {
+                id: feedback
+                objectName: "echoVisitOutcome"
+                visible: flash.visible && !!text
+                readonly property int change: -(root.d.last?.damage||0)
+                readonly property int lost: root.d.last?.lost ?? -1
+                anchors.top:missionTitle.bottom; anchors.bottom:parent.bottom
+                width:parent.width-12; anchors.horizontalCenter:parent.horizontalCenter
+                horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter
+                opacity:flash.opacity
+                font.pixelSize:root.compact?13:15; font.bold:true
+                fontSizeMode:Text.Fit; minimumPixelSize:10
+                color: change<0 ? "#ffb594" : "#b8ffde"
+                text:root.exhausted ? change+" ♥  →  0" :
+                     (root.rescued ? "♥ "+root.labels[3]+"   " : "")+
+                     (root.lastSite===0?"⌕ +1  ":root.lastSite===1?root.depotBonus+"  ":
+                        root.lastSite===3?"SOS +1   ◇ −2  ":!change?"✚ ±0":"")+
+                     (change!==0?(change>0?"+":"")+change+" ♥":"")+
+                     (lost>=0?"  × "+root.labels[lost]:"")
             }
         }
         Loadout {
@@ -851,7 +864,7 @@ ArcadeBoard {
             }
             Item {
                 id: map
-                readonly property real avatarSize: Math.max(18,Math.min(33,width*.073))
+                readonly property real avatarSize: Math.max(16,Math.min(38,width*.073,height*.108))
                 width: Math.min(scene.width*1.02, (scene.height-(root.compact?0:46))*1.76)
                 height: Math.min(scene.height-(root.compact?0:46),width*(expedition.sideHud ? 1.24 : .96))
                 anchors.centerIn: parent
@@ -884,8 +897,15 @@ ArcadeBoard {
                     readonly property bool diverted: root.selectedRole===1
                     readonly property point start: root.point(7,5)
                     readonly property point end: diverted || !site ? root.point(11,6) : root.point(site.x,site.y)
-                    visible: root.field && !!site
-                    readonly property real progress:visible ? atmosphere.phase(1500) : 0
+                    visible: root.field && !root.exhausted && !!site
+                    readonly property real progress: visible ? atmosphere.phase(1500) : 0
+                    // Changing roles redirects only this trace. The terrain stays cached.
+                    SceneMotion.Trace {
+                        preview: pulse.visible
+                        from: Qt.point(pulse.start.x*map.width/1100,(pulse.start.y-30)*map.height/680)
+                        to: Qt.point(pulse.end.x*map.width/1100,pulse.end.y*map.height/680)
+                        ink: pulse.diverted ? "#adffcf" : "#ff9569"
+                    }
                     // A fixed-size light stays on the actual destination even
                     // when decorative movement is disabled. Only tint repaints it.
                     Canvas {
@@ -925,9 +945,9 @@ ArcadeBoard {
                 }
                 Rectangle {
                     objectName: "echoCover"
-                    visible: root.protectedMove
-                    x: root.party.x/1100*map.width-width/2
-                    y: root.party.y/680*map.height-height/2
+                    visible: root.protectedMove && !trek.moving && !root.exhausted
+                    x: trek.destination.x/1100*map.width-width/2
+                    y: trek.destination.y/680*map.height-height/2
                     height: width; width: Math.min(87,map.width*.215); radius: width/2
                     color: "#3565eccd";border.color:"#8bffda";border.width:2
                     Text {
@@ -936,44 +956,70 @@ ArcadeBoard {
                         text:"◇ −2"; font.pixelSize:13; color:"#adffe8"; font.bold:true; style:Text.Outline; styleColor:"#142024"
                     }
                 }
+                // One route for the entire party. A resize only reprojects the current position.
+                SceneMotion.Travel {
+                    id: trek
+                    clock: atmosphere
+                    smooth: true
+                    stride: 125
+                    duration: 540
+                    // Resolve the visit before updating its destination. On the first
+                    // step the old animate binding would otherwise snap to the site.
+                    animate: root.lastSite>=0 && !!root.sites[root.lastSite]
+                    destination: animate ? root.point(root.sites[root.lastSite].x,root.sites[root.lastSite].y) :
+                        root.field ? root.point(6,6) : Qt.point(550,313)
+                    onMovingChanged: {
+                        if (moving) {
+                            impact.stop()
+                            flash.opacity=0
+                        } else if (animate && atmosphere.travelActive) {
+                            impact.restart()
+                            echoes.restart()
+                            root.cueAt(root.rescued ? "rescue" : root.d.last.damage>0 ? "game-trap" :
+                                root.lastSite===0 ? "piece-core" : root.lastSite===3 ? "rescue" : "game-move",
+                                map,trek.cx*map.width/1100,trek.cy*map.height/680)
+                        }
+                    }
+                }
                 Repeater {
                     model: (root.field || root.bunker) ? (root.game.players?.length || 0) : 0
                     Explorer {
                         id: avatar
+                        officeHead: true
+                        Accessible.ignored: false
                         lowerRow: index>=2
                         width: map.avatarSize; height: width
+                        ArcadeFigure {
+                            id: suit
+                            objectName: "echoSuit_"+avatar.index
+                            styleName: "expedition"; kind: 0
+                            poses: 9 // Idle and eight walking poses. Expeditions never enter melee.
+                            clock: atmosphere; actorId: avatar.index
+                            ink: Info.playerColor(avatar.index)
+                            moving: trek.moving; strideFrame: trek.strideFrame
+                            course: trek.moving ? Qt.point(trek.heading.x*map.width/1100,trek.heading.y*map.height/680) :
+                                Qt.point(0,1)
+                            width: avatar.width*1.76; height: width
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            z: -3
+                        }
                         Canvas {
                             id: gearBadge
                             readonly property int gearKind: root.d.gear?.[avatar.index] ?? 0
                             onGearKindChanged: requestPaint()
                             visible: root.game.capacity<=2 || !root.field || avatar.index===root.d.turn
                             width:Math.max(13,avatar.width*.52); height:width
-                            x:avatar.index%2===0 ? -4 : avatar.width-width+4
-                            y:avatar.height-height+4
+                            x:avatar.index%2===0 ? -6 : avatar.width-width+6
+                            y:avatar.height-height*.54
                             onVisibleChanged: if(visible) requestPaint()
                             onPaint: {
                                 const c=getContext("2d");c.reset();c.scale(width/96,height/96)
                                 Figures.equipment(c,gearBadge.gearKind)
                             }
                         }
-                        // Project the expedition from map coordinates. Resizing the
-                        // window alone must never send the party on a second trek.
-                        SceneMotion.Travel {
-                            id:trek
-                            clock:atmosphere; destination:root.party; smooth:true
-                            animate:root.lastSite>=0 && avatar.visible
-                            duration:480+avatar.index*43
-                        }
-                        SceneMotion.GroundShadow {
-                            id:footprint
-                            width:avatar.width*.8
-                            anchors.horizontalCenter:parent.horizontalCenter
-                            elevation:trek.moving && atmosphere.activeScene ?
-                                avatar.height*.11*Math.abs(Math.sin(trek.walked*.024)) : 0
-                            y:avatar.height*.82+elevation
-                        }
-                        x: trek.cx/1100*map.width + (index%2-(root.game.capacity===1?0:.5))*width*.95-width/2
-                        y: trek.cy/680*map.height + Math.floor(index/2)*height*.86-height*(acting && root.game.capacity>1 ? 1.02 : .87)-footprint.elevation
+                        readonly property bool single: root.game.capacity===1 || (index===2 && root.game.capacity===3)
+                        x: trek.cx/1100*map.width-width/2 + (single ? 0 : (index%2-.5)*(width+7))
+                        y: trek.cy/680*map.height-suit.height*.86 + (lowerRow ? suit.height*.86+3 : 0)
                         z: acting ? 1 : 0
                         Rectangle {
                             z:-1; x:-width*.4; y:parent.height*.69; radius:width/2
@@ -990,7 +1036,7 @@ ArcadeBoard {
                     }
                 }
                 ArcadeBurst {
-                    id: echoes; anchors.centerIn:flash; width:Math.min(map.width*.26,155);height:width
+                    id: echoes; visible: root.lastSite>=0 && !trek.moving; anchors.centerIn:flash; width:Math.min(map.width*.26,155);height:width
                     ink: flash.border.color
                 }
                 Rectangle {
@@ -1000,37 +1046,15 @@ ArcadeBoard {
                     width: map.width*.10; height: width*.45; radius: width/2
                     color: "transparent"; border.width: 3
                     border.color: (root.d.last?.damage||0)>0 ? "#ff9b70" : "#b9ffa9"
-                    x: root.party.x/1100*map.width-width/2
-                    y: root.party.y/680*map.height-height/2
+                    x: trek.destination.x/1100*map.width-width/2
+                    y: trek.destination.y/680*map.height-height/2
                     opacity: 0
                     SequentialAnimation {
                         id: impact
-                        NumberAnimation { target: flash; property: "opacity"; from: 0; to: 1; duration: atmosphere.activeScene ? 325 : 0 }
-                        PauseAnimation { duration: atmosphere.activeScene ? 400 : 1000 }
-                        NumberAnimation { target: flash; property: "opacity"; to: 0; duration: atmosphere.activeScene ? 700 : 250 }
+                        NumberAnimation { target: flash; property: "opacity"; from: 0; to: 1; duration: atmosphere.activeScene ? 90 : 0 }
+                        PauseAnimation { duration: 760 }
+                        NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 280 }
                     }
-                }
-                Text {
-                    id: feedback; z:4
-                    objectName:"echoVisitOutcome"
-                    visible: flash.visible && !!text
-                    readonly property int change: -(root.d.last?.damage||0)
-                    readonly property int lost: root.d.last?.lost ?? -1
-                    x: Math.max(0,Math.min(map.width-width,flash.x+(flash.width-width)/2))
-                    width:Math.min(implicitWidth,map.width)
-                    fontSizeMode:Text.HorizontalFit;minimumPixelSize:11
-                    // Reserve the people’s row. A party against the upper edge
-                    // needs the outcome below the last explorer instead.
-                    readonly property real above:flash.y-map.avatarSize-height-12
-                    y:above>=0 ? above : Math.min(map.height-height,flash.y+flash.height+12+
-                        Math.floor((root.game.capacity-1)/2)*map.avatarSize*.86)
-                    opacity:flash.opacity
-                    font.pixelSize:17; font.bold:true; style:Text.Outline; styleColor:"#142024"
-                    color:change<0?"#ffab93":"#d4ffad"
-                    text:(root.rescued ? "♥  −2 ▣   " : root.lastSite===2 && !change ? "✚ ±0" : "")+
-                         (root.lastSite===0?"⌕ +1  ":root.lastSite===1?root.depotBonus+"  ":root.lastSite===3?"SOS +1   ◇ −2  ":"")+
-                         (change!==0?(change>0?"+":"")+change+" ♥":"")+
-                         (lost>=0?"  × "+root.siteMarks[lost]:"")
                 }
                 Repeater {
                     model: root.field ? root.sites.length : 0
@@ -1041,7 +1065,9 @@ ArcadeBoard {
                         readonly property point pos: root.point(site.x || 0,site.y || 0)
                         readonly property bool charging: !!site.relay && root.d.need>0
                         readonly property bool locked: index===0 && root.d.need>0
-                        readonly property bool primary: enabled && (charging || index===0 ||
+                        readonly property bool lethal: typeof root.d.moves?.[index]?.[root.selectedRole]==="number" &&
+                            root.d.hp+root.d.moves[index][root.selectedRole]===0
+                        readonly property bool primary: enabled && !lethal && (charging || index===0 ||
                             (root.canFinishTask && index===root.taskSite && !root.d.need))
                         readonly property bool target: root.d.target===index
                         readonly property bool danger: target && root.selectedRole!==1 && !(site.relay && root.assisted(5))
@@ -1052,11 +1078,12 @@ ArcadeBoard {
                             (index===1 || (index===0 && root.selectedRole!==3 && !root.assisted(4)))
                         readonly property bool canCopy:cargoFull && index===0 &&
                             typeof root.d.moves?.[0]?.[3]==="number"
-                        readonly property string effect: cargoFull ? "▣ 3/3"+(canCopy?"  → ϟ":"") : locked ? "ϟ ×"+root.d.need :
+                        readonly property string effect: lethal ? root.healthChange(index) : cargoFull ? "▣ 3/3"+(canCopy?"  → ϟ":"") : locked ? "ϟ ×"+root.d.need :
                             (target && !danger ? "↪ " : danger ? "! " : "")+root.healthChange(index)+
                             (index===3 ? "  ◇−2" : index===1 ? "  "+root.depotBonus : "")+(pin.bonus ? " →"+pin.bonus+"×2" : "")
                         readonly property string label: (charging?"ϟ ":index===1 && root.d.escort<0?"⚠ ":root.siteMarks[index]+" ")+root.labels[index]
-                        readonly property string cost: enabled ? root.visitCost(1,index) : ""
+                        readonly property string cost: lethal ? "−1 ▣" : typeof root.d.moves?.[index]?.[root.selectedRole]==="number" ?
+                            root.visitCost(1,index) : ""
                         readonly property bool forfeits: enabled && !target && root.d.target>=0 &&
                             root.selectedRole!==1 && !root.assisted(1)
                         // Show the helper where its benefit applies, even after the
@@ -1070,12 +1097,12 @@ ArcadeBoard {
                             return index===0
                         })
                         objectName: "echoSite_"+index
-                        width: Math.min(128,Math.max(62,map.width*.273),(map.width-18)/2)
-                        height: Math.max(36,Math.min(44,map.height*.135))
+                        width: Math.min(154,Math.max(102,map.width*.30),map.width*.365)
+                        height: Math.max(38,Math.min(48,map.height*.17))
                         x: Math.max(6,Math.min(map.width-width-6,pos.x/1100*map.width-width/2))
                         y: site.x===site.y ? (site.x<6 ? 4 : map.height-height-5) :
                            Math.max(height+10,Math.min(map.height-height,map.height*.325-height/2))
-                        visible: !site.used && !(index===0 && (root.d.clues||[]).length>=3)
+                        visible: !root.exhausted && !site.used && !(index===0 && (root.d.clues||[]).length>=3)
                         enabled: root.canVisit(index)
                         padding: 2
                         Accessible.name: label+" "+cost+" · "+effect+(locked||charging?" · "+root.power:"")+
@@ -1100,37 +1127,41 @@ ArcadeBoard {
                         background: Rectangle {
                             radius: 9; color: pin.primary ? "#ffdb86" : pin.locked ? "#ec263443" : "#f5112a33"
                             border.width: pin.primary ? 2 : 1
-                            border.color: pin.visualFocus ? "white" : pin.cargoFull ? "#ffd078" : pin.danger ? "#ff8056" : pin.primary ? "#fff0bf" : "#83a99c"
+                            border.color: pin.visualFocus ? "white" : pin.cargoFull ? "#ffd078" : pin.danger || pin.lethal ? "#ff8056" : pin.primary ? "#fff0bf" : "#83a99c"
                             Rectangle {
                                 anchors.fill:parent; anchors.margins:-4; radius:12; color:"transparent"
                                 border.width:2; border.color:"#ffdb96"; visible:pin.primary
                                 opacity: visible && atmosphere.activeScene ? .25+.60*atmosphere.pulse(1300) : 1
                             }
                         }
-                        contentItem: Column {
-                            spacing: 0
+                        contentItem: Item {
                             Text {
-                                width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                text: pin.primary || map.width>=400 && !root.compact ? pin.label : pin.label.split(" ")[0]
-                                font.pixelSize: Math.max(11,Math.min(14,map.width*.032)); font.bold: true
-                                color: pin.primary ? "#302116" : "#fff0ce"; fontSizeMode:Text.Fit; minimumPixelSize:9; elide:Text.ElideRight
-                            }
-                            Text {
-                                width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                text: pin.effect+(pin.cost ? "   "+pin.cost : "")
-                                color: pin.primary ? "#50271a" : pin.locked ? "#ffda79" : text.includes("−") ? "#ffad88" : "#b5f7bc"
-                                font.pixelSize: Math.max(11,Math.min(12,map.width*.025)); font.bold: true
+                                id: location
+                                anchors.left: parent.left; anchors.right: expense.left
+                                anchors.rightMargin: expense.width>0 ? 3 : 0
+                                height: parent.height*.5; verticalAlignment: Text.AlignVCenter
+                                horizontalAlignment: Text.AlignHCenter
+                                text: pin.width<110 && !pin.charging && !pin.danger ? root.labels[pin.index] : pin.label
+                                font.pixelSize: Math.min(15,Math.max(12,pin.width*.103)); font.bold: true
+                                color: pin.primary ? "#302116" : "#fff0ce"
                                 fontSizeMode:Text.Fit; minimumPixelSize:9; elide:Text.ElideRight
                             }
-                        }
-                        Rectangle {
-                            anchors.right: parent.right; y: pin.site.y===10 ? -11 : parent.height-3
-                            visible: pin.forfeits
-                            width:loss.implicitWidth+8; height:15; radius:5
-                            color:"#7d3427";border.color:"#ff9a76"
                             Text {
-                                id:loss;anchors.centerIn:parent; font.pixelSize:11; font.bold:true
-                                color:"#ffe7d7"; text:"× "+(root.sites[root.d.target]?.relay && root.d.need>0?"ϟ":root.siteMarks[root.d.target]||"")
+                                id: expense
+                                height: location.height; anchors.right: parent.right
+                                verticalAlignment: Text.AlignVCenter
+                                text: pin.cost.replace(" ","")
+                                color: pin.primary ? "#50271a" : text.startsWith("+") ? "#aaffc8" : "#f9cf9e"
+                                font.pixelSize: Math.min(13,Math.max(10,pin.width*.10)); font.bold: true
+                            }
+                            Text {
+                                anchors.top:location.bottom; anchors.bottom:parent.bottom
+                                width: parent.width; horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                text: pin.effect.replace(/ +/g,"").replace("⌂"," ⌂").replace("→"," ").replace("◇"," ◇")
+                                color: pin.primary ? "#50271a" : pin.locked ? "#ffda79" : text.includes("−") ? "#ffad88" : "#b5f7bc"
+                                font.pixelSize: Math.min(14,Math.max(12,pin.width*.10)); font.bold: true
+                                fontSizeMode:Text.Fit; minimumPixelSize:9; elide:Text.ElideRight
                             }
                         }
                         Portrait {
@@ -1145,12 +1176,15 @@ ArcadeBoard {
                             scale: visible && atmosphere.activeScene ? .94+.14*atmosphere.pulse(1440) : 1
                         }
                         Rectangle {
-                            anchors.horizontalCenter:parent.horizontalCenter;anchors.bottom:parent.top
-                            visible:pin.target && !root.assisted(1) && root.selectedRole!==1 && pin.y>18
+                            // Warn once at the site the wave would destroy, including the north site.
+                            objectName: "echoAtRisk"
+                            x: pin.y<18 ? -width-3 : (pin.width-width)/2
+                            y: pin.y<18 ? (pin.height-height)/2 : -height
+                            visible: pin.target && !root.assisted(1) && root.selectedRole!==1
                             color:"#7d3427";border.color:"#ff9a76";radius:5;height:16;width:dangerIcon.implicitWidth+9
                             Text {
                                 id:dangerIcon;anchors.centerIn:parent;font.bold:true;font.pixelSize:11;color:"#ffe7d7"
-                                text:"! "+(pin.site.relay && root.d.need>0?"ϟ":root.siteMarks[pin.index])
+                                text:(pin.site.relay && root.d.need>0?"ϟ":root.siteMarks[pin.index])+" → ×"
                             }
                         }
                         onClicked: root.visit(index)
@@ -1164,6 +1198,7 @@ ArcadeBoard {
             Layout.preferredWidth:expedition.split ? expedition.sideWidth-12 : root.width-12
             Layout.leftMargin:6; Layout.rightMargin:6
             visible:root.field
+            opacity: root.exhausted ? .25 : 1
             columns:expedition.split && expedition.sideWidth<230 ? 2 : 4
             rowSpacing:3; columnSpacing:4
             Repeater {
@@ -1185,13 +1220,25 @@ ArcadeBoard {
                         color: root.selectedRole===role.index ? "#294d3f" : "#20363b"
                         border.color: role.visualFocus ? "white" : root.selectedRole===role.index ? "#a9efad" : "#456068"
                     }
-                    contentItem: Column {
-                        topPadding: root.compact ? 1 : 5
-                        spacing: root.compact?0:3
-                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.d.used?.[role.index] ? "✓" : root.marks[role.index]; font.pixelSize:root.compact?14:22; color: root.inks[role.index]; font.bold: true }
-                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.roles[role.index]; color: "#e9f1e4"; font.pixelSize:12; fontSizeMode:Text.Fit; minimumPixelSize:9; elide:Text.ElideRight }
+                    contentItem: Item {
+                        // Fallback fonts for symbols can be taller than an entire line of text.
+                        Text {
+                            width: parent.width; height: parent.height-caption.height
+                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                            text: root.d.used?.[role.index] ? "✓" : root.marks[role.index]
+                            font.pixelSize:root.compact?14:22; fontSizeMode:Text.Fit; minimumPixelSize:9
+                            color: root.inks[role.index]; font.bold: true
+                        }
+                        Text {
+                            id: caption
+                            width: parent.width; height: Math.min(20,Math.floor(parent.height*.46))
+                            anchors.bottom: parent.bottom
+                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                            text: root.roles[role.index]; color: "#e9f1e4"
+                            font.pixelSize:12; fontSizeMode:Text.Fit; minimumPixelSize:9; elide:Text.ElideRight
+                        }
                     }
-                    onClicked: { root.selectedRole=index; terrain.requestPaint(); root.cue("game-choose") }
+                    onClicked: { root.selectedRole=index; root.cue("game-choose") }
                 }
             }
         }
@@ -1200,6 +1247,7 @@ ArcadeBoard {
             Layout.row:expedition.split ? 1 : 5; Layout.column:expedition.split ? 1 : 0
         }
         RowLayout {
+            opacity: root.exhausted ? .25 : 1
             Layout.row:expedition.split ? (root.bunker ? 2 : 3) : 6
             Layout.column:expedition.split ? 1 : 0
             Layout.minimumWidth:0
@@ -1403,6 +1451,7 @@ ArcadeBoard {
         color: "#14282c"
         z: 5
         Flickable {
+            id: briefing
             anchors.fill: parent
             anchors.margins: 10
             contentWidth: width
@@ -1482,7 +1531,11 @@ ArcadeBoard {
                 }
                 GridLayout {
                     visible:root.finale; Layout.fillWidth:true
-                    columns:root.compact?3:1; rowSpacing:9
+                    id: endings
+                    readonly property int rowHeight: 48
+                    // Use the room left below the actual transcripts, excluding the footer.
+                    readonly property bool sideBySide: briefing.height-y < 3*rowHeight+2*rowSpacing
+                    columns: sideBySide ? 3 : 1; rowSpacing:9
                     Repeater {
                         model: root.d.choices || []
                         Button {
@@ -1491,19 +1544,21 @@ ArcadeBoard {
                             id: decision
                             objectName: "echoFinal_"+index
                             Layout.fillWidth:true; Layout.minimumWidth:0; Layout.preferredWidth:100
-                            Layout.preferredHeight:root.compact?56:48
+                            Layout.preferredHeight:endings.sideBySide ? 56 : endings.rowHeight
                             enabled: root.mine
-                            padding:root.compact?2:6
-                            text: Info.echoAnswer(modelData)
+                            readonly property bool chosen: root.d.result===index
+                            padding:endings.sideBySide?2:6
+                            text: (chosen ? (root.d.success ? "✓ " : "× ") : "") + Info.echoAnswer(modelData)
                             background: Rectangle {
-                                color: decision.down || decision.hovered ? "#325550" : "#1d393d"
+                                color: decision.chosen ? (root.d.success ? "#226a4e" : "#893f38") :
+                                    decision.down || decision.hovered ? "#325550" : "#1d393d"
                                 radius:9; border.color:decision.visualFocus?"#ffdb80":"#699f96"
                             }
                             contentItem: Text {
-                                text:root.compact?decision.text.replace("   ","\n"):decision.text
-                                font.bold:true; color:root.mine?"#ddf8e9":"#89a59b"
+                                text:endings.sideBySide?decision.text.replace("   ","\n"):decision.text
+                                font.bold:true; color:decision.chosen?"white":root.mine?"#ddf8e9":"#89a59b"
                                 horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
-                                font.pixelSize:root.compact?12:14
+                                font.pixelSize:endings.sideBySide?12:14
                                 fontSizeMode:Text.Fit; minimumPixelSize:9; wrapMode: Text.WordWrap
                             }
                             onClicked: root.play({op:"final",choice:index})

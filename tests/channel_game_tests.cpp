@@ -1903,6 +1903,62 @@ private slots:
         QVERIFY(ChannelGame::validView(m.view()));
     }
 
+    void echoBotsSecureTheMissionAfterTheArchive_data() {
+        QTest::addColumn<int>("mission");
+        QTest::addColumn<int>("site");
+        QTest::newRow("medic at threatened camp") << 1 << 2;
+        QTest::newRow("collect threatened supplies") << 2 << 1;
+    }
+
+    void echoBotsSecureTheMissionAfterTheArchive() {
+        QFETCH(int, mission);
+        QFETCH(int, site);
+        for (int seed = 0; seed < 128; ++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game", "echo"}, {"capacity", 2}, {"teams", 1}}));
+            m.id = m.view()["id"].toString();
+            QVERIFY(m.act(0, "launch").accepted);
+            auto data = [&] { return m.view()["data"].toObject(); };
+            if (data()["mission"] != mission) continue;
+            QVERIFY(m.act(0, "play", {{"op","visit"}, {"site",0}, {"role",1}}).accepted);
+            if (data()["target"] != site) continue;
+            const auto before = data();
+            QVERIFY(before["hp"].toInt() > 4);
+            QVERIFY(before["moves"].toArray()[site].toArray()[mission==1 ? 2 : 0].toInt(-9) >= -3);
+            QVERIFY(m.game.computerPending());
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            QCOMPARE(data()["last"].toObject()["site"].toInt(), site);
+            if (mission == 1) QCOMPARE(data()["last"].toObject()["role"], 2);
+            else {
+                QCOMPARE(data()["missionSeat"], -1);
+                QVERIFY(m.act(0, "play", {{"op","home"}}).accepted);
+            }
+            QCOMPARE(data()["missionSeat"], 1);
+            QVERIFY(ChannelGame::validView(m.view()));
+            return;
+        }
+        QFAIL("Expected a threatened mission site after the first clue");
+    }
+
+    void echoCompanionsStillPlayWhenTheLastHumanSeatDisconnects() {
+        Match m(32);
+        QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game", "echo"}, {"capacity", 4}, {"teams", 1}}));
+        m.id = m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(m.game.end("disconnected", guest));
+        QVERIFY(m.act(0,"play",{{"op","visit"},{"site",2},{"role",1}}).accepted);
+        QVERIFY(m.game.computerPending());
+        QCOMPARE(m.view()["data"].toObject()["turn"],2);
+        QVERIFY(m.game.resume(guest));
+        for (int i=0; i<2 && m.game.computerPending(); ++i)
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QVERIFY(!m.game.computerPending());
+        QVERIFY(m.act(0,"play",{{"op","home"}}).accepted);
+        QCOMPARE(m.view(guest)["data"].toObject()["turn"],1);
+        QVERIFY(ChannelGame::validView(m.view(guest)));
+    }
+
     void echoBotsLeaveTheFirstFieldDecisionToAPlayer() {
         Match m(71);
         QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game", "echo"}, {"capacity", 4}, {"teams", 1}}));

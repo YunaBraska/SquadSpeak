@@ -1891,6 +1891,157 @@ TestCase {
         verify(!tile(0).enabled)
     }
 
+    function test_echoExpeditionKeepsThePartyAndConsequencesReadable_data() {
+        return [{tag:"crew", seats:4}, {tag:"costs", seats:1}, {tag:"arrival", seats:1}, {tag:"reduced", seats:1},
+                {tag:"exhaustion", seats:1}]
+    }
+
+    function test_echoExpeditionKeepsThePartyAndConsequencesReadable(row) {
+        const mobile = Qt.platform.os==="ios" || Qt.platform.os==="android"
+        if (!mobile) resizeGameWindow(320,568)
+        verify(session.setLanguage("de"))
+        systemAppearance.reducedMotion = row.tag==="reduced"
+        verify(fixtures.startHost())
+        verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"echo",capacity:row.seats,teams:1}))
+        const pane=findChild(view,"gamePane")
+        const item=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        verify(waitForPolish(view))
+        mouseClick(item("arcadeLaunch"))
+        tryVerify(()=>pane.game.phase==="playing" && !!item("echoSite_0"))
+        verify(waitForPolish(view))
+        const role=i=>item("echoRole_"+i), pin=i=>item("echoSite_"+i)
+        const actor=i=>item("arcadeAvatar_"+i)
+        const bounds=a=>a.mapToItem(view.contentItem, Qt.rect(0,0,a.width,a.height))
+        const center=r=>Qt.point(r.x+r.width/2,r.y+r.height/2)
+        if (row.tag==="crew" || row.tag==="costs") {
+            if (row.tag==="crew") mouseClick(role(0))
+            for (const [w,h] of mobile ? [[view.width,view.height]] : [[320,568],[360,525],[640,360],[390,760],[1280,780]]) {
+                if (!mobile) resizeGameWindow(w,h)
+                verify(waitForPolish(view))
+                for (let k=0;k<4;k++) {
+                    const button=role(k)
+                    for (const line of button.contentItem.children) {
+                        const rect=line.mapToItem(button,Qt.rect(0,0,line.width,line.height))
+                        verify(rect.y>=0 && rect.y+rect.height<=button.height+1 && !line.truncated &&
+                               line.contentWidth<=button.width+1,
+                               "Role label outside its button at "+w+"×"+h+": "+line.text)
+                    }
+                }
+                if (row.tag==="crew") {
+                    const threatened=pin(pane.game.data.target)
+                    const alert=visualChild(threatened,"echoAtRisk")
+                    verify(alert?.visible,"The site at risk needs a warning even at the top edge")
+                    const r=bounds(alert)
+                    verify(r.y>=0 && r.y+r.height<=view.height)
+                    for (let i=0;i<4;i++) {
+                        tryVerify(()=>actor(i)?.headReady,2000,"The expedition needs four loaded faces")
+                        for (let j=i+1;j<4;j++)
+                            verify(separateTargets(bounds(actor(i)),bounds(actor(j))),"Explorer portraits overlap at "+w+"×"+h)
+                        for (let k=0;k<4;k++)
+                            verify(separateTargets(bounds(actor(i)),bounds(pin(k))),"A destination covers an explorer at "+w+"×"+h)
+                    }
+                } else {
+                    for (let i=0;i<4;i++) {
+                        mouseClick(role(i))
+                        verify(waitForPolish(view))
+                        for(let k=0;k<4;k++) {
+                            const button=pin(k)
+                            verify(button.visible && button.enabled)
+                            const lines=button.contentItem.children.filter(t=>t.visible && typeof t.truncated==="boolean")
+                            verify(lines.length>=2)
+                            for (const line of lines)
+                                verify(!line.truncated,"Forecast clipped at "+w+"×"+h+" "+line.text)
+                            verify(lines.some(l=>l.text.includes("▣")),"Show cost on every available site")
+                        }
+                    }
+                }
+                if(imageDirectory.length) {
+                    verify(waitForFrame(view.contentItem))
+                    verify(fixtures.saveWindow(view,imageDirectory+"/echo-"+row.tag+"-"+w+".png"))
+                }
+            }
+            if (row.tag==="crew") {
+                mouseClick(role(1))
+                tryVerify(()=>!visualChild(pin(pane.game.data.target),"echoAtRisk")?.visible)
+            } else {
+                if (!mobile) resizeGameWindow(360,525)
+                mouseClick(role(0))
+                mouseClick(pin(0))
+                tryVerify(()=>pane.game.data.clues.length===1)
+                mouseClick(role(1))
+                verify(waitForPolish(view))
+                for (const line of pin(1).contentItem.children)
+                    verify(!line.truncated,"Supplies and the scout bonus must both fit "+line.text)
+            }
+            return
+        }
+        if (row.tag==="exhaustion") {
+            // At least four damage at the first archive, one at the depot,
+            // then at least two at the next archive and one at an open site.
+            const visit=(who,where)=>{
+                mouseClick(role(who))
+                verify(pin(where).enabled)
+                const health=pane.game.data.hp+pane.game.data.moves[where][who]
+                mouseClick(pin(where))
+                if (item("echoSolo")?.visible) mouseClick(item("echoSolo"))
+                tryVerify(()=>pane.game.data.hp===health)
+                verify(item("echoSuit_0").moving && !item("echoVisitOutcome").visible,"Including the final trip")
+                tryVerify(()=>item("echoVisitOutcome")?.opacity>.5 && item("echoVisitOutcome").visible,1500)
+            }
+            visit(3,0)
+            visit(2,1)
+            if (pane.game.data.hp>0) {
+                mouseClick(item("echoNext"))
+                tryVerify(()=>pane.game.data.sector===2)
+                visit(3,0)
+                if (pane.game.data.hp>0) visit(2,pin(1).visible?1:3)
+            }
+            compare(pane.game.phase,"finished")
+            verify(item("echoVisitOutcome").text.endsWith("→  0"))
+            verify(!item("echoTurn_0").visible,"Do not signal another turn at zero health")
+            for (let k=0;k<4;k++) verify(!pin(k).visible,"No more destinations after defeat")
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/echo-exhaustion.png"))
+            tryVerify(()=>item("arcadeStat_0_4")?.visible)
+            return
+        }
+        mouseClick(role(3))
+        const suit=item("echoSuit_0")
+        verify(suit && suit.visible,"Each explorer needs a body at the marker")
+        const origin=center(bounds(actor(0)))
+        gameFeedback.target=pane;gameFeedback.clear()
+        try {
+            mouseClick(pin(0))
+            tryVerify(()=>pane.game.data.clues.length===1)
+            const contact=()=>gameFeedback.signalArguments.filter(a=>a[0]==="game-trap" || a[0]==="piece-core")
+            const message=item("echoVisitOutcome")
+            const effect=item("echoImpact")
+            verify(!message.visible && contact().length===0,"No outcome before the party moves")
+            tryVerify(()=>suit.frame>=1 && suit.frame<=8 && Math.hypot(center(bounds(actor(0))).x-origin.x,
+                center(bounds(actor(0))).y-origin.y)>4,750,"Travel needs a visible stride")
+            const pose=suit.frame
+            tryVerify(()=>suit.frame>=1 && suit.frame<=8 && suit.frame!==pose,450)
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/echo-walk-"+row.tag+".png"))
+            tryVerify(()=>contact().length===1 && message.visible && message.opacity>.5,1100)
+            const destination=center(bounds(effect)), portrait=bounds(actor(0))
+            const body=bounds(suit)
+            verify(Math.abs(center(portrait).x-destination.x)<2 && Math.abs(body.y+body.height*.86-destination.y)<2,
+                   "The contact and sound must follow the person all the way to the site")
+            verify(separateTargets(bounds(message),portrait),"Outcome must not cover the face")
+            compare(message.text.includes("⌕"),true)
+            if(imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/echo-"+row.tag+".png"))
+            }
+            if (!mobile) resizeGameWindow(540,730)
+            tryVerify(()=>!message.visible,2200)
+            compare(contact().length,1,"Do not replay contact after resizing")
+        } finally { gameFeedback.target=null }
+    }
+
     function test_arcadeEchoEncounterAndTwoSectorSupport() {
         verify(session.setLanguage("de"))
         if (Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
@@ -1939,9 +2090,14 @@ TestCase {
         verify(visualChild(pane.contentItem,companion).visible)
         const effect=visualChild(pane.contentItem,"echoImpact")
         const result=visualChild(pane.contentItem,"echoVisitOutcome")
-        tryVerify(()=>!!result?.visible && result.opacity>.5,1000,"The outcome stays readable near the party")
-        verify(result.y>=0 && result.y+result.height<=result.parent.height)
-        verify(result.y+result.height<=effect.y || result.y>=effect.y+effect.height)
+        tryVerify(()=>!!result?.visible && result.opacity>.5,1100,"The outcome stays readable on arrival")
+        verify(result.y>=0 && result.y+result.height<=result.parent.height && !result.truncated)
+        const box=item=>item.mapToItem(view.contentItem,Qt.rect(0,0,item.width,item.height))
+        verify(separateTargets(box(result),box(effect)))
+        for (let i=0;i<4;i++) {
+            const pin=visualChild(pane.contentItem,"echoSite_"+i)
+            if (pin.visible) verify(separateTargets(box(result),box(pin)))
+        }
         compare(pane.game.data.food,encounter.site===1?6:4)
         press("echoRole_0")
         press("echoSite_0")
@@ -2051,12 +2207,13 @@ TestCase {
                     press("echoRole_1")
                     press("echoSite_3")
                     tryVerify(()=>pane.game.data.rescued===1)
-                    verify(visualChild(pane.contentItem,"echoCover").visible)
+                    tryVerify(()=>visualChild(pane.contentItem,"echoCover")?.visible)
                     if(imageDirectory.length) {
                         const avatar=visualChild(pane.contentItem,"arcadeAvatar_0")
                         const cover=visualChild(pane.contentItem,"echoCover")
+                        const suit=visualChild(avatar,"echoSuit_0")
                         tryVerify(()=>Math.abs(avatar.x+avatar.width/2-cover.x-cover.width/2)<1 &&
-                                      Math.abs(avatar.y+avatar.height*.87-cover.y-cover.height/2)<1)
+                                      Math.abs(avatar.y+suit.y+suit.height*.86-cover.y-cover.height/2)<2)
                         verify(waitForPolish(view));verify(waitForFrame(view.contentItem))
                         verify(fixtures.saveWindow(view,imageDirectory+"/arcade-echo-sos.png"))
                     }
@@ -2154,9 +2311,13 @@ TestCase {
         tryVerify(()=>visualChild(pane.contentItem,"echoTurn_0")?.visible)
         verify(waitForPolish(view))
         const last=visualChild(pane.contentItem,"echoFinal_2")
-        const bottom=last.mapToItem(view.contentItem,last.width,last.height)
-        verify(bottom.y<=view.height && bottom.x<=view.width,
-               "All three endings fit on the short screen")
+        // The footer is inside the window but outside the clipped playfield.
+        for (let p=last.parent;p;p=p.parent) {
+            if (!p.clip) continue
+            const bottom=last.mapToItem(p,last.width,last.height)
+            verify(bottom.y<=p.height+1 && bottom.x<=p.width+1,
+                   "Last ending falls outside the playfield at "+bottom.y+" of "+p.height)
+        }
         if(imageDirectory.length) {
             verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/arcade-echo-finale-"+size.tag+".png"))
@@ -2165,8 +2326,16 @@ TestCase {
         const sources=data.clues.map(c=>Math.floor(c/3))
         const answer=data.choices.findIndex(k=>sources.filter(s=>s===k).length===2)
         verify(answer>=0)
-        press("echoFinal_"+(size.miss?(answer+1)%3:answer))
+        const choice=size.miss?(answer+1)%3:answer
+        mouseClick(visualChild(pane.contentItem,"echoFinal_"+choice))
         tryVerify(()=>pane.game.phase==="finished")
+        const decision=visualChild(pane.contentItem,"echoFinal_"+choice)
+        verify(decision?.visible && !decision.enabled,"Keep the chosen ending on screen until the scoreboard")
+        verify(decision.text.includes(size.miss ? "×" : "✓"),"Use a symbol as well as color for the verdict")
+        if (imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/echo-outcome-"+(size.miss?"loss":"win")+".png"))
+        }
         compare(pane.game.winner,size.miss?"":channel.ownId)
         tryVerify(()=>!!visualChild(pane.contentItem,"arcadeStat_0_4"))
         compare(pane.game.data.results.length,size.crew || 1)

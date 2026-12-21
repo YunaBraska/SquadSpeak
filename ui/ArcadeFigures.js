@@ -126,6 +126,44 @@ function paint(c, kind, ink, style, stride, upgraded, phase=0, atlas=false, pose
     const roll=style==="frontier" && kind===6
     if(bat) c.translate(0,-8+3*cycle+reach*6)
     else if(style!=="storm" && !roll) c.translate(0,bob)
+    if(style==="expedition") {
+        // The circular player portrait slots into the high collar. All four
+        // suits share the atlas, floor shadow and boot cycle used by the army.
+        const side=Math.abs(aspect)<2, back=aspect<0
+        if(side) {
+            marchLeg(52,65,false,.87)
+            marchLeg(41,65,true,.89,"#71828a")
+        } else {
+            feet(39,81,step*.25,steel)
+            feet(54,81,-step*.25,steel)
+        }
+        const lead=side?5:0
+        function sleeve(x,dir) {
+            const hand=x+dir*4-(side?dir*step*1.45:0)
+            const wrist=66+dir*cycle*4
+            limb([x,52,x+dir*5,59,hand,wrist],col,8)
+            oval("#303e48",hand,wrist,5,5,edge)
+        }
+        sleeve(64,1)
+        poly(col,[29,49,44,44,63,46,68,57,62,70,34,70,28,60],edge,2.4)
+        poly("#80253644",[29,50,45,57,53,70,34,70,28,60])
+        line(edge,5,[33,67,61,67])
+        line("#ffe5a0",2,[34,63,61,63])
+        if(!back) {
+            line(edge,2,[48+lead,52,48+lead,67])
+            oval("#fff9a6",56+lead,57,3,3,edge)
+        }
+        if(back || side) {
+            const x=back && !side ? 48 : 31
+            poly("#455366",[x-9,48,x+8,48,x+10,65,x-10,65],edge)
+            line(col,4,[x-7,54,x+6,54])
+            line("#bfccce",2,[x-7,60,x+6,60])
+        }
+        sleeve(32,-1)
+        line("#d9e7d8",3,[32,51,48,54,64,51])
+        c.restore()
+        return
+    }
     function portrait(worker,archer,mage,healer,back=false,side=0) {
         if(back) {
             oval(worker?dark:mage || healer || archer?col:steel,48,31,13,14,edge)

@@ -71,7 +71,8 @@ SceneFigure {
     // Mirroring, travel, damage and personal phase never duplicate the strip.
     pixels: extent<=48 ? (GraphicsInfo.api===GraphicsInfo.Software
                           ? Math.max(32,Math.ceil(extent/4)*4) : 48)
-                       : extent<=80 ? 80 : extent<=112 ? 112 : 144
+                       // The separately rendered portrait covers most of the suit.
+                       : extent<=80 || styleName==="expedition" ? 80 : extent<=112 ? 112 : 144
     design: styleName+"/"+kind+"/"+ink+"/"+Number(upgraded)+"/"+aspect
     // 0 idle, 1..8 walk, 9 recoil, 10..12 wind-up, contact and recovery.
     poses: clock ? 13 : 1
