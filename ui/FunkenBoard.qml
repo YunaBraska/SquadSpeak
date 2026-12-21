@@ -657,16 +657,16 @@ ArcadeBoard {
         Accessible.checkable:true;Accessible.checked:root.territory
         contentItem:Text {text:toggle.text;color:root.territory?"#ffe09a":"#becdb0"
             font.pixelSize:17;horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter}
-        background:Rectangle {radius:5;color:root.territory?"#4c6355":"transparent"}
+        background:ArcadeKey {control:toggle;surface:"#203f3c";ink:"#e0ce92";selected:root.territory}
         onClicked:root.territory=!root.territory
     }
     component TileButton:Button{
         id:cmd
         padding:0
         Layout.fillHeight:true
-        background:Rectangle{
-            color:cmd.enabled?cmd.highlighted?"#5d7358":cmd.down?"#456861":"#304d50":"#253e43"
-            radius:8;border.width:cmd.visualFocus||cmd.highlighted?2:1;border.color:cmd.visualFocus?"white":cmd.highlighted?"#ebd391":"#54706b"
+        background:ArcadeKey {
+            control:cmd;surface:cmd.enabled?"#24453f":"#253e43"
+            ink:"#ebd391";selected:cmd.highlighted
         }
         contentItem:Text{
             text:cmd.text;horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter

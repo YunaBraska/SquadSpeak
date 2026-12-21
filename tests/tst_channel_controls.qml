@@ -6791,8 +6791,8 @@ TestCase {
         }
         tryVerify(()=>visualChild(guest.contentItem,"convoyFlight_0")?.visible)
         compare(guest.game.data.charges[2],2)
-        verify(shield().glyph.endsWith("4"),"A sunk module must not disappear before impact")
-        tryVerify(()=>shield().glyph.endsWith("2"),2000)
+        verify(shield().Accessible.name.endsWith("4"),"A sunk module must not disappear before impact")
+        tryVerify(()=>shield().Accessible.name.endsWith("2"),2000)
         tryVerify(()=>host.game.data.wave===5 && guest.game.data.wave===5,5500)
         const coast=guest.game.data.water[1]
         const decks=[]
@@ -6859,13 +6859,16 @@ TestCase {
                 for(let j=0;j<ships.length;++j) {
                     const icon=child("convoyAlly_"+i+"_"+j)
                     verify(icon?.visible && icon.width>0,"Each allied hull shows its module")
-                    compare(icon.text,child("convoyModule_"+ships[j][3]).glyph)
+                    compare(icon.Accessible.name,child("convoyModule_"+ships[j][3]).Accessible.name,
+                            "Allied modules have the same spoken name as the matching command")
                 }
             }
         }
         press("convoyModule_3")
         tryVerify(()=>pane.game.data.fleets[0][1][3]===3)
         shot("fleet")
+        verify(child("convoyKind_1").Accessible.name !== child("convoyKind_2").Accessible.name,
+               "Two ships carrying decoys must still be distinguishable by voice control")
         press("convoyModule_1")
         tryVerify(()=>pane.game.data.fleets[0][1][3]===1)
         press("convoyCommit")
@@ -6918,6 +6921,7 @@ TestCase {
             tryVerify(()=>pane.game.data.resolving)
         }
         const order=i=>child("convoyKind_"+i)
+        verify(order(1).Accessible.name.endsWith("5"),"Sonar announces the remaining charges")
         verify(order(0).checked && !order(1).checked,"Fire is visibly selected on the shared order strip")
         if(row.tag==="duel") {
             const own=child("convoySea_0"), home=pane.game.data.fleets[0][0][1]
@@ -7509,6 +7513,15 @@ TestCase {
         tryVerify(()=>guest.game.duration===120 && host.game.duration===120)
         verify(!visualChild(guest.contentItem,"arcadeDuration_120"))
         compare(visualChild(guest.contentItem,"arcadeGuestTime").text,"2:00")
+        function checkSurface(phase) {
+            verify(waitForFrame(view.contentItem))
+            const paper=fixtures.renderedColor(view.footer,4,4)
+            verify(paper.r<.25 && paper.g<.3 && paper.b<.35,phase+" keeps the game colours")
+        }
+        checkSurface("Lobby")
+        const launch=visualChild(host.contentItem,"arcadeLaunch")
+        const accent=fixtures.renderedColor(launch,launch.width*.12,launch.height*.6)
+        verify(accent.r>accent.b && accent.r>accent.g,"Word Rescue carries its warm accent into the lobby")
         gameFeedback.target=host
         gameFeedback.clear()
         if (audio.outputAvailable) compare(audio.notificationVolume,0)
@@ -7544,6 +7557,7 @@ TestCase {
         tryVerify(()=>!!visualChild(guest.contentItem,"arcadeResultsTable"))
         compare(endings(guestFeedback),["game-end"])
         const table=visualChild(host.contentItem,"arcadeResultsTable")
+        checkSurface("Results")
         if (view.width===390) {
             verify(table.contentWidth<=table.width,"Word scores fit without horizontal scrolling")
             const conversation=findChild(view,"conversation")
@@ -7574,6 +7588,7 @@ TestCase {
         verify(fixtures.pressAccessible(visualChild(host.contentItem,"arcadeRematch")))
         tryVerify(()=>host.game.id!==id && host.game.phase==="waiting")
         const replayId=host.game.id
+        checkSurface("Replay")
         compare(host.game.language,"fr")
         compare(host.game.duration,120)
         tryVerify(()=>visualChild(host.contentItem,"arcadeDuration_120")?.primary)
@@ -8898,6 +8913,7 @@ TestCase {
              {tag:"forest-eight",game:"forest",narrow:false,groups:4}])
     }
     function test_arcadeLobbyAndPlay(data) {
+        failOnWarning(/ArcadeKey.qml:.*TypeError|QML Palette: Binding loop/)
         failOnWarning(/GamePane.qml:.*Dialog: Binding loop detected/)
         if(data.game==="word" || data.game==="draw")failOnWarning(/PartyBoard.qml:.*TypeError/)
         compare(Theme.reducedMotion,false)
@@ -9201,6 +9217,8 @@ TestCase {
                 tryVerify(()=>score.text.endsWith(" "+(pane.game.data.marks.join("").split("A").length-1)))
             }
             if(data.mode==="baton") {
+                verify(score.text.startsWith(qsTranslate("ArcadeInfo","Relay")+" "),
+                       "The relay caption is plain text alongside the drawn flag")
                 const place=visualChild(field,"trailPlace")
                 verify(place && place.visible && place.text.endsWith("/"+pane.game.teams),
                        "Relay ranks the teams that compete for the win")
@@ -9209,6 +9227,8 @@ TestCase {
                 const action=visualChild(field,"trailShed")
                 verify(action.visible && action.width>=44 && action.height>=44)
                 compare(action.enabled,pane.game.data.stats[0][0]>=6)
+                if(action.enabled)compare(action.Accessible.name,qsTranslate("ArcadeInfo","Shedding"),
+                                           "Announce the action without decorative symbols")
             }
             const values=[]
             function collectScores(item) {
@@ -10409,9 +10429,10 @@ TestCase {
         tryVerify(()=>!pane.visible)
     }
     function test_wideGameKeepsBoardAndChannelChatTogether_data() {
-        return [{tag:"elements"},{tag:"echo",echo:true}]
+        return [{tag:"elements"},{tag:"echo",echo:true},{tag:"convoy",convoy:true}]
     }
     function test_wideGameKeepsBoardAndChannelChatTogether(row) {
+        verify(session.setTheme("light"))
         if(row.echo) verify(session.setLanguage("de"))
         view.width = 1100; view.height = 760
         verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
@@ -10424,12 +10445,13 @@ TestCase {
         const text=row.echo?"Ich sichere den Rückweg.":"Keep this game message"
         draft.text = text
         verify(channel.gameAction("start", row.echo ? {id:"",round:0,game:"echo",capacity:4,teams:1}
+                                        : row.convoy ? {id:"",round:0,game:"convoy",capacity:2,teams:2}
                                                      : {id:"",round:0}))
         const board = findChild(view, "gamePane")
         const hosts = findChild(view, "channelsScroll")
         const chatButton=findChild(view,"panelChat"), hostButton=findChild(view,"panelHosts")
         tryVerify(()=>board.visible && !chat.visible && !hosts.visible && chatButton.visible)
-        if(row.echo) {
+        if(row.echo || row.convoy) {
             verify(fixtures.pressAccessible(visualChild(board,"arcadeLaunch")))
             tryVerify(()=>board.game.phase==="playing")
         }
@@ -10440,18 +10462,27 @@ TestCase {
         }
         verify(waitForPolish(view))
         const full=board.width
-        verify(remoteChannel.sendChat(row.echo?"Wer geht zum Archiv?":"Message in focus mode"))
+        const rowText=row.echo?"Wer geht zum Archiv?":"Message in focus mode"
+        verify(remoteChannel.sendChat(rowText))
         tryVerify(()=>findChild(view,"focusUnread").visible)
         verify(visualChild(board,"gameLeave").visible)
         save("game-focus-"+row.tag)
         mouseClick(chatButton)
         tryVerify(()=>chat.active && draft.visible && board.visible)
         compare(draft.text, text)
+        function verifyChatInk() {
+            const message=channel.messages.find(m=>m.text===rowText)
+            const body=visualChild(chat,"messageText_"+message.sequence)
+            verify(body && body.color.r>.8 && draft.color.r>.8,"Chat text and the draft must stay legible on the dark panel")
+        }
         const desktop=!view.touchControls || view.wideLayout
         if(desktop) {
             mouseClick(findChild(view,"pinScenePanel"))
             tryVerify(()=>view.docked && board.width < full-160 && chat.mapToItem(board,chat.width,0).x<=1)
-            save(row.echo?"arcade-echo-chat":"game-wide-chat")
+            save(row.echo?"arcade-echo-chat":row.convoy?"arcade-convoy-chat":"game-wide-chat")
+            verifyChatInk()
+            const paper=fixtures.renderedColor(view.contentItem,4,50)
+            verify(paper.r<.25 && paper.g<.3 && paper.b<.35, "Pinned chat follows the dark game board")
         }
         mouseClick(hostButton)
         tryVerify(()=>hosts.visible && board.visible && !chat.active)
@@ -10464,6 +10495,21 @@ TestCase {
         view.width=390;view.height=790
         tryVerify(()=>board.visible && chat.visible && !view.docked && chat.mapToItem(board,0,0).y>=board.height)
         save("game-phone-"+row.tag)
+        verifyChatInk()
+        if(row.convoy) {
+            for(const [button,popup] of [["chatAudience","chatRecipients"],["chatAdd","chatAddMenu"]]) {
+                const trigger=findChild(view,button),sheet=findChild(view,popup)
+                tryVerify(()=>trigger.visible && trigger.enabled && !!sheet)
+                mouseClick(trigger)
+                tryVerify(()=>sheet.opened)
+                save("game-"+popup)
+                compare(sheet.background.color,chat.palette.alternateBase,
+                        "Floating chat tools must follow the board even on the window overlay")
+                sheet.close()
+                tryVerify(()=>!sheet.visible)
+                compare(draft.text,text)
+            }
+        }
         mouseClick(chatButton)
         tryVerify(()=>board.visible && !chat.visible && !draft.visible)
         save("game-phone-full-"+row.tag)
@@ -10474,6 +10520,10 @@ TestCase {
         verify(waitForPolish(view))
         verify(findChild(view,"historyGrip").width>=44,"The host list must leave enough room for the drag handle")
         save("game-hosts-"+row.tag)
+        const drawer=findChild(view,"sceneDrawer")
+        const paper=fixtures.renderedColor(drawer,6,32)
+        verify(paper.r<.25 && paper.g<.3 && paper.b<.35, "The room list shares the game surface on phones")
+        verify(fixtures.renderedColor(view.footer,4,4).r<.25,"Voice controls stay on the game surface")
         mouseClick(chatButton)
         compare(draft.text,text)
         if(!desktop) {

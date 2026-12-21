@@ -613,7 +613,7 @@ ArcadeBoard {
                     Accessible.checked: root.element===index || (original && root.element<0)
                     opacity:original ? .54 : 1
                     width: Math.min(58,root.flanks ? (root.flank-86)/3 : root.width/5); height: 40; padding: 2
-                    background: Rectangle { radius: 8; color: "#e71c2e45"; border.color: root.element===elementButton.index?"#ffe283":"#608698" }
+                    background: ArcadeKey { control: elementButton; ink: "#ffe283"; selected: root.element===elementButton.index }
                     contentItem: Image { sourceSize: Qt.size(128,128); source: "games/elements/"+elementButton.modelData+".png"; fillMode: Image.PreserveAspectFit }
                     onClicked: {root.element=root.element===index?-1:index;root.cue("piece-"+modelData)}
                 }

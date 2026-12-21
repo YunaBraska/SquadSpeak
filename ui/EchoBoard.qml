@@ -1215,10 +1215,9 @@ ArcadeBoard {
                     enabled: root.field && root.mine && !root.d.used?.[index]
                     Accessible.name: root.roles[index]+"  "+root.marks[index]
                     Accessible.checked: root.selectedRole===index
-                    background: Rectangle {
-                        radius: 8
-                        color: root.selectedRole===role.index ? "#294d3f" : "#20363b"
-                        border.color: role.visualFocus ? "white" : root.selectedRole===role.index ? "#a9efad" : "#456068"
+                    background: ArcadeKey {
+                        control: role; selected: root.selectedRole===role.index
+                        surface: "#172e35"; ink: root.inks[role.index]
                     }
                     contentItem: Item {
                         // Fallback fonts for symbols can be taller than an entire line of text.
@@ -1308,9 +1307,9 @@ ArcadeBoard {
                     text: root.field && index===0 ? "⌂ "+qsTr("Bunker") :
                         (root.bunker && region===2?"☂ ↯"+(root.built(2)?2:3)+"  ":"")+qsTr("Sector %1").arg((root.d.sector||0)+1)+gain+" →"
                     onClicked: root.play(root.bunker ? {op:"next",route:index} : {op:index===0?"home":"next"})
-                    background: Rectangle {
-                        radius: 8; color: route.primary?"#ffd381":"#1d353b"
-                        border.color: route.visualFocus?"white":route.primary?"#ffebc1":"#416060"
+                    background: ArcadeKey {
+                        control: route; filled: route.primary
+                        surface: "#1d353b"; ink: "#ffd381"
                         Canvas {
                             visible: root.bunker
                             x: 4; y: 4; width:parent.width-8; height:Math.max(1,parent.height-34)

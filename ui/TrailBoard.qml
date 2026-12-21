@@ -307,7 +307,7 @@ ArcadeBoard {
                 if(root.mode==="baton" && root.d.token?.[2]<0) {
                     const t=root.d.token
                     terrain.dot(c,t[0],t[1],22,"#805c35"); terrain.dot(c,t[0],t[1],13,"#ffe384")
-                    c.fillStyle="#543a1c"; c.fillText("⚑",t[0],t[1]+6)
+                    Info.mark(c,"baton",t[0],t[1],19,"#543a1c")
                 }
                 for(const t of (root.d.debris||[])) {
                     c.globalAlpha=Math.min(1,t[3]/22)
@@ -425,8 +425,7 @@ ArcadeBoard {
             id:baton
             from:Qt.point(0,0);to:Qt.point(0,0)
             z:6;width:18;height:18;duration:510;lift:field.headSize*1.6
-            Text {anchors.centerIn:parent;text:"⚑";color:"#ffdf65";font.pixelSize:21;rotation:-field.rotation
-                style:Text.Outline;styleColor:"#122332"}
+            Glyph {anchors.fill:parent;symbol:"arcade-baton";color:"#ffdf65";rotation:-field.rotation}
         }
         Repeater {
             id:heads
@@ -496,9 +495,16 @@ ArcadeBoard {
                     y:field.labelSide[head.index]>0 ? head.height+4:-height-4
                     border.color: head.index===root.seat ? "white" : "transparent"
                     border.width: head.index===root.seat ? 1 : 0
-                    radius: 7; width: Math.min(root.game.capacity>8 && head.index!==root.seat?field.tagLimit:110,label.implicitWidth+10); height: 17
+                    radius: 7; width: Math.min(root.game.capacity>8 && head.index!==root.seat?field.tagLimit:110,label.implicitWidth+10+flag.width); height: 17
                     color: "#d60c1127"
-                    Text { id: label; objectName: "snakeName_"+head.index; anchors.centerIn: parent; width: parent.width-6; text: (head.index===root.seat ? "▼ " : "")+(root.d.token?.[2]===head.index?"⚑ ":"")+
+                    Glyph {
+                        id:flag
+                        x:3; y:2; height:13; width:visible?14:0; color:"#ffe279"
+                        visible:root.d.token?.[2]===head.index; symbol:"arcade-baton"
+                        description:Info.variantName("baton","trail")
+                    }
+                    Text { id: label; objectName: "snakeName_"+head.index; anchors.verticalCenter:parent.verticalCenter
+                        x:flag.width+3; width:parent.width-6-flag.width; text:(head.index===root.seat ? "▼ " : "")+
                             (root.game.capacity>8 && head.index!==root.seat && head.name.startsWith("#")
                                 ? "#"+head.name.split(" ").pop():head.name)
                         textFormat: Text.PlainText; elide: Text.ElideRight; font.bold: true; font.pixelSize: 11; color: Info.playerColor(head.index) }
@@ -535,7 +541,6 @@ ArcadeBoard {
             id: points
             objectName:"trailScore"
             readonly property string title:root.mode==="classic" ? qsTranslate("ArcadePane","Points") : Info.variantName(root.mode,"trail")
-            readonly property string symbol:root.mode==="territory"?"▦":root.mode==="baton"?"⚑":"★"
             readonly property bool relay:root.mode==="baton" && root.arcade.teams
             readonly property var standings: {
                 const players=root.game.players||[]
@@ -545,13 +550,19 @@ ArcadeBoard {
                 return totals
             }
             readonly property int total:standings[relay?root.game.sides[root.seat]:root.seat]||0
-            text:symbol+" "+(implicitText.implicitWidth<=width ? title+" " : "")+total
+            text:(implicitText.implicitWidth<=width-leftPadding ? title+" " : "")+total
             color:root.mode==="territory" ? Info.playerColor(root.seat) : "#ffe279"
             font.bold:true; font.pixelSize:14
             Layout.fillWidth:true
             horizontalAlignment:Text.AlignHCenter
             Accessible.name:title+" "+total
-            Text { id:implicitText; visible:false; font:points.font; text:points.symbol+" "+points.title+" "+points.total }
+            leftPadding:19
+            Glyph {
+                anchors.verticalCenter:parent.verticalCenter
+                x:Math.max(0,(points.width-points.leftPadding-points.contentWidth)/2)
+                width:16;height:16;color:points.color;symbol:"arcade-"+root.mode
+            }
+            Text { id:implicitText; visible:false; font:points.font; text:points.title+" "+points.total }
         }
         Text {
             objectName:"trailPlace"
@@ -559,10 +570,13 @@ ArcadeBoard {
             text:"#"+rank+"/"+points.standings.length
             color:rank===1?"#ffdf76":"#fafaff";font.bold:true; font.pixelSize:13
         }
+        Glyph {
+            visible:root.mode==="baton" && root.d.token?.[2]===root.seat
+            symbol:"arcade-baton";color:"#ffe279";description:points.title
+        }
         Text {
-            visible:root.mode==="symbiosis" || (root.mode==="baton" && root.d.token?.[2]===root.seat)
-            text:root.mode==="symbiosis" ? (root.ability[1]>=0 ? "∞ "+root.ability[2]+"s" : "∞") : "⚑"
-            color:"#ffe279";font.bold:true
+            visible:root.mode==="symbiosis" && root.ability[1]>=0
+            text:root.ability[2]+"s";color:"#ffe279";font.bold:true
         }
         Text {
             text:"〰︎ "+(root.stats[0]||0)+(root.stats[1]>root.stats[0]?" / "+root.stats[1]:"")
@@ -580,8 +594,9 @@ ArcadeBoard {
             Layout.preferredWidth:60;Layout.preferredHeight:44
             padding:3;primary:true;hints:false
             enabled:root.ability[0]===0 && (root.stats[0]||0)>=6
-            text:root.ability[0] ? root.ability[0]+"s" : enabled ? "✂ 〰" : "〰 ≥6"
-            Accessible.name:Info.variantName("shed","trail")+" "+text
+            glyph:"arcade-shed";iconOnly:enabled
+            text:root.ability[0] ? root.ability[0]+"s" : enabled ? "" : "≥6"
+            Accessible.name:Info.variantName("shed","trail")+(text?" "+text:"")
             onClicked:{root.play({op:"shed"});root.cue("game-move");root.forceActiveFocus()}
         }
     }

@@ -12,6 +12,44 @@ Pane {
     property string hostId: ""
     property string gameId: ""
     property var game: ({})
+    // Bind the live roles so a loaded lobby follows a change of game.
+    readonly property color surface: {
+        switch(root.game.arcade ? root.game.game : "elements") {
+        case "convoy":return "#0c2536"
+        case "islands":return "#0f303b"
+        case "forest":case "frontier":case "funken":return "#122e2b"
+        case "loot":case "relic":case "word":return "#291d34"
+        case "neon":case "trail":case "storm":return "#181c36"
+        default:return Theme.gameBar
+        }
+    }
+    readonly property color accent: {
+        switch(root.game.arcade ? root.game.game : "elements") {
+        case "convoy":return "#72efdf"
+        case "echo":case "frontier":case "loot":return "#ffcf84"
+        case "word":case "relic":return "#ffb586"
+        case "neon":case "trail":case "storm":return "#ceaaff"
+        case "elements":case "cloud":case "islands":return "#85d7ff"
+        default:return "#81e7ba"
+        }
+    }
+    readonly property color ink: "#f0f7fa"
+    readonly property color muted: "#b9ced9"
+    readonly property color divider: Qt.tint(surface,Qt.alpha(accent,.35))
+    palette.window: surface
+    palette.windowText: ink
+    palette.buttonText: ink
+    palette.text: ink
+    palette.alternateBase: surface
+    palette.base: Qt.tint(surface, "#38000a13")
+    palette.button: Qt.tint(surface,Qt.alpha(accent,.12))
+    palette.mid: divider
+    palette.light: divider
+    palette.highlight: accent
+    palette.highlightedText: "#0c1a28"
+    palette.placeholderText: muted
+    palette.dark: muted
+    palette.link: accent
     property string identity: ""
     property int selected: -1
     property int core: -1
@@ -74,12 +112,7 @@ Pane {
         : myTurn ? qsTranslate("GamePane", "Your turn") : game.phase === "playing" ? qsTranslate("GamePane", "%1's turn").arg(name(game.turn)) : qsTranslate("GamePane", "Waiting for the other player")
     implicitWidth: 320; implicitHeight: 0
     padding: 0
-    background: Rectangle {
-        gradient: Gradient {
-            GradientStop { position: 0; color: root.game.arcade ? Theme.surface : Theme.dark ? "#132d32" : "#f4ecd9" }
-            GradientStop { position: 1; color: root.game.arcade ? Theme.surface : Theme.dark ? "#102220" : "#dbe5d7" }
-        }
-    }
+    background: Rectangle {color: root.surface}
     function name(id) { if (!game.arcade && (players.find(p => p.id === id) || {}).computer) return qsTranslate("GamePane", "Computer"); return member(id).name || (players.find(p => p.id === id) || {}).name || "" }
     function member(id) { return roster.find(p => p.id === id) || gameMembers[id] || ({}) }
     function avatar(id) { const p = member(id); return p.avatarId || p.avatar || (id === network.ownId ? voice.avatar : "mossling") }
@@ -208,28 +241,18 @@ Pane {
     }
     Item {
         anchors.fill: parent
-        readonly property bool inPlay: !!root.game.arcade && root.playing && root.game.phase!=="waiting"
-        readonly property color ink: inPlay ? "#f0f7fa" : Theme.text
         Rectangle {
             id:headerWash
-            visible: parent.inPlay
             width: parent.width; height: gameHeader.height
             // The same space carries turn ownership in every turn-based game.
             // Simultaneous games keep the scene colour until a turn is assigned.
-            readonly property color cue: {
-                if(actorRow.visible)return actorIcon.mine ? "#ffd582" : Info.playerColor(gameHeader.actor)
-                switch(root.game.game) {
-                case "loot": case "word": case "relic":return "#ed9764"
-                case "neon": case "trail": case "storm":return "#b889ff"
-                case "elements": case "echo": case "convoy":case "islands":return "#69cafd"
-                default:return "#66e7ba"
-                }
-            }
+            readonly property color cue: actorRow.visible ? (actorIcon.mine ? "#ffd582" : Info.playerColor(gameHeader.actor))
+                                                         : root.palette.highlight
             gradient:Gradient {
                 orientation:Gradient.Horizontal
-                GradientStop { position:0; color:Qt.tint(Theme.gameBar,Qt.alpha(headerWash.cue,actorRow.visible?.22:.12)) }
-                GradientStop { position:.66; color:Theme.gameBar }
-                GradientStop { position:1; color:"#10212e" }
+                GradientStop { position:0; color:Qt.tint(root.palette.window,Qt.alpha(headerWash.cue,actorRow.visible?.22:.12)) }
+                GradientStop { position:.66; color:root.palette.window }
+                GradientStop { position:1; color:root.palette.base }
             }
             Rectangle {
                 anchors.bottom:parent.bottom
@@ -249,14 +272,13 @@ Pane {
             quiet: true
             contentItem: Glyph {
                 symbol: button.glyph
-                color: gameHeader.parent.inPlay ? (button.destructive ? "#ffacac" : gameHeader.parent.ink)
-                    : button.destructive ? Theme.danger : Theme.text
+                color: button.destructive ? "#ffacac" : root.ink
             }
             padding: (implicitHeight-18)/2
             background: Rectangle {
                 radius:Theme.controlRadius
-                color:button.down || button.hovered ? Qt.alpha(gameHeader.parent.ink,.14) : "transparent"
-                border.width:button.visualFocus?2:0; border.color:gameHeader.parent.ink
+                color:button.down || button.hovered ? Qt.alpha(root.ink,.14) : "transparent"
+                border.width:button.visualFocus?2:0; border.color:root.ink
             }
         }
         RowLayout {
@@ -287,10 +309,10 @@ Pane {
                 }
             }
             Label {
-                visible: !!root.game.arcade && (!actorRow.visible || root.width>=625)
-                color: gameHeader.parent.ink; font.bold: true
+                visible: !actorRow.visible || root.width>=625
+                color: root.ink; font.bold: true
                 Layout.maximumWidth: Math.max(50,root.width*(actorRow.visible ? .33 : .55))
-                elide:Text.ElideRight; text: Info.title(root.game.game)
+                elide:Text.ElideRight; text: Info.title(root.game.arcade ? root.game.game : "elements")
             }
             RowLayout {
                 id: actorRow
@@ -309,14 +331,14 @@ Pane {
                     NumberAnimation {id:handover; target:actorIcon; property:"scale"; from:.72; to:1; duration:320; easing.type:Easing.OutBack}
                 }
                 Label {
-                    color:actorIcon.mine ? "#ffdc76" : gameHeader.parent.ink
+                    color:actorIcon.mine ? "#ffdc76" : root.ink
                     text:actorIcon.name; font.bold:true; textFormat:Text.PlainText
                     Layout.fillWidth:true; Layout.minimumWidth:0; elide:Text.ElideRight
                 }
             }
             Label {
                 visible: !!root.game.arcade && root.game.game==="elements" && (root.game.phase==="duel" || root.game.phase==="preparing")
-                Layout.fillWidth:true; elide:Text.ElideRight; color:gameHeader.parent.ink
+                Layout.fillWidth:true; elide:Text.ElideRight; color:root.ink
                 textFormat:Text.PlainText; text:root.statusText
             }
             Item { visible:!actorRow.visible; Layout.fillWidth: true }
@@ -327,7 +349,7 @@ Pane {
                 objectName:"arcadeProgress"
                 visible:text.length>0
                 Layout.rightMargin:4; Layout.minimumWidth:implicitWidth
-                color:gameHeader.parent.ink; font.bold:true
+                color:root.ink; font.bold:true
                 font.pixelSize:Theme.fontSize(root.width<440 ? 13 : 15)
                 textFormat:Text.PlainText
                 readonly property bool squad:root.game.game==="neon"
@@ -413,7 +435,7 @@ Pane {
                             anchors.fill: parent; radius: playerHud.player.id === root.identity ? width / 2 : 12
                             property color team: playerHud.player.id === root.identity ? board.selfColor : board.opponentColor
                             color: playerHud.highlighted ? Qt.rgba(team.r, team.g, team.b, 0.25) : "transparent"
-                            border.color: playerHud.player.id ? team : Theme.border; border.width: playerHud.highlighted ? 3 : 1
+                            border.color: playerHud.player.id ? team : root.palette.mid; border.width: playerHud.highlighted ? 3 : 1
                         }
                         SceneMotion.TurnMarker {
                             visible: playerHud.acting
@@ -426,10 +448,10 @@ Pane {
                             text: qsTranslate("GamePane", "Computer"); glyph: "plus"; iconOnly: true; flat: true
                             onClicked: computerConfirmation.open()
                         }
-                        Glyph { anchors.centerIn: parent; symbol: "person"; color: Theme.muted; visible: !playerHud.player.id && !root.canAddComputer }
-                        Glyph { anchors.right: parent.right; anchors.bottom: parent.bottom; symbol: "check"; color: Theme.accent; visible: !!playerHud.player.ready && ["waiting","preparing"].includes(root.game.phase) }
+                        Glyph { anchors.centerIn: parent; symbol: "person"; color: root.palette.placeholderText; visible: !playerHud.player.id && !root.canAddComputer }
+                        Glyph { anchors.right: parent.right; anchors.bottom: parent.bottom; symbol: "check"; color: root.palette.highlight; visible: !!playerHud.player.ready && ["waiting","preparing"].includes(root.game.phase) }
                     }
-                    Label { text: root.name(playerHud.player.id); textFormat: Text.PlainText; font.weight: Font.DemiBold; color: Theme.text; elide: Text.ElideRight; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter }
+                    Label { text: root.name(playerHud.player.id); textFormat: Text.PlainText; font.weight: Font.DemiBold; color: root.palette.windowText; elide: Text.ElideRight; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter }
                     Accessible.role: Accessible.Grouping
                     Accessible.name: player.name || qsTranslate("GamePane", "Waiting for the other player")
                     Accessible.description: highlighted ? root.statusText : ""
@@ -460,7 +482,7 @@ Pane {
                 objectName: "gameResult"
                 anchors.fill: parent; radius: 16
                 visible: ["finished","cancelled"].includes(root.game.phase) && !board.effectRunning
-                color: Theme.dark ? "#ef102624" : "#eff3edda"
+                color: "#ef102624"
                 property real reveal: 1
                 function playOutcome() {
                     if (!visible || !root.pendingResultId || root.pendingResultId !== root.game.id) return
@@ -487,8 +509,8 @@ Pane {
                 }
                 ColumnLayout {
                     anchors.centerIn: parent; width: parent.width - 24; spacing: 12
-                    Glyph { Layout.alignment: Qt.AlignHCenter; implicitWidth: 42; implicitHeight: 42; symbol: root.game.winner ? "trophy" : "close"; color: Theme.warning }
-                    Label { text: root.game.winner ? (root.game.winner === root.identity ? qsTranslate("GamePane", "Victory") : qsTranslate("GamePane", "Defeat")) : qsTranslate("GameCard", "Game ended"); color: Theme.text; font.pixelSize: Theme.fontSize(26); font.weight: Font.Bold; Layout.alignment: Qt.AlignHCenter }
+                    Glyph { Layout.alignment: Qt.AlignHCenter; implicitWidth: 42; implicitHeight: 42; symbol: root.game.winner ? "trophy" : "close"; color: "#ffda77" }
+                    Label { text: root.game.winner ? (root.game.winner === root.identity ? qsTranslate("GamePane", "Victory") : qsTranslate("GamePane", "Defeat")) : qsTranslate("GameCard", "Game ended"); color: root.palette.windowText; font.pixelSize: Theme.fontSize(26); font.weight: Font.Bold; Layout.alignment: Qt.AlignHCenter }
                     ArcadeResults {
                         pane: root
                         Layout.fillWidth: true
@@ -503,7 +525,7 @@ Pane {
             }
         }
         Label { objectName: "boardStatus"; visible: false; text: root.statusText }
-        Label { id: gameError; anchors.bottom: parent.bottom; width: parent.width; visible: !!root.actionError || !!root.game.error; text: root.actionError || root.game.error || ""; color: Theme.danger; textFormat: Text.PlainText; wrapMode: Text.Wrap; Layout.fillWidth: true }
+        Label { id: gameError; anchors.bottom: parent.bottom; width: parent.width; visible: !!root.actionError || !!root.game.error; text: root.actionError || root.game.error || ""; color: "#ffacac"; textFormat: Text.PlainText; wrapMode: Text.Wrap; Layout.fillWidth: true }
     }
     Dialog {
         id: computerConfirmation; objectName: "gameComputerConfirmation"

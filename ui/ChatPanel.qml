@@ -489,9 +489,9 @@ Item {
                             && y <= history.contentY + history.height
                         Rectangle {
                             anchors.fill: messageBody; anchors.margins: -6
-                            color: messageRow.own ? Qt.tint(Theme.surface,Qt.rgba(Theme.accent.r,Theme.accent.g,Theme.accent.b,.11)) : "transparent"; radius: Theme.controlRadius
+                            color: messageRow.own ? Qt.tint(root.palette.alternateBase,Qt.rgba(root.palette.highlight.r,root.palette.highlight.g,root.palette.highlight.b,.11)) : "transparent"; radius: Theme.controlRadius
                             border.width: pulse.running && pulse.sequence===messageRow.message.sequence ? 2 : 0
-                            border.color:Theme.accent
+                            border.color:root.palette.highlight
                         }
                         RowLayout {
                             id: messageBody
@@ -537,14 +537,14 @@ Item {
                                         text: messageRow.message.scope === "team" ? "♟  " + messageRow.message.name + " · "+qsTranslate("Channels","Team only")
                                             : messageRow.message.scope === "whisper" ? "🔒  " + (messageRow.own ? "→ " + messageRow.message.contact : messageRow.message.name)
                                             : messageRow.message.name
-                                        color: messageRow.message.scope ? Theme.accent : Theme.text
+                                        color: messageRow.message.scope ? root.palette.highlight : root.palette.windowText
                                         textFormat: Text.PlainText; elide: Text.ElideRight; font.weight: Font.DemiBold; Layout.fillWidth: true; horizontalAlignment: messageRow.own ? Text.AlignRight : Text.AlignLeft
                                         MouseArea {
                                             anchors.fill: parent; enabled: !messageRow.systemMessage; acceptedButtons: Qt.LeftButton | Qt.RightButton
                                             onClicked: mouse => root.memberRequested(messageRow.member, mouse.button === Qt.RightButton)
                                         }
                                     }
-                                    Label { text: Qt.formatDateTime(new Date(messageRow.message.created), "hh:mm"); color: Theme.muted; font.pixelSize: Theme.fontSize(11) }
+                                    Label { text: Qt.formatDateTime(new Date(messageRow.message.created), "hh:mm"); color: root.palette.placeholderText; font.pixelSize: Theme.fontSize(11) }
                                 }
                                 ActionButton {
                                     objectName: "translationOriginal_" + messageRow.message.sequence
@@ -592,7 +592,7 @@ Item {
                                             "source": (messageRow.inViewport && root.network.imageSource(image.hash))
                                                 || "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=",
                                             "width": image.width, "height": image.height, "displayWidth": width
-                                        } : {}, Theme.accent, Theme.codeBackground, font)}
+                                        } : {}, root.palette.highlight, root.palette.window.hslLightness<.5 ? root.palette.base : Theme.codeBackground, font)}
                                     }
                                     onPresentationChanged: {
                                         // Set the parser before assigning content when a row changes format.
@@ -602,7 +602,7 @@ Item {
                                     readOnly: true; selectByMouse: mouseSelection.active; selectByKeyboard: true; wrapMode: TextEdit.Wrap
                                     // A mouse drag selects text. Touch starts with no selection grab so the list can scroll.
                                     PointHandler { id: mouseSelection; acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad }
-                                    color: messageRow.systemMessage ? Theme.muted : Theme.text; font.pixelSize: Theme.fontSize(messageRow.systemMessage ? 12 : 14)
+                                    color: messageRow.systemMessage ? root.palette.placeholderText : root.palette.windowText; font.pixelSize: Theme.fontSize(messageRow.systemMessage ? 12 : 14)
                                     function requestAttachment() {
                                         if (messageRow.inViewport && messageRow.message.image)
                                             root.network.requestImage(messageRow.message.image.hash)
@@ -617,7 +617,7 @@ Item {
                                     visible: messageRow.showOriginal && messageRow.hasTranslation
                                     text: chatContent.plainText(messageRow.message); textFormat: TextEdit.PlainText
                                     readOnly: true; selectByMouse: true; wrapMode: TextEdit.Wrap
-                                    color: Theme.muted; font.pixelSize: Theme.fontSize(12)
+                                    color: root.palette.placeholderText; font.pixelSize: Theme.fontSize(12)
                                 }
                             }
                         }
@@ -629,7 +629,7 @@ Item {
                 width: parent.width - 24; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 visible: !root.showingEmptyContent && messageRows.count === 0 && !root.current.chatError
                 text: root.current.historyLoading ? qsTr("Loading...") : root.current.chatReady ? qsTr("Start the conversation.") : qsTr("Chat opens after access is approved.")
-                color: Theme.muted
+                color: root.palette.placeholderText
             }
         }
         ActionButton {
@@ -651,15 +651,15 @@ Item {
             id: attachment
             visible: !root.remote && (chatContent.busy || chatContent.hasImage) && root.attachmentHost === root.hostId
             Layout.fillWidth: true
-            Glyph { symbol: "image"; color: Theme.muted }
-            Label { text: chatContent.busy ? qsTr("Loading image...") : qsTr("Image attached"); elide: Text.ElideRight; Layout.fillWidth: true; color: Theme.muted }
+            Glyph { symbol: "image"; color: root.palette.placeholderText }
+            Label { text: chatContent.busy ? qsTr("Loading image...") : qsTr("Image attached"); elide: Text.ElideRight; Layout.fillWidth: true; color: root.palette.placeholderText }
             ActionButton { text: qsTr("Remove image"); destructive: true; glyph: "close"; iconOnly: true; flat: true; enabled: !chatContent.busy && !root.current.chatPending; onClicked: chatContent.clearImage() }
         }
         Label {
             Layout.fillWidth: true
             visible: (!root.remote && root.network.chatError.length > 0) || chatContent.error.length > 0 || root.sendError.length > 0
             text: root.sendError || chatContent.error || (root.remote ? root.network.controlStatus : root.network.chatError)
-            textFormat: Text.PlainText; wrapMode: Text.Wrap; color: Theme.danger; maximumLineCount: 2
+            textFormat: Text.PlainText; wrapMode: Text.Wrap; color: root.palette.window.hslLightness<.5 ? "#ffacac" : Theme.danger; maximumLineCount: 2
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -667,7 +667,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 Label {
-                    Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: Theme.fontSize(12); color: Theme.muted
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: Theme.fontSize(12); color: root.palette.placeholderText
                     text: root.translatedDraft.text ? chatContent.plainText({text: root.translatedDraft.text})
                         : root.translatedDraft.error || qsTranslate("ChatPanel", "Loading...")
                     textFormat: Text.PlainText; maximumLineCount: 3; elide: Text.ElideRight
@@ -683,7 +683,7 @@ Item {
             id: composerArea
             Layout.fillWidth: true
             implicitHeight: composer.implicitHeight + 8
-            color: Theme.raised; radius: Theme.panelRadius; border.width: draft.activeFocus ? 1 : 0; border.color: Theme.accent
+            color: root.palette.button; radius: Theme.panelRadius; border.width: draft.activeFocus ? 1 : 0; border.color: root.palette.highlight
             RowLayout {
                 id: composer
                 anchors.fill: parent; anchors.margins: 4; spacing: 2
@@ -695,8 +695,9 @@ Item {
                     onClicked: attachmentMenu.open()
                     Menu {
                         popupType: Popup.Item
-                        background: Rectangle { implicitWidth: 240; implicitHeight: 40; radius: Theme.controlRadius; color: Theme.surface; border.color: Theme.border }
+                        background: Rectangle { implicitWidth: 240; implicitHeight: 40; radius: Theme.controlRadius; color: root.palette.alternateBase; border.color: root.palette.mid }
                         id: attachmentMenu
+                        palette: root.palette
                         objectName: "chatAddMenu"
                         x: 0; y: -height
                         margins: 8
@@ -771,7 +772,8 @@ Item {
                         x: Math.max(8,Math.min(parent.width-width-8,recipient.mapToItem(parent,0,0).x))
                         y: Math.max(8, recipient.mapToItem(parent,0,0).y-height-6)
                         padding:8
-                        background: Rectangle { color:Theme.surface; border.color:Theme.border;radius:Theme.panelRadius }
+                        palette: root.palette
+                        background: Rectangle { color:root.palette.alternateBase; border.color:root.palette.mid;radius:Theme.panelRadius }
                         contentItem: ListView {
                             id:list
                             clip:true
@@ -803,7 +805,7 @@ Item {
                         placeholderText: qsTr("Message...")
                         Accessible.name: qsTr("Chat message. Markdown supported. Shift+Enter for a new line.")
                         wrapMode: TextEdit.Wrap; selectByMouse: true
-                        color: Theme.text; placeholderTextColor: Theme.muted
+                        color: root.palette.windowText; placeholderTextColor: root.palette.placeholderText
                         background: Item {}
                         enabled: !root.current.chatPending && !chatContent.busy && !root.awaitingRemoteReceipt
                         Keys.onPressed: function(event) {

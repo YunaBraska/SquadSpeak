@@ -165,55 +165,87 @@ function chart(c,x,y,u,w,h,sectors,sideways,seed,season) {
 }
 function ship(c,x,y,u,kind,vertical,tint) {
     if(u<=0)return
-    c.save();c.translate(x,y);if(vertical)c.rotate(Math.PI/2);c.scale(u/40,u/40)
-    const len=kind===0?108:72, half=len/2, w=15.6
-    // Wake, soft shadow, armored hull and the bevel along the near side.
-    oval(c,"rgba(5,27,42,.44)",2,5,half+4,18)
-    stroke(c,"rgba(174,235,229,.48)",1.5,[-half-3,-8,-half-9,-10,-half-14,-9])
-    stroke(c,"rgba(174,235,229,.42)",1.3,[-half-4,8,-half-11,11,-half-17,11])
-    poly(c,"#223344",[-half,-w*.65,half*.61,-w,half+2,1,half*.62,w+4,-half+2,w+4,-half-2,5])
-    poly(c,"#41576a",[-half,w*.35,-half+3,w+4,half*.62,w+4,half+2,1,half*.58,w*.79])
-    poly(c,tintMix(tint,"#162a3e",.38),[-half,-w*.65,half*.60,-w,half+2,0,half*.59,w,-half+1,w,-half-2,3])
-    poly(c,"#a4a69b",[-half+3,-w*.51,half*.54,-w*.77,half-3,0,half*.53,w*.76,-half+4,w*.74])
-    poly(c,"#697c83",[-half+4,-w*.42,half*.53,-w*.67,half-5,0,half*.51,w*.65,-half+4,w*.62])
-    stroke(c,"#d4d7b8",.9,[-half+5,-w*.58,half*.55,-w*.78,half-2,0,half*.55,w*.75,-half+4,w*.74])
-    stroke(c,tint,2.4,[-half+5,w*.86,half*.52,w*.88,half-1,1])
-    for(let i=0;i<(kind===0?6:4);++i) {
-        const xx=-half+9+i*(len-20)/(kind===0?6:4)
-        stroke(c,"rgba(43,62,70,.55)",.75,[xx,-9,xx+2,9])
+    c.save()
+    c.translate(x,y)
+    if(vertical)c.rotate(Math.PI/2)
+    c.scale(u/40,u/40)
+    const navy="#102439", light="#fff0c8", blue=tintMix(tint,"#163049",.54)
+    // Hull class never changes when a captain refits a module. Leave clear water
+    // between the bows of the catamaran, including at the scale of a dock key.
+    function hull(points,deck,paint) {
+        c.save();c.translate(1,3)
+        poly(c,"rgba(4,17,30,.60)",points)
+        c.restore()
+        poly(c,navy,points)
+        poly(c,paint,deck)
     }
-    // Lit port and starboard rails remain two distinct edges at overview size.
-    stroke(c,"#ffe6af",1.85,[-half+3,-w*.61,half*.60,-w*.92,half-1,-1])
-    stroke(c,"#162441",2.3,[-half+1,w*.98,half*.56,w,half+1,2])
-    for(let h=0;h<4;h++)oval(c,"#ffcf65",-half+6+h*5,w*.81,1.4,1.2)
-    // Raised command bridge with lit windows and a contrasting roof.
-    const bx=kind===0?-8:-7, bw=kind===0?25:20
-    poly(c,"#374958",[bx-bw/2,-8,bx+bw/2,-8,bx+bw/2+3,4,bx-bw/2+3,8])
-    poly(c,"#b6c1b6",[bx-bw/2,-11,bx+bw/2-2,-11,bx+bw/2+3,-4,bx-bw/2+3,-1])
-    poly(c,tintMix(tint,"#e1ebdd",.4),[bx-bw/2,-11,bx+bw/2-2,-11,bx+bw/2-1,-8,bx-bw/2+1,-7])
-    stroke(c,"#1a394f",2,[bx-bw/2+4,1,bx+bw/2+1,-1])
-    for(let k=0;k<3;++k)stroke(c,"#99e3df",1,[bx-bw/2+5+k*4,1-k*.3,bx-bw/2+7+k*4,1-k*.3])
-    stroke(c,"#233a4a",1.3,[bx,-8,bx,-19])
-    poly(c,tint,[bx,-19,bx+9,-17,bx,-14])
-    if(kind===0 || kind===2) {
-        const turrets=kind===0?[half*.46,-half*.73]:[half*.45]
-        for(const tx of turrets) {
-            oval(c,"#354a58",tx,1,6,6)
-            poly(c,"#90a49f",[tx-5,-3,tx-2,-7,tx+5,-6,tx+7,-1,tx+3,3,tx-4,2])
-            stroke(c,"#304755",3,[tx+2,-4,tx+13,-5])
-            stroke(c,"#bec8bb",1,[tx+3,-5,tx+13,-6])
+    function bridge(x,y,w) {
+        poly(c,navy,[x-w,y-7,x+w-2,y-7,x+w+2,y,x+w-1,y+6,x-w,y+6])
+        poly(c,"#5591a2",[x-w+2,y-3,x+w-2,y-3,x+w,y+1,x+w-2,y+3,x-w+2,y+3])
+        stroke(c,"#b5fff8",1.6,[x-w+3,y,x+w-2,y])
+        poly(c,light,[x-w+1,y-9,x+w-3,y-9,x+w,y-4,x-w+2,y-3])
+    }
+    function battery(x,y) {
+        oval(c,navy,x,y+1,9,8)
+        poly(c,"#b78150",[x-7,y-4,x,y-8,x+6,y-5,x+6,y+3,x-3,y+5,x-7,y+2])
+        poly(c,"#fbd08a",[x-7,y-4,x,y-8,x+6,y-5,x+3,y,x-5,y])
+        for(const dy of [-4,1]) {
+            stroke(c,navy,3.8,[x+3,y+dy,x+17,y+dy])
+            stroke(c,light,1.3,[x+3,y+dy-1,x+16,y+dy-1])
         }
+    }
+    if(kind===0) {
+        // Armoured cruiser, stepped deck, paired heavy batteries and funnels.
+        hull([-55,-12,-29,-16,28,-16,56,0,29,16,-30,16,-55,12],
+             [-52,-10,-29,-14,27,-14,52,0,27,13,-30,13,-52,10],blue)
+        poly(c,"#7896a1",[-50,-8,26,-11,48,0,24,9,-50,8])
+        stroke(c,light,2,[-51,-10,-28,-14,27,-14,51,0])
+        stroke(c,tint,3,[-48,10,-23,13,26,12,48,1])
+        for(const t of [-22,-12]) {
+            oval(c,navy,t,1,5,8);oval(c,"#f28649",t,-3,4,6);oval(c,navy,t,-5,3,3)
+        }
+        bridge(4,-1,10)
+        battery(25,0)
+        c.save();c.scale(-1,1);battery(36,0);c.restore()
     } else if(kind===1) {
-        oval(c,"#253d4d",half*.45,0,7,7)
-        oval(c,"#75c4c6",half*.45,-1,5,5)
-        stroke(c,"#d3eee3",1,[half*.45-4,-1,half*.45+4,-1])
-        stroke(c,"#d3eee3",1,[half*.45,-5,half*.45,3])
-    } else {
-        for(const xx of [half*.40,-half*.69]) {
-            poly(c,"#293f52",[xx-5,-8,xx+5,-8,xx+7,4,xx-3,6])
-            poly(c,tint,[xx-5,-9,xx+4,-9,xx+6,1,xx-3,3])
-            stroke(c,"#d5e0bb",1,[xx-2,-8,xx,2])
+        // Twin wave-piercing hulls with a high observation dome.
+        for(const side of [-1,1]) {
+            c.save();c.scale(1,side)
+            hull([-34,6,21,6,37,11,22,17,-32,17],[-31,8,21,8,33,11,21,15,-30,15],light)
+            stroke(c,blue,4,[-30,12,12,12])
+            stroke(c,tint,2,[-27,11,15,11])
+            c.restore()
         }
+        poly(c,navy,[-22,-11,6,-11,14,0,6,11,-22,11])
+        poly(c,"#3e6e82",[-19,-10,5,-10,10,0,5,9,-19,9])
+        oval(c,navy,-5,0,12,12);oval(c,"#fcbf63",-5,-2,10,10)
+        oval(c,"#166984",-5,-3,8,8);oval(c,"#5bf5f4",-7,-5,5,5)
+        oval(c,"#edffff",-8,-7,2.4,2)
+    } else if(kind===2) {
+        // Long, swept dart with flared stabilisers and two exposed engines.
+        hull([-34,-17,1,-11,38,0,1,11,-34,17,-24,0],
+             [-30,-14,0,-9,34,0,0,9,-30,14,-20,0],blue)
+        for(const side of [-1,1]) {
+            stroke(c,tint,4,[-31,side*14,-2,side*9,27,side*1])
+            stroke(c,"#ff844d",5,[-34,side*10,-22,side*8])
+            stroke(c,light,1.6,[-33,side*11,-23,side*9])
+        }
+        poly(c,light,[-17,-7,9,-5,30,0,9,5,-17,7,-10,0])
+        poly(c,navy,[-8,-5,5,-4,14,0,5,4,-8,5,-3,0])
+        bridge(-7,0,8)
+        stroke(c,"#9ddce0",2.5,[4,-2,11,0,4,2])
+    } else {
+        // Flat-sided tender with an exposed timber cargo well and orange floats.
+        hull([-35,-14,20,-14,35,-8,35,8,20,15,-35,15],
+             [-32,-12,19,-12,32,-6,32,6,19,12,-32,12],"#af774a")
+        for(const t of [-26,-11]) {
+            poly(c,navy,[t-5,-11,t+8,-11,t+8,11,t-5,11])
+            poly(c,"#ff9249",[t-3,-10,t+6,-10,t+6,8,t-3,8])
+            stroke(c,light,3,[t-3,-4,t+6,-4])
+        }
+        bridge(15,0,9)
+        stroke(c,tint,3,[-32,13,20,13,32,7])
+        stroke(c,light,1.6,[-32,-12,18,-12,31,-6])
     }
     c.restore()
 }

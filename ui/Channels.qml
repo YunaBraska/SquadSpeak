@@ -14,6 +14,8 @@ PanelWindow {
     property var notificationSettings: typeof desktopNotifications !== "undefined" ? desktopNotifications : null
     property bool gameSelected: false
     readonly property bool splitChat: chatExpanded && (studioSelected || (gameSelected && !!gamePane.game.id))
+    color: scenePalette.window
+    readonly property Palette scenePalette: gamePane.visible && gamePane.game.id ? gamePane.palette : root.palette
     property string panel: ""
     readonly property bool sidebarHosts: panel === "hosts"
     readonly property bool panelOpen: splitChat && !!panel && (!details || discover.inOffice)
@@ -3239,11 +3241,12 @@ PanelWindow {
             Layout.fillWidth: true; Layout.fillHeight: true; spacing: divider.visible ? 0 : 12
             Item {
                 id: sideSlot
+                palette: root.scenePalette
                 visible: root.splitChat ? root.buildLeft || ((root.panelOpen || root.sceneDetails) && root.docked) : root.wideLayout || (!root.showChat && !root.details)
                 Layout.preferredWidth: root.wideLayout && (root.showChat || root.details) ? divider.clamp(divider.liveWidth || root.office.sidebar || root.sidebarWidth) : -1
                 Layout.fillWidth: !root.wideLayout || (!root.showChat && !root.details)
                 Layout.fillHeight: true
-                Rectangle { anchors.fill: parent; color: Theme.surface; visible: root.splitChat }
+                Rectangle { anchors.fill: parent; color: root.scenePalette.alternateBase; visible: root.splitChat }
             }
             ColumnLayout {
                 id: sidebar
@@ -3257,6 +3260,13 @@ PanelWindow {
                     id: panelBar
                     visible: root.splitChat
                     Layout.fillWidth: true; spacing: 0
+                    Label {
+                        visible: gamePane.visible && root.docked && !root.sidebarHosts
+                        Layout.leftMargin: 14
+                        color: root.scenePalette.highlight
+                        text: qsTr("Chat")
+                        font.bold: true
+                    }
                     RowLayout { id: hostActions; visible: root.sidebarHosts; spacing: 0 }
                     Item {
                         objectName: "historyGrip"
@@ -3270,7 +3280,7 @@ PanelWindow {
                         Rectangle {
                             anchors.centerIn: parent; radius: 3; height: 5; width: Math.min(60,parent.width)
                             visible: drawer.visible
-                            color: gripArea.pressed || gripArea.containsMouse || parent.activeFocus ? Theme.accent : Theme.muted
+                            color: gripArea.pressed || gripArea.containsMouse || parent.activeFocus ? root.scenePalette.highlight : root.scenePalette.placeholderText
                         }
                         MouseArea {
                             id: gripArea
@@ -3349,9 +3359,9 @@ PanelWindow {
                                 Layout.leftMargin: 8; Layout.rightMargin: 8; spacing: 8
                                 Label {
                                     objectName: "disconnectedHosts_" + channelEntry.groupId
-                                    text: qsTr("Status unknown"); color: Theme.muted; font.pixelSize: Theme.fontSize(11)
+                                    text: qsTr("Status unknown"); color: root.scenePalette.placeholderText; font.pixelSize: Theme.fontSize(11)
                                 }
-                                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
+                                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: root.scenePalette.mid }
                             }
                             RowLayout {
                                 id: hostHeading
@@ -3368,7 +3378,7 @@ PanelWindow {
                                     Accessible.checkable: true
                                     Accessible.checked: channelEntry.groupExpanded
                                     Accessible.description: channelEntry.groupDisconnected ? qsTr("Status unknown") : ""
-                                    contentItem: Glyph { symbol: "down"; rotation: channelEntry.groupExpanded ? 0 : -90; color: Theme.muted }
+                                    contentItem: Glyph { symbol: "down"; rotation: channelEntry.groupExpanded ? 0 : -90; color: root.scenePalette.placeholderText }
                                     onClicked: root.toggleHost(channelEntry.groupId)
                                     Keys.onLeftPressed: if (channelEntry.groupExpanded) root.toggleHost(channelEntry.groupId)
                                     Keys.onRightPressed: if (!channelEntry.groupExpanded) root.toggleHost(channelEntry.groupId)
@@ -3377,11 +3387,11 @@ PanelWindow {
                                 DetailText {
                                     objectName: "hostGroup_" + channelEntry.groupId
                                     text: channelEntry.groupLabel; font.pixelSize: Theme.fontSize(14); font.weight: Font.DemiBold
-                                    color: channelEntry.groupDisconnected ? Theme.muted : Theme.text
+                                    color: channelEntry.groupDisconnected ? root.scenePalette.placeholderText : root.scenePalette.windowText
                                     horizontalAlignment: Text.AlignLeft
                                     selectByMouse: true; wrapMode: TextEdit.WrapAnywhere
                                 }
-                                Glyph { objectName: "activeHost_" + channelEntry.groupId; symbol: "headphones"; color: Theme.accent; visible: !!root.current.joined && root.channelList.some(function(entry) { return entry.id === root.activeHost && (entry.deviceId || entry.id) === channelEntry.groupId }); description: qsTr("Connected to voice") }
+                                Glyph { objectName: "activeHost_" + channelEntry.groupId; symbol: "headphones"; color: root.scenePalette.highlight; visible: !!root.current.joined && root.channelList.some(function(entry) { return entry.id === root.activeHost && (entry.deviceId || entry.id) === channelEntry.groupId }); description: qsTr("Connected to voice") }
                                 UnreadDot { objectName: "unreadHost_" + channelEntry.groupId; visible: channelEntry.groupUnread }
                             }
                             Rectangle {
@@ -3396,9 +3406,9 @@ PanelWindow {
                                 readonly property var members: modelData.members || []
                                 Layout.fillWidth: true; implicitHeight: Math.max(46, Theme.fontSize(30) + 16)
                                 radius: Theme.controlRadius
-                                color: active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                                    : selected ? Theme.surface : channelHover.containsMouse ? Theme.surface : "transparent"
-                                border.width: activeFocus || selected ? 1 : 0; border.color: Theme.accent
+                                color: active ? Qt.rgba(root.scenePalette.highlight.r, root.scenePalette.highlight.g, root.scenePalette.highlight.b, 0.16)
+                                    : selected ? root.scenePalette.alternateBase : channelHover.containsMouse ? root.scenePalette.alternateBase : "transparent"
+                                border.width: activeFocus || selected ? 1 : 0; border.color: root.scenePalette.highlight
                                 MouseArea {
                                     id: channelHover
                                     objectName: "channelRow_" + modelData.id
@@ -3424,22 +3434,22 @@ PanelWindow {
                                     anchors.leftMargin: 8 + (channelEntry.grouped ? 50 : 0) + (channelRow.privateConversation ? 12 : (modelData.depth || 0) * 12); anchors.rightMargin: 2; spacing: 6
                                     Item { visible: !channelEntry.grouped; Layout.preferredWidth: 32; Layout.preferredHeight: 1 }
                                     ProviderIcon { objectName: "channelProvider_" + modelData.id; visible: !channelEntry.grouped; provider: channelEntry.groupProtocol; opacity: channelEntry.groupDisconnected ? 0.5 : 1 }
-                                    Glyph { visible: channelEntry.grouped; symbol: channelRow.privateFolder ? "down" : channelRow.privateConversation ? "chat" : "channel"; rotation: channelRow.privateFolder && !root.privateFolderIsExpanded(modelData.hostId) ? -90 : 0; color: Theme.muted }
+                                    Glyph { visible: channelEntry.grouped; symbol: channelRow.privateFolder ? "down" : channelRow.privateConversation ? "chat" : "channel"; rotation: channelRow.privateFolder && !root.privateFolderIsExpanded(modelData.hostId) ? -90 : 0; color: root.scenePalette.placeholderText }
                                     ColumnLayout {
                                         Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 0
-                                        Label { objectName: "channelName_" + modelData.id; text: root.channelLabel(modelData); color: channelRow.active ? Theme.accent : channelEntry.groupDisconnected ? Theme.muted : Theme.text; textFormat: Text.PlainText; font.pixelSize: Theme.fontSize(14); font.weight: channelEntry.grouped ? Font.Normal : Font.DemiBold; horizontalAlignment: Text.AlignLeft; Layout.fillWidth: true; elide: Text.ElideRight }
-                                        Label { objectName: "channelOwner_" + modelData.id; visible: channelEntry.ambiguous; text: channelEntry.groupOwner; textFormat: Text.PlainText; color: Theme.muted; font.pixelSize: Theme.fontSize(11); Layout.fillWidth: true; elide: Text.ElideRight }
+                                        Label { objectName: "channelName_" + modelData.id; text: root.channelLabel(modelData); color: channelRow.active ? root.scenePalette.highlight : channelEntry.groupDisconnected ? root.scenePalette.placeholderText : root.scenePalette.windowText; textFormat: Text.PlainText; font.pixelSize: Theme.fontSize(14); font.weight: channelEntry.grouped ? Font.Normal : Font.DemiBold; horizontalAlignment: Text.AlignLeft; Layout.fillWidth: true; elide: Text.ElideRight }
+                                        Label { objectName: "channelOwner_" + modelData.id; visible: channelEntry.ambiguous; text: channelEntry.groupOwner; textFormat: Text.PlainText; color: root.scenePalette.placeholderText; font.pixelSize: Theme.fontSize(11); Layout.fillWidth: true; elide: Text.ElideRight }
                                     }
-                                    Glyph { objectName: "ownedChannel_" + modelData.id; visible: channelRow.owned; symbol: "home"; description: qsTr("You host"); color: Theme.accent }
+                                    Glyph { objectName: "ownedChannel_" + modelData.id; visible: channelRow.owned; symbol: "home"; description: qsTr("You host"); color: root.scenePalette.highlight }
                                     UnreadDot { objectName: "unreadChannel_" + modelData.id; visible: !!modelData.unread || (!channelEntry.grouped && channelEntry.groupUnread) }
-                                    Label { visible: channelRow.privateConversation; text: modelData.peerOnline ? qsTr("Online") : qsTr("Offline"); color: Theme.muted; font.pixelSize: Theme.fontSize(11) }
-                                    Glyph { objectName: "joinedChannel_" + modelData.id; visible: channelRow.active; symbol: "headphones"; description: qsTr("Connected to voice"); color: Theme.accent }
+                                    Label { visible: channelRow.privateConversation; text: modelData.peerOnline ? qsTr("Online") : qsTr("Offline"); color: root.scenePalette.placeholderText; font.pixelSize: Theme.fontSize(11) }
+                                    Glyph { objectName: "joinedChannel_" + modelData.id; visible: channelRow.active; symbol: "headphones"; description: qsTr("Connected to voice"); color: root.scenePalette.highlight }
                                     ElementsIcon { objectName: "channelGame_" + modelData.id; visible: !!modelData.game; implicitWidth: 24; implicitHeight: 24 }
-                                    Glyph { objectName: "channelMusic_" + modelData.id; visible: !channelRow.privateConversation && !!modelData.music; symbol: "music"; description: qsTr("Radio"); color: Theme.accent }
+                                    Glyph { objectName: "channelMusic_" + modelData.id; visible: !channelRow.privateConversation && !!modelData.music; symbol: "music"; description: qsTr("Radio"); color: root.scenePalette.highlight }
                                     Label {
                                         visible: !channelRow.owned && !channelRow.privateConversation && !channelRow.privateFolder && !modelData.online
                                         text: root.accessLabel(modelData.access)
-                                        font.pixelSize: Theme.fontSize(11); color: Theme.muted
+                                        font.pixelSize: Theme.fontSize(11); color: root.scenePalette.placeholderText
                                         Layout.maximumWidth: 75; elide: Text.ElideRight
                                     }
                                     MemberSummary {
@@ -3462,8 +3472,8 @@ PanelWindow {
                             }
                         }
                     }
-                    Label { visible: root.channelList.length === 0; text: root.remote ? root.network.controlStatus : qsTr("No rooms yet"); Layout.fillWidth: true; color: Theme.muted; wrapMode: Text.Wrap }
-                    Label { objectName: "emptyChannelSearch"; visible: channelSearch.text.trim().length > 0 && channelRows.count === 0; text: qsTr("No matches"); Layout.fillWidth: true; color: Theme.muted; wrapMode: Text.Wrap }
+                    Label { visible: root.channelList.length === 0; text: root.remote ? root.network.controlStatus : qsTr("No rooms yet"); Layout.fillWidth: true; color: root.scenePalette.placeholderText; wrapMode: Text.Wrap }
+                    Label { objectName: "emptyChannelSearch"; visible: channelSearch.text.trim().length > 0 && channelRows.count === 0; text: qsTr("No matches"); Layout.fillWidth: true; color: root.scenePalette.placeholderText; wrapMode: Text.Wrap }
                 }
             }
                 Pane {
@@ -3503,7 +3513,7 @@ PanelWindow {
                 Keys.onRightPressed: commit(sidebar.width + 24 * direction)
                 Rectangle {
                     anchors.centerIn: parent; width: 4; height: 46; radius: 2
-                    color: resizeArea.containsMouse || resizeArea.pressed || divider.activeFocus ? Theme.accent : Theme.border
+                    color: resizeArea.containsMouse || resizeArea.pressed || divider.activeFocus ? root.scenePalette.highlight : root.scenePalette.mid
                 }
                 MouseArea {
                     id: resizeArea
@@ -3524,11 +3534,11 @@ PanelWindow {
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
                 visible: root.showChat && (root.splitChat || !root.details || root.splitDetails || discover.inOffice)
                 padding: root.splitChat ? 0 : 8
-                Layout.bottomMargin: gamePane.visible && drawer.visible && panes.height >= 490 ? drawer.height + 4 : 0
+                Layout.bottomMargin: gamePane.visible && drawer.visible && panes.height >= 490 ? drawer.height : 0
                 background: Rectangle {
                     objectName: "conversationBackground"
                     radius: root.splitChat ? 0 : Theme.panelRadius
-                    color: gamePane.visible ? Theme.surface : root.viewingVoice ? Qt.tint(Theme.surface, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14))
+                    color: gamePane.visible ? root.scenePalette.window : root.viewingVoice ? Qt.tint(Theme.surface, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14))
                         : Theme.colors.graphite[Theme.dark ? "dark" : "light"][2]
                 }
                 contentItem: ColumnLayout {
@@ -3717,6 +3727,7 @@ PanelWindow {
                     }
                     ChatPanel {
                         id: chat
+                        palette: root.scenePalette
                         showAddresses: root.showAddresses
                         objectName: "chatPanel"
                         office: root.office
@@ -3789,13 +3800,14 @@ PanelWindow {
     }
     Rectangle {
         id: drawer
+        palette: root.scenePalette
         objectName: "sceneDrawer"
         visible: (root.panelOpen || root.sceneDetails) && !root.docked
         x: mainLayout.x + panes.x; width: panes.width
         y: mainLayout.y + panes.y + panes.height - height
         height: root.sceneDetails ? Math.max(1, panes.height-Math.min(130,panes.height*.19)) :
                 Math.min(Math.max(0,panes.height-(root.studioSelected ? 160 : 0)), Math.max(Math.min(panes.height,root.mobileKeyboard ? 244 : 182), panes.height * root.drawerFraction))
-        radius: Theme.panelRadius; color: Theme.surface; clip: true
+        radius: gamePane.visible ? 0 : Theme.panelRadius; color: root.scenePalette.alternateBase; clip: true
         function resize(pixels) {
             root.drawerFraction = Math.max(.18,Math.min(.94,pixels/Math.max(1,panes.height)))
         }
@@ -3917,9 +3929,10 @@ PanelWindow {
         }
     }
     footer: Rectangle {
+        palette: root.scenePalette
         visible: !root.mobileKeyboard || root.showChat
         implicitHeight: visible ? controls.implicitHeight + 16 : 0
-        color: Theme.surface
+        color: root.scenePalette.alternateBase
         ColumnLayout {
             id: controls
             anchors.fill: parent; anchors.margins: 8; spacing: 4
@@ -4081,13 +4094,13 @@ PanelWindow {
                         root.voiceChannel.music ? qsTr("Radio") : ""].filter(Boolean).join(", ")
                     contentItem: RowLayout {
                         spacing: 4
-                        Glyph { symbol: root.studioSelected ? "doors" : root.teamVoice ? "lock" : "headphones"; color: root.current.joined ? Theme.accent : Theme.muted }
-                        Label { id: voiceChannelName; objectName: "voiceChannelName"; color: root.current.joined ? Theme.text : Theme.muted; text: root.inGameVoice && root.width<580 ? root.channelLabel(root.voiceChannel) || voiceConnection.text : voiceConnection.text; textFormat: Text.PlainText; Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; horizontalAlignment: Text.AlignLeft }
+                        Glyph { symbol: root.studioSelected ? "doors" : root.teamVoice ? "lock" : "headphones"; color: root.current.joined ? root.scenePalette.highlight : root.scenePalette.placeholderText }
+                        Label { id: voiceChannelName; objectName: "voiceChannelName"; color: root.current.joined ? root.scenePalette.windowText : root.scenePalette.placeholderText; text: root.inGameVoice && root.width<580 ? root.channelLabel(root.voiceChannel) || voiceConnection.text : voiceConnection.text; textFormat: Text.PlainText; Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; horizontalAlignment: Text.AlignLeft }
                     }
                     background: Rectangle {
                         radius: Theme.controlRadius
-                        color: root.current.joined ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, voiceConnection.down ? 0.25 : 0.16) : Theme.surface
-                        border.width: voiceConnection.activeFocus ? 1 : 0; border.color: Theme.accent
+                        color: root.current.joined ? Qt.rgba(root.scenePalette.highlight.r, root.scenePalette.highlight.g, root.scenePalette.highlight.b, voiceConnection.down ? 0.25 : 0.16) : root.scenePalette.alternateBase
+                        border.width: voiceConnection.activeFocus ? 1 : 0; border.color: root.scenePalette.highlight
                     }
                     checked: root.details === channelInfo && root.selectedHost === root.activeHost
                     TextToolTip { parent: voiceConnection; text: voiceConnection.text; visible: voiceConnection.hovered && voiceChannelName.truncated }

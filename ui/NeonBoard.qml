@@ -7,7 +7,6 @@ import "ArcadeScenery.js" as Scenery
 ArcadeBoard {
     id: root
     readonly property var objective: d.objective || []
-    readonly property string symbol: Info.variant(game.mode)
     readonly property bool effectRunning: confirmHit.running || hurt.running || flash.running
     property real angle: 0
     property int watch: -1
@@ -286,7 +285,8 @@ ArcadeBoard {
                     }
                     c.fillStyle="#de061126";c.fillRect(0,m,m,25)
                     c.fillStyle=team;c.font="bold 14px sans-serif"
-                    c.fillText(root.symbol+"  "+(markGoal[2]===root.seat?"✓":"★ "+(root.game.players[root.seat]?.score||0)),5,m+17)
+                    Info.mark(c,root.game.mode,12,m+12,16,team)
+                    c.fillText(markGoal[2]===root.seat?"✓":"★ "+(root.game.players[root.seat]?.score||0),24,m+17)
                     c.fillRect(0,m+22,m*Math.max(0,markGoal[3])/(root.game.mode==="core"?35:30),3)
                 }
             }
@@ -560,7 +560,8 @@ ArcadeBoard {
                 if(t.idx<0){
                     c.fillStyle=["#63f2ff","#88ff94","#ffba69","#ffdf7b"][t.v[2]]
                     c.globalAlpha=.27;c.beginPath();c.arc(0,s*.32,Math.max(8,s*.37),0,Math.PI*2);c.fill();c.globalAlpha=1
-                    c.font="bold "+Math.max(14,s*.48)+"px sans-serif";c.fillText(["◆","+","⚡",root.symbol][t.v[2]],0,s*.47)
+                    if(t.v[2]===3) Info.mark(c,root.game.mode,0,s*.32,Math.max(14,s*.56),c.fillStyle)
+                    else { c.font="bold "+Math.max(14,s*.48)+"px sans-serif"; c.fillText(["◆","+","⚡"][t.v[2]],0,s*.47) }
                 }else {
                     const color=Info.color(root.game.sides[t.idx])
                     // A loaded opponent looking straight at the viewer. Use only visible poses.

@@ -55,19 +55,19 @@ Item {
             padding:0; leftPadding:8; rightPadding:4
             text:jump ? "#"+podium.places[podium.mine]+"  "+name : "#"
             Accessible.name:text
-            background:Rectangle { color:personalRank.down ? Qt.alpha(Theme.accent,.14) : "transparent"
-                border.width:personalRank.visualFocus ? 2 : 0; border.color:Theme.accent; radius:Theme.controlRadius }
+            background:Rectangle { color:personalRank.down ? Qt.alpha(podium.palette.highlight,.14) : "transparent"
+                border.width:personalRank.visualFocus ? 2 : 0; border.color:podium.palette.highlight; radius:Theme.controlRadius }
             contentItem:Label {
                 text:personalRank.text; textFormat:Text.PlainText
                 elide:Text.ElideRight; rightPadding:arrow.width+4
-                color:personalRank.jump ? Theme.accent : Theme.muted
+                color:personalRank.jump ? podium.palette.highlight : podium.palette.placeholderText
                 font.bold:true; verticalAlignment:Text.AlignVCenter
                 Text {
                     id:arrow
                     anchors.right:parent.right; anchors.verticalCenter:parent.verticalCenter
                     text:!personalRank.jump ? "" : personalRank.rowTop<resultsScroll.contentY ? "↑" :
                          personalRank.rowTop+podium.rowHeight>resultsScroll.contentY+resultsScroll.height ? "↓" : ""
-                    color:Theme.accent; font.bold:true; Accessible.ignored:true
+                    color:podium.palette.highlight; font.bold:true; Accessible.ignored:true
                 }
             }
             onClicked:{
@@ -93,7 +93,7 @@ Item {
                         anchors.fill: parent; anchors.margins: 1
                         text: heading.width<58 && podium.definitions[heading.index]?.compact ?
                               podium.definitions[heading.index].compact : heading.modelData
-                        color: Theme.muted; font.bold: true
+                        color: podium.palette.placeholderText; font.bold: true
                         font.pixelSize: Theme.fontSize(Math.round(12*podium.uiScale))
                         fontSizeMode: Text.Fit; minimumPixelSize: 9
                         wrapMode: Text.NoWrap; elide: Text.ElideRight
@@ -104,7 +104,7 @@ Item {
                 }
             }
         }
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border; opacity: .42 }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: podium.palette.mid; opacity: .42 }
     }
     Flickable {
         id: resultsScroll
@@ -135,7 +135,7 @@ Item {
                     readonly property int place: podium.places[index] ?? index+1
                     Rectangle {
                         visible:entry.index===podium.mine
-                        anchors.fill:parent; color:Qt.alpha(Theme.accent,.095)
+                        anchors.fill:parent; color:Qt.alpha(podium.palette.highlight,.095)
                     }
                     Rectangle {
                         visible: podium.teams
@@ -148,11 +148,11 @@ Item {
                             id: rank
                             x: 5; width: 19*podium.uiScale; height: parent.height
                             text: entry.isWinner ? "" : entry.place
-                            font.pixelSize: Theme.fontSize(Math.round(13*podium.uiScale)); color: Theme.muted
+                            font.pixelSize: Theme.fontSize(Math.round(13*podium.uiScale)); color: podium.palette.placeholderText
                             Glyph {
                                 visible: entry.isWinner; symbol: "trophy"
                                 anchors.centerIn: parent; width: parent.width; height: width
-                                color: Theme.dark ? "#ffda77" : "#ad740b"
+                                color: "#ffda77"
                                 description: qsTranslate("GamePane","Victory")
                             }
                             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
@@ -171,7 +171,7 @@ Item {
                             Accessible.name: entry.modelData.player.name
                             Accessible.description: (podium.teams?Info.teamName(podium.pane.game.id,entry.modelData.player.team)+" · ":"")+
                                 (mission?Info.echoMission(podium.pane.game.data.mission)+" +2":"")
-                            color: entry.modelData.pos===podium.seat ? Theme.accent : Theme.text; font.bold: entry.isWinner
+                            color: entry.modelData.pos===podium.seat ? podium.palette.highlight : podium.palette.windowText; font.bold: entry.isWinner
                             textFormat: Text.PlainText; elide: Text.ElideRight
                             font.pixelSize: Theme.fontSize(podium.width<440 ? 12 : Math.round(14*podium.uiScale))
                             wrapMode: Text.WordWrap; maximumLineCount: 2
@@ -194,7 +194,7 @@ Item {
                                     objectName: "arcadeStat_"+entry.modelData.pos+"_"+parent.index
                                     anchors.fill: parent
                                     leftPadding: width<50 ? 4 : 0
-                                    text: parent.modelData; color: parent.best ? Theme.accent : Theme.text
+                                    text: parent.modelData; color: parent.best ? podium.palette.highlight : podium.palette.windowText
                                     font.bold: parent.best || parent.direction===1 && entry.isWinner
                                     font.pixelSize: Theme.fontSize(Math.round(14*podium.uiScale))
                                     fontSizeMode: Text.Fit; minimumPixelSize: 9
@@ -204,7 +204,7 @@ Item {
                                     Text {
                                         objectName: "arcadeStar"
                                         visible: stat.best
-                                        text: "★"; color: Theme.dark ? "#ffd16b" : "#b47a0a"
+                                        text: "★"; color: "#ffd16b"
                                         font.pixelSize: parent.width<50 ? 11 : 13
                                         Accessible.ignored: true
                                         // Keep numbers aligned. Long results leave space below the value.
@@ -216,7 +216,7 @@ Item {
                             }
                         }
                     }
-                    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border; opacity: .3; visible: entry.index+1<podium.rows.length }
+                    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: podium.palette.mid; opacity: .3; visible: entry.index+1<podium.rows.length }
                 }
             }
         }

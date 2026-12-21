@@ -16,7 +16,7 @@ Rectangle {
     signal dismissRequested()
     readonly property var players: game.players || []
     readonly property bool participant: players.some(p => p.id === identity)
-    color: Theme.raised
+    color: root.palette.button
     radius: Theme.panelRadius
     implicitHeight: content.implicitHeight + 20
 
@@ -57,7 +57,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.game.arcade ? Info.title(root.game.game) : qsTr("Elements")
                 textFormat: Text.PlainText
-                color: root.game.arcade ? "#fff6dc" : Theme.text
+                color: root.game.arcade ? "#fff6dc" : root.palette.windowText
                 font.bold: true
                 font.pixelSize: Theme.fontSize(17)
                 elide: Text.ElideRight
@@ -70,13 +70,13 @@ Rectangle {
                 width: seatLabel.implicitWidth + 14
                 height: seatLabel.implicitHeight + 8
                 radius: height / 2
-                color: root.game.arcade ? "#d024283c" : Theme.surface
-                border.color: root.game.arcade ? "#8cdbb885" : Theme.border
+                color: root.game.arcade ? "#d024283c" : root.palette.alternateBase
+                border.color: root.game.arcade ? "#8cdbb885" : root.palette.mid
                 Label {
                     id: seatLabel
                     anchors.centerIn: parent
                     text: root.players.length + "/" + root.game.capacity
-                    color: root.game.arcade ? "#fff0c1" : Theme.muted
+                    color: root.game.arcade ? "#fff0c1" : root.palette.placeholderText
                     font.bold: true
                     font.pixelSize: Theme.fontSize(12)
                 }
@@ -87,7 +87,7 @@ Rectangle {
             Label {
                 text: qsTr("Invited by %1").arg((root.players[0] || {}).name || "")
                 textFormat: Text.PlainText
-                color: Theme.muted
+                color: root.palette.placeholderText
                 wrapMode: Text.Wrap
                 maximumLineCount: 2; elide: Text.ElideRight
                 Layout.minimumWidth: 0; Layout.fillWidth: true

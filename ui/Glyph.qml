@@ -1,4 +1,5 @@
 import QtQuick
+import "ArcadeInfo.js" as Info
 
 Canvas {
     id: root
@@ -23,7 +24,9 @@ Canvas {
             for (let i = 2; i < points.length; i += 2) c.lineTo(points[i], points[i + 1])
             c.stroke()
         }
-        if (symbol === "expression") {
+        if (symbol.startsWith("arcade-")) {
+            Info.mark(c,symbol.slice(7),12,12,24,color)
+        } else if (symbol === "expression") {
             c.beginPath(); c.arc(12, 12, 9, 0, Math.PI * 2); c.stroke()
             line([9, 9, 9, 10]); line([15, 9, 15, 10])
             c.beginPath(); c.arc(12, 12, 5, .45, Math.PI - .45); c.stroke()

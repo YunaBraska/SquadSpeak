@@ -14,7 +14,7 @@ ArcadeBoard {
     readonly property bool locked: !!(d.ready & (1<<seat)) || !d.stats?.[seat]?.[0] || !!d.resolving
     readonly property var fleet: d.fleets?.[seat] || []
     readonly property var names: [qsTranslate("GamePane","Fire"),qsTr("Sonar"),qsTr("Shield"),qsTr("Decoy")]
-    readonly property var signs: ["✛","◎","⬡","◉"]
+    readonly property var signs: ["fire","sonar","defense","decoy"]
     readonly property var hues: ["#ffd285","#70f7dc","#8fc5ff","#f9a1cd"]
     readonly property int count: game.capacity || 2
     readonly property int side: game.sides?.[seat] ?? 0
@@ -78,7 +78,7 @@ ArcadeBoard {
         if(!legalAim || setup || kind!==0)return ""
         const scan=d.echoes.find(v=>v[1]===target && cells(v[2],1).includes(cell))
         if(!scan)return ""
-        if(scan[4] && scan[0]!==seat && scan[3])return "   ◎ → ✛"
+        if(scan[4] && scan[0]!==seat && scan[3])return "   ◎ → "+names[0]
         const open=cells(scan[2],1).filter(q=>sea(target,q) && d.marks[target][q]==="0").length
         return open ? "   ◎ "+scan[3]+"/"+open : ""
     }
@@ -335,8 +335,8 @@ ArcadeBoard {
                                     block(q,k===2?"rgba(144,193,245,.38)":"rgba(244,158,198,.32)",
                                             k===2?"rgba(126,182,251,.12)":"rgba(241,147,198,.08)")
                                 ring(p,13,root.hues[k],"#143352")
-                                c.fillStyle=root.hues[k];c.font="bold 20px sans-serif";c.textAlign="center"
-                                c.fillText(root.signs[k],p%9*40+20,Math.floor(p/9)*40+27)
+                                Info.mark(c,root.signs[k],p%9*40+20,Math.floor(p/9)*40+20,21,root.hues[k])
+                                c.textAlign="center"
                                 // One interception remains, regardless of the wave.
                                 c.fillStyle="#fff6ca";c.font="bold 16px sans-serif"
                                 c.fillText("1",p%9*40+34,Math.floor(p/9)*40+38)
@@ -346,8 +346,7 @@ ArcadeBoard {
                             if(k===1) for(const q of root.cells(p,1)) if(root.sea(t,q))
                                 block(q,root.hues[1],"rgba(89,241,207,.30)")
                             ring(p,16,Info.playerColor(s),"#113549")
-                            c.fillStyle=root.hues[k];c.font="bold 23px sans-serif";c.textAlign="center"
-                            c.fillText(root.signs[k],p%9*40+20,Math.floor(p/9)*40+28)
+                            Info.mark(c,root.signs[k],p%9*40+20,Math.floor(p/9)*40+20,24,root.hues[k])
                         }
                     }
                 }
@@ -576,7 +575,7 @@ ArcadeBoard {
                         spacing:2
                         ArcadeAvatar { pane:root.pane;seat:shell.shot[5]??0;width:Math.max(18,Math.min(31,root.u*1.35));height:width }
                         Text { anchors.verticalCenter:parent.verticalCenter;color:root.hues[1];font.bold:true
-                            font.pixelSize:15;text:root.signs[1]+" +1";style:Text.Outline;styleColor:"#071e30" }
+                            font.pixelSize:15;text:"◎ +1";style:Text.Outline;styleColor:"#071e30" }
                     }
                 }
                 x:from.x+shell.flight*dx; y:from.y+shell.flight*dy-4*shell.flight*(1-shell.flight)*arc
@@ -671,15 +670,24 @@ ArcadeBoard {
                     x:-width/2; y:-height-5-(Theme.reducedMotion ? 0 : (shell.phase-.53)*53)
                     z:4;opacity:Math.min(1,(1-shell.phase)*7)
                 }
-                Text {
+                Row {
                     objectName:"convoySpent_"+shell.sequence
                     visible:shell.phase>=.53 && (shell.defended || shell.shot[3]===4)
                     x:-width/2; y:-height-5
                     opacity:Math.min(1,(1-shell.phase)*5)
-                    color:root.hues[shell.defended?2:3]
-                    style:Text.Outline;styleColor:"#12283a";font.bold:true
-                    font.pixelSize:Math.max(14,Math.min(22,root.u))
-                    text:root.signs[shell.defended?2:3]+" −1"
+                    spacing:2
+                    Glyph {
+                        height:loss.height; width:height
+                        symbol:"arcade-"+root.signs[shell.defended?2:3]
+                        color:loss.color
+                    }
+                    Text {
+                        id:loss
+                        color:root.hues[shell.defended?2:3]
+                        style:Text.Outline;styleColor:"#12283a";font.bold:true
+                        font.pixelSize:Math.max(14,Math.min(22,root.u))
+                        text:"−1"
+                    }
                 }
                 Item {
                     // A spent decoy draws the incoming contact away from the hull.
@@ -741,7 +749,7 @@ ArcadeBoard {
                 ArcadeAvatar { pane:root.pane; seat:assist.shot?.[5]??0; width:32; height:width }
                 Text { text:"➜"; color:"white";anchors.verticalCenter:parent.verticalCenter }
                 ArcadeAvatar { pane:root.pane; seat:assist.shot?.[0]??0; width:32; height:width }
-                Text { text:"✛"; color:"#ffcc81";font.pixelSize:20;anchors.verticalCenter:parent.verticalCenter }
+                Glyph {symbol:"arcade-fire";color:"#ffcc81";anchors.verticalCenter:parent.verticalCenter}
             }
         }
     }
@@ -765,14 +773,13 @@ ArcadeBoard {
                     x:29;anchors.verticalCenter:parent.verticalCenter
                     Repeater {
                         model:root.d.fleets?.[partner.modelData] || []
-                        Text {
+                        Glyph {
                             required property int index
                             required property var modelData
                             objectName:"convoyAlly_"+partner.modelData+"_"+index
-                            width:(partner.width-31)/3
-                            horizontalAlignment:Text.AlignHCenter
-                            font.pixelSize:Math.min(15,Math.floor(width))
-                            text:root.signs[modelData[3]]
+                            width:Math.min(17,(partner.width-31)/3);height:width
+                            symbol:"arcade-"+root.signs[modelData[3]]
+                            description:root.names[modelData[3]]
                             color:root.hues[modelData[3]]
                         }
                     }
@@ -798,11 +805,11 @@ ArcadeBoard {
             readonly property var shot:root.d.volley?.[root.activeShot] || []
             readonly property string origin:shot[0]===-1 ? "?" : root.pane.players[shot[0]]?.name || ""
             readonly property string target:root.pane.players[shot[1]]?.name || ""
-            text:root.locked ? (root.d.resolving ? root.ownHit ? "✛    ★ +"+(root.contact[3]===2?3:2) :
-                shot.length ? origin+"  ➤  "+target+"    "+(root.activeShot+1)+"/"+root.shots : root.signs[root.kind] : root.d.stats?.[root.seat]?.[0]?"✓   · · ·":"⚓ ↓") :
+            text:root.locked ? (root.d.resolving ? root.ownHit ? "★ +"+(root.contact[3]===2?3:2) :
+                shot.length ? origin+"  ➤  "+target+"    "+(root.activeShot+1)+"/"+root.shots : root.names[root.kind] : root.d.stats?.[root.seat]?.[0]?"✓   · · ·":"⚓ ↓") :
                  root.setup ? qsTr("Position your ships") :
                  root.names[root.kind]+"   ·   "+(root.aiming ? (root.legalAim?"":"⊘  ")+String.fromCharCode(65+root.cell%9)+(Math.floor(root.cell/9)+1)+root.density+"   ·   "+(root.pane.players[root.target]?.name || "") :
-                     root.kind>=2 ? "⚑" : root.kind===0 && (root.d.orders.some(o=>o[1]===1) || root.d.echoes.some(e=>e[3] && e[4] && e[0]!==root.seat)) ? "◎ → ✛" : qsTranslate("GameExample","Enemy"))
+                     root.kind>=2 ? root.pane.players[root.seat]?.name || "" : root.kind===0 && (root.d.orders.some(o=>o[1]===1) || root.d.echoes.some(e=>e[3] && e[4] && e[0]!==root.seat)) ? "◎ → "+root.names[0] : qsTranslate("GameExample","Enemy"))
         }
         Text {
             visible:root.d.left>0
@@ -820,31 +827,42 @@ ArcadeBoard {
             property bool selected:false
             property string ink:"#8ae1df"
             property string glyph:""
+            property string shipLabel:""
+            property string countLabel:""
             property string label:""
             width:keys.unit;height:root.flank ? (keys.height-keys.spacing*(keys.lineCount-1))/keys.lineCount : keys.height;padding:0
-            Accessible.name:text
+            Accessible.name:[shipLabel,text,countLabel].filter(Boolean).join(" ")
             checked:selected
-            opacity:enabled || selected ? 1:.4
-            background: Rectangle {
-                radius:root.setup?9:5
-                color:key.selected ? key.ink:key.down?"#30526a":"#16374a"
-                border.color:key.visualFocus?"white":key.selected?key.ink:"#28495c"
-                border.width:key.visualFocus?2:1
-                Rectangle {
-                    visible:!root.setup
-                    anchors.horizontalCenter:parent.horizontalCenter
-                    width:parent.width*.44;height:3;y:key.selected?2:parent.height-5;radius:1.5
-                    color:key.selected?"#173449":"#0a1a28"
-                }
+            opacity:enabled || selected ? 1:.54
+            background: ArcadeKey {
+                control:key
+                ink:key.ink
+                selected:key.selected
+                filled:key.selected
             }
-            contentItem:Column {
-                spacing:1; topPadding:(key.height-(key.label?37:25))/2
-                Text {
-                    width:parent.width;text:key.glyph;color:key.selected?"#092433":key.ink
-                    horizontalAlignment:Text.AlignHCenter;font.bold:true;font.pixelSize:19
+            contentItem:Item {
+                Row {
+                    anchors.horizontalCenter:parent.horizontalCenter
+                    y:key.shipLabel ? parent.height*.61 : (parent.height-height-caption.height-2)/2
+                    spacing:2
+                    Text {
+                        visible:!!text;text:key.shipLabel;color:icon.color
+                        font.bold:true;font.pixelSize:12
+                    }
+                    Glyph {
+                        id:icon
+                        width:key.shipLabel?14:20;height:width
+                        symbol:key.glyph;color:key.selected?"#092433":key.ink
+                    }
+                    Text {
+                        visible:!!text;text:key.countLabel;color:icon.color
+                        font.bold:true;font.pixelSize:key.shipLabel?12:16
+                    }
                 }
                 Text {
-                    visible:!!key.label;width:parent.width-4;x:2;text:key.label;color:key.selected?"#092433":"#dcebf0"
+                    id:caption
+                    width:parent.width-4;x:2;text:key.label;color:key.selected?"#092433":"#dcebf0"
+                    y:(parent.height-height+22)/2
                     font.pixelSize:11;fontSizeMode:Text.Fit;minimumPixelSize:8;elide:Text.ElideRight
                     horizontalAlignment:Text.AlignHCenter
                 }
@@ -864,12 +882,14 @@ ArcadeBoard {
                     readonly property int type: root.setup ? root.fleet[index]?.[0] ?? 0 : index
                     objectName:"convoyKind_"+index
                     readonly property int ability: root.setup ? root.fleet[index]?.[3] ?? 0 : type
-                    text:root.names[ability];ink:root.hues[ability]
+                    text:root.names[ability];ink:root.setup ? "#ffe1a0" : root.hues[ability]
                     width:keys.unit
                     selected:root.setup?root.slot===index:root.kind===index
                     enabled:!root.locked && (root.setup || !type || root.charges[type]>0 && !(type===1 && root.pingBusy))
-                    label:root.setup ? root.signs[ability]+"  ×"+(root.fleet[index]?.[4] ?? 0) : text
-                    glyph:root.setup?"":root.signs[type]+(type?"  "+(root.charges[type]||0):"")
+                    shipLabel:root.setup ? String.fromCharCode(65+index) : ""
+                    countLabel:root.setup ? "×"+(root.fleet[index]?.[4] ?? 0) : type ? String(root.charges[type]||0) : ""
+                    glyph:"arcade-"+root.signs[ability]
+                    label:root.setup?"":text
                     onClicked: {
                         if(root.setup)root.pick(index)
                         else {
@@ -886,14 +906,14 @@ ArcadeBoard {
                         onPaint:{
                             if(!visible)return
                             const c=getContext("2d");c.reset()
-                            Art.ship(c,width/2,height*.54,Math.min(height*.62,width*.31),type,false,root.ink(root.seat))
+                            Art.ship(c,width/2,height*.54,Math.min(height*.82,width*.32),type,false,root.ink(root.seat))
                         }
                     }
                 }
             }
             OrderKey {
                 visible:root.setup;enabled:!root.locked
-                objectName:"convoyRotate";glyph:root.vertical?"↻ ↕":"↻ ↔";text:qsTranslate("GameHelp","Rotate");label:text
+                objectName:"convoyRotate";glyph:"reset";text:qsTranslate("GameHelp","Rotate");label:text
                 onClicked: {
                     root.vertical=!root.vertical
                     const p=root.fleet[root.slot][1]
@@ -912,7 +932,7 @@ ArcadeBoard {
             OrderKey {
                 visible:root.setup
                 objectName:"convoyCommit";enabled:!root.locked
-                selected:enabled;glyph:"✓";ink:"#8af5c2"
+                selected:enabled;glyph:"check";ink:"#8af5c2"
                 text:root.setup?qsTranslate("ForestBoard","Ready"):qsTranslate("Channels","Confirm")
                 label:root.setup?text:"";onClicked:root.dispatch()
             }
@@ -934,7 +954,7 @@ ArcadeBoard {
                 height:root.flank ? (modules.height-2*modules.spacing)/3 : modules.height
                 selected:root.fleet[root.slot]?.[3]===module
                 enabled:!root.locked
-                ink:root.hues[module];glyph:root.signs[module];label:root.names[module];text:label
+                ink:root.hues[module];glyph:"arcade-"+root.signs[module];label:root.names[module];text:label
                 onClicked:root.play({op:"module",slot:root.slot,kind:module})
             }
         }

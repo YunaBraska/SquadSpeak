@@ -399,7 +399,7 @@ ArcadeBoard {
                     Accessible.name: qsTr("Ice storm")
                     onClicked: root.send({op: "ice"})
                     contentItem: Label { text: ice.text; color: ice.enabled ? "#d6f8ff" : "#9cbabf"; font.bold: true; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                    background: Rectangle { radius: 8; color: ice.enabled ? "#275b71" : "#243a40"; border.color: "#5592a5" }
+                    background: ArcadeKey { control: ice; surface: ice.enabled ? "#24556b" : "#243a40"; ink:"#a9eeff" }
                 }
                 Label {
                     id: preparation
@@ -1687,10 +1687,7 @@ ArcadeBoard {
                                             }
                                         }
                                     }
-                                    background: Rectangle {
-                                        radius: 7; color: option.pressed ? "#49614e" : "#304849"
-                                        border.color: option.visualFocus || option.hovered ? "#fff0bc" : "#49645c"
-                                    }
+                                    background: ArcadeKey { control: option; surface: "#243e40"; ink: "#ffde93" }
                                 }
                             }
                         }
@@ -1775,7 +1772,7 @@ ArcadeBoard {
                                 text: price ? (menu.tower.level===3 ? "★ " : "")+qsTr("Upgrade · %1").arg(price) : "★ "+menu.tower.level+"  "+root.elements[root.kinds.indexOf(menu.tower.kind)]
                                 onClicked: root.send({op: "upgrade", id: menu.tower.id})
                                 contentItem: Label { text: upgrade.text; color: upgrade.enabled ? "#fff0bc" : "#91a096"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter;fontSizeMode:Text.HorizontalFit;minimumPixelSize:9;elide:Text.ElideRight }
-                                background: Rectangle { radius: 5; color: "#34504a" }
+                                background: ArcadeKey { control: upgrade; surface: "#29483e"; ink: "#ffe599" }
                             }
                             Button {
                                 id: sell
@@ -1785,7 +1782,7 @@ ArcadeBoard {
                                 text: qsTr("Sell")+"  +"+(pane.network.arcadeRules.forest.costs.refund[menu.tower.kind]?.[menu.tower.level-1] || 0)
                                 onClicked: { if(root.send({op: "sell", id: menu.tower.id}))root.selectedCell=-1 }
                                 contentItem: Label { text: sell.text; color: "#ffbcac"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter;fontSizeMode:Text.HorizontalFit;minimumPixelSize:9;elide:Text.ElideRight }
-                                background: Rectangle { radius: 5; color: "#493d3a" }
+                                background: ArcadeKey { control: sell; surface: "#422f31"; ink: "#ffac95" }
                             }
                         }
                     }

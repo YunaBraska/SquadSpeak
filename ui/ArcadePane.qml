@@ -155,12 +155,23 @@ Item {
         spacing: 6
         Rectangle { color: Info.color(parent.team); width: 10; height: 10; radius: width/2 }
         Label {
-            text: parent.label; font.bold: true; color: Theme.text; elide: Text.ElideRight
+            text: parent.label; font.bold: true; color: root.palette.windowText; elide: Text.ElideRight
             textFormat: Text.PlainText; Layout.fillWidth: true
         }
     }
-    component PlayButton: ActionButton {
-        hints: false; primary: true
+    component LobbyButton: ActionButton {
+        hints:false
+        background: ArcadeKey {
+            control: parent
+            surface: root.palette.button
+            ink: root.palette.highlight
+            filled: parent.primary
+        }
+        Layout.minimumHeight: Theme.touchTarget
+    }
+    component PlayButton: LobbyButton {
+        primary: true
+        font.bold: true
         Layout.fillWidth: true; Layout.maximumWidth: 450; Layout.alignment: Qt.AlignHCenter
         Layout.minimumHeight: 44
     }
@@ -176,16 +187,13 @@ Item {
         active: root.waiting
         sourceComponent: ColumnLayout {
             id: lobby
-            component LobbyButton: ActionButton {
-                hints:false
-                Layout.minimumHeight: Theme.touchTarget
-            }
             // Party lobbies also reserve a language row above the team list.
             readonly property bool compact: !!root.game.duration && root.height < (root.party ? 500 : 400)
             spacing: compact ? 4 : 8
             ArcadeBanner {
                 visible: !lobby.compact
                 gameId: root.game.game || ""
+                surround: root.palette.window
                 Layout.fillWidth: true
                 Layout.minimumHeight:0
                 Layout.preferredHeight: Math.min(170,root.height*.22)
@@ -196,10 +204,10 @@ Item {
                 Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter
                 text:qsTranslate("EchoBoard","Food is running out. What awaits us outside?")+"\n⌕  "+
                      qsTranslate("EchoBoard","Bring three clues home")
-                wrapMode:Text.Wrap; color:Theme.text; font.pixelSize:Theme.fontSize(13)
+                wrapMode:Text.Wrap; color:root.palette.windowText; font.pixelSize:Theme.fontSize(13)
             }
             RowLayout {
-                Label { text:qsTr("Lobby"); font.bold:true; color:Theme.text; Layout.fillWidth:true; elide: Text.ElideRight }
+                Label { text:qsTr("Lobby"); font.bold:true; color:root.palette.windowText; Layout.fillWidth:true; elide: Text.ElideRight }
                 LobbyButton {
                     implicitWidth:Theme.touchTarget; font.pixelSize:Theme.fontSize(22)
                     objectName: "arcadeShrink"; text: "−"; flat: true; visible: root.owner && root.sizes.length>1
@@ -208,10 +216,10 @@ Item {
                 }
                 RowLayout {
                     spacing:6
-                    Glyph { symbol:"person"; color:Theme.accent }
+                    Glyph { symbol:"person"; color:root.palette.highlight }
                     Label {
                         text:root.players.length+" / "+root.game.capacity
-                        color:Theme.text; font.bold:true
+                        color:root.palette.windowText; font.bold:true
                     }
                 }
                 LobbyButton {
@@ -234,7 +242,7 @@ Item {
                     text: !root.teams ? qsTranslate("ArcadePicker","Free for all") : qsTranslate("ArcadePicker","Squads")
                     onClicked: root.configure({teams:root.teams?root.game.capacity:Math.max(2,Math.ceil(root.game.capacity/4))})
                 }
-                Label { visible: root.party; text: qsTranslate("Channels","Language"); color: Theme.text }
+                Label { visible: root.party; text: qsTranslate("Channels","Language"); color: root.palette.windowText }
                 ChoiceBox {
                     objectName: "arcadeLanguage"; visible: root.party; enabled: root.owner
                     Layout.fillWidth: true; model: root.pane.voice.languages
@@ -257,10 +265,12 @@ Item {
                         Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
                         flat: !primary
                         padding: variants.options.length>5 ? 2 : 8
-                        text: Info.variant(modelData)
+                        text: Info.variantName(modelData,root.game.game)
+                        glyph: "arcade-"+modelData
+                        iconOnly: true
                         primary: (root.game.mode||"classic")===modelData
                         enabled: root.owner
-                        Accessible.name: Info.variantName(modelData,root.game.game)
+                        Accessible.name: text
                         onClicked: if (!primary) root.configure({mode:modelData})
                     }
                 }
@@ -269,7 +279,7 @@ Item {
                 visible: !!root.game.mode
                 Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter
                 text:Info.variantName(root.game.mode,root.game.game)
-                color:Theme.text; font.bold:true; elide:Text.ElideRight
+                color:root.palette.windowText; font.bold:true; elide:Text.ElideRight
             }
             RowLayout {
                 objectName: "arcadeTimeLimit"
@@ -281,7 +291,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     text: root.party ? qsTr("Time per round") : qsTr("Game time")
-                    color: Theme.text
+                    color: root.palette.windowText
                     wrapMode: Text.Wrap
                 }
                 Repeater {
@@ -306,7 +316,7 @@ Item {
                     objectName: "arcadeGuestTime"
                     visible: !root.owner
                     text: Info.clock(root.game.duration || 0)
-                    color: Theme.text
+                    color: root.palette.windowText
                     font.bold: true
                 }
             }
@@ -365,10 +375,10 @@ Item {
                                     Accessible.name: text
                                     background: Rectangle {
                                         radius: Theme.controlRadius
-                                        color: place.hovered || place.down ? Theme.raised : "transparent"
+                                        color: place.hovered || place.down ? root.palette.button : "transparent"
                                         border.width: root.swapSlot===place.index || root.dragSlot===place.index || place.visualFocus ? 2 : 0
-                                        border.color: Theme.accent
-                                        Rectangle { width: parent.width; height: 1; color: Qt.alpha(Theme.border,.32); visible: !parent.border.width }
+                                        border.color: root.palette.highlight
+                                        Rectangle { width: parent.width; height: 1; color: Qt.alpha(root.palette.mid,.32); visible: !parent.border.width }
                                     }
                                     DragHandler {
                                         target: null
@@ -396,15 +406,15 @@ Item {
                                             active: place.visible && !!place.player
                                             Layout.preferredWidth: place.height*.69; Layout.preferredHeight: place.height*.69
                                             sourceComponent: Portrait { pos: place.index }
-                                            Glyph { visible: !parent.active; anchors.centerIn: parent; symbol: "person"; color: Theme.muted; description: place.text }
+                                            Glyph { visible: !parent.active; anchors.centerIn: parent; symbol: "person"; color: root.palette.placeholderText; description: place.text }
                                         }
                                         Label {
                                             text: place.text; textFormat: Text.PlainText
                                             Layout.fillWidth: true; Layout.minimumWidth: 0
-                                            color: place.player ? Theme.text : Theme.muted
+                                            color: place.player ? root.palette.windowText : root.palette.placeholderText
                                             elide: Text.ElideRight; wrapMode: Text.Wrap; maximumLineCount: 2
                                         }
-                                        Label { visible: place.enabled; text: place.player ? "⇄" : "↻"; color: Theme.text }
+                                        Label { visible: place.enabled; text: place.player ? "⇄" : "↻"; color: root.palette.windowText }
                                     }
                                 }
                             }
@@ -412,10 +422,11 @@ Item {
                     }
                 }
             }
-            Label { horizontalAlignment:Text.AlignHCenter; visible: root.players.length<root.game.capacity; text: qsTr("Bots fill empty seats at launch."); color: Theme.muted; wrapMode: Text.Wrap; Layout.fillWidth: true }
+            Label { horizontalAlignment:Text.AlignHCenter; visible: root.players.length<root.game.capacity; text: qsTr("Bots fill empty seats at launch."); color: root.palette.placeholderText; wrapMode: Text.Wrap; Layout.fillWidth: true }
             PlayButton {
                 objectName: "arcadeLaunch"; visible: root.owner
-                text: qsTr("Start game")
+                text: "▷  "+qsTr("Start game")
+                Accessible.name:qsTr("Start game")
                 enabled: new Set(root.game.sides||[]).size===root.game.teams
                 onClicked: root.pane.act("launch")
             }
@@ -428,11 +439,11 @@ Item {
         readonly property point pos: root.mapFromItem(null,root.dragPoint.x,root.dragPoint.y)
         x: pos.x-width/2; y: pos.y-height-8
         width: Math.min(150,root.width); height: 34; radius: 8
-        color: Theme.raised; border.color: Theme.accent; border.width: 2
+        color: root.palette.button; border.color: root.palette.highlight; border.width: 2
         Label {
             anchors.fill: parent; anchors.margins: 5
             text: "⇄ "+(root.players[root.dragSlot]?.name || "")
-            color: Theme.text; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
+            color: root.palette.windowText; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
     }
@@ -511,6 +522,7 @@ Item {
                 ArcadeBanner {
                     anchors.fill: parent; visible: summary.art
                     gameId: root.game.game || ""
+                    surround: root.palette.window
                     Rectangle {
                         anchors.fill: parent
                         gradient: Gradient {
@@ -554,7 +566,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: parent.width-20
                     y: summary.art && laureates.visible && podium.champions.length ? parent.height-height-14 : (parent.height-height)/2
-                    color: summary.art ? "white" : Theme.text
+                    color: summary.art ? "white" : root.palette.windowText
                     horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                     textFormat: Text.PlainText
                     font.pixelSize: Theme.fontSize(Math.min(30,Math.max(20,width*.055))); font.bold: true
@@ -569,7 +581,7 @@ Item {
             Label {
                 visible: root.game.game==="echo" && root.game.phase==="finished"
                 objectName: "echoOutcome"
-                Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; color: Theme.text
+                Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; color: root.palette.windowText
                 font.bold: true; wrapMode: Text.Wrap
                 text: {
                     if(!visible) return ""
@@ -590,7 +602,7 @@ Item {
                 }
             }
             Label {
-                Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; color: Theme.text
+                Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; color: root.palette.windowText
                 visible: !!root.winner && !root.won(root.players[root.seat]||{})
                 text: qsTranslate("GamePane","Defeat"); font.bold: true; font.pixelSize: Theme.fontSize(17)
             }

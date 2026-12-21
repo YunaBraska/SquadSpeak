@@ -1248,10 +1248,7 @@ ArcadeBoard {
                 Accessible.name:qsTranslate("Channels","Close")
                 Layout.preferredWidth:32;Layout.minimumWidth:32;Layout.fillHeight:!root.lowLandscape
                 Layout.fillWidth:root.lowLandscape;Layout.preferredHeight:root.lowLandscape?27:-1
-                background:Rectangle {
-                    radius:7;color:back.down?"#446450":"#193e39"
-                    border.color:back.visualFocus?"white":"#978357"
-                }
+                background:ArcadeKey { control:back;surface:"#173a33";ink:"#ffdb85" }
                 contentItem:Text {
                     text:"×";color:"#ffdf94";font.pixelSize:22
                     horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
@@ -1297,13 +1294,9 @@ ArcadeBoard {
                     enabled: !modelData.lock && (!cost.length || (root.d.gold>=cost[0] && root.d.wood>=cost[1]))
                     opacity:enabled?1:.56
                     Accessible.description: cost.length?qsTranslate("ArcadePane","Gold")+" "+cost[0]+" · "+qsTr("Wood")+" "+cost[1]:modelData.hint||""
-                    background: Rectangle {
-                        radius:7
-                        gradient:Gradient {
-                            GradientStop {position:0;color:option.down||option.modelData.active?"#447460":option.hovered?"#38695c":"#254e43"}
-                            GradientStop {position:1;color:option.down||option.modelData.active?"#2d543f":"#11322f"}
-                        }
-                        border.color:option.visualFocus?"white":option.modelData.active||option.hovered?"#ffdb85":"#96835c"
+                    background: ArcadeKey {
+                        control:option;selected:!!option.modelData.active
+                        surface:"#173a33";ink:"#ffdb85"
                     }
                     contentItem: Item {
                         Emblem {
@@ -1389,7 +1382,7 @@ ArcadeBoard {
                 Layout.preferredWidth:32;Layout.minimumWidth:32;Layout.fillHeight:!root.lowLandscape
                 Layout.fillWidth:root.lowLandscape;Layout.preferredHeight:root.lowLandscape?27:-1
                 Accessible.name:qsTr("More")
-                background:Rectangle { radius:7;color:more.down?"#446450":"#193e39";border.color:more.visualFocus?"white":"#978357" }
+                background:ArcadeKey { control:more;surface:"#173a33";ink:"#ffdb85" }
                 contentItem:Text {
                     text:options.vertical?(options.atYEnd?"↑":"↓"):(options.atXEnd?"‹":"›");color:"#ffdf94";font.pixelSize:25
                     horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter

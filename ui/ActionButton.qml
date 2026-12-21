@@ -7,6 +7,7 @@ Button {
     property bool hints: true
     property bool primary: false
     property bool destructive: false
+    readonly property color dangerInk: palette.window.hslLightness < .5 ? "#ffacac" : Theme.danger
     property string glyph: ""
     property int horizontalAlignment: Text.AlignHCenter
     implicitHeight: Math.max(36, contentItem.implicitHeight + 16)
@@ -30,7 +31,7 @@ Button {
             x: root.mirrored && !root.iconOnly ? parent.width - width : 0
             anchors.horizontalCenter: root.iconOnly ? parent.horizontalCenter : undefined
             anchors.verticalCenter: parent.verticalCenter
-            color: root.primary ? Theme.accentText : root.destructive ? Theme.danger : Theme.text
+            color: root.primary ? root.palette.highlightedText : root.destructive ? root.dangerInk : root.palette.windowText
         }
         Text {
             id: label
@@ -40,7 +41,7 @@ Button {
             text: root.text
             textFormat: Text.PlainText
             font: root.font
-            color: root.primary ? Theme.accentText : root.destructive ? Theme.danger : Theme.text
+            color: root.primary ? root.palette.highlightedText : root.destructive ? root.dangerInk : root.palette.windowText
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: root.horizontalAlignment
             elide: Text.ElideRight
@@ -48,9 +49,9 @@ Button {
     }
     background: Rectangle {
         radius: Theme.controlRadius
-        color: root.primary ? (root.down ? Qt.darker(Theme.accent, 1.12) : Theme.accent)
-            : root.down || root.checked ? Theme.raised : root.hovered ? Theme.input : root.flat ? "transparent" : Theme.surface
+        color: root.primary ? (root.down ? Qt.darker(root.palette.highlight, 1.12) : root.palette.highlight)
+            : root.down || root.checked ? root.palette.button : root.hovered ? root.palette.base : root.flat ? "transparent" : root.palette.alternateBase
         border.width: root.visualFocus || root.checked ? 2 : root.flat || root.primary ? 0 : 1
-        border.color: root.visualFocus || root.checked ? Theme.accent : root.destructive ? Theme.danger : Theme.border
+        border.color: root.visualFocus || root.checked ? root.palette.highlight : root.destructive ? root.dangerInk : root.palette.mid
     }
 }

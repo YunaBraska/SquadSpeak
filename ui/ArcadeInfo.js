@@ -70,10 +70,65 @@ function variantName(id,game) {
     default: return title(game)
     }
 }
-function variant(id) {
-    return ({classic:"★", radio:"◖ • • • ◗ → ◆", hints:"? + ? → ✓", relay:"✎ → ? → ✎", flip:"▧ ⇄ ▨",
-             loops:"◎", territory:"▦", shed:"✂", baton:"⚑", bounty:"✦", symbiosis:"∞",
-             core:"◆ ◷", escort:"◆ → ⚑", control:"◎ ◷", rescue:"♥ +"})[id] || "★"
+// Lobby, map and order buttons must stay legible without a platform symbol font.
+function mark(c,id,x,y,size,ink) {
+    c.save()
+    c.translate(x-size/2,y-size/2); c.scale(size/24,size/24)
+    c.lineWidth=2; c.strokeStyle=ink; c.fillStyle=ink; c.lineCap="round"; c.lineJoin="round"
+    function line(...p) {
+        c.beginPath(); c.moveTo(p[0],p[1])
+        for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1])
+        c.stroke()
+    }
+    function ring(x,y,r) {
+        c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.stroke()
+    }
+    switch(id) {
+    case "fire":
+        ring(12,12,8); line(12,1,12,7); line(12,17,12,23); line(1,12,7,12); line(17,12,23,12)
+        break
+    case "sonar":
+        ring(12,12,9); line(12,12,18,6); ring(8,10,1)
+        c.beginPath(); c.arc(12,12,5,0,Math.PI*.65); c.stroke()
+        break
+    case "defense":
+        line(12,2,21,6,19,16,12,22,5,16,3,6,12,2); line(8,11,11,14,16,9)
+        break
+    case "decoy":
+        line(8,16,10,7,14,7,16,16); line(12,3,12,7); line(2,18,7,16,12,19,17,16,22,18)
+        line(3,5,5,7); line(21,5,19,7)
+        break
+    case "loops": ring(12,12,9); ring(12,12,4); break
+    case "territory":
+        c.strokeRect(3,3,18,18); line(3,9,21,9); line(3,15,21,15); line(9,3,9,21); line(15,3,15,21)
+        c.fillRect(9,9,6,6)
+        break
+    case "shed":
+        ring(6,6,3); ring(6,18,3); line(9,8,21,20); line(9,16,21,4)
+        break
+    case "baton": line(5,22,5,3,20,3,16,8,20,13,5,13); break
+    case "bounty": line(12,1,15,9,23,12,15,15,12,23,9,15,1,12,9,9,12,1); break
+    case "symbiosis": ring(7.5,12,5.5); ring(16.5,12,5.5); break
+    case "core": line(12,2,21,12,12,22,3,12,12,2); ring(12,12,2); break
+    case "escort": line(7,4,14,12,7,20,1,12,7,4); line(13,12,23,12); line(19,8,23,12,19,16); break
+    case "control": ring(12,12,9); line(12,6,12,12,16,14); break
+    case "rescue":
+        line(12,21,2,11,2,7,5,4,9,4,12,7,15,4,19,4,22,7,22,11,12,21); line(9,12,15,12); line(12,9,12,15)
+        break
+    case "relay":
+        line(3,21,4,16,17,3,21,7,8,20,3,21); line(14,6,18,10); line(13,19,22,19,19,16)
+        break
+    case "flip": c.strokeRect(7,3,13,14); line(3,7,3,21,16,21); line(10,9,17,9,14,6); break
+    case "hints": ring(12,9,7); line(9,18,15,18); line(10,22,14,22); line(12,16,12,10); break
+    case "radio":
+        ring(12,12,1)
+        for(const r of [6,10]) for(const a of [0,Math.PI]) {
+            c.beginPath(); c.arc(12,12,r,a-.85,a+.85); c.stroke()
+        }
+        break
+    default: line(12,2,15,9,22,10,17,15,18,22,12,18,6,22,7,15,2,10,9,9,12,2)
+    }
+    c.restore()
 }
 
 function art(i) { return "games/arcade/" + i + ".png" }
