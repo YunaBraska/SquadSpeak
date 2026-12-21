@@ -35,10 +35,16 @@ bool OutputMonitor::retryNeeded() const {
 
 void OutputMonitor::append(std::span<const float> samples, int rate, bool discontinuity) {
     if (rate < 8000 || rate > 192000 || rate % 100) { fail(QStringLiteral("Unsupported output monitor sample rate")); return; }
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    // PulseAudio is drained by our worker, not a real-time device callback.
+    // A concurrent take() or status read must not discard the next packet.
+    std::lock_guard lock(mutex_);
+#else
     // Never hold up a native audio callback for the consumer. A skipped
     // reference must reset the echo filter before the next contiguous block.
     std::unique_lock lock(mutex_, std::try_to_lock);
     if (!lock.owns_lock()) { overrun_ = true; return; }
+#endif
     if (!error_.isEmpty()) return;
     if (overrun_.exchange(false)) discontinuity = true;
     if (!samples.empty()) awaitingAudio_ = false;
