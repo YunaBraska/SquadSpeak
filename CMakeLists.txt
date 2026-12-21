@@ -1004,6 +1004,8 @@ if(BUILD_TESTING)
     set(audio_controls_platform ${ui_test_platform})
     if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         set(audio_controls_platform cocoa)
+        # Only the test driver needs Cocoa to dispatch native Keychain callbacks.
+        set_tests_properties(headless_contract PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=cocoa")
     endif()
     add_test(NAME audio_controls COMMAND controls_tests -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_controls.qml")
     set_tests_properties(audio_controls PROPERTIES

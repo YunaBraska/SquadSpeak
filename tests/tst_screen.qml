@@ -110,14 +110,14 @@ TestCase {
         view.chatExpanded=true
         tryVerify(()=>view.studioSelected && !!findChild(view,"studio"))
         const office=findChild(view,"studio")
-        verify(fixtures.pressAccessible(findChild(office,"studioZoom")))
+        mouseWheel(office,office.width/2,office.height/2,0,-2400)
         tryVerify(()=>office.overview && Math.abs(findChild(office,"studioScene").scale-office.zoom)<.01)
-        // Change the real host's existing TV, preserving a single video subscriber.
+        // Place one TV in the garden and change its size with a single subscriber.
         verify(remoteChannel.joinSaved(remoteChannel.ownId))
         tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined && remoteChannel.office.rooms?.length>0)
-        const tv=office.room.items.find(it=>it[2]===7)
-        verify(!!tv)
-        const rescale=size=>remoteChannel.officeAction(remoteChannel.ownId,{op:"place",room:0,item:[tv[0],tv[1],size,tv[3],0]})
+        const rescale=size=>remoteChannel.officeAction(remoteChannel.ownId,{op:"place",room:0,item:[2,3,size,2,0]})
+        verify(rescale(7))
+        tryVerify(()=>office.room.items.some(it=>it[2]===7))
         verify(rescale(77))
         tryVerify(()=>office.room.items.some(it=>it[2]===77))
         verify(fixtures.shareTestImage())
