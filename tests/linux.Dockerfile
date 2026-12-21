@@ -2,18 +2,11 @@ FROM rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e28
 
 FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS runtime
 
-# Keep this runtime list aligned with the Ubuntu installation instructions.
-# Qt and FFmpeg are bundled. These are native system dependencies only.
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    ca-certificates libssl3t64 libopus0 libsamplerate0 libpulse0 libsecret-1-0 \
-    fonts-noto-core fonts-noto-cjk libx11-6 libxi6 libxtst6 libx11-xcb1 \
-    libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 \
-    libxcb-shape0 libxcb-xinerama0 libxcb-xinput0 libxcb-xkb1 libxcb-util1 \
-    libxkbcommon0 libxkbcommon-x11-0 libxrender1 libxrandr2 libxext6 libsm6 libice6 \
-    libgl1 libegl1 libopengl0 libvulkan1 libfontconfig1 libfreetype6 libharfbuzz0b \
-    libdbus-1-3 dbus libglib2.0-0t64 libgtk-3-0t64 \
-    libpipewire-0.3-0t64 libwayland-client0 libwayland-egl1 libwayland-cursor0 \
-    libva2 libva-drm2 libva-x11-2 libvdpau1 libgbm1 libdrm2 xdg-desktop-portal \
+# The Snap and the standalone build use the same native libraries. Only the
+# standalone test environment needs to provide its own desktop services.
+COPY cmake/linux-runtime.txt /tmp/linux-runtime.txt
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive xargs -a /tmp/linux-runtime.txt \
+    apt-get install -y --no-install-recommends dbus xdg-desktop-portal \
     && rm -rf /var/lib/apt/lists/*
 
 FROM runtime AS build

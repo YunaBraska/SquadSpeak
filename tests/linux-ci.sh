@@ -319,10 +319,12 @@ done
 python3 /source/tests/check_dependency_notices.py "$notices" --qt-modules "$@"
 archive="/output/squadspeak-linux-$(uname -m).tar.gz"
 tar -C /tmp/squadspeak-ci-install -czf "$archive" .
-archive_root=/tmp/squadspeak-ci-archive-check
-rm -rf "$archive_root"
-mkdir -p "$archive_root"
-tar -xzf "$archive" -C "$archive_root"
+# The separate Snap job tests a published release. Stage this candidate too,
+# and use that extraction for the installed application checks below.
+snap_project=/tmp/squadspeak-ci-archive-check
+rm -rf "$snap_project"
+sh /source/snap/prepare.sh "${SQUADSPEAK_VERSION:-local}" "$archive" "$snap_project"
+archive_root="$snap_project/package"
 # Exercise the exact published archive with no build-tree library search path.
 env -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH PATH=/usr/bin:/bin \
     XDG_CONFIG_HOME=/tmp/squadspeak-ci-archive-config \

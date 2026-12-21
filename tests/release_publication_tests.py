@@ -460,7 +460,7 @@ target_link_libraries(consumer PRIVATE squad_apm)
                         self.assertEqual(selected_files(), baseline)
                     finally:
                         path.write_text(original)
-            for name in ("cmake/qt-wayland.patch", "tests/linux-qt.sh", "tests/linux.Dockerfile"):
+            for name in ("cmake/qt-wayland.patch", "tests/linux-qt.sh", "tests/linux.Dockerfile", "cmake/linux-runtime.txt"):
                 with self.subTest(selection=selection, linux_only=name):
                     path = self.root / name
                     original = path.read_text()

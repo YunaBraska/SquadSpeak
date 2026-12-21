@@ -180,7 +180,7 @@ jobs:
       context: .
       image: squadspeak-ci
       cache_dependencies: ${{ matrix.mode == 'release' }}
-      cache_inputs: '["tests/linux-ci.sh", "tests/linux-qt.sh", "tests/linux.Dockerfile", "cmake/Dependencies.cmake", "cmake/AudioProcessing.cmake", "cmake/Media.cmake", "cmake/Updates.cmake", "cmake/*.patch", "cmake/source_archives.json", "src/teamspeak_bridge/Cargo.lock", "rust-toolchain.toml", "cmake/TeamSpeak.cmake"]'
+      cache_inputs: '["tests/linux-ci.sh", "tests/linux-qt.sh", "tests/linux.Dockerfile", "cmake/linux-runtime.txt", "cmake/Dependencies.cmake", "cmake/AudioProcessing.cmake", "cmake/Media.cmake", "cmake/Updates.cmake", "cmake/*.patch", "cmake/source_archives.json", "src/teamspeak_bridge/Cargo.lock", "rust-toolchain.toml", "cmake/TeamSpeak.cmake"]'
       dependency_cache_paths: |
         build/native-cache/teamspeak
         build/native-cache/cargo-cache
