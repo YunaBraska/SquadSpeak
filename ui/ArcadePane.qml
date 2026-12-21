@@ -170,6 +170,13 @@ Item {
         }
         Layout.minimumHeight: Theme.touchTarget
     }
+    component LobbyChoice: LobbyButton {
+        Layout.fillWidth: true; Layout.preferredWidth: 1
+        flat: !primary
+        Accessible.role: Accessible.RadioButton
+        Accessible.checkable: true
+        Accessible.checked: primary
+    }
     component PlayButton: LobbyButton {
         primary: true
         font.bold: true
@@ -231,21 +238,44 @@ Item {
                 }
             }
             RowLayout {
-                visible: root.party || (root.owner && (root.game.game==="forest" || (root.game.game==="neon" && root.game.capacity>2)))
+                id: formats
+                Layout.fillHeight: false
+                readonly property bool forest: root.game.game==="forest"
+                visible: root.owner && (forest ? root.game.capacity>1 : root.game.game==="neon" && root.game.capacity>2)
                 Layout.fillWidth: true
-                LobbyButton {
-                    objectName: "forestTeams"
-                    visible: root.game.game==="forest"; text: root.game.teams+" "+qsTranslate("ArcadePicker","teams")
-                    onClicked: root.configure({teams:root.game.teams%Math.min(4,root.game.capacity)+1})
+                Label {
+                    visible: formats.forest
+                    Layout.maximumWidth: formats.width*.35
+                    text: qsTranslate("ArcadePicker","teams")
+                    color: root.palette.windowText
+                    elide: Text.ElideRight
                 }
-                LobbyButton {
-                    visible: root.game.game==="neon" && root.game.capacity>2
-                    text: !root.teams ? qsTranslate("ArcadePicker","Free for all") : qsTranslate("ArcadePicker","Squads")
-                    onClicked: root.configure({teams:root.teams?root.game.capacity:Math.max(2,Math.ceil(root.game.capacity/4))})
+                Repeater {
+                    model: !formats.visible ? 0 : formats.forest ? Math.min(root.game.capacity,4) : 2
+                    LobbyChoice {
+                        required property int index
+                        readonly property int count: formats.forest ? index+1
+                            : index ? root.game.capacity : Math.max(2,Math.ceil(root.game.capacity/4))
+                        objectName: formats.forest ? "forestTeams_"+count : index ? "neonSolo" : "neonSquads"
+                        Layout.minimumWidth: Theme.touchTarget
+                        Layout.fillHeight: true
+                        Layout.minimumHeight: Math.max(Theme.touchTarget,implicitHeight)
+                        wrapMode: Text.Wrap
+                        padding: 6
+                        primary: root.game.teams===count
+                        text: formats.forest ? String(count)
+                            : index ? qsTranslate("ArcadePicker","Free for all") : qsTranslate("ArcadePicker","Squads")
+                        Accessible.name: formats.forest ? qsTranslate("ArcadePicker","teams")+" "+text : text
+                        onClicked: if (!primary) root.configure({teams:count})
+                    }
                 }
-                Label { visible: root.party; text: qsTranslate("Channels","Language"); color: root.palette.windowText }
+            }
+            RowLayout {
+                visible: root.party
+                Layout.fillWidth: true
+                Label { text: qsTranslate("Channels","Language"); color: root.palette.windowText }
                 ChoiceBox {
-                    objectName: "arcadeLanguage"; visible: root.party; enabled: root.owner
+                    objectName: "arcadeLanguage"; enabled: root.owner
                     Layout.fillWidth: true; model: root.pane.voice.languages
                     textRole: "label"; valueRole: "code"
                     currentIndex: model.findIndex(item => item.code === root.game.language)
@@ -264,20 +294,16 @@ Item {
                 Layout.fillWidth: true; spacing: options.length>5 ? 2 : 4
                 Repeater {
                     model: variants.visible ? variants.options : []
-                    LobbyButton {
+                    LobbyChoice {
                         required property string modelData
                         objectName: "arcadeMode_"+modelData
-                        Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
-                        flat: !primary
+                        Layout.minimumWidth: 0
                         padding: variants.labelled ? 8 : 2
                         font: modeFont.font
                         text: Info.variantName(modelData,root.game.game)
                         glyph: "arcade-"+modelData
                         iconOnly: !variants.labelled
                         primary: variants.current===modelData
-                        Accessible.role: Accessible.RadioButton
-                        Accessible.checkable: true
-                        Accessible.checked: primary
                         onClicked: if (!primary) root.configure({mode:modelData})
                     }
                 }
@@ -333,21 +359,24 @@ Item {
                 objectName: "arcadeSlots"
                 Layout.minimumHeight:Math.min(root.height*.24,root.grouped ? 88 : 50)
                 Layout.fillWidth: true; Layout.fillHeight: true; clip: true
-                contentHeight: slots.height+10; contentWidth: slots.width+8
+                contentHeight: slots.height+10
+                flickableDirection: Flickable.VerticalFlick
                 ScrollBar.vertical: ScrollBar {}
-                ScrollBar.horizontal: ScrollBar {}
-                Row {
+                Grid {
                     id: slots
                     spacing: 6
-                    readonly property int groups: root.grouped ? root.game.teams||1 : Math.max(1,Math.min(4,Math.floor(widthLimit/170)))
-                    readonly property real widthLimit: lobbyScroll.width-8
+                    readonly property real widthLimit: Math.max(0,lobbyScroll.width-8)
+                    readonly property int fit: Math.max(1,Math.floor((widthLimit+spacing)/(140+spacing)))
+                    readonly property int groups: root.grouped ? root.game.teams||1 : Math.min(4,fit)
+                    // Keep four teams in two balanced rows when only three columns fit.
+                    columns: groups===4 && fit===3 ? 2 : Math.min(groups,fit)
                     Repeater {
                         id: groupRepeater
                         model: slots.groups
                         Column {
                             id: group
                             required property int index
-                            width: Math.max(125,(slots.widthLimit-(slots.groups-1)*slots.spacing)/slots.groups)
+                            width: (slots.widthLimit-(slots.columns-1)*slots.spacing)/slots.columns
                             spacing: 6
                             function slotAt(scenePoint) {
                                 for (let i=0;i<places.count;++i) {

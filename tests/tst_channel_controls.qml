@@ -9320,6 +9320,33 @@ TestCase {
         }
         tryVerify(()=>pane.visible && pane.game.phase === "waiting")
         compare(pane.players.length,1)
+        if (data.game==="neon" && !data.mode && !data.targetCapacity) {
+            const solo=visualChild(pane.contentItem,"neonSolo")
+            const squads=visualChild(pane.contentItem,"neonSquads")
+            verify(solo?.visible && squads?.visible,"Show both team formats before the host chooses")
+            for (const button of [solo,squads]) {
+                verify(button.width>=44 && button.height>=44 && button.Accessible.checkable)
+                verify(button.Accessible.name.length>0)
+            }
+            compare(squads.Accessible.checked,pane.game.teams<pane.game.capacity)
+            if (data.narrow) {
+                const german=solo.text
+                verify(session.setLanguage("sq"))
+                tryVerify(()=>solo.text!==german && solo.text===qsTranslate("ArcadePicker","Free for all"))
+                verify(waitForPolish(view));verify(waitForFrame(view.contentItem))
+                if (imageDirectory.length)
+                    verify(fixtures.saveWindow(view,imageDirectory+"/arcade-neon-translated.png"))
+                const label=Array.from(solo.contentItem.children).find(item=>item.text===solo.text)
+                verify(label && !label.truncated && label.contentHeight<=label.height+1,
+                       "Show the complete translated team format")
+                verify(session.setLanguage("de"))
+                verify(waitForPolish(view))
+            }
+            mouseClick(solo)
+            tryVerify(()=>pane.game.teams===pane.game.capacity && solo.Accessible.checked && !squads.Accessible.checked)
+            mouseClick(squads)
+            tryVerify(()=>pane.game.teams===2 && squads.Accessible.checked && !solo.Accessible.checked)
+        }
         if (data.mode) {
             press(visualChild(pane.contentItem,"arcadeMode_"+data.mode))
             tryVerify(()=>pane.game.mode===data.mode)
@@ -9375,14 +9402,31 @@ TestCase {
                 press(visualChild(pane.contentItem,"arcadeGrow"))
                 tryVerify(()=>pane.game.capacity===n)
             }
-            for(let n=3;n<=data.groups;++n) {
-                press(visualChild(pane.contentItem,"forestTeams"))
-                tryVerify(()=>pane.game.teams===n)
+            const option=n=>visualChild(pane.contentItem,"forestTeams_"+n)
+            for(const n of [1,data.groups]) {
+                const button=option(n)
+                verify(button?.visible && button.Accessible.checkable && button.height>=44 && button.width>=44,
+                       "Pick the team count directly")
+                press(button)
+                tryVerify(()=>pane.game.teams===n && option(n)?.Accessible.checked)
+            }
+            if (imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/arcade-lobby-"+data.tag+".png"))
             }
         }
         if (data.game==="elements") {
             press(visualChild(pane.contentItem,"arcadeGrow"))
             tryVerify(()=>pane.game.capacity===8)
+        }
+        verify(waitForPolish(view))
+        const seats=visualChild(pane.contentItem,"arcadeSlots")
+        for (let n=0;n<pane.game.capacity;++n) {
+            const place=visualChild(seats,"arcadeSlot_"+n)
+            verify(place?.visible && place.height>=44 && place.width>=44,"Finger-sized seat "+n)
+            const p=place.mapToItem(seats,0,0)
+            verify(p.x>=-1 && p.x+place.width<=seats.width+1,"No team column should disappear off the side of the lobby")
+            verify(p.y+place.height<=seats.contentHeight+1,"Each seat can be reached by scrolling vertically")
         }
         press(launch)
         tryVerify(()=>pane.game.phase === (data.game==="elements" ? "preparing" : "playing"))

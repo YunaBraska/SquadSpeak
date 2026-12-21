@@ -10,6 +10,7 @@ Button {
     readonly property color dangerInk: palette.window.hslLightness < .5 ? "#ffacac" : Theme.danger
     property string glyph: ""
     property int horizontalAlignment: Text.AlignHCenter
+    property int wrapMode: Text.NoWrap
     implicitHeight: Math.max(36, contentItem.implicitHeight + 16)
     implicitWidth: iconOnly ? 36 : Math.max(36, label.implicitWidth + (glyph.length > 0 ? 24 : 0) + 24)
     padding: 10
@@ -45,7 +46,8 @@ Button {
             color: root.primary ? root.palette.highlightedText : root.destructive ? root.dangerInk : root.palette.windowText
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: root.horizontalAlignment
-            elide: Text.ElideRight
+            wrapMode: root.wrapMode
+            elide: root.wrapMode===Text.NoWrap ? Text.ElideRight : Text.ElideNone
         }
     }
     background: Rectangle {
