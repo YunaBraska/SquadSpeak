@@ -6705,6 +6705,39 @@ TestCase {
         tryVerify(()=>guest.game.data.wave===2)
         compare(guest.game.data.stats[1][4],1)
         compare(guest.game.data.stats[1][0],7)
+        // The long ship still powers two shield charges while the last shell is airborne.
+        const hull=guest.game.data.fleets[1][0], enemy=host.game.data.fleets[0][0]
+        const shield=()=>visualChild(guest.contentItem,"convoyKind_2")
+        for (let j=0;j<3;++j) {
+            const wave=2+j
+            tryVerify(()=>host.game.data.wave===wave && guest.game.data.wave===wave,6000)
+            verify(guest.act("play",{input:{op:"order",kind:0,target:0,cell:enemy[1]+j*enemy[2],wave}}))
+            verify(host.act("play",{input:{op:"order",kind:0,target:1,cell:hull[1]+j*hull[2],wave}}))
+            tryVerify(()=>guest.game.data.resolving)
+        }
+        tryVerify(()=>visualChild(guest.contentItem,"convoyFlight_0")?.visible)
+        compare(guest.game.data.charges[2],2)
+        verify(shield().glyph.endsWith("4"),"A sunk module must not disappear before impact")
+        tryVerify(()=>shield().glyph.endsWith("2"),2000)
+        tryVerify(()=>host.game.data.wave===5 && guest.game.data.wave===5,5500)
+        const coast=guest.game.data.water[1]
+        const decks=[]
+        for(const s of guest.game.data.fleets[1])
+            for(let j=0;j<(s[0]===0?3:2);++j)decks.push(s[1]+j*s[2])
+        let lure=0
+        while(lure<81 && (!(coast[Math.floor(lure/9)] & (1<<(lure%9))) || decks.includes(lure)))++lure
+        verify(lure<81)
+        guestFeedback.target=guest
+        guestFeedback.clear()
+        try {
+            verify(guest.act("play",{input:{op:"order",kind:3,target:1,cell:lure,wave:5}}))
+            verify(host.act("play",{input:{op:"order",kind:0,target:1,cell:lure,wave:5}}))
+            tryVerify(()=>guest.game.data.volley?.[0]?.[3]===4)
+            tryVerify(()=>guestFeedback.signalArguments.some(args=>args[0]==="game-melt"),2000,
+                      "The decoy uses the spatial splash cue")
+        } finally {
+            guestFeedback.target=null
+        }
         verify(host.act("leave"))
         if(guest.playing) verify(guest.act("leave"))
         host.finishClose(); guest.finishClose()
@@ -6772,13 +6805,66 @@ TestCase {
         while(p<80 && !(water[Math.floor(p/9)] & (1<<(p%9))))++p
         function target(){
             verify(waitForPolish(view))
-            mouseClick(field,field.width*(p%9+.5)/9,field.height*(Math.floor(p/9)+.5)/9)
+            if(row.tag==="duel" && pane.game.data.wave===2) {
+                field.forceActiveFocus(Qt.TabFocusReason)
+                keyClick(Qt.Key_Right)
+                tryVerify(()=>child("convoyStatus").text.includes("F5"))
+                keyClick(Qt.Key_Escape)
+                verify(!child("convoyReticle").visible && !pane.game.data.resolving)
+                for(let dx=p%9-4;dx!==0;dx-=Math.sign(dx))keyClick(dx>0?Qt.Key_Right:Qt.Key_Left)
+                for(let dy=Math.floor(p/9)-4;dy!==0;dy-=Math.sign(dy))keyClick(dy>0?Qt.Key_Down:Qt.Key_Up)
+                if(p===40)keyClick(Qt.Key_Home)
+                shot("aim")
+                keyClick(Qt.Key_Return)
+                tryVerify(()=>pane.game.data.resolving)
+                return
+            }
+            const x=field.width*(p%9+.5)/9,y=field.height*(Math.floor(p/9)+.5)/9
+            mousePress(field,x,y)
+            try {
+                verify(waitForFrame(view.contentItem))
+                verify(!pane.game.data.resolving,"Pressing previews the order without committing")
+                verify(child("convoyReticle")?.visible,"The selected deck must be visible before release")
+                const coordinate=String.fromCharCode(65+p%9)+(Math.floor(p/9)+1)
+                verify(child("convoyStatus").text.includes(coordinate))
+                if(row.tag==="twelve" && camera.enlarged) {
+                    const rim=field.width*.425/9
+                    for(const dir of [-1,1]) {
+                        const gold=[.5,1.5,2.5].some(inset=>{
+                            const c=fixtures.renderedColor(field,x+dir*(rim-inset/camera.zoom),y)
+                            return c.r>.74 && c.g>.53 && c.r>c.b+.2
+                        })
+                        verify(gold,"The targeting ring must remain visible on both sides at high zoom")
+                    }
+                }
+                shot(pane.game.data.wave===1?"sonar":"aim")
+            } finally {
+                mouseRelease(field,x,y)
+            }
             tryVerify(()=>pane.game.data.resolving)
         }
         const order=i=>child("convoyKind_"+i)
         verify(order(0).checked && !order(1).checked,"Fire is visibly selected on the shared order strip")
+        if(row.tag==="duel") {
+            const own=child("convoySea_0"), home=pane.game.data.fleets[0][0][1]
+            const x=own.width*(home%9+.5)/9,y=own.height*(Math.floor(home/9)+.5)/9
+            mouseMove(own,x,y)
+            tryVerify(()=>child("convoyReticle")?.visible && child("convoyStatus").text.includes("⊘"))
+            mouseClick(own,x,y)
+            verify(!pane.game.data.resolving,"The fire key must not spend an order on our own ship")
+        }
         press("convoyKind_1")
         verify(!order(0).checked && order(1).checked)
+        if (row.tag==="duel") {
+            const finger=touchEvent(field)
+            const x=field.width*(p%9+.5)/9,y=field.height*(Math.floor(p/9)+.5)/9
+            finger.press(0,field,x,y).commit()
+            tryVerify(()=>child("convoyReticle")?.visible)
+            finger.move(0,field,x+60,y).commit()
+            finger.release(0,field,x+60,y).commit()
+            tryVerify(()=>!child("convoyReticle").visible)
+            verify(!pane.game.data.resolving,"Dragging cancels the preview without spending sonar")
+        }
         target()
         tryVerify(()=>pane.game.data.wave===2,11000)
         compare(pane.game.data.echoes[0][2],p)
@@ -6810,7 +6896,6 @@ TestCase {
             verify(!pane.game.data.resolving,"Releasing a long press must not fire")
             compare(pane.game.data.wave,2,"Inspecting a basin must not fire")
         }
-        shot("aim")
         target()
         tryVerify(()=>!!child("convoyShot_0"))
         verify(!!child("convoyFlight_0"),"A volley has a separately visible flight")
@@ -6819,6 +6904,13 @@ TestCase {
         if (pane.game.data.volley.length>1)
             verify(!child("convoyFlight_1")?.visible,"The second ship waits for the first shot to arrive")
         shot("flight")
+        if (row.size===12) {
+            const last=pane.game.data.volley.length-1
+            if(last>=3) {
+                tryVerify(()=>child("convoyFlight_"+last)?.visible,8400,"The last flight still appears on a full sea")
+                verify(!child("convoyFlight_0")?.visible)
+            }
+        }
         tryVerify(()=>child("convoyBoard").time>.72,10000)
         shot("impact")
         tryVerify(()=>pane.game.data.wave===3,11000)

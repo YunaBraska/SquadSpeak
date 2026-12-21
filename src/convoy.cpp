@@ -189,10 +189,19 @@ Convoy::Order Convoy::automatic(Arcade& a, int s, bool spotter) const {
         if (risk) return cover;
     }
     if (!spotter && profile.style!=BotProfile::Bold && own.has(Decoy) && a.roll(8)==0) {
-        for (const auto& ship:own.ships) for (int p=0;p<81;++p) {
-            Order lure{s,Decoy,s,p};
-            if (distance(p,ship.cell)==1 && allowed(a,lure)) return lure;
+        // A lure covers a five-by-five square. Prefer the largest group of live decks.
+        Order lure{s,Decoy,s,-1};
+        int best=0;
+        for (int p=0;p<81;++p) {
+            if (!own.open(p)) continue;
+            int covered=0;
+            for (auto ship:own.ships) for (int j=0;j<ship.length();++j) {
+                const int q=ship.cell+j*ship.step;
+                if (own.open(q) && distance(p,q)<=2) ++covered;
+            }
+            if (covered>best && allowed(a,{s,Decoy,s,p})) {best=covered; lure.cell=p;}
         }
+        if (best) return lure;
     }
     const bool scan=spotter || (own.has(Sonar) && !contactActive(a,s) && a.roll(profile.style==BotProfile::Bold ? 9 : 4)==0);
     int best=std::numeric_limits<int>::min();
@@ -295,12 +304,13 @@ void Convoy::resolve(Arcade& a) {
             return !e.guided && e.seat!=from && e.target==target && within(cell,e.cell);
         });
         if (lock!=scans.end()) {
-            lock->guided=true;
             if (!occupied(cell)) cross(lock->cell,[&](int q){
                 if (!occupied(q) || occupied(cell)) return;
                 for (auto v:volley) if (v.toArray()[1]==target && v.toArray()[2]==q) return;
                 cell=q;
             });
+            // A miss with only reserved contacts leaves the fix for the reserved shot.
+            lock->guided=occupied(cell);
         }
         auto guard=std::find_if(buoys.begin(),buoys.end(),[&](Order b){
             return b.target==target && distance(b.cell,cell)<=(b.kind==Decoy?2:1);

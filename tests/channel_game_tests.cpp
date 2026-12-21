@@ -474,6 +474,89 @@ private slots:
         QVERIFY(data(owner)["echoes"].toArray().isEmpty());
     }
 
+    void convoyBotProtectsLiveSectionsAfterLosingItsLeadShip() {
+        Match m(13);
+        QVERIFY(m.game.start(owner,"Host",0,100,{{"game","convoy"},{"capacity",4},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        auto before=m.view()["data"].toObject();
+        int placed=0;
+        for(int tick=0;tick<8000 && m.game.active();++tick) {
+            const auto update=m.game.advanceComputer(m.now++);
+            QVERIFY(update.accepted);
+            if (!update.changed) continue;
+            const auto after=m.view()["data"].toObject();
+            for(auto item:after["buoys"].toArray()) {
+                const auto buoy=item.toArray();
+                if (buoy[0]!=2 || buoy[1]!=3 || before["buoys"].toArray().contains(item)) continue;
+                // Check at placement time, before the simultaneous shots land.
+                ++placed;
+                const int p=buoy[3].toInt();
+                const auto marks=before["marks"].toArray()[2].toString();
+                bool protects=false;
+                for(auto row:before["fleets"].toArray()[2].toArray()) {
+                    const auto ship=row.toArray();
+                    for(int i=0;i<(ship[0]==0?3:2);++i) {
+                        const int q=ship[1].toInt()+i*ship[2].toInt();
+                        if(marks[q]=='0' && std::abs(q/9-p/9)<=2 && std::abs(q%9-p%9)<=2)
+                            protects=true;
+                    }
+                }
+                QVERIFY(protects);
+            }
+            before=after;
+        }
+        QVERIFY(placed>0);
+    }
+
+    void convoyReservedContactCreditsTheSpotterOnTheDirectHit() {
+        Match m(213);
+        QVERIFY(m.game.start(owner,"Host",0,100,{{"game","convoy"},{"capacity",6},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        const auto act=[&](int seat,const QString& op,const QJsonObject& input={}) {
+            const QString id(64, QChar('a'+seat));
+            return m.game.act(m.id,m.view(id)["round"].toInt(),id,
+                              "Player",op,input,m.now++).accepted;
+        };
+        for(int i=1;i<6;++i) QVERIFY(act(i,"join"));
+        QVERIFY(act(0,"launch"));
+        for(int i=0;i<6;++i) QVERIFY(act(i,"play",{{"op","ready"}}));
+        const auto enemy=m.view(guest)["data"].toObject();
+        const auto sea=enemy["water"].toArray()[1].toArray();
+        QVector<int> hull;
+        for(auto ship:enemy["fleets"].toArray()[1].toArray()) {
+            const auto row=ship.toArray();
+            for(int j=0;j<(row[0]==0?3:2);++j) hull.append(row[1].toInt()+j*row[2].toInt());
+        }
+        // The sonar cross contains exactly one hull section, already reserved by seat 4.
+        int empty=-1, contact=-1;
+        for(int p=0;p<81;++p) {
+            if (!(sea[p/9].toInt() & (1<<(p%9))) || hull.contains(p)) continue;
+            int adjacent=0;
+            for(int q:hull) if(std::abs(p/9-q/9)+std::abs(p%9-q%9)==1) {contact=q; ++adjacent;}
+            if(adjacent==1) {empty=p;break;}
+        }
+        QVERIFY(empty>=0);
+        const auto order=[&](int seat,int kind,int target,int cell) {
+            return act(seat,"play",{{"op","order"},{"wave",1},{"kind",kind},{"target",target},{"cell",cell}});
+        };
+        QVERIFY(order(0,1,1,empty));
+        QVERIFY(order(2,0,1,empty));
+        QVERIFY(order(4,0,1,contact));
+        for (int i:{1,3,5})
+            QVERIFY(order(i,0,i-1,m.view()["data"].toObject()["fleets"].toArray()[i-1].toArray()[0].toArray()[1].toInt()));
+        const auto report=m.view()["data"].toObject();
+        const auto shots=report["volley"].toArray();
+        QCOMPARE(shots[0].toArray()[3],0);
+        QCOMPARE(shots[1].toArray()[2],contact);
+        QCOMPARE(shots[1].toArray()[3],1);
+        QCOMPARE(report["stats"].toArray()[0].toArray()[3],1);
+        QCOMPARE(shots[1].toArray()[5],0);
+        QVERIFY(ChannelGame::validView(m.view()));
+        QVERIFY(ChannelGame::validView(m.view(guest)));
+    }
+
     void convoyMissDistinguishesAdjacentShipsFromEmptyWater() {
         Match m(73);
         QVERIFY(m.game.start(owner,"Host",0,100,{{"game","convoy"},{"capacity",2},{"teams",2}}));

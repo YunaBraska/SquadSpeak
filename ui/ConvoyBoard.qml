@@ -23,7 +23,8 @@ ArcadeBoard {
     property int kind: 0
     property int target: -1
     property int cell: -1
-    readonly property bool aiming: cell>=0 && !locked
+    readonly property bool aiming: cell>=0 && !locked && target>=0 && target<count
+    readonly property bool legalAim: aiming && canOrder(target,cell)
     readonly property bool portrait: ocean.width<ocean.height
     // A single chart. Wide duels and narrow 3v3s turn the strait by 90 degrees.
     readonly property bool sideways: !setup && (count===2 && !portrait || (count===6 || count===10) && portrait)
@@ -51,10 +52,12 @@ ArcadeBoard {
     property var oldMarks: []
     // Resolve locally from a single host snapshot. Only the flight is exclusive.
     // The smoke and splash may trail into the next launch.
-    readonly property int shots:d.volley?.length || 0
+    property int shots:0
     readonly property int spacing:600
     readonly property int travel:shots>1?540:790
-    readonly property int duration:travel+710+spacing*Math.max(0,shots-1)
+    readonly property int wake:710
+    readonly property int duration:travel+wake+spacing*Math.max(0,shots-1)
+    readonly property int flightSlots: Math.ceil((travel+wake)/spacing)
     readonly property real elapsed:time*duration
     readonly property int arrived:effectRunning ? Math.min(shots,Math.max(0,1+Math.floor((elapsed-travel)/spacing))) : shots
     readonly property int activeShot:effectRunning ? Math.min(shots-1,Math.floor(elapsed/spacing)) : -1
@@ -65,14 +68,14 @@ ArcadeBoard {
         const local=shot[0]===seat || shot[1]===seat
         if(local || hit===2 || shot[5]===seat) {
             const dest=point(shot[1],shot[2])
-            cueAt(hit===3?"game-ward":hit===4?"game-fold":
+            cueAt(hit===3?"game-ward":hit===4?"game-melt":
                 hit===2?"game-rigging":hit===1?(shot[1]===seat?"game-trap":"game-fire"):"game-reef",
                 waterSurface,dest.x,dest.y,!local && shot[5]!==seat)
         }
     }
     // This is a contact density, not a hit guarantee. A decoy returns a signal too.
     readonly property string density: {
-        if(!aiming || kind!==0)return ""
+        if(!legalAim || setup || kind!==0)return ""
         const scan=d.echoes.find(v=>v[1]===target && cells(v[2],1).includes(cell))
         if(!scan)return ""
         if(scan[4] && scan[0]!==seat && scan[3])return "   ◎ → ✛"
@@ -101,6 +104,19 @@ ArcadeBoard {
         }
         return hp
     }
+    function afloat(i,ship) {
+        const trail=marks[i] || ""
+        for(let j=0;j<(ship[0]===0?3:2);++j)
+            if(trail[ship[1]+j*ship[2]]!=="2")return true
+        return false
+    }
+    // Spending happens at launch. Loss of a module is only visible at hull impact.
+    readonly property var charges: {
+        if(!d.resolving || arrived>=shots)return d.charges || []
+        const available=[0,0,0,0]
+        for(const ship of fleet)if(afloat(seat,ship))available[ship[3]]+=ship[4]
+        return available
+    }
     function friendly(i) { return game.sides?.[i]===side }
     function ink(i) { return Info.color(game.sides?.[i] ?? 0) }
     function sea(i,p) { return p>=0 && p<81 && !!(d.water?.[i]?.[Math.floor(p/9)] & (1<<(p%9))) }
@@ -122,7 +138,7 @@ ArcadeBoard {
         // position in the mist and never disclose a hidden ship.
         for(let i=0;i<count;++i) if(friendly(i)===friendly(target)) for(const ship of d.fleets?.[i]||[]) {
             if(ship[3]!==kind)continue
-            if(Array.from({length:ship[0]===0?3:2},(_,j)=>ship[1]+j*ship[2]).every(p=>d.marks[i][p]==="2"))continue
+            if(!afloat(i,ship))continue
             const mid=point(i,ship[1]+Math.floor((ship[0]===0?2:1)/2)*ship[2])
             const dist=Math.hypot(mid.x-dest.x,mid.y-dest.y)
             if(dist<distance){distance=dist;best=mid}
@@ -145,22 +161,24 @@ ArcadeBoard {
         }
         return true
     }
-    function locate(i,p) {
-        if (locked || !sea(i,p)) return
+    function canOrder(i,p) {
+        if (locked || !sea(i,p)) return false
         if (setup) {
             const s=hull(i,p)
-            if(s>=0 && s!==slot){pick(s);return}
-            if(fits(p)) play({op:"place",slot:slot,cell:p,vertical:vertical})
-            return
+            return s>=0 && s!==slot || fits(p)
         }
-        if (!d.stats[i][0] || friendly(i)!==(kind>=2)) return
-        if (kind===3 && (hull(i,p)>=0 || d.marks[i][p]!=="0")) return
-        if (d.orders.concat(d.buoys).some(b=>b[1]===kind && b[2]===i && b[3]===p))return
-        if (kind<2 && !cells(p,kind).some(q=>sea(i,q) && d.marks[i][q]==="0"))return
-        target=i; cell=p
-        // A target tap commits the order. The volley provides the confirmation.
-        play({op:"order",kind:kind,target:i,cell:p,wave:d.wave})
-        cell=-1
+        if (!d.stats[i][0] || friendly(i)!==(kind>=2)) return false
+        if (kind===3 && (hull(i,p)>=0 || d.marks[i][p]!=="0")) return false
+        if (d.orders.concat(d.buoys).some(b=>b[1]===kind && b[2]===i && b[3]===p))return false
+        return kind>=2 || cells(p,kind).some(q=>sea(i,q) && d.marks[i][q]==="0")
+    }
+    function locate(i,p) {
+        if (!canOrder(i,p)) return
+        if (setup) {
+            const s=hull(i,p)
+            if(s>=0 && s!==slot)pick(s)
+            else play({op:"place",slot:slot,cell:p,vertical:vertical})
+        } else play({op:"order",kind:kind,target:i,cell:p,wave:d.wave})
     }
     function cells(p,k) {
         if(k===0)return [p]
@@ -177,10 +195,13 @@ ArcadeBoard {
     }
     onDChanged: {
         if(!d.fleets || seat<0 || !ocean)return
+        // Resolve timing from the incoming snapshot before starting the animation.
+        // Dependent bindings can still reflect the previous volley in this handler.
+        shots=d.volley.length
         if(seen<0 && setup && fleet.length)pick(0)
         if(seen!==d.wave) {cell=-1;kind=0;ocean.frame(false)}
         if(kind===1 && pingBusy && !locked){kind=0;cell=-1}
-        if(aiming && d.orders.some(o=>o[1]===kind && o[2]===target && o[3]===cell))cell=-1
+        if(locked)cell=-1
         if(d.resolving && seen===d.wave && !volleyAnimation.running) {
             ocean.frame(false)
             if(visible) {
@@ -250,16 +271,19 @@ ArcadeBoard {
                 readonly property int hp: root.health[who] ?? 0
                 readonly property var hulls: root.d.fleets?.[who] || []
                 readonly property string trail: root.marks[who] || ""
-                readonly property bool inRange: root.setup || !root.locked && (root.kind>=2)===ally
+                readonly property bool inRange: !root.locked && hp>0 && (root.setup || (root.kind>=2)===ally)
                 objectName:"convoySea_"+who
                 x:start.x; y:start.y; width:root.box; height:width
                 opacity: root.emphasis(who)*(hp || root.effectRunning ? 1 : .45)
                 Canvas {
                     id: chart
                     width:360;height:360;scale:zone.width/360;transformOrigin: Item.TopLeft
-                    readonly property string key: JSON.stringify([zone.hulls,zone.trail,root.slot,
-                         root.aiming && root.target===zone.who ? [root.cell,root.kind]:null,root.d.orders,root.d.buoys,
-                         root.d.echoes,root.arrived===root.shots,root.setup])
+                    // A change on a different coast must not repaint this sector.
+                    readonly property var plans: (root.d.orders||[]).filter(o=>o[2]===zone.who)
+                    readonly property var guards: root.arrived===root.shots ? (root.d.buoys||[]).filter(b=>b[2]===zone.who) : []
+                    readonly property var echoes: root.arrived===root.shots ? (root.d.echoes||[]).filter(e=>e[1]===zone.who) : []
+                    readonly property string key: JSON.stringify([zone.hulls,zone.trail,zone.tint,
+                            root.setup ? root.slot : -1,plans,guards,echoes])
                     onKeyChanged:requestPaint()
                     onPaint: {
                         const c=getContext("2d"); c.reset()
@@ -298,7 +322,7 @@ ArcadeBoard {
                             c.moveTo(x-6,y-6);c.lineTo(x+6,y+6);c.moveTo(x-6,y+6);c.lineTo(x+6,y-6);c.stroke()
                         }
                         if(root.arrived===root.shots) {
-                            for (const [s,t,p,hits] of root.d.echoes || []) if(t===zone.who) {
+                            for (const [s,t,p,hits] of chart.echoes) {
                                 const x=p%9*40+20, y=Math.floor(p/9)*40+20
                                 const ink=hits?"#6ffde1":"#b3c8d6"
                                 for(const q of root.cells(p,1)) if(root.sea(t,q))
@@ -306,7 +330,7 @@ ArcadeBoard {
                                 ring(p,16,ink,"#103046");c.fillStyle=ink;c.textAlign="center";c.font="bold 22px sans-serif"
                                 c.fillText(String(hits),x,y+8)
                             }
-                            for (const [s,k,t,p] of root.d.buoys || []) if(t===zone.who) {
+                            for (const [s,k,t,p] of chart.guards) {
                                 for(const q of root.cells(p,k)) if(root.sea(t,q))
                                     block(q,k===2?"rgba(144,193,245,.38)":"rgba(244,158,198,.32)",
                                             k===2?"rgba(126,182,251,.12)":"rgba(241,147,198,.08)")
@@ -318,19 +342,12 @@ ArcadeBoard {
                                 c.fillText("1",p%9*40+34,Math.floor(p/9)*40+38)
                             }
                         }
-                        for(const [s,k,t,p] of root.d.orders||[])if(t===zone.who) {
+                        for(const [s,k,t,p] of chart.plans) {
                             if(k===1) for(const q of root.cells(p,1)) if(root.sea(t,q))
                                 block(q,root.hues[1],"rgba(89,241,207,.30)")
                             ring(p,16,Info.playerColor(s),"#113549")
                             c.fillStyle=root.hues[k];c.font="bold 23px sans-serif";c.textAlign="center"
                             c.fillText(root.signs[k],p%9*40+20,Math.floor(p/9)*40+28)
-                        }
-                        if(root.aiming && root.target===zone.who) {
-                            for(const p of root.cells(root.cell,root.kind))
-                                if(root.sea(zone.who,p))block(p,root.hues[root.kind],"rgba(243,215,154,.25)")
-                            ring(root.cell,17,"#fff8cd","")
-                            if(!root.d.echoes.some(v=>v[1]===zone.who && v[2]===root.cell))
-                                ring(root.cell,4,"#fffbd7","#fffbd7")
                         }
                     }
                 }
@@ -357,18 +374,76 @@ ArcadeBoard {
                         }
                         Rectangle {
                             anchors.centerIn:parent;visible:damage.down
-                            width:damage.width*(.7+sky.phase(2300)*.7);height:width*.56
-                            radius:height/2;opacity:.5*(1-sky.phase(2300))
+                            width:damage.width*(visible ? .7+sky.phase(2300)*.7 : 0);height:width*.56
+                            radius:height/2;opacity:visible ? .5*(1-sky.phase(2300)) : 0
                             color:"transparent";border.color:"#d7eeff"
                         }
                     }
                 }
+                activeFocusOnTab:inRange || activeFocus
+                Accessible.role:Accessible.Table
+                Accessible.name:root.pane.players[who]?.name || ""
+                Accessible.description:activeFocus && root.target===who ? statusText.text : ""
+                function aimAt(p) {
+                    root.target=who
+                    root.cell=p
+                    const here=root.point(who,p)
+                    if(ocean.enlarged && !ocean.inView(here.x,here.y))ocean.reveal(here)
+                }
+                onActiveFocusChanged: {
+                    if(activeFocus && inRange)aimAt(40)
+                    else if(root.target===who)root.cell=-1
+                }
+                Keys.onPressed: event=>{
+                    if(!inRange)return
+                    const p=root.target===who && root.aiming ? root.cell : 40
+                    if(event.key===Qt.Key_Left)aimAt(p%9 ? p-1 : p)
+                    else if(event.key===Qt.Key_Right)aimAt(p%9===8 ? p : p+1)
+                    else if(event.key===Qt.Key_Up)aimAt(p>=9 ? p-9 : p)
+                    else if(event.key===Qt.Key_Down)aimAt(p<72 ? p+9 : p)
+                    else if(event.key===Qt.Key_Home)aimAt(40)
+                    else if(event.key===Qt.Key_Escape)root.cell=-1
+                    else if(event.key===Qt.Key_Return || event.key===Qt.Key_Enter || event.key===Qt.Key_Space) {
+                        if(root.target!==who || !root.aiming)aimAt(40)
+                        else if(!event.isAutoRepeat)root.locate(who,p)
+                    } else return
+                    event.accepted=true
+                }
+                function cellAt(pos) {
+                    const x=Math.floor(pos.x/root.u), y=Math.floor(pos.y/root.u)
+                    return x>=0 && x<9 && y>=0 && y<9 ? y*9+x : -1
+                }
+                function preview(pos) {
+                    if(root.locked || ocean.moving)return
+                    root.target=who
+                    root.cell=cellAt(pos)
+                }
+                HoverHandler {
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+                    readonly property point pos: point.position
+                    onPosChanged: if(hovered && !tap.pressed)zone.preview(pos)
+                    onHoveredChanged: if(!hovered && !tap.pressed && root.target===zone.who)root.cell=-1
+                }
                 TapHandler {
-                    // Inspect a small basin without committing the order under the finger.
-                    onLongPressed: if (!root.setup && !root.locked) root.frameBasin(zone.who)
+                    id: tap
+                    // A drag, long press or a changed team order must never fire a different weapon.
+                    property int wave: -1
+                    property int action: -1
+                    onPressedChanged: {
+                        if(pressed) {
+                            wave=root.locked ? -1 : root.d.wave
+                            action=root.kind
+                            zone.preview(point.position)
+                        } else if(root.target===zone.who)root.cell=-1
+                    }
+                    onLongPressed: {
+                        wave=-1
+                        root.cell=-1
+                        if (!root.setup && !root.locked)root.frameBasin(zone.who)
+                    }
                     onTapped: event=>{
-                        const p=Math.floor(event.position.y/root.u)*9+Math.floor(event.position.x/root.u)
-                        root.locate(zone.who,p)
+                        if(wave===root.d.wave && action===root.kind)
+                            root.locate(zone.who,zone.cellAt(event.position))
                     }
                 }
                 Rectangle {
@@ -379,7 +454,7 @@ ArcadeBoard {
                     scale:1/ocean.zoom;transformOrigin: below ? Item.Top : Item.Bottom
                     y:below ? zone.height+1/ocean.zoom : -height-1/ocean.zoom; radius:height/2; color:"#dc091e2e"
                     border.width:root.aiming && root.target===zone.who ? 2 : 1
-                    border.color:root.aiming && root.target===zone.who ? root.hues[root.kind] : zone.inRange ? zone.tint : "#426678"
+                    border.color:root.aiming && root.target===zone.who ? reticle.ink : zone.inRange ? zone.tint : "#426678"
                     TapHandler { onTapped: ocean.enlarged ? ocean.frame(false) : root.frameBasin(zone.who) }
                     ArcadeAvatar {
                         pane:root.pane; seat:zone.who; focusBoard:root;showGain:true
@@ -406,44 +481,100 @@ ArcadeBoard {
                 }
             }
         }
+        // One pointer overlay for the entire sea. Moving it never repaints the chart.
+        Item {
+            id:reticle
+            objectName:"convoyReticle"
+            visible:root.aiming
+            readonly property color ink:root.legalAim ? root.hues[root.kind] : "#ff8176"
+            readonly property point center:visible ? root.point(root.target,root.cell) : Qt.point(0,0)
+            // Keep strokes in screen points. A subpixel border can round down to zero before scaling.
+            readonly property real pitch:root.u*ocean.zoom
+            x:center.x; y:center.y; scale:1/ocean.zoom
+            readonly property var area: {
+                if(!visible || !root.legalAim)return []
+                if(!root.setup)return root.cells(root.cell,root.kind).filter(q=>root.sea(root.target,q))
+                const s=root.hull(root.target,root.cell)
+                const selecting=s>=0 && s!==root.slot
+                const first=selecting ? root.fleet[s][1] : root.cell
+                const step=selecting ? root.fleet[s][2] : root.vertical ? 9 : 1
+                return Array.from({length:(selecting?s:root.slot)===0?3:2},(_,j)=>first+j*step)
+            }
+            Repeater {
+                model:reticle.area.length
+                Rectangle {
+                    required property int index
+                    readonly property int modelData:reticle.area[index] ?? 0
+                    x:(modelData%9-root.cell%9-.5)*reticle.pitch
+                    y:(Math.floor(modelData/9)-Math.floor(root.cell/9)-.5)*reticle.pitch
+                    width:reticle.pitch;height:width
+                    color:Qt.alpha(reticle.ink,.22)
+                    border.width:1; border.color:reticle.ink
+                }
+            }
+            Rectangle {
+                anchors.centerIn:parent
+                width:Math.max(14,reticle.pitch*.85);height:width;radius:width/2
+                color:"transparent";border.width:2;border.color:reticle.ink
+                Rectangle {
+                    anchors.centerIn:parent
+                    rotation:root.legalAim ? 0 : -45
+                    width:root.legalAim ? 4 : parent.width
+                    height:4;radius:height/2;color:reticle.ink
+                    visible:!root.legalAim || !root.d.echoes.some(v=>v[1]===root.target && v[2]===root.cell)
+                }
+            }
+        }
         Repeater {
-            model: root.effectRunning ? root.d.volley : []
+            // Reuse a flight only after its wake has faded. An entire team volley
+            // needs at most three sets of trails, shadows and impact particles.
+            model: {
+                if(!root.effectRunning)return []
+                const volley=root.d.volley
+                const lanes=Array.from({length:Math.min(volley.length,root.flightSlots)},()=>[])
+                volley.forEach((shot,i)=>lanes[i%lanes.length].push(shot))
+                return lanes
+            }
             Item {
                 id: shell
-                required property var modelData
                 required property int index
-                readonly property bool incoming:modelData[0]===-1
-                readonly property bool mine:modelData[0]===root.seat
+                required property var modelData
+                // Each delegate owns its shots until it retires, even when the next volley is shorter.
+                readonly property int turn:Math.max(0,Math.floor((root.activeShot-index)/root.flightSlots))
+                readonly property int sequence:index + root.flightSlots*turn
+                readonly property var shot:modelData[turn]
+                readonly property bool incoming:shot[0]===-1
+                readonly property bool mine:shot[0]===root.seat
                 // Incoming shells emerge from the mist over the strait. Only the
                 // destination and round influence this local cosmetic offset.
-                readonly property real drift:((modelData[2]*37+root.d.wave*13)%65-32)*root.u*.1
-                readonly property point from:!incoming ? root.point(modelData[0],modelData[4]) :
+                readonly property real drift:((shot[2]*37+root.d.wave*13)%65-32)*root.u*.1
+                readonly property point from:!incoming ? root.point(shot[0],shot[4]) :
                     root.sideways ? Qt.point(ocean.width/2,Math.max(3,Math.min(ocean.height-3,to.y+drift))) :
                     Qt.point(Math.max(3,Math.min(ocean.width-3,to.x+drift)),ocean.height/2)
-                readonly property point to:root.point(modelData[1],modelData[2])
-                readonly property real age:root.elapsed-index*root.spacing
+                readonly property point to:root.point(shot[1],shot[2])
+                readonly property real age:root.elapsed-sequence*root.spacing
                 readonly property real f:Math.max(0,Math.min(1,age/root.travel))
-                readonly property real phase:age<root.travel ? f*.53 : .53+.47*Math.min(1,(age-root.travel)/710)
+                readonly property real phase:age<root.travel ? f*.53 : .53+.47*Math.min(1,(age-root.travel)/root.wake)
                 visible:age>=0 && phase<1
                 readonly property real arc:Math.min(84,Math.min(from.y,to.y)*.65)
                 readonly property real dx:to.x-from.x
                 readonly property real dy:to.y-from.y
-                readonly property string tint:incoming ? Info.color(1-root.side) : root.ink(modelData[0])
-                readonly property bool defended:modelData[3]===3
+                readonly property string tint:incoming ? Info.color(1-root.side) : root.ink(shot[0])
+                readonly property bool defended:shot[3]===3
                 // Interception happens outside the hull, before the shell reaches the cell.
                 readonly property real meet:.78
                 readonly property point collision:Qt.point(from.x+dx*meet,from.y+dy*meet-4*meet*(1-meet)*arc)
                 readonly property real flight:Math.min(f,defended ? meet : 1)
-                objectName:"convoyShot_"+index
+                objectName:"convoyShot_"+sequence
                 // The sixth field accompanies a confirmed assisted hit only on
                 // our crew's view. Incoming shots carry no origin or spotter.
                 Loader {
-                    active:!shell.incoming && shell.modelData.length===6 && shell.phase>=.53 && shell.visible
+                    active:!shell.incoming && shell.shot.length===6 && shell.phase>=.53 && shell.visible
                     x:-width/2;y:-height-root.u*(Theme.reducedMotion ? .6 : .4+shell.phase)
                     sourceComponent:Row {
-                        objectName:"convoySpotter_"+shell.index
+                        objectName:"convoySpotter_"+shell.sequence
                         spacing:2
-                        ArcadeAvatar { pane:root.pane;seat:shell.modelData[5]??0;width:Math.max(18,Math.min(31,root.u*1.35));height:width }
+                        ArcadeAvatar { pane:root.pane;seat:shell.shot[5]??0;width:Math.max(18,Math.min(31,root.u*1.35));height:width }
                         Text { anchors.verticalCenter:parent.verticalCenter;color:root.hues[1];font.bold:true
                             font.pixelSize:15;text:root.signs[1]+" +1";style:Text.Outline;styleColor:"#071e30" }
                     }
@@ -468,7 +599,7 @@ ArcadeBoard {
                     }
                 }
                 Item {
-                    objectName:"convoyFlight_"+shell.index
+                    objectName:"convoyFlight_"+shell.sequence
                     visible:shell.f<(shell.defended ? shell.meet : 1)
                     rotation:Math.atan2(shell.dy-4*shell.arc*(1-2*shell.flight),shell.dx)*180/Math.PI
                     Rectangle {
@@ -487,15 +618,15 @@ ArcadeBoard {
                 // diversion point. Enemy launches begin in mist, never at a hidden hull.
                 Item {
                     id: interceptorShot
-                    objectName:"convoyIntercept_"+shell.index
+                    objectName:"convoyIntercept_"+shell.sequence
                     visible:shell.defended && shell.phase>=.18 && shell.phase<.53
                     readonly property real collisionTime:.18+(.53-.18)*shell.meet
                     readonly property real t:Math.max(0,Math.min(1,(shell.phase-.18)/(collisionTime-.18)))
-                    readonly property point launch:root.interceptor(shell.modelData[1],shell.modelData[2],2)
+                    readonly property point launch:shell.defended ? root.interceptor(shell.shot[1],shell.shot[2],2) : shell.to
                     readonly property real startX:launch.x
                     readonly property real startY:launch.y
                     Rectangle {
-                        objectName:"convoyEscortWindow_"+shell.index
+                        objectName:"convoyEscortWindow_"+shell.sequence
                         x:shell.collision.x-shell.x-interceptorShot.x-width/2
                         y:shell.collision.y-shell.y-interceptorShot.y+root.u*.58
                         width: Math.min(44,Math.max(20,root.u*1.25)); height:5; radius:2.5
@@ -503,7 +634,7 @@ ArcadeBoard {
                         Rectangle {
                             width:parent.width*Math.min(1,Math.max(0,(.53-shell.phase)/.35))
                             height:parent.height; radius:parent.radius
-                            color:shell.modelData[3]===3 ? "#91eaff" : "#ff9dda"
+                            color:shell.shot[3]===3 ? "#91eaff" : "#ff9dda"
                         }
                     }
                     x:startX+(shell.collision.x-startX)*t-shell.x
@@ -515,34 +646,34 @@ ArcadeBoard {
                             x:-5+(interceptorShot.startX-shell.collision.x)*.025*(index+1)
                             y:-5+(interceptorShot.startY-shell.collision.y)*.025*(index+1)
                             width:9-index; height:width; radius:width/2
-                            color:shell.modelData[3]===3 ? "#91eaff" : "#ff9dda"
+                            color:shell.shot[3]===3 ? "#91eaff" : "#ff9dda"
                             opacity:.7-index*.12
                         }
                     }
                     Rectangle {
                         x:-5;y:-5;width:10;height:10;radius:5
-                        color:shell.modelData[3]===3 ? "#91eaff" : "#ff9dda"
+                        color:shell.shot[3]===3 ? "#91eaff" : "#ff9dda"
                         border.color:"white";border.width:2
                     }
                     ArcadeBurst {
                         width:root.u*3;height:width
                         x:shell.collision.x-shell.x-width/2;y:shell.collision.y-shell.y-height/2
                         progress:Math.max(0,(shell.phase-interceptorShot.collisionTime)/(.53-interceptorShot.collisionTime))
-                        ink:shell.modelData[3]===3 ? "#91eaff" : "#ff9dda"
+                        ink:shell.shot[3]===3 ? "#91eaff" : "#ff9dda"
                     }
                 }
                 Text {
-                    objectName:"convoyAward_"+shell.index
-                    visible:shell.mine && (shell.modelData[3]===1 || shell.modelData[3]===2) && shell.phase>=.53
-                    text:"★ +" + (shell.modelData[3]===2 ? 3 : 2)
+                    objectName:"convoyAward_"+shell.sequence
+                    visible:shell.mine && (shell.shot[3]===1 || shell.shot[3]===2) && shell.phase>=.53
+                    text:"★ +" + (shell.shot[3]===2 ? 3 : 2)
                     font.bold:true;font.pixelSize:Math.min(23,Math.max(16,root.u*.85))
                     color:"#ffdf72";style:Text.Outline;styleColor:"#071e30"
                     x:-width/2; y:-height-5-(Theme.reducedMotion ? 0 : (shell.phase-.53)*53)
                     z:4;opacity:Math.min(1,(1-shell.phase)*7)
                 }
                 Text {
-                    objectName:"convoySpent_"+shell.index
-                    visible:shell.phase>=.53 && (shell.defended || shell.modelData[3]===4)
+                    objectName:"convoySpent_"+shell.sequence
+                    visible:shell.phase>=.53 && (shell.defended || shell.shot[3]===4)
                     x:-width/2; y:-height-5
                     opacity:Math.min(1,(1-shell.phase)*5)
                     color:root.hues[shell.defended?2:3]
@@ -553,8 +684,8 @@ ArcadeBoard {
                 Item {
                     // A spent decoy draws the incoming contact away from the hull.
                     id:decoyPulse
-                    objectName:"convoyDecoy_"+shell.index
-                    visible:shell.modelData[3]===4 && shell.phase>=.42
+                    objectName:"convoyDecoy_"+shell.sequence
+                    visible:shell.shot[3]===4 && shell.phase>=.42
                     x:shell.to.x-shell.x; y:shell.to.y-shell.y
                     readonly property real p:Math.max(0,Math.min(1,(shell.phase-.42)/.58))
                     Repeater {
@@ -573,10 +704,20 @@ ArcadeBoard {
                         ink:"#ff9dda";progress:decoyPulse.p
                     }
                 }
+                // Amber means nearby, never a bearing. Match the mark left in the water.
+                readonly property bool warm:shot[3]===0 && root.marks[shot[1]]?.[shot[2]]==="3"
+                Rectangle {
+                    visible:shell.warm && shell.phase>=.53
+                    anchors.centerIn:parent
+                    width:root.u*(Theme.reducedMotion ? 1 : .6+4*(shell.phase-.53))
+                    height:width;radius:width/2;color:"transparent"
+                    border.color:"#ffca70";border.width:2
+                    opacity:Math.min(1,(1-shell.phase)*4)
+                }
                 ArcadeBurst {
-                    visible:!shell.defended && shell.modelData[3]!==4 && shell.phase>=.53
+                    visible:!shell.defended && shell.shot[3]!==4 && shell.phase>=.53
                     anchors.centerIn:parent;width:Math.max(58,root.u*3.1);height:width
-                    ink:["#9edfff","#ffb65f","#ff7458","#93caff","#ffa5ce"][shell.modelData[3]]
+                    ink:shell.warm ? "#ffca70" : ["#9edfff","#ffb65f","#ff7458","#93caff","#ffa5ce"][shell.shot[3]]
                     progress:Math.max(0,(shell.phase-.53)/.47)
                 }
             }
@@ -647,6 +788,8 @@ ArcadeBoard {
             text:root.setup ? "⚓  3" : "↻  "+root.d.wave
         }
         Text {
+            id:statusText
+            objectName:"convoyStatus"
             x:58;width:parent.width-116;height:parent.height
             horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
             font.pixelSize:13; font.bold:true;fontSizeMode:Text.Fit;minimumPixelSize:9;elide:Text.ElideRight
@@ -658,7 +801,7 @@ ArcadeBoard {
             text:root.locked ? (root.d.resolving ? root.ownHit ? "✛    ★ +"+(root.contact[3]===2?3:2) :
                 shot.length ? origin+"  ➤  "+target+"    "+(root.activeShot+1)+"/"+root.shots : root.signs[root.kind] : root.d.stats?.[root.seat]?.[0]?"✓   · · ·":"⚓ ↓") :
                  root.setup ? qsTr("Position your ships") :
-                 root.names[root.kind]+"   ·   "+(root.aiming ? String.fromCharCode(65+root.cell%9)+(Math.floor(root.cell/9)+1)+root.density+"   ·   "+(root.pane.players[root.target]?.name || "") :
+                 root.names[root.kind]+"   ·   "+(root.aiming ? (root.legalAim?"":"⊘  ")+String.fromCharCode(65+root.cell%9)+(Math.floor(root.cell/9)+1)+root.density+"   ·   "+(root.pane.players[root.target]?.name || "") :
                      root.kind>=2 ? "⚑" : root.kind===0 && (root.d.orders.some(o=>o[1]===1) || root.d.echoes.some(e=>e[3] && e[4] && e[0]!==root.seat)) ? "◎ → ✛" : qsTranslate("GameExample","Enemy"))
         }
         Text {
@@ -724,12 +867,16 @@ ArcadeBoard {
                     text:root.names[ability];ink:root.hues[ability]
                     width:keys.unit
                     selected:root.setup?root.slot===index:root.kind===index
-                    enabled:!root.locked && (root.setup || !type || root.d.charges?.[type]>0 && !(type===1 && root.pingBusy))
+                    enabled:!root.locked && (root.setup || !type || root.charges[type]>0 && !(type===1 && root.pingBusy))
                     label:root.setup ? root.signs[ability]+"  ×"+(root.fleet[index]?.[4] ?? 0) : text
-                    glyph:root.setup?"":root.signs[type]+(type?"  "+(root.d.charges?.[type]||0):"")
+                    glyph:root.setup?"":root.signs[type]+(type?"  "+(root.charges[type]||0):"")
                     onClicked: {
                         if(root.setup)root.pick(index)
-                        else { root.kind=type;root.cell=-1;ocean.frame(false); if(type)root.cue("game-choose") }
+                        else {
+                            if((type>=2)!==(root.kind>=2))ocean.frame(false)
+                            root.kind=type;root.cell=-1
+                            if(type)root.cue("game-choose")
+                        }
                     }
                     Canvas {
                         visible:root.setup;width:parent.width;height:parent.height*.62

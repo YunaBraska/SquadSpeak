@@ -160,10 +160,17 @@ module. Duplicate modules are allowed. The long hull carries three uses
 and the two shorter ones carry two each. A sunk ship loses any unused
 charges. Any surviving ship can fire. Hold a sector to enlarge it without
 placing an order. Tap the captain's name to toggle the sector view.
-The order strip selects one action at a time. A short tap on a valid target
-commits the order immediately. The host resolves orders together. Clients
+The order strip selects one action at a time. Hover or press to preview
+the target coordinate and affected cells. A crossed circle indicates an
+invalid target. A short tap on a valid target commits the order on release.
+Dragging cancels the preview. Switching actions on the same side keeps
+the current zoom. Tab focuses an eligible sector. Use arrow keys to aim,
+Home to centre, Enter or Space to act and Escape to clear the preview.
+The host resolves orders together. Clients
 play shots in sequence, reveal damage at contact and show the shooter's
-own score gain. A larger volley reserves more time before the next order.
+own score gain. Module charges disappear when the ship sinks on screen.
+The client reuses flight effects once the wake has faded. A larger volley
+reserves more time before the next order.
 
 - Fire targets one unexplored cell of any living opponent, across the map
   if desired. One shot can remove at most one section. An amber miss means
@@ -174,12 +181,15 @@ own score gain. A larger volley reserves more time before the next order.
   from the order through the following volley. It counts intact sections
   and decoys on a five-cell cross. A teammate firing inside that cross
   can use the fix once to correct a miss to an unreserved contact. A direct
-  hit in the cross also uses the fix. Shield and decoy interception still
+  hit in the cross also uses the fix. A miss leaves the fix available if
+  all contacts are already targeted. Shield and decoy interception still
   apply. The operator cannot guide their own shot.
 - Place a shield on allied
   water to intercept the first salvo aimed inside 3×3. A decoy requires empty
   unexplored allied water and attracts the first salvo aimed inside 5×5.
   Devices stay until triggered. The oldest applicable device fires first.
+  Bots prefer decoy sites covering the most intact sections of their own
+  ships. A wreck alone is never a reason to spend a charge.
 
 The host accepts one order per living seat and resolves them together.
 With multiple humans, deployment defaults after 60 seconds and a missing
