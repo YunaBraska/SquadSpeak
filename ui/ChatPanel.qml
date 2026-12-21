@@ -7,6 +7,7 @@ Item {
     id: root
     implicitHeight: chatLayout.implicitHeight
     required property var network
+    required property var voice
     property Component emptyContent: null
     property bool keepPresenceVisible: false
     property var office: ({})
@@ -61,7 +62,7 @@ Item {
         id: arcadePicker
         available: root.current.arcadeGames || []
         rules: root.network.arcadeRules
-        language: session.language
+        language: root.voice.language
         onSelected: config => root.network.gameAction("start", Object.assign({id: "", round: 0}, config))
     }
     signal stationsRequested()
@@ -350,7 +351,8 @@ Item {
             buildInSidebar: root.buildInSidebar
             editorSlot: root.editorSlot
             historyVisible:root.readable; toolbarInset:root.toolbarInset
-            soundOutput:audio; cuesEnabled:session.eventSounds
+            voice:root.voice
+            soundOutput:audio; cuesEnabled:root.voice.eventSounds
             network:root.network; office:root.walkSource && !root.office.people?.[root.current.ownId]?root.walkOffice:root.office; share:root.screenShare
             memberLevel:root.memberLevel
             showAddresses:root.showAddresses

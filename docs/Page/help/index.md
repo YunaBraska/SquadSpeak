@@ -55,7 +55,9 @@ Use headphones when testing two copies on one computer. This avoids feeding one 
 
 <a id="chat"></a>
 
-Use the recipient control next to the message field to choose the whole room or whisper to one person. Check the recipient before sending. Messages support Markdown, tables, links and images. Choose an avatar in your profile so friends can spot you in the room. Chat history belongs to the host and its retention policy.
+Use the recipient control next to the message field to choose the whole room or whisper to one person. Check the recipient before sending. Messages support Markdown, tables, links and images. The host sets how long messages are kept.
+
+Select your character or a wardrobe to change your name, portrait and outfit. You can also select your name under **Settings > Profile**. Without an office, you can still edit your name and portrait there.
 
 ![Avatar frames in SquadSpeak]({{ '/assets/help/avatar-frames.png' | relative_url }})
 

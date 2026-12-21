@@ -3913,6 +3913,45 @@ TestCase {
         details.close()
     }
 
+    function test_guestWardrobeEditsOnlyTheVisitorProfile() {
+        const original={name:remoteSession.userName, avatar:remoteSession.avatar}
+        const owner={name:session.userName, avatar:session.avatar}
+        const child=id=>visualChild(controllerView.contentItem,id)
+        try {
+            verify(fixtures.startHost())
+            verify(channel.decide(remoteChannel.ownId,true))
+            verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
+            tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined)
+            controllerView.show()
+            controllerView.chatExpanded=true
+            tryVerify(()=>!!child("studio")?.visible && !child("studio").canEdit)
+            mouseClick(findChild(controllerView,"openSettings"))
+            tryVerify(()=>!!child("openWardrobe")?.visible && child("sceneDrawer").opacity===1)
+            verify(waitForFrame(controllerView.contentItem))
+            mouseClick(child("openWardrobe"))
+            tryVerify(()=>!!child("studioProfileName")?.visible)
+            const alias=child("studioProfileName")
+            compare(alias.text,original.name)
+            alias.forceActiveFocus()
+            alias.selectAll()
+            keyClick(Qt.Key_Z)
+            keyClick(Qt.Key_Return)
+            tryCompare(remoteSession,"userName","z")
+            const target=remoteSession.avatars[Number(original.avatar===remoteSession.avatars[0])]
+            const list=child("studioHead_"+original.avatar).ListView.view
+            list.positionViewAtBeginning()
+            tryVerify(()=>!!child("studioHead_"+target)?.visible)
+            verify(waitForFrame(controllerView.contentItem))
+            mouseClick(child("studioHead_"+target))
+            tryCompare(remoteSession,"avatar",target)
+            compare(session.userName,owner.name)
+            compare(session.avatar,owner.avatar)
+        } finally {
+            remoteSession.setUserName(original.name)
+            remoteSession.setAvatar(original.avatar)
+        }
+    }
+
     function test_studioWalksToCabinetBeforeOpeningArcade() {
         resizeGameWindow(1150,840)
         const studio=openFreshOffice(), host=channel.ownId
@@ -17986,6 +18025,19 @@ TestCase {
     function test_officeFooterUsesOnePanelForMembersSettingsAndRoom(row) {
         resizeGameWindow(row.w,row.h)
         const studio=openFreshOffice(), get=name=>findChild(view,name)
+        const original=session.avatar, name=session.userName
+        try {
+            verify(session.setLanguage("de"))
+            verify(session.setUserName("Luna"))
+            if(row.tag==="small") verify(session.setAvatar(session.avatars[session.supporterEnabled ? session.avatars.length-1 : 9]))
+            if(row.tag==="phone") verify(session.setAvatar(session.avatars[0]))
+            checkOfficeFooter(studio,get,row)
+        } finally {
+            session.setAvatar(original)
+            session.setUserName(name)
+        }
+    }
+    function checkOfficeFooter(studio,get,row) {
         verify(waitForPolish(view))
         verify(!visualChild(studio,"officeAccess")?.visible)
         verify(!visualChild(studio,"studio_rooms")?.visible)
@@ -18002,14 +18054,46 @@ TestCase {
             verify(studio.visible,target+" must preserve the studio instance")
             if(row.w>=840) verify(panel.mapToItem(studio,panel.width,0).x<=1)
             else verify(panel.mapToItem(studio,0,0).y>0)
-            if(imageDirectory.length) {
-                verify(waitForFrame(view.contentItem))
-                tryVerify(()=>get("sceneDrawer").opacity===1)
-                verify(waitForFrame(view.contentItem))
-                verify(fixtures.saveWindow(view,imageDirectory+"/"+target+"-"+row.tag+".png"))
+            tryVerify(()=>get("sceneDrawer").opacity===1)
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/"+target+"-"+row.tag+".png"))
+            if (target==="openSettings") {
+                const profile=get("openWardrobe")
+                verify(!!profile?.visible && profile.enabled,"The office profile opens the wardrobe")
+                verify(!get("avatarShelf")?.visible && !get("userName")?.visible && !get("saveDisplayName")?.visible)
+                verify(get("copyDeviceId").visible)
+                mouseClick(profile)
+                tryVerify(()=>!view.details && studio.tool==="look")
+                const field=visualChild(studio,"studioProfileName")
+                tryVerify(()=>!!field?.visible && field.text===session.userName)
+                const selected=()=>visualChild(studio,"studioHead_"+session.avatar)
+                tryVerify(()=>!!selected()?.visible && selected().picked)
+                verify(waitForPolish(view))
+                const list=selected().ListView.view
+                tryVerify(()=>{
+                    const left=selected().mapToItem(list,0,0).x
+                    return left>=-1 && left+selected().width<=list.width+1
+                },1000,"The selected portrait fits inside the wardrobe")
+                if(imageDirectory.length) {
+                    tryVerify(()=>{
+                        const portraits=[]
+                        for(let i=0;i<list.count;++i) {
+                            const item=list.itemAtIndex(i)
+                            if(!item)continue
+                            const x=item.mapToItem(list,0,0).x
+                            if(x<0 || x+item.width>list.width)continue
+                            if(!findChild(item,"avatarCanvas")?.portraitReady)return false
+                            portraits.push(item.contentItem)
+                        }
+                        return portraits.length>=2 && fixtures.portraitsHaveDetail(portraits)
+                    })
+                    verify(waitForFrame(view.contentItem))
+                    verify(fixtures.saveWindow(view,imageDirectory+"/profile-wardrobe-"+row.tag+".png"))
+                }
+            } else {
+                mouseClick(findChild(view.details,"closeDetails"))
+                tryVerify(()=>!view.details)
             }
-            mouseClick(findChild(view.details,"closeDetails"))
-            tryVerify(()=>!view.details)
         }
     }
 

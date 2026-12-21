@@ -1457,6 +1457,8 @@ PanelWindow {
     DetailPane {
         id: settings
         objectName: "settingsDialog"
+        // Voice-only sessions and remote device settings have no local wardrobe.
+        readonly property bool wardrobe: !root.remote && root.studioSelected && !!chat.studioView && !chat.walkSource
         title: root.remote ? qsTr("Settings for this device") : qsTr("Settings")
         onShown: { if (root.notificationSettings) root.notificationSettings.refresh(); settingsScroll.contentItem.contentY = 0; teamSpeakIdentity.currentUid = root.network.teamSpeakIdentityId(); if (root.settingsPage === 3) root.pickAboutSentence() }
         onClosed: { audio.stop(); teamSpeakIdentity.cancel(); teamSpeakIdentity.feedback = "" }
@@ -1623,6 +1625,7 @@ PanelWindow {
                         Layout.fillWidth: true; spacing: 12
                         AvatarShelf {
                             objectName: "avatarShelf"
+                            visible: !settings.wardrobe
                             // A wheel or drag may leave the carousel on an unselected portrait.
                             onVisibleChanged: if(visible) {
                                 currentIndex = Math.max(0,model.indexOf(root.voice.avatar))
@@ -1632,14 +1635,41 @@ PanelWindow {
                         RowLayout {
                             Layout.fillWidth: true
                             TextEdit { id:deviceId;visible:false;readOnly:true;text:root.network.ownId }
-                            EntryField { id: displayName; objectName: "userName"; Layout.fillWidth: true; maximumLength: 128; Accessible.name: qsTr("Your name"); text: root.voice.userName; onAccepted: root.voice.setUserName(text); onEditingFinished: root.voice.setUserName(text) }
+                            Button {
+                                id: profile
+                                objectName: "openWardrobe"
+                                visible: settings.wardrobe
+                                Layout.fillWidth: true; Layout.minimumWidth: 0
+                                padding: 6; flat: true
+                                Accessible.name: root.voice.userName+" · "+qsTr("Appearance")
+                                onClicked: {
+                                    settings.close()
+                                    chat.studioView.tool="look"
+                                }
+                                contentItem: RowLayout {
+                                    spacing: 10
+                                    VoiceAvatar {
+                                        Layout.preferredWidth: 40; Layout.preferredHeight: 40
+                                        avatar: root.voice.avatar; circular: true; animated: false; muted: false
+                                        Accessible.ignored: true
+                                    }
+                                    Label {
+                                        Layout.fillWidth: true; Layout.minimumWidth: 0
+                                        text: root.voice.userName; textFormat: Text.PlainText
+                                        font.weight: Font.DemiBold; elide: Text.ElideRight
+                                        Accessible.ignored: true
+                                    }
+                                    Glyph { symbol: "outfit"; color: profile.palette.highlight; Accessible.ignored: true }
+                                }
+                            }
+                            EntryField { id: displayName; objectName: "userName"; visible: !settings.wardrobe; Layout.fillWidth: true; maximumLength: 128; Accessible.name: qsTr("Your name"); text: root.voice.userName; onAccepted: root.voice.setUserName(text); onEditingFinished: root.voice.setUserName(text) }
                             ActionButton {
                                 objectName:"copyDeviceId";glyph:"copy";text:"ID";flat:true
                                 Accessible.name:qsTr("Identity ID")+" · "+qsTr("Copy address")
                                 enabled:!!deviceId.text
                                 onClicked:{deviceId.selectAll();deviceId.copy();deviceId.deselect()}
                             }
-                            ActionButton { objectName: "saveDisplayName"; text: qsTr("Save name"); glyph: "check"; iconOnly: true; enabled: displayName.text.trim() !== root.voice.userName; onClicked: root.voice.setUserName(displayName.text) }
+                            ActionButton { objectName: "saveDisplayName"; visible: !settings.wardrobe; text: qsTr("Save name"); glyph: "check"; iconOnly: true; enabled: displayName.text.trim() !== root.voice.userName; onClicked: root.voice.setUserName(displayName.text) }
                         }
                         Label { visible: root.voice.error.length > 0; text: root.voice.error; color: Theme.danger; wrapMode: Text.Wrap; Layout.fillWidth: true }
                         RowLayout {
@@ -3751,6 +3781,7 @@ PanelWindow {
                         showAddresses: root.showAddresses
                         objectName: "chatPanel"
                         office: root.office
+                        voice: root.voice
                         officeOpen: root.studioSelected && conversation.visible
                         inspector: root.sceneDetails
                         buildInSidebar: root.panelOpen && root.docked

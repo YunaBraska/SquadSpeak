@@ -10,6 +10,7 @@ Rectangle {
     id: root
     objectName: "studio"
     required property var network
+    required property var voice
     required property var soundOutput
     required property bool cuesEnabled
     required property var office
@@ -37,8 +38,8 @@ Rectangle {
     property real toolbarInset:0
     readonly property bool sharingHere:!!share && share.active && share.hostId===office.host
     readonly property string own: network.remoteMode ? (network.remoteView.ownId || "") : network.ownId
-    readonly property string profileName: network.remoteMode ? (network.remoteView.name || "") : session.userName
-    readonly property string portrait: network.remoteMode ? (network.remoteView.avatarId || "") : session.avatar
+    readonly property string profileName: network.remoteMode ? (network.remoteView.name || "") : root.voice.userName
+    readonly property string portrait: network.remoteMode ? (network.remoteView.avatarId || "") : root.voice.avatar
     readonly property var catalog:network.officeCatalog
     readonly property bool canRestyle:room.theme<Art.themes.length && (room.style?.[0]||0)<Art.floors.length &&
         (room.style?.[1]||0)<Art.walls.length
@@ -2616,13 +2617,15 @@ Rectangle {
                     visible:root.tool==="look"
                     Layout.fillWidth:true
                     EntryField {
-                        objectName:"studioProfileName"; Layout.preferredWidth:Math.min(148,tray.width*.39)
+                        objectName:"studioProfileName"; Layout.preferredWidth:Math.min(148,tray.width*.45)
+                        leftPadding:8; rightPadding:8
+                        onVisibleChanged:if(visible)cursorPosition=0
                         maximumLength:128; Accessible.name:qsTranslate("Channels","Your name")
                         text:root.profileName
                         onEditingFinished:{
                             if (text!==root.profileName) {
                                 if (network.remoteMode) network.remoteAction("profile",{name:text})
-                                else session.setUserName(text)
+                                else root.voice.setUserName(text)
                             }
                             text=Qt.binding(()=>root.profileName)
                         }
@@ -2631,14 +2634,21 @@ Rectangle {
                         id:heads
                         Layout.fillWidth:true;Layout.preferredHeight:46
                         clip:true;orientation:ListView.Horizontal;spacing:4
-                        model:visible && root.tool==="look"?((network.remoteMode?network.remoteView.supporter:session.supporterEnabled)?session.avatars:session.avatars.slice(0,10)):[]
+                        model:visible && root.tool==="look"?((network.remoteMode?network.remoteView.supporter:root.voice.supporterEnabled)?root.voice.avatars:root.voice.avatars.slice(0,10)):[]
                         boundsBehavior:Flickable.StopAtBounds
+                        function showPortrait() {
+                            if(!count || !visible || width<=0)return
+                            currentIndex=Math.max(0,model.indexOf(root.portrait))
+                            positionViewAtIndex(currentIndex,ListView.Center)
+                        }
+                        onCountChanged: if(count) Qt.callLater(showPortrait)
+                        onWidthChanged: if(count) Qt.callLater(showPortrait)
                         delegate:StudioButton {
                             required property string modelData
                             objectName:"studioHead_"+modelData
                             width:46;height:46;Accessible.name:modelData
                             picked:root.portrait===modelData
-                            onClicked:network.remoteMode ? network.remoteAction("profile",{avatar:modelData}) : session.setAvatar(modelData)
+                            onClicked:network.remoteMode ? network.remoteAction("profile",{avatar:modelData}) : root.voice.setAvatar(modelData)
                             contentItem:VoiceAvatar {avatar:parent.modelData; animated:false; circular:true}
                         }
                         ScrollBar.horizontal:ScrollBar{}

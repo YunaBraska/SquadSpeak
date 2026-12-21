@@ -655,7 +655,9 @@ the existing voice level, animation preference and sleep status. A sleeping
 portrait indicates one hour without speech. It says nothing about typing.
 Reduce motion and animated portraits each have System, On and Off settings.
 Reduced motion keeps walking continuous. Speech uses the portrait's own frames.
-Select your character or use a wardrobe to change your outfit. Lying down
+Select your character, a wardrobe or your name under **Settings > Profile**
+to edit your name, portrait and outfit without building rights. Outside the
+office, the profile tab still edits the name and portrait directly. Lying down
 in a bed temporarily mutes the microphone and speaker. Getting up or leaving
 the room removes only these temporary mutes. Previous settings and explicit
 changes made while resting are preserved.
