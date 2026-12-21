@@ -1221,11 +1221,14 @@ private slots:
         auto send=[&](QVariantMap input) {
             return guest.channel.gameAction("play", {{"id",id},{"round",view()["round"]},{"input",input}});
         };
+        // The channel can bend across the sixth tile west of the castle.
+        // Keep all orders on the starting clearing, as the board rejects water.
+        const int destinations[]={base-2,base-1,base+2,base+1};
         link.holdReliable=true;
-        for(int i=1;i<=35;++i)
-            QVERIFY(send({{"op","move"},{"id",0},{"kind",2},{"cell",base-(i%6+1)}}));
+        for(int i=0;i<35;++i)
+            QVERIFY(send({{"op","move"},{"id",0},{"kind",2},{"cell",destinations[i%4]}}));
         QVERIFY(send({{"op","build"},{"kind",1},{"cell",base-2*w}}));
-        QVERIFY(send({{"op","move"},{"id",0},{"kind",1},{"cell",base-4}}));
+        QVERIFY(send({{"op","move"},{"id",0},{"kind",1},{"cell",base+2*w}}));
         link.holdReliable=false;
         QTRY_COMPARE(view()["round"].toInt(),serial+4);
         const auto state=host.channel.currentGame()["data"].toMap();
@@ -1234,7 +1237,7 @@ private slots:
         for(const auto& unit:state["units"].toList()) QCOMPARE(unit.toList()[1].toInt()%2,0);
         for(const auto& unit:data()["units"].toList()) {
             const auto row=unit.toList();
-            if(row[1].toInt()==1) QCOMPARE(row[6].toInt(),base-(row[2].toInt()==2?6:4));
+            if(row[1].toInt()==1) QCOMPARE(row[6].toInt(),row[2].toInt()==2 ? base+2 : base+2*w);
         }
         QVERIFY(guest.channel.chatError().isEmpty());
     }
