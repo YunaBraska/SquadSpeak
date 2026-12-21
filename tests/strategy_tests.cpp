@@ -797,7 +797,7 @@ private slots:
         QCOMPARE(m.data()["cap"].toInt(),13);
         QCOMPARE(m.data()["pop"].toInt(),9);
         QVERIFY(ChannelGame::validView(m.view()));
-        auto bad=m.view(); auto data=m.data(); data["units"]=QJsonArray{QJsonArray{1,2}}; bad["data"]=data;
+        auto bad=m.view(); auto data=m.data(); data["units"]=QJsonArray{QJsonValue(QJsonArray{1,2})}; bad["data"]=data;
         QVERIFY(!ChannelGame::validView(bad));
     }
 
@@ -1238,7 +1238,7 @@ private slots:
         QVERIFY(cast);
         auto view=m.view();
         auto data=m.data();
-        data["shots"]=QJsonArray{QJsonArray{base,-1,4}};
+        data["shots"]=QJsonArray{QJsonValue(QJsonArray{base,-1,4})};
         view["data"]=data;
         QVERIFY(!ChannelGame::validView(view));
     }

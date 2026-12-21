@@ -610,16 +610,19 @@ private slots:
                 QVERIFY(send(host,"play",{{"op","visit"},{"site",0},{"role",0}}));
                 QTRY_COMPARE(data()["turn"].toInt(),1);
                 QCOMPARE(data()["clues"].toList().size(),1);
+                QTRY_COMPARE(hostData()["turn"].toInt(),1);
                 QCOMPARE(data()["sites"],hostData()["sites"]);
                 QVERIFY(send(guest,"play",{{"op","home"}}));
                 QTRY_COMPARE(data()["stage"].toString(),"bunker");
+                // Host and guest receive the same decision over independent sockets.
+                QTRY_COMPARE(hostData()["stage"].toString(),"bunker");
                 QCOMPARE(hostData()["saved"].toInt(),1);
                 QCOMPARE(data()["routes"],hostData()["routes"]);
                 const auto old=data()["seed"];
                 QVERIFY(send(host,"play",{{"op","next"},{"route",1}}));
                 QTRY_COMPARE(data()["sector"].toInt(),2);
                 QVERIFY(data()["seed"]!=old);
-                QCOMPARE(data(),hostData());
+                QTRY_COMPARE(data(),hostData());
             }
             QVERIFY(updates.size()>0);
             const auto perUpdate=(link.receivedBytes-start)/updates.size();
@@ -1854,9 +1857,9 @@ private slots:
         const auto initial=trip(guest);
         QVERIFY(initial.mid(4).contains(167));
         QVERIFY(send({{"op","place"},{"item",QVariantList{1,1,13,1,0,0}}}));
-        QVERIFY(send({{"op","group"},{"items",QVariantList{QVariantList{7,4,13,1,0,0}}}}));
+        QVERIFY(send({{"op","group"},{"items",QVariantList{QVariant(QVariantList{7,4,13,1,0,0})}}}));
         QTRY_VERIFY(trip(guest)!=initial);
-        QCOMPARE(trip(host),trip(guest));
+        QTRY_COMPARE(trip(host),trip(guest));
         QCOMPARE(trip(guest).last(),initial.last());
         QVERIFY(!trip(guest).mid(4).contains(167));
         const auto detour=trip(guest);
@@ -8243,7 +8246,7 @@ private slots:
         if(scenario!="no-capability") capabilities.append("office-plan-parts");
         socket->write(wireFrame({{"type","join"},{"result","accepted"},{"capabilities",capabilities}}));
         QJsonObject room{{"id",identity.id()},{"name","Gallery"},{"parent",-1},{"door",-1},
-                         {"w",10},{"h",9},{"theme",0},{"items",QJsonArray{QJsonArray{3,0,51,3,0,1}}}};
+                         {"w",10},{"h",9},{"theme",0},{"items",QJsonArray{QJsonValue(QJsonArray{3,0,51,3,0,1})}}};
         const QJsonArray label{-5011,15111,QString(24,'A')};
         if(scenario=="label-overflow") {
             QJsonArray ink;

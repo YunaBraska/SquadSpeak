@@ -464,10 +464,10 @@ private slots:
             QCOMPARE(m.view(id)["players"].toArray()[id==owner ? 3 : 2].toObject()["score"].toInt(),0);
             auto unsafe=m.view(id);
             auto leaked=data(id);
-            leaked["volley"]=QJsonArray{QJsonArray{-1,id==owner?0:3,home,1,-1,0}};
+            leaked["volley"]=QJsonArray{QJsonValue(QJsonArray{-1,id==owner?0:3,home,1,-1,0})};
             unsafe["data"]=leaked;
             QVERIFY(!ChannelGame::validView(unsafe));
-            leaked["volley"]=QJsonArray{QJsonArray{id==owner?3:2,id==owner?0:3,home,1,aim}};
+            leaked["volley"]=QJsonArray{QJsonValue(QJsonArray{id==owner?3:2,id==owner?0:3,home,1,aim})};
             unsafe["data"]=leaked;
             QVERIFY(!ChannelGame::validView(unsafe));
         }
@@ -684,7 +684,7 @@ private slots:
                 QVERIFY(ChannelGame::validView(m.view(guest)));
                 auto invalid=m.view();
                 auto bad=invalid["data"].toObject();
-                bad["volley"]=QJsonArray{QJsonArray{0,1,81,1,7}};
+                bad["volley"]=QJsonArray{QJsonValue(QJsonArray{0,1,81,1,7})};
                 invalid["data"]=bad;
                 QVERIFY(!ChannelGame::validView(invalid));
                 const auto end=m.view()["data"].toObject();
