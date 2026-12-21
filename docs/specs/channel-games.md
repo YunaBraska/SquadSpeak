@@ -674,8 +674,10 @@ two teams for four to eight, three for nine to twelve, and four thereafter.
 Seats alternate across teams. The mean score per seat decides the winning
 team. Word Rescue rotates the guessing seat and assigns the word to a member
 of another team. Drawing remains open to every other player. Human word
-selection is untimed. Picking a word starts the round immediately. Bot
-guesses, drawing speed, hints and the points available in Quick Sketch
+selection is untimed. Only the player choosing a word sees the choices.
+Everyone else sees that player's portrait with a face-down hand. Picking
+a word starts the round immediately. The submit button stays inactive for
+a repeated letter in Word Rescue. Bot guesses, drawing speed, hints and the points available in Quick Sketch
 scale with the chosen time. Word Rescue scores depend on mistakes.
 The reveal lasts the same length at every setting.
 
@@ -688,7 +690,9 @@ The reveal lasts the same length at every setting.
   alongside a template. If the artist or all eligible readers are bots,
   all three prompts have drawing templates.
 - Sketch relay passes a caption to the next artist and shows the chain
-  in the results. A bot starts a new template if it cannot draw the
+  in the results. Readers can type ahead. They can send only while the
+  drawing contains ink. Clearing the page preserves their draft.
+  A bot starts a new template if it cannot draw the
   previous caption. Flipbook switches between two canvases. Readers
   alternate the frames locally unless reduced motion is enabled.
 - Neon Tag also offers a core to hold, an escort route, rotating control

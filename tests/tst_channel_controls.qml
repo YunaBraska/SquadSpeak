@@ -7007,6 +7007,7 @@ TestCase {
         const submit=visualChild(host.contentItem,"partySubmit")
         const feedback=visualChild(host.contentItem,"partyFeedback")
         verify(answer && submit && feedback)
+        verify(answer.height>=44 && submit.width>=44 && submit.height>=44,"The guess and submit controls need full-sized touch targets")
         const feather=visualChild(host.contentItem,"wordTurnFeather")
         verify(!!feather)
         tryCompare(feather,"recipient",host.game.data.turn)
@@ -7044,6 +7045,13 @@ TestCase {
         send(wrong)
         tryVerify(()=>host.game.data.effect==="miss" && feedback.visible)
         compare(feedback.kind,"miss");compare(host.game.data.mistakes,1)
+        answer.text=wrong.toLowerCase()
+        verify(!submit.enabled,"A repeated letter must not be sent as another guess")
+        answer.text="!42"
+        verify(!submit.enabled,"Keep malformed guesses available for correction")
+        compare(answer.text,"!42")
+        answer.text="Été"
+        verify(submit.enabled,"Accents are valid guesses")
         verify(owl.sleeping)
         if (imageDirectory.length) {
             verify(waitForFrame(view.contentItem))
@@ -7231,7 +7239,7 @@ TestCase {
         info.close()
     }
 
-    function test_arcadeFlipbookCanBeSteppedWithoutMotion() {
+    function startSketchWithGuest(mode) {
         verify(fixtures.startHost())
         verify(channel.decide(remoteChannel.ownId,true))
         verify(channel.joinSaved(channel.ownId))
@@ -7240,16 +7248,63 @@ TestCase {
         verify(channel.gameAction("start",{id:"",round:0,game:"draw",capacity:2,teams:2}))
         const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
-        verify(host.act("resize",{mode:"flip"}))
+        verify(host.act("resize",{mode:mode}))
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         controllerView.show(); controllerView.chatExpanded=true
         const remotePanel=findChild(controllerView,"chatPanel")
         let card
         tryVerify(()=>{card=findChild(remotePanel,"gameCard_"+host.game.id);return card && card.visible})
         verify(fixtures.pressAccessible(findChild(card,"gameJoin")))
-        tryVerify(()=>guest.visible && host.players.length===2 && host.game.mode==="flip")
+        tryVerify(()=>guest.visible && host.players.length===2 && host.game.mode===mode)
         verify(host.act("launch"))
         tryVerify(()=>guest.game.phase==="playing")
+        return [host,guest]
+    }
+
+    function test_sketchWaitingShowsThePickerInsteadOfInactiveChoices() {
+        const [host,guest]=startSketchWithGuest("relay")
+        const picker=()=>visualChild(guest.contentItem,"partyPicker")
+        tryVerify(()=>!!picker()?.visible,1200,"Show the player choosing the word")
+        compare(picker().seat,guest.game.data.author)
+        verify(!visualChild(guest.contentItem,"secret_0"))
+        tryVerify(()=>!!visualChild(host.contentItem,"secret_0")?.visible)
+        if(imageDirectory.length) {
+            verify(waitForFrame(controllerView.contentItem))
+            verify(fixtures.saveWindow(controllerView,imageDirectory+"/sketch-picker.png"))
+        }
+        verify(fixtures.pressAccessible(visualChild(host.contentItem,"secret_0")))
+        tryVerify(()=>guest.game.data.phase===1 && !picker()?.visible)
+        verify(guest.act("leave"))
+        verify(host.act("leave"))
+    }
+
+    function test_sketchRelayKeepsCaptionUntilInkIsVisible() {
+        const [host,guest]=startSketchWithGuest("relay")
+        const field=name=>visualChild(guest.contentItem,name)
+        tryVerify(()=>!!visualChild(host.contentItem,"secret_0")?.visible)
+        verify(fixtures.pressAccessible(visualChild(host.contentItem,"secret_0")))
+        tryVerify(()=>guest.game.data.phase===1 && !!field("partyAnswer")?.visible)
+        const answer=field("partyAnswer"), submit=field("partySubmit")
+        answer.text="Blaue Eule"
+        verify(!submit.enabled,"A relay needs ink before a caption can be sent")
+        verify(host.act("play",{input:{op:"ink",points:[-1,200]}}))
+        tryVerify(()=>submit.enabled)
+        compare(answer.text,"Blaue Eule")
+        verify(answer.height>=44 && submit.width>=44 && submit.height>=44)
+        verify(host.act("play",{input:{op:"clear"}}))
+        tryVerify(()=>!submit.enabled)
+        verify(host.act("play",{input:{op:"ink",points:[-1,200]}}))
+        tryVerify(()=>submit.enabled)
+        verify(fixtures.pressAccessible(submit))
+        tryVerify(()=>guest.game.data.phase===2 && !answer.text)
+        compare(guest.game.data.caption,"BLAUE EULE")
+        compare(guest.game.data.attempts[1],1)
+        verify(guest.act("leave"))
+        verify(host.act("leave"))
+    }
+
+    function test_arcadeFlipbookCanBeSteppedWithoutMotion() {
+        const [host,guest]=startSketchWithGuest("flip")
         // The guest may receive the new round before the host has loaded its board.
         const choice=()=>visualChild(host.contentItem,"secret_0")
         tryVerify(()=>choice()?.visible && choice().enabled)
@@ -8426,6 +8481,7 @@ TestCase {
              {tag:"forest-eight",game:"forest",narrow:false,groups:4}])
     }
     function test_arcadeLobbyAndPlay(data) {
+        if(data.game==="word" || data.game==="draw")failOnWarning(/PartyBoard.qml:.*TypeError/)
         compare(Theme.reducedMotion,false)
         if (data.narrow) verify(session.setLanguage("de"))
         if (Qt.platform.os !== "ios" && Qt.platform.os !== "android") {
