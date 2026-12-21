@@ -100,7 +100,7 @@ Item {
         color: "transparent"
         visible: root.columnsCount>7 || root.inArcade
         radius: 6
-        Canvas {
+        SceneCanvas {
             anchors.fill: parent
             readonly property string matchId: root.game.id || ""
             onMatchIdChanged: requestPaint()
@@ -378,7 +378,7 @@ Item {
             x:encounter.contact.x-width/2; y:encounter.contact.y-height/2
             progress:encounter.impact; ink:encounter.ink
         }
-        Canvas {
+        SceneCanvas {
             // The halo and the longest droplet fit inside 1.2 tiles of the hit.
             width:Math.ceil(root.tileSize*2.4);height:width
             x:encounter.contact.x-width/2; y:encounter.contact.y-height/2; z:4

@@ -493,7 +493,7 @@ Pane {
                 }
                 onVisibleChanged: if (visible) { celebration.restart(); Qt.callLater(playOutcome) }
                 NumberAnimation { id: celebration; target: result; property: "reveal"; from: 0; to: 1; duration: 800 }
-                Canvas {
+                SceneCanvas {
                     anchors.fill: parent
                     property real frame: result.reveal
                     onFrameChanged: requestPaint()

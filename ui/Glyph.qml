@@ -1,7 +1,7 @@
 import QtQuick
 import "ArcadeInfo.js" as Info
 
-Canvas {
+SceneCanvas {
     id: root
     property string symbol: "audio"
     property string description: ""

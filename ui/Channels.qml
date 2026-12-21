@@ -3856,7 +3856,7 @@ PanelWindow {
             color: Theme.surface
             // A local window seat, shared by phone booths and direct connections.
             // Speech animates the existing portraits without repainting the room.
-            Canvas {
+            SceneCanvas {
                 anchors.fill:parent
                 readonly property int seed: Scenery.seedFor(root.activeHost,root.voiceChannel.protocol || "")
                 readonly property color trim: Theme.raised

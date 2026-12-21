@@ -248,7 +248,7 @@ ArcadeBoard {
                     x:table.width/2+(index%2?1:-1)*felt.width*.365-width/2
                     y:table.height/2+(index<2?-1:1)*felt.height*.34-height/2
                     z:1
-                    Canvas {
+                    SceneCanvas {
                         width:candle.width*2.35;height:width
                         anchors.centerIn:parent
                         opacity:.88+candle.flicker*.1
@@ -257,7 +257,7 @@ ArcadeBoard {
                         onHeightChanged:requestPaint()
                         onPaint:{const c=getContext("2d");c.reset();Scenery.candleGlow(c,width,height)}
                     }
-                    Canvas {
+                    SceneCanvas {
                         width:candle.width*1.65;height:width
                         anchors.centerIn:parent
                         onWidthChanged:requestPaint()
@@ -632,7 +632,7 @@ ArcadeBoard {
                         }
                     }
                     ArcadeToken.Coin { anchors.fill: parent; visible: root.gold; rotation: Theme.reducedMotion ? 0 : effectLayer.t*360 }
-                    Canvas {
+                    SceneCanvas {
                         id: breath
                         anchors.fill:parent; visible:root.hit
                         readonly property string element:root.effect

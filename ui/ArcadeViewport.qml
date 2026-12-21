@@ -86,7 +86,7 @@ Flickable {
     }
     // Keep the backing store bounded while zooming. Transform the whole
     // drawing, so a projectile originating outside the viewport still enters it.
-    component Overlay: Canvas {
+    component Overlay: SceneCanvas {
         required property ArcadeViewport camera
         property bool scaledParent: true
         readonly property real factor: scaledParent ? 1 : camera.zoom

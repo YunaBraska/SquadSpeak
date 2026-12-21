@@ -2,7 +2,7 @@ import QtQuick
 import Squad.Scene 1.0
 
 // Fixed internal coordinates keep bevels, lighting and silhouettes consistent at any zoom.
-Canvas {
+SceneCanvas {
     id: token
     // Both lane games use the same three counters. The smaller figure is
     // always an opponent, even while choosing a unit before the first fight.

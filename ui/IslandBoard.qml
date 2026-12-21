@@ -182,7 +182,7 @@ ArcadeBoard {
         id: sea
         camera: ocean
         ArcadeLandscape { id:scenery; scene: "islands"; match: root.game.id || "" }
-        Canvas {
+        SceneCanvas {
             id: routes
             anchors.fill: parent
             // Garrison changes do not change the route drawing.
@@ -373,7 +373,7 @@ ArcadeBoard {
                     }
                     previousOwner=owner
                 }
-                Canvas {
+                SceneCanvas {
                     anchors.centerIn: parent
                     width: 200; height: 200; scale: port.width/200*port.levelScale
                     anchors.verticalCenterOffset:-port.width*(port.target ? .12 : .055)

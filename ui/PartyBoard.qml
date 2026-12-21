@@ -103,7 +103,7 @@ ArcadeBoard {
                           : owl.mapToItem(root,owl.width*.6,owl.height*.67)
         to:target?target.mapToItem(root,target.height/2,target.height/2):from
         onRecipientChanged: if(recipient>=0 && root.visible && (root.drawing || owl.visible) && target) launch()
-        Canvas {
+        SceneCanvas {
             anchors.fill:parent
             rotation: Theme.reducedMotion ? 0 : -12+32*feather.progress+14*Math.sin(feather.progress*Math.PI*3)
             onPaint:{
@@ -342,7 +342,7 @@ ArcadeBoard {
             Layout.fillWidth: true; Layout.fillHeight: true
             color: root.drawing ? "#302944" : "transparent"
             clip: true
-            Canvas {
+            SceneCanvas {
                 anchors.fill:parent
                 onWidthChanged:requestPaint()
                 onHeightChanged:requestPaint()
@@ -437,7 +437,7 @@ ArcadeBoard {
                 rotation: (sleeping ? -13 : 7)*lift+(feather.running ? 14*Math.sin(Math.PI*feather.progress) : 0)
                 transformOrigin: Item.Bottom
                 // The open book stays under the portrait as the owl tilts.
-                Canvas {
+                SceneCanvas {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: parent.width*1.22; height: width*.23; y: parent.height-height*.64
                     onWidthChanged: requestPaint()

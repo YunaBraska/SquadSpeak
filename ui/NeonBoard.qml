@@ -209,7 +209,7 @@ ArcadeBoard {
                         Math.max(44,abovePad),Math.max(44,root.width*.5-34,aboveSight))
         height: width; padding: 0
         Accessible.name: checked ? qsTranslate("GamePane","Fit to screen") : qsTranslate("GamePane","Zoom in")
-        background: Canvas {
+        background: SceneCanvas {
             readonly property string arena: (root.d.map || []).join("")
             onArenaChanged: requestPaint()
             onPaint: {
@@ -233,7 +233,7 @@ ArcadeBoard {
             anchors.fill:parent;color:"transparent"
             border.color:radar.checked || radar.visualFocus ? "#b3fcff" : "#7768dfe8"
         }
-        Canvas {
+        SceneCanvas {
             width:parent.width; height:width+root.objectiveHeight
             readonly property var blips:root.d.radar||[]
             readonly property var pickups:root.d.gems||[]
@@ -298,7 +298,7 @@ ArcadeBoard {
             }
         }
     }
-    Canvas {
+    SceneCanvas {
         id: field; objectName: "neonField"
         readonly property bool exposed:motion.exposed
         // A match has one immutable maze. Only a different viewpoint, maze
@@ -507,7 +507,7 @@ ArcadeBoard {
     }
     // Actors occupy just the central band of the frustum. Never recast
     // walls for a shot, a pickup or a change in a teammate’s pose.
-    Canvas {
+    SceneCanvas {
         id: cast
         objectName:"neonContacts"
         // Only retain poses which passed the frustum and wall tests last paint.
@@ -663,7 +663,7 @@ ArcadeBoard {
                 || prior.some((b,i)=>!badges[i])) root.visiblePilots=badges
         }
     }
-    Canvas {
+    SceneCanvas {
         id:reticle;objectName:"neonReticle"
         visible:root.alive
         width:40;height:40;x:Math.round(root.width*.5-20);y:Math.round(root.height*.51-20)
@@ -723,7 +723,7 @@ ArcadeBoard {
         readonly property real pace:camera.moving && motion.activeScene ? camera.strideFrame*Math.PI/4 : 0
         x:(root.width-width)*.5+Math.sin(pace)*width*.029
         y:root.height-height+(Theme.reducedMotion?0:discharge.opacity*height*.11+Math.abs(Math.sin(pace))*height*.05)
-        Canvas {
+        SceneCanvas {
             anchors.fill:parent
             property color ink:!root.me[5]?"#ff7768":root.me[8]?"#ffbe61":root.tint[2]||"cyan"
             onInkChanged:requestPaint()
@@ -785,7 +785,7 @@ ArcadeBoard {
     }
     // Keep the bearing on a circle around the sight. Scaling the axes separately
     // distorted diagonals and pushed one half of the cue under the radar.
-    component Sector: Canvas {
+    component Sector: SceneCanvas {
         required property real bearing
         z:4
         property bool fractured: false
@@ -861,7 +861,7 @@ ArcadeBoard {
                 ArcadeAvatar { pane: root.pane; seat: root.viewer; width: 30; height: width }
                 Text { text: Info.clock(root.d.seconds||0); color: "white"; font.bold: true; y: 6; font.pixelSize: 14 }
                 Text { text: "♥".repeat(Math.max(0,root.eye[4]||0)); color: "#ff7d98"; y: 5; font.pixelSize: 15 }
-                Canvas {
+                SceneCanvas {
                     objectName:"neonSpawnGuard"
                     visible:root.wards.includes(root.viewer)
                     width:22;height:24;y:3
@@ -987,7 +987,7 @@ ArcadeBoard {
             border.color:pad.visualFocus ? "white" : pad.enabled ? pad.ink : "#8093b6"
             border.width:pad.visualFocus || pad.down ? 3 : 1
         }
-        contentItem:Canvas {
+        contentItem:SceneCanvas {
             readonly property color ink:pad.accent
             readonly property real progress:pad.remaining
             readonly property string icon:pad.symbol

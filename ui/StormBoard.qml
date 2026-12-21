@@ -177,7 +177,7 @@ ArcadeBoard {
             return Field.nearest(paths,x,y,root.crossing,Math.max(22/bridges.zoom,width*.062))
         }
         onPathsChanged: terrain.requestPaint()
-        Canvas {
+        SceneCanvas {
             id: terrain
             // A single continuous sky fills wide windows. Routes retain their projected scale.
             // One detail step on small, low-density displays. The map is
@@ -389,7 +389,7 @@ ArcadeBoard {
                     x:beacon.pos.x+beacon.width*.37-width/2
                     y:beacon.pos.y+beacon.height*.23-height/2
                     color:"#10263b"; border.color:beacon.gold ? "#ffdb68" : beacon.ink; border.width:2
-                    Canvas {
+                    SceneCanvas {
                         anchors.fill:parent; anchors.margins:3
                         readonly property int kind:root.ground[beacon.index]
                         onKindChanged:requestPaint()
@@ -613,7 +613,7 @@ ArcadeBoard {
                     control:card; selected:card.chosen; surface:"#203853"; ink:card.chosen?"#ffdc84":"#99c9e6"
                 }
                 contentItem:Item {
-                    Canvas {
+                    SceneCanvas {
                         width: 36; height: width; scale: .5; transformOrigin: Item.TopLeft
                         onPaint: Field.seal(getContext("2d"),18,18,31,card.index)
                     }

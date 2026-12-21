@@ -304,7 +304,7 @@ Rectangle {
         property bool entering:true
         opacity:Theme.reducedMotion ? 1-progress : Math.min(1,(1-progress)*4)
         onProgressChanged:if(!Theme.reducedMotion)field.requestPaint()
-        Canvas {
+        SceneCanvas {
             id:field
             x:-70;y:-116;width:140;height:146
             onPaint:{
@@ -830,7 +830,7 @@ Rectangle {
         readonly property bool lateral:side%2===1
         width:lateral?Art.jambWidth:86
         height:Art.passageDepth
-        Canvas {
+        SceneCanvas {
             anchors.fill:parent
             anchors.topMargin:threshold.lateral ? -48 : -38
             readonly property real shade:Math.round(floorShade.opacity*20)/20
@@ -929,7 +929,7 @@ Rectangle {
             wrapMode:Text.Wrap;maximumLineCount:3;elide:Text.ElideRight;font.pixelSize:bubble.emoji?29:Theme.fontSize(14)
         }
     }
-    component PetPortrait: Canvas {
+    component PetPortrait: SceneCanvas {
         required property int kind
         onKindChanged: requestPaint()
         readonly property int season: root.season
@@ -1027,7 +1027,7 @@ Rectangle {
             Loader {
                 anchors.fill:parent
                 active:windowFrame.modelData.kind>=131
-                sourceComponent:Canvas {
+                sourceComponent:SceneCanvas {
                     readonly property var spec:windowFrame.modelData
                     onSpecChanged:requestPaint()
                     onPaint:{
@@ -1084,7 +1084,7 @@ Rectangle {
         }
         Loader {
             anchors.fill:parent;active:light.cut
-            sourceComponent: Canvas {
+            sourceComponent: SceneCanvas {
                 readonly property string layout:[light.layoutRoom.w,light.layoutRoom.h,light.layoutRoom.tiles,light.layoutRoom.style?.[2]].join("/")
                 onLayoutChanged:if(visible)requestPaint()
                 onPaint:{
@@ -1111,7 +1111,7 @@ Rectangle {
         readonly property real shift:picture?0:outdoors && GraphicsInfo.api===GraphicsInfo.Software
             ? Math.round(root.drift*13)/13 : root.drift
         width:80;height:48;clip:true
-        Canvas {
+        SceneCanvas {
             x:-12+5*view.shift;width:view.width+24;height:view.height+2
             readonly property string key:[view.seed,view.time,view.condition,view.quarter].join("/")
             onKeyChanged:requestPaint()
@@ -1124,7 +1124,7 @@ Rectangle {
                 }
             }
         }
-        Canvas {
+        SceneCanvas {
             x:-20+13*view.shift;width:view.width+40;height:view.height+2
             readonly property string key:[view.seed,view.quarter,root.dark].join("/")
             onKeyChanged:requestPaint()
@@ -1257,7 +1257,7 @@ Rectangle {
             animate:!root.doorWalk && root.arrival===1 && root.jumpTarget<0 && !root.build
             destination:root.cameraTarget
         }
-        Canvas {
+        SceneCanvas {
             id:background;anchors.fill:parent
             smooth: GraphicsInfo.api!==GraphicsInfo.Software || scene.scale<.8
             readonly property string theme:[root.room.w,root.room.h,root.room.theme,root.room.style,root.room.tiles,root.room.walls,root.season,root.dates.festival,root.build?editor.mode:"",root.windowLayout,root.connections].join("/")
@@ -1288,7 +1288,7 @@ Rectangle {
         }
         // Scene graph opacity and transforms change independently of the cached floor.
         FloorLight {id:floorShade;objectName:"studioFloorLight";layoutRoom:root.room}
-        Canvas {
+        SceneCanvas {
             y:64;width:scene.width;height:Math.min(242,scene.height-y)
             visible:!root.build && root.facade.beams.length>0 && root.active
             opacity:root.sunPower*(root.facade.exterior.length?.54:1)
@@ -1454,7 +1454,7 @@ Rectangle {
                     transformOrigin:Item.Bottom
                     scale:(obj.mount===2?.71:1)*Art.screenScale(obj.kind)*(obj.kind===52?.63+.37*(root.minutes/1440):1)
                     transform:Scale { yScale:obj.mount===1 && obj.kind===77?.69:1 }
-                    Canvas {
+                    SceneCanvas {
                         width:obj.mount===3?320:160;height:obj.mount===3?280:170;x:-width/2;y:obj.mount===3?-140:-115
                         readonly property int mask:Art.joinMask(root.joins,obj.spec)
                         readonly property string stateKey:mask+":"+obj.spec.join(".")+":"+(Art.luminous.has(obj.kind)?Math.round((1-root.sunPower)*30):obj.kind===11?root.minutes:obj.kind===104?root.season:0)
@@ -1548,7 +1548,7 @@ Rectangle {
                     Loader {
                         active:obj.kind===51 && obj.inFrame && !!wallDrawing.item
                         x:-40;y:-57;width:80;height:48
-                        sourceComponent:Canvas {
+                        sourceComponent:SceneCanvas {
                             id:thumb
                             objectName:"studioThumbnail_"+obj.index
                             readonly property var source:wallDrawing.item
@@ -1732,7 +1732,7 @@ Rectangle {
                     readonly property bool clock:!!preview.next?.items?.some(v=>v[2]===11)
                     readonly property string layout:JSON.stringify([preview.next,thresholds])
                     clip:true
-                    Canvas {
+                    SceneCanvas {
                         anchors.fill:parent
                         readonly property string content:neighbor.layout+root.season+root.dates.festival+root.dark+(neighbor.clock?root.minutes:0)
                         onContentChanged:requestPaint()
@@ -1963,7 +1963,7 @@ Rectangle {
         // displacement along the actual path. The portrait stays upright.
         readonly property real strideLength:96+head.animationSeed%25
         width:74;height:97
-        Canvas {
+        SceneCanvas {
             anchors.fill:parent;visible:!figureRoot.resting
             readonly property string look:figureRoot.appearance
             onLookChanged:requestPaint()
@@ -1993,7 +1993,7 @@ Rectangle {
             sleeping:figureRoot.sleeping;muted:figureRoot.muted;available:figureRoot.available
             level:figureRoot.level
         }
-        Canvas {
+        SceneCanvas {
             anchors.fill:parent;visible:!figureRoot.resting
             readonly property string look:figureRoot.appearance
             onLookChanged:requestPaint()

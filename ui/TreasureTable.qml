@@ -2,7 +2,7 @@ import QtQuick
 import "ArcadeScenery.js" as Scenery
 
 // A turned walnut rim and gold inlay on plum felt. Only the table size changes this artwork.
-Canvas {
+SceneCanvas {
     id: table
     objectName: "lootTable"
     onWidthChanged: requestPaint()

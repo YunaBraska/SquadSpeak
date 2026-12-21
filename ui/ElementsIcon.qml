@@ -5,7 +5,7 @@ Item {
     implicitWidth: 48; implicitHeight: 48
     Accessible.role: Accessible.Graphic
     Accessible.name: qsTranslate("GameCard", "Elements")
-    Canvas {
+    SceneCanvas {
         anchors.fill: parent
         property color ink: Theme.muted
         onInkChanged: requestPaint()

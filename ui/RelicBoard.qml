@@ -221,7 +221,7 @@ ArcadeBoard {
             x: (map.contentWidth-width)/2; y: (map.contentHeight-height)/2
             function cx(pos) {return root.center(pos).x*root.edge}
             function cy(pos) {return root.center(pos).y*root.edge}
-            Canvas {
+            SceneCanvas {
                 // Transform the texture when zooming. Keep it independent of turn data.
                 width:root.columns*80;height:root.rows*80
                 scale:field.width/width;transformOrigin:Item.TopLeft

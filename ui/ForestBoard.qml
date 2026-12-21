@@ -617,7 +617,7 @@ ArcadeBoard {
                             x:margin.index ? 0 : margin.width-width
                             transformOrigin:margin.index ? Item.Left : Item.Right
                             scale:Math.max(margin.width/288,margin.height/400)
-                            sourceComponent:Canvas {
+                            sourceComponent:SceneCanvas {
                                 id:woods
                                 readonly property int season:forestAtmosphere.season
                                 readonly property int seed:forestAtmosphere.seed+margin.index*73
@@ -678,7 +678,7 @@ ArcadeBoard {
                         viewport.centerAt(Qt.point((x+.5)/root.side,(y+.5)/root.side))
                     event.accepted = true
                 }
-                Canvas {
+                SceneCanvas {
                     id: terrain
                     objectName:"forestTerrain"
                     // Draw the immutable scenery once at a tile resolution that
@@ -931,7 +931,7 @@ ArcadeBoard {
                         Text { anchors.centerIn:parent; text:"!";color:"#ffdf9a";font.bold:true;font.pixelSize:parent.width*.76 }
                     }
                 }
-                Canvas {
+                SceneCanvas {
                     objectName: "forestStar"
                     x: (parent.width-width)/2; y: (parent.height-height)/2
                     width: Math.max(30,board.tile*2.35); height: width
@@ -959,7 +959,7 @@ ArcadeBoard {
                     Loader {
                         anchors.fill:parent
                         active:coverage.visible
-                        sourceComponent: Canvas {
+                        sourceComponent: SceneCanvas {
                             objectName:"forestCoveredPath"
                             readonly property int focusCell:root.selectedCell
                             readonly property color ink:coverage.border.color
@@ -1035,7 +1035,7 @@ ArcadeBoard {
                         }
                         // The light texture is static. A single shared phase gently
                         // varies the illumination without repainting tower canvases.
-                        Canvas {
+                        SceneCanvas {
                             id:towerLight
                             anchors.centerIn:parent
                             width:parent.width*1.42;height:width

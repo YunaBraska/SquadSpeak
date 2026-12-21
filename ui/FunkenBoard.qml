@@ -157,7 +157,7 @@ ArcadeBoard {
         anchors.fill:parent;radius:12
         gradient:Gradient {GradientStop{position:0;color:"#112547"}GradientStop{position:.45;color:"#086673"}GradientStop{position:1;color:"#142642"}}
     }
-    Canvas {
+    SceneCanvas {
         x:-8;y:-8;width:parent.width+16;height:parent.height+16
         // Only the distant water drifts. Tiles and touch targets stay registered.
         transform:Translate {x:landscape.drift.x*5;y:landscape.drift.y*5}
@@ -182,7 +182,7 @@ ArcadeBoard {
             camera:viewport
             id:map
             // Rasterise at a bounded scale. Panning and pinch zoom only transform this layer.
-            Canvas {
+            SceneCanvas {
                 id:terrain
                 readonly property int resolution:Math.min(104,Math.max(60,Math.ceil(root.unit*1.35)))
                 width:root.plan.w*resolution;height:root.plan.h*resolution
@@ -278,7 +278,7 @@ ArcadeBoard {
                 active:root.effectRunning && root.closures.length>0
                 anchors.fill:parent
                 opacity:Theme.reducedMotion ? .82 : Math.min(1,root.progress*9,(1-root.progress)*3)
-                sourceComponent: Canvas {
+                sourceComponent: SceneCanvas {
                     onPaint:{
                         const c=getContext("2d"),closed=new Set(root.closures)
                         c.reset();c.scale(root.unit/100,root.unit/100)
@@ -316,7 +316,7 @@ ArcadeBoard {
             // Repaint its members only. The large terrain texture remains cached.
             Repeater {
                 model:root.district.terrain===9 ? 0 : root.district.cells?.length??0
-                delegate:Canvas {
+                delegate:SceneCanvas {
                     required property int index
                     readonly property int modelData:feature.cells?.[index]??-1
                     readonly property int column:modelData%root.n
@@ -352,7 +352,7 @@ ArcadeBoard {
                         id:coast; width:parent.width; y:parent.height*.81
                         elevation:width*.46*(1-links.settle)*(1-links.settle)
                     }
-                    Canvas {
+                    SceneCanvas {
                         width:parent.width;height:width*1.12
                         y:-coast.elevation
                         rotation:(root.last[4]%2?1:-1)*8*(1-links.settle)
@@ -530,7 +530,7 @@ ArcadeBoard {
             Component.onCompleted: launch()
         }
     }
-    component Pawn:Canvas {
+    component Pawn:SceneCanvas {
         required property int seat
         height:width*1.17
         onSeatChanged:requestPaint()
@@ -539,7 +539,7 @@ ArcadeBoard {
             Art.guard(c,20,45,1,seat)
         }
     }
-    component TileImage: Canvas {
+    component TileImage: SceneCanvas {
         required property int terrainId
         required property int mask
         readonly property string key:[terrainId,mask,root.d.turn].join("/")

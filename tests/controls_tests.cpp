@@ -887,6 +887,9 @@ int main(int argc, char** argv) {
     previousMessageHandler = qInstallMessageHandler(failOnQuickTestStartupWarning);
     // Audio and network fixtures must be destroyed before Qt's application services.
     AudioFixtures setup;
-    return quick_test_main_with_setup(argc, argv, "audio_controls", nullptr, &setup);
+    const int result = quick_test_main_with_setup(argc, argv, "audio_controls", nullptr, &setup);
+    // Qt Quick defers Canvas texture disposal beyond the lifetime of the engine.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    return result;
 }
 #include "controls_tests.moc"

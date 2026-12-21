@@ -45,6 +45,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQmlPropertyMap>
+#include <QScopeGuard>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QStyleHints>
@@ -232,6 +233,11 @@ int main(int argc, char** argv) {
         QObject::connect(hints, &QAccessibilityHints::motionPreferenceChanged, &systemAppearance, applyMotion);
         systemAppearance.insert("textScale", 1.0);
 #endif
+        // Canvas contexts defer texture disposal when their engine is destroyed,
+        // after the main event loop has already stopped.
+        const auto disposeTextures = qScopeGuard([] {
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        });
         QQmlApplicationEngine engine;
 #if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
         installArcadeTilt(systemAppearance);

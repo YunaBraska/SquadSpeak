@@ -145,7 +145,7 @@ Repeater {
                 GradientStop {position:1;color:"#10384242"}
             }
         }
-        Canvas {
+        SceneCanvas {
             id:body
             width:72;height:64;x:-12;y:-14-pet.hop
             transform:Scale {

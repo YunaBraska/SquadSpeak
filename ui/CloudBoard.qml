@@ -168,13 +168,14 @@ ArcadeBoard {
                             }
                         }
                         Rectangle {
+                            id: coverMark
                             objectName: "cloudCover_"+cell.number
                             visible: cell.covered || cell.swarm
                             anchors.right: parent.right; anchors.bottom: parent.bottom
                             width: Math.min(24,Math.max(17,cell.width*.39)); height: width; radius: width/2
                             color: "#10273e"; border.color: cell.swarm ? "#aff589" : "#b8ecff"
                             Glyph {
-                                visible: !cell.swarm; symbol: "shield"; color: parent.border.color
+                                visible: !cell.swarm; symbol: "shield"; color: coverMark.border.color
                                 anchors.fill: parent; anchors.margins: 3
                             }
                             Text { visible: cell.swarm; anchors.centerIn: parent; text: "»"; color: parent.border.color; font.bold: true }
@@ -454,6 +455,7 @@ ArcadeBoard {
                 }
             }
             Rectangle {
+                id: castleHealth
                 objectName: "cloudHealth_"+side.index
                 SceneMotion.Change {
                     objectName: "cloudLoss_"+side.index
@@ -471,13 +473,13 @@ ArcadeBoard {
                 readonly property real fraction: root.lifeFraction(side.index)
                 Accessible.role: Accessible.ProgressBar
                 Accessible.name: Math.round(fraction*100)+"%"
-                Canvas {
+                SceneCanvas {
                     id: castle
                     z: 2
                     anchors.verticalCenter: parent.verticalCenter
                     x: side.index ? parent.width-width : 0
                     width: 30; height: 24
-                    property real life: parent.fraction
+                    property real life: castleHealth.fraction
                     onLifeChanged: requestPaint()
                     onPaint: {
                         const c=getContext("2d"); c.reset()

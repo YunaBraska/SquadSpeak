@@ -51,7 +51,7 @@ ArcadeBoard {
         Component { id:coin; ArcadeToken.Coin {} }
         Component {
             id:drawing
-            Canvas {
+            SceneCanvas {
                 readonly property string symbol:emblem.icon
                 readonly property string tint:emblem.ink
                 onSymbolChanged:requestPaint()
@@ -323,7 +323,7 @@ ArcadeBoard {
                     width:land.step*(2*radius+1); height:Math.round(land.step*.4)*2*(2*radius+1)
                     x:root.px(root.home)-(radius+.5)*root.tile; y:root.py(root.home)-(radius+.5)*root.rowHeight
                     transform:Scale { xScale:field.width/land.width; yScale:field.height/land.height }
-                    sourceComponent: Canvas {
+                    sourceComponent: SceneCanvas {
                         onPaint: {
                             const c=getContext("2d"), x=root.home%root.cols, y=Math.floor(root.home/root.cols)
                             const radius=village.radius
@@ -336,7 +336,7 @@ ArcadeBoard {
                     }
                 }
             }
-            Canvas {
+            SceneCanvas {
                 id: land
                 property bool ready: false
                 opacity: ready ? 1 : 0
@@ -396,7 +396,7 @@ ArcadeBoard {
                 readonly property string roads:root.d.haul?.join("/")+"/"+root.sites.filter(b=>b[1]===root.seat).map(b=>b[0]).join(",")
                 model:hubs.length
                 // Each village caches only its local roads and fields.
-                delegate:Canvas {
+                delegate:SceneCanvas {
                     required property int index
                     readonly property int hub:depots.hubs[index]?.[0]??-1
                     readonly property string paths:depots.roads
@@ -412,7 +412,7 @@ ArcadeBoard {
                 }
             }
             // One filtered texel per cell blends explored ground into fog without blurring the artwork.
-            Canvas {
+            SceneCanvas {
                 id: fog
                 readonly property string mask: root.terrain
                 property string painted: ""
@@ -492,7 +492,7 @@ ArcadeBoard {
                     }
                 }
             }
-            Canvas {
+            SceneCanvas {
                 id: captureArea
                 objectName:"frontierCapture"
                 visible: root.statue>=0
@@ -557,7 +557,7 @@ ArcadeBoard {
                     text:"◇"; color:root.color(index); font.pixelSize:root.tile
                 }
             }
-            Canvas {
+            SceneCanvas {
                 visible: root.mode==="build" && root.cell>=0
                 width:88;height:70
                 x:root.px(root.cell)-width/2;y:root.py(root.cell)-height/2
@@ -666,13 +666,13 @@ ArcadeBoard {
                         width:root.tile*1.52;height:root.rowHeight*1.62
                         x:site.width*.37;y:site.height*.32
                         opacity:site.job===1?.59:1
-                        sourceComponent:Canvas {
+                        sourceComponent:SceneCanvas {
                             readonly property int edges:site.links
                             onEdgesChanged:requestPaint()
                             onPaint:Art.joinGates(getContext("2d"),edges,width,height)
                         }
                     }
-                    Canvas {
+                    SceneCanvas {
                         visible:root.selected?.[0]===site.cell
                         anchors.horizontalCenter:parent.horizontalCenter
                         width:132;height:48;scale:site.width/132
@@ -683,7 +683,7 @@ ArcadeBoard {
                             c.strokeStyle="#fff099";c.lineWidth=3;c.stroke()
                         }
                     }
-                    Canvas {
+                    SceneCanvas {
                         width:132;height:width;anchors.centerIn:parent;scale:site.width/width;smooth:true
                         readonly property int kind:site.kind
                         readonly property string ink:root.color(site.owner)
@@ -694,7 +694,7 @@ ArcadeBoard {
                         Loader {
                             active:site.kind===3
                             x:22;y:9
-                            sourceComponent: Canvas {
+                            sourceComponent: SceneCanvas {
                                 width:88;height:88
                                 onPaint:Art.sails(getContext("2d"),44,44,104/96)
                                 rotation:site.visible && scenery.activeScene && site.job!==1 && root.game.phase==="playing"
@@ -995,7 +995,7 @@ ArcadeBoard {
             }
         }
     }
-    Canvas {
+    SceneCanvas {
         anchors.centerIn:viewport
         width:320;height:320
         transformOrigin:Item.Center
@@ -1046,7 +1046,7 @@ ArcadeBoard {
         height:width*viewport.aspect
         visible:viewport.enlarged && height>=28
         color:"#e9112935";radius:5;border.color:"#dfcd87"
-        Canvas {
+        SceneCanvas {
             id:overview
             width: root.cols; height: root.rows
             x:3; y:3; smooth:false

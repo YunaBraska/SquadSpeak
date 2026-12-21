@@ -249,7 +249,7 @@ ArcadeBoard {
             result.length=n
             if(changed)labelSide=result
         }
-        component Layer: Canvas {
+        component Layer: SceneCanvas {
             smooth:false
             // Rasterize once in screen orientation. Software rendering can then
             // composite the retained layers without rotating every pixel per frame.
@@ -539,7 +539,7 @@ ArcadeBoard {
                     sourceComponent: Item {
                         objectName:"trailCourse"
                         rotation:root.course+field.rotation
-                        Canvas {
+                        SceneCanvas {
                             width:16;height:16
                             anchors.verticalCenter:parent.verticalCenter
                             x:parent.width-2

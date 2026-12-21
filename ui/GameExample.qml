@@ -60,7 +60,7 @@ ColumnLayout {
             default: return []
             }
         }
-        Canvas {
+        SceneCanvas {
             id: drawing
             anchors.fill: parent
             readonly property string game: example.gameId
@@ -312,7 +312,7 @@ ColumnLayout {
                 Component {
                     id: harbour
                     Item {
-                        Canvas {
+                        SceneCanvas {
                             anchors.centerIn: parent
                             width: 200; height: width; scale: sample.width/200
                             onPaint: Harbour.paint(getContext("2d"),7,sample.code==="castle"?0:3,"#82efd8")

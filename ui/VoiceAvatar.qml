@@ -91,7 +91,7 @@ Item {
         visible: !root.officeHead && (root.music || (root.framed && !circle.portraitReady))
         Accessible.ignored: true
     }
-    Canvas {
+    SceneCanvas {
         id: circle
         objectName: "avatarCanvas"
         anchors.fill: parent

@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import "../ui"
 import "../ui/ArcadeScenery.js" as Scenery
 import "../ui/StudioArt.js" as StudioArt
 
@@ -11,7 +12,7 @@ TestCase {
     visible:true
     Component {
         id: sample
-        Canvas {
+        SceneCanvas {
             width:300; height:90
             property bool painted:false
             onPaint:{

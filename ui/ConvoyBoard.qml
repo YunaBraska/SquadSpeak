@@ -236,7 +236,7 @@ ArcadeBoard {
         id:waterSurface
         camera: ocean
         // Bake one continuous shoreline only on layout, deployment or season changes.
-        Canvas {
+        SceneCanvas {
             id: terrain
             readonly property real resolution: Math.max(.1,Math.min(2,1550/Math.max(1,parent.width,parent.height)))
             width:Math.ceil(parent.width*resolution); height:Math.ceil(parent.height*resolution)
@@ -275,7 +275,7 @@ ArcadeBoard {
                 objectName:"convoySea_"+who
                 x:start.x; y:start.y; width:root.box; height:width
                 opacity: root.emphasis(who)*(hp || root.effectRunning ? 1 : .45)
-                Canvas {
+                SceneCanvas {
                     id: chart
                     width:360;height:360;scale:zone.width/360;transformOrigin: Item.TopLeft
                     // A change on a different coast must not repaint this sector.
@@ -898,7 +898,7 @@ ArcadeBoard {
                             if(type)root.cue("game-choose")
                         }
                     }
-                    Canvas {
+                    SceneCanvas {
                         visible:root.setup;width:parent.width;height:parent.height*.62
                         readonly property int type:option.type
                         onTypeChanged:requestPaint()

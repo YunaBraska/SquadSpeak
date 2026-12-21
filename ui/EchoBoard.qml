@@ -226,7 +226,7 @@ ArcadeBoard {
         }
     }
 
-    component Portrait: Canvas {
+    component Portrait: SceneCanvas {
         required property int kind
         height: width
         onKindChanged: requestPaint()
@@ -758,7 +758,7 @@ ArcadeBoard {
                     GradientStop { position:1; color:"#11232a" }
                 }
             }
-            Canvas {
+            SceneCanvas {
                 id: skyline
                 width: scene.width+32; height: scene.height
                 x: -16+atmosphere.drift.x*7
@@ -872,7 +872,7 @@ ArcadeBoard {
                 height: Math.min(scene.height-(root.compact?0:46),width*(expedition.sideHud ? 1.24 : .96))
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: root.compact?0:Math.min(16,(scene.height-height)/2-43)
-                Canvas {
+                SceneCanvas {
                     id: terrain
                     readonly property int shadowStep: {
                         const sun=atmosphere.sunlight
@@ -911,7 +911,7 @@ ArcadeBoard {
                     }
                     // A fixed-size light stays on the actual destination even
                     // when decorative movement is disabled. Only tint repaints it.
-                    Canvas {
+                    SceneCanvas {
                         objectName:"echoThreat"
                         x:pulse.end.x*map.width/1100-width/2
                         y:pulse.end.y*map.height/680-height/2
@@ -1006,7 +1006,7 @@ ArcadeBoard {
                             anchors.horizontalCenter: parent.horizontalCenter
                             z: -3
                         }
-                        Canvas {
+                        SceneCanvas {
                             id: gearBadge
                             readonly property int gearKind: root.d.gear?.[avatar.index] ?? 0
                             onGearKindChanged: requestPaint()
@@ -1313,7 +1313,7 @@ ArcadeBoard {
                     background: ArcadeKey {
                         control: route; filled: route.primary
                         surface: "#1d353b"; ink: "#ffd381"
-                        Canvas {
+                        SceneCanvas {
                             visible: root.bunker
                             x: 4; y: 4; width:parent.width-8; height:Math.max(1,parent.height-34)
                             readonly property int landscape: route.region
@@ -1508,7 +1508,7 @@ ArcadeBoard {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.compact?Math.max(31,transcript.implicitHeight+3):Math.max(43,transcript.implicitHeight+12)
                         color:"#142328"; border.color:"#305256"; radius:6
-                        Canvas {
+                        SceneCanvas {
                             anchors.left:parent.left; anchors.leftMargin:9
                             anchors.verticalCenter:parent.verticalCenter; width:45; height:30
                             onPaint: {

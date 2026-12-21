@@ -33,7 +33,7 @@ SceneMotion {
     readonly property real unit: Math.min(width,height)
     readonly property real shift: Math.min(14,unit*.029)
     // Bound raster cost independently of pinch zoom. Panning and light use scene graph transforms.
-    Canvas {
+    SceneCanvas {
         id: ground
         visible: root.scene!=="trail" && root.scene!=="echo" && root.scene!=="bunker" && root.scene!=="storm" && root.scene!=="frontier" && root.scene!=="funken" && root.scene!=="convoy"
         readonly property real resolution: Math.min(1,1400/Math.max(1,root.width,root.height))
@@ -57,7 +57,7 @@ SceneMotion {
     // A soft foreground shadow moves against the light. The terrain and hit targets stay aligned.
     Loader {
         active:root.scene==="frontier" && root.visible
-        sourceComponent: Canvas {
+        sourceComponent: SceneCanvas {
             width:256;height:256
             transform: Scale { xScale:root.width*1.45/256; yScale:root.height*1.45/256 }
             x:-root.width*(.22+root.sunlight.x*.07)-light.x*1.6
@@ -94,7 +94,7 @@ SceneMotion {
         width: root.width; height: root.height
         Behavior on x { enabled: root.activeScene; SmoothedAnimation { duration: 180; velocity: -1 } }
         Behavior on y { enabled: root.activeScene; SmoothedAnimation { duration: 180; velocity: -1 } }
-        Canvas {
+        SceneCanvas {
             width: 384; height: width
             readonly property int key: root.seed
             readonly property int season: root.season
@@ -134,7 +134,7 @@ SceneMotion {
         }
     }
     // Cloud shadows are a cached strip. Motion follows the shared scene clock.
-    Canvas {
+    SceneCanvas {
         id:clouds
         visible:!root.indoors && (root.weather===1 || root.weather===4)
         width:320;height:76
@@ -160,7 +160,7 @@ SceneMotion {
     }
     Repeater {
         model: root.visible && (root.scene==="forest" || root.scene==="islands") ? 4 : 0
-        Canvas {
+        SceneCanvas {
             id: foliage
             required property int index
             readonly property int key: root.seed

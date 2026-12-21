@@ -2,6 +2,8 @@ pragma Singleton
 import QtQuick
 
 QtObject {
+    // A windowless parent for retiring canvases with bindings to parent geometry.
+    readonly property Item detached: Item { visible: false }
     property string mode: "system"
     property string paletteName: "plum"
     property real textScale: 1

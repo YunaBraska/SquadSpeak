@@ -18,7 +18,7 @@ Image {
     Loader {
         anchors.fill: parent
         active: banner.painted && banner.visible
-        sourceComponent: Canvas {
+        sourceComponent: SceneCanvas {
             id: art
             readonly property bool storm: banner.gameId==="storm"
             onStormChanged: requestPaint()

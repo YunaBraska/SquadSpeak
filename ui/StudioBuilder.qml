@@ -405,7 +405,7 @@ Rectangle {
                         if(materials.walls)dock.finishWall(modelData)
                         else dock.brush=modelData
                     }
-                    Canvas {
+                    SceneCanvas {
                         anchors.centerIn:parent;width:Math.min(36,parent.width-7);height:27;visible:parent.modelData>=0
                         readonly property string materialState:[materials.walls,parent.modelData,dock.studio.room.theme,dock.studio.season].join("/")
                         onMaterialStateChanged:requestPaint()
@@ -487,7 +487,7 @@ Rectangle {
                     if(dock.connection && !dock.marking && !dock.corner.length)dock.editDevice()
                     else dock.apply()
                 }
-                contentItem:Canvas {
+                contentItem:SceneCanvas {
                     readonly property int accent:option.picked?dock.paint:[1,9,2,5,0,3][option.modelData%6]
                     onAccentChanged:requestPaint()
                     readonly property int season:dock.studio.season

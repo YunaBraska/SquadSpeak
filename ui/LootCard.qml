@@ -24,7 +24,7 @@ Button {
         marked: card.marked; lit: card.lit; down: card.down; ink: card.ink
     }
     contentItem: Item {
-        Canvas {
+        SceneCanvas {
             id: art
             readonly property int symbol: card.code
             anchors.horizontalCenter: parent.horizontalCenter

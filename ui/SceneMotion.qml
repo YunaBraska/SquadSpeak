@@ -76,7 +76,7 @@ Item {
         }
     }
     // The animation rotates the cached drawing around the contact vector.
-    component Sweep: Canvas {
+    component Sweep: SceneCanvas {
         property bool claws:false
         onPaint:{
             const c=getContext("2d");c.reset();c.scale(width,height)
@@ -207,7 +207,7 @@ Item {
     }
 
     // Keep decorative paint independent of the movement and lighting clock.
-    component Trim: Canvas {
+    component Trim: SceneCanvas {
         required property int seed
         required property string festival
         visible: !!festival
@@ -231,7 +231,7 @@ Item {
             active:parent.visible
             anchors.right:parent.right;anchors.top:parent.top;anchors.topMargin:-3
             width:Math.min(23,Math.max(14,parent.width*.42));height:width
-            sourceComponent: Canvas {
+            sourceComponent: SceneCanvas {
                 onPaint:{
                     const c=getContext("2d");c.reset();c.scale(width/20,height/20)
                     c.beginPath();c.moveTo(2,2);c.lineTo(10,4);c.lineTo(18,2);c.lineTo(10,18);c.closePath()

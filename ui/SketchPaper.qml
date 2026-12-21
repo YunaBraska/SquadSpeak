@@ -1,7 +1,7 @@
 import QtQuick
 
 // The live board, the flipbook and the final relay strip use one stroke format.
-Canvas {
+SceneCanvas {
     required property var points
     property int penStride: 0
     readonly property var pens: ["#243658","#2867d5","#df4743","#008261","#8346bc","#c77307"]
