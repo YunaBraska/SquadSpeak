@@ -5237,17 +5237,22 @@ TestCase {
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
             const through=[], actor=()=>child("studioActor_"+channel.ownId)
             function track() {
-                if(studio.at!==first+i || !actor()?.walking)return
-                const a=actor(),point=a.mapToItem(studio,0,0)
-                through.push({coord:i%2?a.x:a.y,x:point.x,y:point.y})
+                if(studio.at!==first+i || studio.doorWalk)return
+                const a=actor()
+                if(!a || (!a.walking && !through.length))return
+                // Include the landing frame. Repeated paints of the same
+                // position cannot stand in for a step through the doorway.
+                const p=i%2?a.x:a.y
+                if(!through.length || Math.abs(through[through.length-1]-p)>=1)through.push(p)
             }
             view.afterAnimating.connect(track)
             try {
                 mouseClick(child("studioDoor_"+(first+i)))
                 studio=activeOffice(first+i)
                 tryVerify(()=>!!actor() && !actor().walking && !studio.doorWalk)
+                verify(waitForFrame(view.contentItem))
             } finally {view.afterAnimating.disconnect(track)}
-            const span=Math.abs((through[0]?.coord||0)-(through[through.length-1]?.coord||0))
+            const span=Math.abs(through[0]-through[through.length-1])
             verify(through.length>=3 && span>(i%2?34:90),"Must walk through the complete threshold "+i+" across "+through.length+" frames, distance "+span)
             verify(!child("studioTeleport")?.visible)
             studio=activeOffice(first+i)
