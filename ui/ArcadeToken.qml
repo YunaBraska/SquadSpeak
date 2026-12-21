@@ -4,6 +4,24 @@ import Squad.Scene 1.0
 // Fixed internal coordinates keep bevels, lighting and silhouettes consistent at any zoom.
 Canvas {
     id: token
+    // Both lane games use the same three counters. The smaller figure is
+    // always an opponent, even while choosing a unit before the first fight.
+    component Advantage: Row {
+        id: edge
+        required property int kind
+        required property color rival
+        required property string styleName
+        height: 22
+        Accessible.ignored: true
+        Text {
+            text:"›"; color:"#afffda"; font.bold:true; font.pixelSize:edge.height
+            anchors.verticalCenter:parent.verticalCenter
+        }
+        ArcadeFigure {
+            height:edge.height; width:height
+            kind:(edge.kind+1)%3; ink:edge.rival; styleName:edge.styleName; mirrored:true
+        }
+    }
     // A counter stays numeric when a system font has no game symbols.
     component Counter: Text {
         id: counter

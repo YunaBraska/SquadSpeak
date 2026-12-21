@@ -574,10 +574,9 @@ ArcadeBoard {
                 Accessible.name: index ? qsTranslate("ForestBoard","Health")+" +4" : "◆ −1"
                 Accessible.checked: root.d.supply===index+1
                 onClicked: root.play({op:"supply",kind:index+1})
-                background: Rectangle {
-                    radius: 9
-                    color: root.d.supply === supplyButton.index+1 ? "#ae7541" : "#df263c56"
-                    border.color: "#f5d287"
+                background: ArcadeKey {
+                    control:supplyButton; selected:root.d.supply===supplyButton.index+1
+                    surface:"#263c56"; ink:"#f5d287"
                 }
                 contentItem: Text {
                     text: root.d.spent && root.d.supply===supplyButton.index+1 ? "✓" : supplyButton.index ? "⬡+4" : "◆−1"
@@ -610,12 +609,8 @@ ArcadeBoard {
                 Accessible.name:root.names[index]+" ◆ "+root.price(index)+" › "+root.names[(index+1)%3]
                 Accessible.checked:chosen
                 onClicked: { root.selected=index; choosing.restart() }
-                background:Rectangle {
-                    radius:12; border.width:card.chosen?2:1; border.color:card.chosen?"#ffdc84":"#526785"
-                    gradient:Gradient {
-                        GradientStop{position:0;color:card.chosen?"#54533e":"#2e4666"}
-                        GradientStop{position:1;color:"#192740"}
-                    }
+                background:ArcadeKey {
+                    control:card; selected:card.chosen; surface:"#203853"; ink:card.chosen?"#ffdc84":"#99c9e6"
                 }
                 contentItem:Item {
                     Canvas {
@@ -634,10 +629,9 @@ ArcadeBoard {
                         anchors.bottom:parent.bottom; width:parent.width; horizontalAlignment: Text.AlignHCenter
                         font.bold:true; font.pixelSize:12; fontSizeMode:Text.Fit; color:"white"; text:root.names[card.index]
                     }
-                    Row {
+                    ArcadeToken.Advantage {
                         anchors.bottom:parent.bottom; anchors.bottomMargin:16; anchors.right:parent.right
-                        Text { text:"›"; color:"#80ffe1"; font.bold:true }
-                        ArcadeFigure { width:18; height:18; kind:(card.index+1)%3; ink:root.colors[root.side]; styleName:"storm" }
+                        kind:card.index; rival:root.colors[1-root.side]; styleName:"storm"
                     }
                 }
                 MouseArea {

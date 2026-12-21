@@ -8254,6 +8254,43 @@ TestCase {
         }
     }
 
+    function test_cloudEditOneSlotWithoutChangingItsNeighbours_data() {
+        return [{tag:"phone",w:320,h:480},{tag:"landscape",w:844,h:390},{tag:"desktop",w:1180,h:740}]
+    }
+
+    function test_cloudEditOneSlotWithoutChangingItsNeighbours(row) {
+        resizeGameWindow(row.w,row.h)
+        const {host}=joinArcadeFromChat({game:"cloud",capacity:2,teams:2})
+        verify(host.act("launch"))
+        const find=name=>visualChild(host.contentItem,name)
+        const option=i=>find("cloudKind_"+i)
+        const bounds=item=>item.mapToItem(view.contentItem,Qt.rect(0,0,item.width,item.height))
+        tryVerify(()=>!!find("cloudSlot_0")?.visible)
+        for(const [step,kind] of [1,2,-1].entries()) {
+            const slot=find("cloudSlot_0")
+            mouseClick(slot)
+            tryVerify(()=>!!option(0)?.visible)
+            verify(waitForPolish(view))
+            if(imageDirectory && step<2) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/cloud-"+row.tag+"-"+step+".png"))
+            }
+            const list=[0,1,2,3].map(option).filter(b=>b?.visible)
+            compare(list.length,step===0?3:4,"Only occupied slots offer removal")
+            for(const b of list) {
+                const r=bounds(b)
+                verify(r.width>=44 && r.height>=44,"The unit picker needs finger-sized targets")
+                verify(r.left>=0 && r.right<=view.width && r.top>=0 && r.bottom<=view.height)
+                verify(separateTargets(r,bounds(slot)),"Keep the selected slot visible")
+                verify(list.every(other=>other===b || separateTargets(r,bounds(other))))
+            }
+            if(step>0) verify(!option(step).enabled && option(step).Accessible.checked)
+            mouseClick(option(kind<0?3:kind))
+            tryVerify(()=>host.game.data.line[0]===kind && !option(0)?.visible)
+            verify(host.game.data.line.slice(1).every(k=>k===-1))
+        }
+    }
+
     function deployCloudFoxes(separateLanes) {
         const {host,guest}=joinArcadeFromChat({game:"cloud",capacity:2,teams:2})
         verify(host.act("launch"))

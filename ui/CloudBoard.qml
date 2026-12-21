@@ -512,32 +512,54 @@ ArcadeBoard {
         Text { anchors.centerIn: parent; font.bold: true; color: "#ffeea4"; text: [root.tall?"⇐":"⇑",root.tall?"⇒":"⇓","❄","☀","☁"][root.d.wind]+"  "+root.d.wave }
     }
     Rectangle {
+        id: chooser
         visible: root.slot>=0 && !root.d.fighting
+        readonly property int current: root.line[root.slot] ?? -1
+        readonly property var names: [qsTr("Sprout"),qsTr("Fox"),qsTr("Giant")]
+        readonly property real side: Math.min(96,(root.width-24)/4)
         readonly property point center:root.deployment(Math.floor(root.slot/4),root.slot%4,root.team)
         readonly property real cy:center.y*field.zoom-field.contentY
         x: Math.max(2,Math.min(root.width-width-2,center.x*field.zoom-field.contentX-width/2))
         y: Math.max(2,Math.min(root.height-height-2,cy+(cy>root.height/2 ? -height-root.token*.62*field.zoom : root.token*.62*field.zoom)))
-        width: kinds.width+12; height: root.token+12; radius: 16
+        width: kinds.width+8; height: Math.max(52,side*.77)+8; radius: Theme.controlRadius+3
         z: 3
-        color: "#f509213a"; border.color: "#ffe2a5"
+        color: "#ef0e1e32"
         Row {
             id: kinds
+            spacing: 4
             anchors.centerIn: parent
             Repeater {
                 model: 4
                 Button {
                     id: pick
                     required property int index
-                    objectName: "cloudKind_"+index; width: root.token; height: width; padding: 1
-                    Accessible.name: [qsTr("Sprout"),qsTr("Fox"),qsTr("Giant"),qsTr("Remove")][index]
-                    enabled: index===3 ? root.line[root.slot]>=0 : root.line[root.slot]!==index
-                    background: Rectangle { color: pick.hovered ? "#546177":"transparent"; radius: 10 }
+                    objectName: "cloudKind_"+index
+                    visible:index!==3 || chooser.current>=0
+                    width: index===3 ? 46 : chooser.side; height: chooser.height-8; padding: 2
+                    Accessible.name: index===3 ? qsTr("Remove") :
+                        chooser.names[index]+" › "+chooser.names[(index+1)%3]
+                    Accessible.checked: index===chooser.current
+                    enabled: index!==chooser.current
+                    background: ArcadeKey {
+                        control:pick; selected:!pick.enabled
+                        surface:pick.index===3 ? "#502e36" : "#1d384d"
+                        ink:pick.index===3 ? "#ffac96" : selected ? "#ffdf88" : Info.color(root.team)
+                    }
                     contentItem: Item {
                         ArcadeFigure {
-                            anchors.fill: parent; visible: pick.index!==3
-                            kind: Math.min(2,pick.index); ink: Info.color(root.team); styleName:"cloud"
+                            visible:pick.index!==3; anchors.verticalCenter:parent.verticalCenter
+                            width:Math.min(parent.height,parent.width*.69); height:width
+                            kind:Math.min(2,pick.index); ink:Info.color(root.team); styleName:"cloud"
                         }
-                        Text { anchors.centerIn: parent; text:pick.index===3 ? "×":""; color:"white"; font.pixelSize:26 }
+                        ArcadeToken.Advantage {
+                            visible:pick.index!==3
+                            anchors.right:parent.right; anchors.bottom:parent.bottom
+                            kind:pick.index; rival:Info.color(1-root.team); styleName:"cloud"
+                        }
+                        Glyph {
+                            visible:pick.index===3; anchors.centerIn:parent
+                            width:24; height:24; symbol:"remove"; color:"#ffbfac"
+                        }
                     }
                     onClicked: {
                         root.play({op:"place",lane:Math.floor(root.slot/4),slot:root.slot%4,kind:index===3?-1:index})

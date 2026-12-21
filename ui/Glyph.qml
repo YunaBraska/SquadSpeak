@@ -211,6 +211,10 @@ Canvas {
         } else if (symbol === "link") {
             line([8, 14, 5, 17, 8, 20, 13, 15]); line([11, 9, 16, 4, 20, 8, 16, 12])
             line([9, 15, 15, 9])
+        } else if (symbol === "remove") {
+            line([4, 6, 20, 6]); line([9, 6, 9, 3, 15, 3, 15, 6])
+            line([6, 6, 7, 21, 17, 21, 18, 6])
+            line([10, 10, 10, 17]); line([14, 10, 14, 17])
         } else if (symbol === "close") {
             line([6, 6, 18, 18]); line([18, 6, 6, 18])
         } else if (symbol === "plus") {
