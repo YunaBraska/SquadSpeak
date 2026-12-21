@@ -362,6 +362,11 @@ PanelWindow {
         clip: true; dragMargin: height
         model: root.voice.supporterEnabled ? root.voice.avatars : root.voice.avatars.slice(0, 10)
         pathItemCount: Math.ceil(width / 100) + 1
+        // Relayout can interrupt a keyboard step with the previous offset.
+        onPathItemCountChanged: if (visible) Qt.callLater(alignCurrent)
+        function alignCurrent() {
+            if (visible && !moving && currentIndex >= 0 && count) positionViewAtIndex(currentIndex, PathView.Center)
+        }
         cacheItemCount: 2
         preferredHighlightBegin: 0.5; preferredHighlightEnd: 0.5
         snapMode: PathView.SnapToItem; highlightMoveDuration: Theme.reducedMotion ? 0 : 120

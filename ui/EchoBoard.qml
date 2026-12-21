@@ -124,7 +124,10 @@ ArcadeBoard {
         }
         if (!field || lastSite<0) { impact.stop(); flash.opacity=0 }
     }
-    onDChanged: update()
+    // A chat refresh republishes the same board. Only a new decision may
+    // replace the player's role or close a pending encounter or discard.
+    readonly property string decision: [game.id, game.round, d.stage, d.sector, d.turn, d.last?.site].join("/")
+    onDecisionChanged: update()
     Component.onCompleted: { ready=true; update() }
 
     component Explorer: ArcadeAvatar {

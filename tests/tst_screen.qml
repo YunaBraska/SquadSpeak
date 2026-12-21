@@ -108,6 +108,10 @@ TestCase {
         view.chatExpanded=true
         tryVerify(()=>view.studioSelected && !!findChild(view,"studio"))
         const office=findChild(view,"studio")
+        verify(waitForPolish(view))
+        view.update()
+        verify(waitForRendering(office))
+        tryVerify(()=>office.entered && office.visible && office.fit > 0)
         mouseWheel(office,office.width/2,office.height/2,0,-2400)
         tryVerify(()=>office.overview && Math.abs(findChild(office,"studioScene").scale-office.zoom)<.01)
         // Place one TV in the garden and change its size with a single subscriber.

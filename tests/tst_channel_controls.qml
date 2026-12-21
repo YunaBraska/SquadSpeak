@@ -583,7 +583,7 @@ TestCase {
     function test_externalLoungePresentation(data) {
         // Exercise the common presentation with real participants and chat.
         // A live external connection is covered by the isolated provider journey.
-        verify(!deviceAudioTests)
+        if (audio.outputAvailable) compare(audio.notificationVolume, 0)
         view.width=data.width; view.height=760
         verify(fixtures.startHost())
         verify(channel.joinSaved(channel.ownId)); tryCompare(channel,"joined",true)
@@ -653,15 +653,14 @@ TestCase {
     }
 
     function test_externalLoungeFollowsSpeakingWithoutReordering() {
-        verify(!deviceAudioTests)
+        if (audio.outputAvailable) compare(audio.notificationVolume, 0)
         startControlledVoice(3)
         controllerView.show(); controllerView.requestActivate()
         tryCompare(controllerView,"active",true)
         controllerView.width=1200; controllerView.height=760
         controllerView.chatExpanded=true
         tryCompare(controllerView,"viewingVoice",true)
-        if(controllerView.studioSelected) controllerView.officeLayout({chat:true})
-        tryCompare(controllerView,"studioSelected",false)
+        showTextChat(controllerView)
         const panel=findChild(controllerView,"chatPanel")
         tryCompare(panel,"active",true)
         try {
@@ -1158,7 +1157,7 @@ TestCase {
         verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         compare(footer.text, "Workshop"); verify(footer.enabled)
         const panel = findChild(view, "chatPanel"), history = findChild(panel, "chatHistory")
-        if(!panel.visible)mouseClick(findChild(view,"panelChat"))
+        showChatPanel(view)
         tryCompare(history.rows, "count", 1)
         verify(history.rows.itemAt(0).localNotice)
         compare(channel.messages.length, 0)
@@ -1166,10 +1165,10 @@ TestCase {
         verify(channel.sendChat("A real message")); tryCompare(channel, "chatPending", false)
         tryCompare(history.rows, "count", 2)
         verify(channel.leave())
-        tryCompare(history.rows, "count", 3)
         tryCompare(view,"atHome",true)
         compare(footer.text,"Workshop"); verify(footer.enabled)
-        if(!panel.visible)mouseClick(findChild(view,"panelChat"))
+        showChatPanel(view)
+        tryCompare(history.rows, "count", 3)
         tryVerify(()=>!!history.rows.itemAt(2)?.localNotice)
         compare(channel.messages.length, 1)
         verify(channel.refreshChat()); tryCompare(channel, "historyLoading", false)
@@ -2007,7 +2006,13 @@ TestCase {
         const bounds=a=>a.mapToItem(view.contentItem, Qt.rect(0,0,a.width,a.height))
         const center=r=>Qt.point(r.x+r.width/2,r.y+r.height/2)
         if (row.tag==="crew" || row.tag==="costs") {
-            if (row.tag==="crew") mouseClick(role(0))
+            if (row.tag==="crew") {
+                mouseClick(role(0))
+                verify(role(0).Accessible.checked)
+                verify(channel.sendChat("Take cover"))
+                tryCompare(channel, "chatPending", false)
+                verify(role(0).Accessible.checked, "Chat must not reset the guard or dismiss the warning")
+            }
             for (const [w,h] of mobile ? [[view.width,view.height]] : [[320,568],[360,525],[640,360],[390,760],[1280,780]]) {
                 if (!mobile) resizeGameWindow(w,h)
                 verify(waitForPolish(view))
@@ -2950,24 +2955,29 @@ TestCase {
         systemAppearance.reducedMotion=false
         host.finishClose()
     }
-    function showTextChat() {
-        view.chatExpanded = true
-        tryVerify(()=>view.hasStudio)
-        if(view.studioSelected) {
-            const chat = findChild(view,"panelChat")
-            if (!chat.picked) {
-                tryCompare(chat,"visible",true)
-                verify(waitForPolish(view))
-                verify(waitForFrame(chat))
-                mouseClick(chat)
-            }
-            const expand = findChild(view,"expandTextChat")
+    function showChatPanel(window) {
+        const chat = findChild(window,"panelChat")
+        tryCompare(chat,"visible",true)
+        if (!chat.picked) {
+            verify(waitForPolish(window))
+            verify(waitForFrame(chat))
+            mouseClick(chat)
+            tryCompare(chat,"picked",true)
+        }
+    }
+    function showTextChat(target) {
+        const window = target || view
+        window.chatExpanded = true
+        tryVerify(()=>window.hasStudio)
+        if(window.studioSelected) {
+            showChatPanel(window)
+            const expand = findChild(window,"expandTextChat")
             tryCompare(expand,"visible",true)
-            verify(waitForPolish(view))
+            verify(waitForPolish(window))
             verify(waitForFrame(expand))
             mouseClick(expand)
         }
-        tryVerify(()=>!view.studioSelected)
+        tryVerify(()=>!window.studioSelected)
     }
     function test_officeAccessShowsPendingBuildersAndRecentRemoval() {
         view.width=390;view.height=775
@@ -4419,12 +4429,12 @@ TestCase {
         // A door accepts local channels and SquadSpeak addresses only. An
         // external provider must never steal the owner's voice connection.
         findChild(discover,"directAddress").text="ts3://127.0.0.1:1"
-        mouseClick(findChild(discover,"joinAddress"))
+        tap("joinAddress")
         compare(channel.joinedHostId,from)
         verify(discover.opened)
         verify(!channel.savedChannels.some(c=>c.protocol==="teamspeak"))
         findChild(discover,"directAddress").text=data.east?address:remoteChannel.channelInvitation(to,address).code
-        mouseClick(findChild(discover,"joinAddress"))
+        tap("joinAddress")
         tryCompare(discover,"opened",false)
         compare(channel.joinedHostId,from)
         tryVerify(()=>channel.chatHostId===from && view.studioSelected && !!child("studioLink_"+to)?.visible)
@@ -4875,8 +4885,10 @@ TestCase {
         verify(session.setMotionMode("off"))
         const studio=openFreshOffice(), scene=visualChild(studio,"studioScene")
         view.requestActivate()
-        tryVerify(()=>view.active && Math.abs(scene.scale-studio.zoom)<.001 && !scene.arriving)
+        verify(waitForPolish(view))
         verify(waitForFrame(view.contentItem))
+        tryVerify(()=>view.active && studio.entered && studio.arrival===1 &&
+                      Math.abs(scene.scale-studio.zoom)<.001 && !scene.arriving)
         const x=scene.x
         mouseMove(studio,studio.width*.88,studio.height*.2)
         tryVerify(()=>studio.drift>.32,1200)
@@ -11696,6 +11708,30 @@ TestCase {
         }
     }
 
+    function test_avatarArrowStaysCentredThroughCompactLayout() {
+        const previous = session.avatar
+        try {
+            verify(session.setAvatar("courier"))
+            view.width = 1160
+            view.openSettings(0)
+            const shelf = findChild(view, "avatarShelf")
+            verify(waitForFrame(shelf))
+            view.closeSettings()
+            view.width = 335
+            view.openSettings(0)
+            shelf.forceActiveFocus()
+            tryCompare(shelf, "activeFocus", true)
+            keyClick(Qt.Key_Right)
+            tryVerify(() => shelf.currentItem?.objectName === "avatarChoice_mechanic"
+                && Math.abs(shelf.currentItem.x + shelf.currentItem.width / 2 - shelf.width / 2) < 1)
+            mouseClick(shelf, shelf.width / 2, 44)
+            compare(session.avatar, "mechanic")
+        } finally {
+            view.closeSettings()
+            session.setAvatar(previous)
+        }
+    }
+
     function test_avatarShelfHasTwentySelectableAnimatedPortraits() {
         const paid = fixtures.setSupporter(true)
         view.openSettings(0)
@@ -14784,6 +14820,7 @@ TestCase {
             }, 5000, "The footer follows the resized window")
             verify(waitForPolish(controllerView))
             tryCompare(controllerView, "viewingVoice", true)
+            showTextChat(controllerView)
             tryVerify(function() { const grid = findChild(controllerView, "voiceRoster"); return grid && grid.visible })
             const gallery = findChild(controllerView, "voiceRoster")
             verify(gallery !== null, "An empty voice chat shows named participants")
@@ -15440,8 +15477,28 @@ TestCase {
         for(let i=0;i<steps;i++)keyClick(Qt.Key_Right)
         tryVerify(()=>carousel.currentItem?.objectName==="avatarChoice_mechanic" &&
             Math.abs(carousel.currentItem.x+carousel.currentItem.width/2-carousel.width/2)<1)
-        tryVerify(()=>fixtures.portraitHasDetail(findChild(carousel.currentItem,"avatarCanvas").parent))
-        if (imageDirectory.length > 0) fixtures.saveWindow(view, imageDirectory + "/profile-before.png")
+        function waitForPortraits(minimum) {
+            tryVerify(function() {
+                let visible = 0
+                for (const id of session.avatars) {
+                    const choice = visualChild(carousel, "avatarChoice_" + id)
+                    if (!choice || !choice.visible) continue
+                    const canvas = findChild(choice, "avatarCanvas")
+                    if (!canvas) return false
+                    const avatar = canvas.parent
+                    const x = avatar.mapToItem(carousel, 0, 0).x
+                    if (x + avatar.width <= 0 || x >= carousel.width) continue
+                    // The placeholder glyph alone can pass a contrast check.
+                    if (!canvas.portraitReady) return false
+                    if (x < 0 || x + avatar.width > carousel.width) continue
+                    if (!fixtures.portraitHasDetail(avatar, !avatar.online)) return false
+                    ++visible
+                }
+                return visible >= minimum
+            }, 5000, "Visible profile choices finish drawing their portraits")
+        }
+        waitForPortraits(1)
+        if (imageDirectory.length > 0) verify(fixtures.saveWindow(view, imageDirectory + "/profile-before.png"))
         mouseClick(carousel,carousel.width/2,44)
         compare(session.avatar, "mechanic")
         const name = findChild(dialog, "userName")
@@ -15466,22 +15523,7 @@ TestCase {
         view.width = 560; view.height = 720
         view.openSettings(0)
         tryCompare(dialog, "opened", true)
-        const shelf = findChild(view, "avatarShelf")
-        tryVerify(function() {
-            let visible = 0
-            for (const id of session.avatars) {
-                const choice = visualChild(dialog.contentItem, "avatarChoice_" + id)
-                if (!choice || !choice.visible) continue
-                const canvas = findChild(choice, "avatarCanvas")
-                const avatar = canvas && canvas.parent
-                if (!avatar) return false
-                const position = avatar.mapToItem(shelf, 0, 0)
-                if (position.x < 0 || position.x + avatar.width > shelf.width) continue
-                if (!fixtures.portraitHasDetail(avatar, !avatar.online)) return false
-                ++visible
-            }
-            return visible >= 3
-        }, 5000, "Visible neighbouring portraits reload when settings reopen")
+        waitForPortraits(3)
         if (imageDirectory.length > 0) verify(fixtures.saveWindow(view, imageDirectory + "/settings-general.png"))
     }
 
