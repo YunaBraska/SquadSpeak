@@ -1,6 +1,8 @@
 #!/bin/sh
 # Build the same native bundle locally and on a disposable macOS runner.
 set -eu
+update_seed=${UPDATE_PRIVATE_KEY:-}
+unset UPDATE_PRIVATE_KEY
 
 test "$#" -ge 2 && test "$#" -le 3 || {
     printf 'Usage: sh tests/macos-ci.sh QT_PREFIX|auto BUILD_DIRECTORY [tools|prepare|build|test|package|all]\n' >&2; exit 2;
@@ -306,24 +308,20 @@ python3 "$source_root/tests/check_macos_bundle.py" "$stage_root/unpacked/squadsp
     --minimum-system 13.0 --architecture "$architecture" --report "$build_root/artifacts/archive.json" \
     --qml-reference "$build_root/app/qt-qml/lib/QtQml.framework/Versions/A/QtQml"
 if test "${SIGN_UPDATES:-false}" = true; then
-    test -n "${UPDATE_PRIVATE_KEY:-}" && test -n "${SQUADSPEAK_UPDATE_PUBLIC_KEY:-}"
-    key="$stage_root/update-key.b64"
-    (umask 077; printf '%s' "$UPDATE_PRIVATE_KEY" > "$key")
-    python3 - "$key" "$stage_root/update-key.der" "$SQUADSPEAK_UPDATE_PUBLIC_KEY" "$prefix/bin/openssl" <<'PYKEY'
-import base64, pathlib, subprocess, sys
-seed = base64.b64decode(pathlib.Path(sys.argv[1]).read_text().strip(), validate=True)
-if len(seed) != 32:
-    raise SystemExit("Update signing key must contain 32 bytes")
-der = pathlib.Path(sys.argv[2])
-der.write_bytes(bytes.fromhex("302e020100300506032b657004220420") + seed)
-pub = subprocess.check_output([sys.argv[4], "pkey", "-inform", "DER", "-in", str(der), "-pubout", "-outform", "DER"])
-if base64.b64encode(pub[-32:]).decode() != sys.argv[3]:
+    printf '%s' "$update_seed" | python3 -I -c '
+import base64, subprocess, sys
+seed = base64.b64decode(sys.stdin.buffer.read().strip(), validate=True)
+der = bytes.fromhex("302e020100300506032b657004220420") + seed
+pub = subprocess.check_output([sys.argv[1], "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der)
+if len(seed) != 32 or base64.b64encode(pub[-32:]).decode() != sys.argv[2]:
     raise SystemExit("Update private/public key mismatch")
-PYKEY
-    signer="$build_root/app/_deps/sparkle-src/bin/sign_update"
+' "$prefix/bin/openssl" "$SQUADSPEAK_UPDATE_PUBLIC_KEY"
+    sign_update() {
+        printf '%s' "$update_seed" | "$build_root/app/_deps/sparkle-src/bin/sign_update" --ed-key-file - "$@"
+    }
     archive="$build_root/artifacts/squadspeak-macos-$architecture.zip"
-    signature=$("$signer" --ed-key-file "$key" -p "$archive")
-    "$signer" --ed-key-file "$key" --verify "$archive" "$signature"
+    signature=$(sign_update -p "$archive")
+    sign_update --verify "$archive" "$signature"
     case "$architecture" in arm64) flag=arm ;; x86_64) flag=x86 ;; esac
     set --
     if test "${SQUADSPEAK_PREFLIGHT:-false}" = true; then set -- --preflight; fi
@@ -331,7 +329,7 @@ PYKEY
         --repository YunaBraska/SquadSpeak --output-dir "$build_root/artifacts" \
         --public-key "$SQUADSPEAK_UPDATE_PUBLIC_KEY" "--$flag-archive" "$archive" "--$flag-signature" "$signature" "$@"
     feed="$build_root/artifacts/appcast-macos-$architecture.xml"
-    "$signer" --ed-key-file "$key" "$feed"
-    "$signer" --ed-key-file "$key" --verify "$feed"
+    sign_update "$feed"
+    sign_update --verify "$feed"
 fi
 fi

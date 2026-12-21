@@ -15,7 +15,7 @@ on:
 
 jobs:
   plan:
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_plan.yml@ecf1d8ef76ddc6986e3351327e1f543ac4f8cca2
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_plan.yml@762e6c1f4381fbb41988bfdfbfd05a8ff1718019
     with:
       mode: ${{ inputs.mode }}
       force: ${{ inputs.force }}
@@ -25,7 +25,6 @@ jobs:
     if: needs.plan.outputs.mode != ''
     uses: ./.github/workflows/verify.yml
     with:
-      ref: ${{ github.sha }}
       release_mode: ${{ needs.plan.outputs.mode == 'snapshot' && 'build' || needs.plan.outputs.mode }}
       planned_version: ${{ needs.plan.outputs.version }}
     secrets: inherit
@@ -109,7 +108,7 @@ jobs:
       !cancelled() && needs.verify.result == 'success' &&
       (needs.plan.outputs.mode == 'snapshot' || needs.verify.outputs.release_mode == needs.plan.outputs.mode) &&
       (needs.plan.outputs.mode != 'release' || needs.prepare.result == 'success')
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_delivery.yml@ecf1d8ef76ddc6986e3351327e1f543ac4f8cca2
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_delivery.yml@762e6c1f4381fbb41988bfdfbfd05a8ff1718019
     with:
       mode: ${{ needs.plan.outputs.mode }}
       version: ${{ needs.plan.outputs.version }}
