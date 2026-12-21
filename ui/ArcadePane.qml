@@ -130,8 +130,15 @@ Item {
         case "elements": return [score(qsTranslate("GamePane","Remaining")),
             column("↦",i=>players[i]?.moves||0,0),column(qsTr("Defeated"),i=>players[i]?.defeated||0)]
         case "trail": return [points,column(qsTr("Longest"),i=>d.stats[i][1]),column(qsTr("Crashes"),i=>d.stats[i][2],-1)]
-        case "neon": return [points,column(qsTr("Hits"),i=>d.pilots[i][10]),column(qsTr("Pulses"),i=>d.pilots[i][11],0),
-                            column(qsTr("Cells"),i=>d.pilots[i][12],0),column(qsTr("Saves"),i=>d.pilots[i][13],1,"✚")]
+        case "neon": {
+            // Surviving the other squads wins even without a single objective point.
+            const lives=column("♥",i=>d.pilots[i][4],0)
+            const columns=players.some(p=>p.score) ? [points,lives] : [lives]
+            columns.push(column(qsTr("Hits"),i=>d.pilots[i][10]),column(qsTr("Pulses"),i=>d.pilots[i][11],0))
+            if(d.pilots?.some(p=>p[12]))columns.push(column(qsTr("Cells"),i=>d.pilots[i][12],0))
+            if(d.pilots?.some(p=>p[13]))columns.push(column(qsTr("Saves"),i=>d.pilots[i][13],1,"✚"))
+            return columns
+        }
         case "loot": return [score(qsTr("Chests")),column("♥",i=>d.life[i])]
         case "convoy": return [points,column(qsTr("Hits"),i=>d.stats[i][1]),column("⚓ ↓",i=>d.stats[i][2]),
                               column("◎ +",i=>d.stats[i][3]),column(qsTr("Saves"),i=>d.stats[i][4],1,"⬡")]

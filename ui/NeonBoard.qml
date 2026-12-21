@@ -140,6 +140,9 @@ ArcadeBoard {
     onDChanged: {
         const p=d.pilots?.[seat]
         if(!p)return
+        // Suppress duplicate presses only until the host acknowledges the shot.
+        // Thereafter the five simulation ticks drive both the sight and input.
+        if(p[6])lastPulse=0
         if(!p[4] && (watch<0||!d.pilots[watch]?.[4]))spectate()
         if(previousShield>p[3] || previousLives>p[4]) {
             // The sector is in world space. Keep tracking a turn, but freeze the
@@ -192,15 +195,18 @@ ArcadeBoard {
         return nearest
     }
     // The maze never moves. Repaint contacts on a report or turn, independently of camera interpolation.
-    readonly property real radarSize: Math.min(142, width*.34, height*.35)
+    readonly property real radarSize: Math.min(142, width*.34, height*.30)
+    readonly property real objectiveHeight: objective.length ? 25 : 0
     Button {
         id: radar
         objectName: "neonRadar"
-        x: 8; y: x+width+4>vitals.x ? vitals.y+vitals.height+8 : 8
+        x: 8; y: 8
         z: 2; checkable: true; focusPolicy: Qt.TabFocus
-        // A wide map fits beside the crosshair, a tall one above it.
-        readonly property real clearance: Math.max(root.width*.5-24,root.height*.51-148-(root.objective.length?25:0))
-        width: checked ? Math.min(root.radarSize*1.72,clearance) : root.radarSize
+        // Keep the map and its objective strip above the thumb and clear of the sight.
+        readonly property real abovePad: root.height-movePad.width-26-root.objectiveHeight
+        readonly property real aboveSight: root.height*.51-42-root.objectiveHeight
+        width: Math.min(root.radarSize*(checked ? 1.72 : 1), Math.max(44,vitals.x-16),
+                        Math.max(44,abovePad),Math.max(44,root.width*.5-34,aboveSight))
         height: width; padding: 0
         Accessible.name: checked ? qsTranslate("GamePane","Fit to screen") : qsTranslate("GamePane","Zoom in")
         background: Canvas {
@@ -228,7 +234,7 @@ ArcadeBoard {
             border.color:radar.checked || radar.visualFocus ? "#b3fcff" : "#7768dfe8"
         }
         Canvas {
-            width:parent.width; height:width+(root.objective.length?25:0)
+            width:parent.width; height:width+root.objectiveHeight
             readonly property var blips:root.d.radar||[]
             readonly property var pickups:root.d.gems||[]
             readonly property string contactsKey:blips.join(";")+"/"+pickups.join(";")+"/"+root.objective.join(",")
@@ -534,8 +540,8 @@ ArcadeBoard {
                 sprites.push({x:x,z:z,idx:i,v:v})
             }
             root.pilots.forEach((v,i)=>{if(i!==root.viewer&&v[4]&&v[0]>=0)project(v,i)})
-            for(const gem of root.d.gems||[])project(gem,-1)
             const markGoal=root.objective
+            for(const gem of root.d.gems||[])project(gem,-1)
             if(markGoal[0]>=0)project([markGoal[0],markGoal[1],3],-1)
             sprites.sort((a,b)=>b.z-a.z)
             // Reserve nameplates from near to far. Portraits are QML items above
@@ -544,6 +550,7 @@ ArcadeBoard {
                 const t=sprites[i]
                 t.size=Math.min(root.height*.48,focal/t.z*.69)
                 if(t.idx<0)continue
+                t.size=Math.max(26,t.size)
                 t.label=true
                 for(let j=i+1;j<sprites.length;++j) {
                     const nearer=sprites[j]
@@ -559,10 +566,27 @@ ArcadeBoard {
                 const s=t.size
                 c.save();c.translate(t.x,horizon);c.textAlign="center"
                 if(t.idx<0){
-                    c.fillStyle=["#63f2ff","#88ff94","#ffba69","#ffdf7b"][t.v[2]]
-                    c.globalAlpha=.27;c.beginPath();c.arc(0,s*.32,Math.max(8,s*.37),0,Math.PI*2);c.fill();c.globalAlpha=1
-                    if(t.v[2]===3) Info.mark(c,root.game.mode,0,s*.32,Math.max(14,s*.56),c.fillStyle)
-                    else { c.font="bold "+Math.max(14,s*.48)+"px sans-serif"; c.fillText(["◆","+","⚡"][t.v[2]],0,s*.47) }
+                    // Put pickups on the floor, outside the silhouette of a distant pilot.
+                    const kind=t.v[2], ink=["#63f2ff","#88ff94","#ffba69","#ffdf7b"][kind]
+                    const h=Math.max(13,Math.min(76,s*.42)), w=h*.78
+                    const floor=Math.min(height-horizon-h*.72-2,Math.max(26,s*.6))
+                    // Control points can share a cell with an energy pickup.
+                    const shared=kind===3 && root.d.gems?.some(g=>g[0]===t.v[0] && g[1]===t.v[1])
+                    c.translate(shared ? (t.x>width*.5?-1:1)*w*1.52 : 0,floor)
+                    c.fillStyle="#a0060c22"; c.beginPath(); c.ellipse(-w*.86,h*.31,1.72*w,h*.41); c.fill()
+                    c.lineWidth=1.5; c.strokeStyle=ink; c.stroke()
+                    c.fillStyle=ink; c.globalAlpha=.22; c.beginPath(); c.ellipse(-w*.6,h*.32,w*1.2,h*.26); c.fill(); c.globalAlpha=1
+                    if(kind===3) Info.mark(c,root.game.mode,0,0,h,ink)
+                    else {
+                        c.scale(w/24,h/30)
+                        Scenery.polygon(c,ink,[-12,-8,0,-15,12,-8,12,8,0,15,-12,8])
+                        Scenery.polygon(c,"#063057",[-10,-7,0,-12,10,-7,10,7,0,12,-10,7])
+                        Scenery.polygon(c,"#784790a5",[-10,-7,0,-12,10,-7,0,-2])
+                        c.fillStyle=ink
+                        if(kind===0)Scenery.polygon(c,ink,[2,-9,-6,1,-1,1,-2,9,6,-2,1,-2])
+                        else if(kind===1) { c.fillRect(-6,-2,12,4); c.fillRect(-2,-6,4,12) }
+                        else for(const dy of [-3,4]) Scenery.polygon(c,ink,[-6,dy,-6,dy+4,0,dy,6,dy+4,6,dy,0,dy-5])
+                    }
                 }else {
                     const color=Info.color(root.game.sides[t.idx])
                     // A loaded opponent looking straight at the viewer. Use only visible poses.
@@ -576,8 +600,7 @@ ArcadeBoard {
                     // Pose comes from visible heading and reload, never hidden input.
                     const turn=t.v[2]-a, front=Math.cos(turn)<0, yaw=Math.sin(turn)
                     const lit=t.v[9]?"#fff6ca":color, fire=t.v[6]>=4
-                    const size=Math.max(15,s)
-                    c.save();c.scale(size/100,size/100)
+                    c.save();c.scale(s/100,s/100)
                     c.fillStyle="#77061120";c.beginPath();c.ellipse(-31,36,62,12);c.fill()
                     if(root.wards.includes(t.idx)) {
                         c.strokeStyle="#affaff";c.fillStyle="#365ce9ff";c.lineWidth=3
@@ -625,11 +648,12 @@ ArcadeBoard {
                     }
                     c.restore()
                     if(t.v[3]<3) {
-                        c.fillStyle="#14233c";c.fillRect(-size*.3,-size*.46,size*.6,4)
-                        c.fillStyle=color;c.fillRect(-size*.3,-size*.46,size*.6*t.v[3]/3,4)
+                        const bar=Math.max(26,s*.6)
+                        c.fillStyle="#14233c";c.fillRect(-bar*.5,-s*.46-3,bar,5)
+                        c.fillStyle=color;c.fillRect(1-bar*.5,-s*.46-2,(bar-2)*t.v[3]/3,3)
                     }
                     if(t.label && t.x>=14 && t.x<=width-14)
-                        badges[t.idx]=[Math.round(t.x),Math.round(root.height*.51-s*.46-21)]
+                        badges[t.idx]=[Math.round(t.x),Math.round(root.height*.51-s*.46-27)]
                 }
                 c.restore()
             }
@@ -763,6 +787,7 @@ ArcadeBoard {
     // distorted diagonals and pushed one half of the cue under the radar.
     component Sector: Canvas {
         required property real bearing
+        z:4
         property bool fractured: false
         property bool secondary: false
         readonly property real distance:Math.min(116,root.width*.245,root.height*.235)
@@ -797,7 +822,7 @@ ArcadeBoard {
     }
     Item {
         anchors.fill:parent
-        visible:hurt.running
+        visible:hurt.running; z:4
         NumberAnimation on opacity { id:hurt; running:false; from:1; to:0; duration:1050; easing.type:Easing.InQuad }
         Sector {
             objectName:"neonIncoming"
@@ -818,18 +843,21 @@ ArcadeBoard {
         style:Text.Outline;styleColor:"#161430";font.pixelSize:17;font.bold:true
     }
     Text {
-        anchors.centerIn: parent; anchors.verticalCenterOffset: -27; color: "#baffbc"; text: root.awarded ? "✧ +"+root.awarded : "✧"; font.pixelSize: 24; font.bold: true; opacity: 0
+        x:parent.width*.5+24; y:parent.height*.51-height*.5
+        text:root.awarded ? "✧ +"+root.awarded : "✧"
+        color:"#baffbc"; style:Text.Outline; styleColor:"#0b2936"
+        font.pixelSize:24; font.bold:true; opacity:0
         NumberAnimation on opacity { id: confirmHit; running: false; from: 1; to: 0; duration: 820 }
     }
     Rectangle {
         id: vitals; objectName: "neonVitals"
         anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 8
         radius: 11; color: "#dc0f1026"; border.color: root.tint[2]||"white"
-        width: Math.min(196,root.width*.57); height: 96
+        width: Math.min(186,root.width*.51); height: 86
         Column {
-            anchors.fill: parent; anchors.margins: 8; spacing: 5
+            anchors.fill: parent; anchors.margins: 7; spacing: 3
             Row {
-                width: parent.width; spacing: 7
+                width: parent.width; spacing: 5
                 ArcadeAvatar { pane: root.pane; seat: root.viewer; width: 30; height: width }
                 Text { text: Info.clock(root.d.seconds||0); color: "white"; font.bold: true; y: 6; font.pixelSize: 14 }
                 Text { text: "♥".repeat(Math.max(0,root.eye[4]||0)); color: "#ff7d98"; y: 5; font.pixelSize: 15 }
@@ -855,13 +883,19 @@ ArcadeBoard {
                     width: parent.width; spacing: 3
                     readonly property int cells: index ? 8 : 3
                     readonly property int count: root.eye[index?5:3]||0
-                    Text { text: meter.index?"ϟ":"◆"; color: meter.index ? "#ffda79":"#61ecff"; font.pixelSize: 16; width: 15 }
+                    Glyph { visible:!meter.index; symbol:"shield"; color:"#61ecff"; width:17; height:18 }
+                    Text { visible:!!meter.index; text:"ϟ"; horizontalAlignment:Text.AlignHCenter; color:"#ffda79"; font.pixelSize:16; width:17 }
                     Repeater {
                         model: meter.cells
                         Rectangle {
                             required property int index
-                            width: Math.max(2,(meter.width-39)/meter.cells-3); height: 13; y: 3; radius: 2
-                            color: index>=meter.count ? "#504264" : meter.index ? "#ffda79" : "#61ecff"
+                            width:Math.max(2,(meter.width-39)/meter.cells-3);height:11; y:4; radius:2
+                            transform:Shear { xFactor:-.17 }
+                            color:index>=meter.count ? "#46445f" : meter.index ? "#ffda79" : "#61ecff"
+                            Rectangle {
+                                width:parent.width; height:2; radius:1
+                                color:"#55ffffff"; visible:index<meter.count
+                            }
                         }
                     }
                     Text { text: meter.count; color: "white"; font.bold: true; font.pixelSize: 15 }
@@ -870,7 +904,11 @@ ArcadeBoard {
         }
     }
     Row {
-        x: radar.x; y: radar.y+radar.height+4+(root.objective.length?25:0); spacing: 2
+        readonly property real below: radar.y+radar.height+root.objectiveHeight+4
+        readonly property bool alongside: below+height+6>movePad.y
+        x:alongside ? radar.x+radar.width+6 : radar.x
+        y:alongside ? radar.y : below
+        spacing: 3
         Repeater {
             model: root.game.capacity||0
             ArcadeAvatar {
@@ -878,13 +916,19 @@ ArcadeBoard {
                 visible: root.ally(index) && index!==root.viewer
                 pane: root.pane; seat: index; width: Math.min(29,root.width*.09); height: width
                 opacity: root.pilots[index]?.[4] ? 1 : .45
+                Rectangle {
+                    visible:root.d.repair===index
+                    anchors.right:parent.right; anchors.bottom:parent.bottom
+                    width:14; height:14; radius:7; color:"#92ffd0"
+                    Glyph { anchors.fill:parent; anchors.margins:1; symbol:"plus"; color:"#072333" }
+                }
             }
         }
     }
     Rectangle {
         id:movePad;objectName:"neonMovePad"
         visible: root.alive; anchors.left: parent.left;anchors.bottom:parent.bottom;anchors.margins:10
-        z:3;width: Math.min(104,root.width*.27);height:width;radius:width/2
+        z:3;width: Math.max(60,Math.min(104,root.width*.27,root.height*.34));height:width;radius:width/2
         color:"#b0162747";border.color:"#d2dffc"
         Accessible.name:qsTranslate("Channels","Move")
         function steer(x,y,immediate) {
@@ -935,29 +979,74 @@ ArcadeBoard {
         required property color ink
         padding:0
         implicitWidth:50;implicitHeight:implicitWidth
-        opacity:enabled?1:.72
-        background:Rectangle {
-            radius:width/2
-            color:pad.down?"#374966":"#dc101933"
-            border.width:pad.visualFocus || pad.down?3:1.5
-            border.color:pad.enabled?pad.ink:"#9baabd"
+        property string symbol: ""
+        property real remaining: 0
+        readonly property color accent: enabled ? ink : "#adbbcf"
+        background: ArcadeKey {
+            control:pad; surface:"#101933"; ink:pad.accent; radius:height/2
+            border.color:pad.visualFocus ? "white" : pad.enabled ? pad.ink : "#8093b6"
+            border.width:pad.visualFocus || pad.down ? 3 : 1
         }
-        contentItem:Text {
-            text:pad.text;font:pad.font;color:pad.enabled?pad.ink:"#e0edff"
-            horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
+        contentItem:Canvas {
+            readonly property color ink:pad.accent
+            readonly property real progress:pad.remaining
+            readonly property string icon:pad.symbol
+            readonly property int cells:icon==="fire" ? root.me[5]||0 : 4
+            onCellsChanged:requestPaint()
+            onInkChanged:requestPaint()
+            onProgressChanged:requestPaint()
+            onIconChanged:requestPaint()
+            onVisibleChanged:if(visible)requestPaint()
+            onPaint:{
+                const c=getContext("2d"); c.reset()
+                const r=width*.5
+                c.translate(r,r)
+                c.lineWidth=3
+                const count=icon==="fire"?8:4
+                for(let i=0;i<count;++i) {
+                    c.strokeStyle=pad.enabled && i<cells ? ink : "#435671"
+                    const start=2*Math.PI*i/count-Math.PI/2
+                    c.beginPath()
+                    c.arc(0,0,r-5,start+.075,start+2*Math.PI/count-.075)
+                    c.stroke()
+                }
+                if(progress>0) {
+                    c.beginPath(); c.arc(0,0,r-9,-Math.PI/2,Math.PI*(1.5-2*progress))
+                    c.strokeStyle=pad.ink; c.stroke()
+                }
+                if(icon==="rescue" && progress>0) {
+                    c.font="bold 16px sans-serif"; c.textAlign="center"; c.fillStyle="white"
+                    c.fillText(Math.ceil(progress*8).toString(),0,6)
+                } else if(icon==="fire" && !cells) {
+                    c.strokeStyle="#ff8b89"
+                    c.beginPath(); c.arc(0,0,r*.5,0,Math.PI*2); c.stroke()
+                    c.beginPath(); c.moveTo(-10,10); c.lineTo(10,-10); c.stroke()
+                } else Info.mark(c,icon,0,0,r,ink)
+            }
         }
     }
     Row {
         anchors.right:parent.right;anchors.bottom:parent.bottom;anchors.margins:10;spacing:9;z:3
-        PadButton {
-            id:repair;ink:"#92ffd0";visible:root.alive;text:root.me[7]?Math.ceil(root.me[7]/10)+" s":"♥ +"
-            Accessible.name:qsTranslate("GameHelp","Collect energy and heal allies")
-            enabled:root.me[7]===0;font.pixelSize:15;anchors.bottom:parent.bottom
-            onClicked:{root.play({op:"repair"});root.forceActiveFocus()}
+        // Disabled controls still own their touch area. A tap during recharge
+        // must not fall through to the arena and expend a shot.
+        Item {
+            visible:root.alive
+            width:52; height:width; anchors.bottom:parent.bottom
+            MouseArea { anchors.fill:parent; enabled:!repair.enabled }
+            PadButton {
+                id:repair; objectName:"neonRepair"
+                anchors.fill:parent
+                ink:"#92ffd0"; symbol:"rescue"
+                enabled:root.alive && root.d.repair!==undefined
+                remaining:(root.me[7]||0)/80
+                Accessible.name:qsTranslate("EchoBoard","Repairs")+(enabled ? " · "+(root.game.players?.[root.d.repair]?.name||"") : "")
+                onClicked:{root.play({op:"repair"});root.forceActiveFocus()}
+            }
         }
         PadButton {
-            id:fire;objectName:"neonFire";ink:root.me[5]?"#8aefff":"#ffd875";visible:root.alive
-            text:root.me[5]?"◎":"ϟ ×";font.pixelSize:root.me[5]?32:21
+            id:fire;objectName:"neonFire";ink:root.me[5]?(root.me[8]?"#ffba69":"#8aefff"):"#ffd875";visible:root.alive
+            symbol:"fire"
+            remaining:(root.me[6]||0)/5
             implicitWidth:58;implicitHeight:58
             Accessible.name:qsTranslate("ArcadePane","Pulses")
             enabled:root.alive
@@ -966,13 +1055,6 @@ ArcadeBoard {
             onReleased:root.fireHeld=false
             onCanceled:root.fireHeld=false
             onClicked:{root.pulse();root.forceActiveFocus()}
-            Rectangle {
-                visible:root.me[6]>0 && root.me[5]>0
-                anchors.left:parent.left;anchors.right:parent.right;anchors.bottom:parent.bottom
-                anchors.leftMargin:14;anchors.rightMargin:14;anchors.bottomMargin:9
-                height:3;radius:1.5;color:"#504264"
-                Rectangle {width:parent.width*(1-root.me[6]/5);height:parent.height;radius:parent.radius;color:"#fff4c2"}
-            }
         }
         PadButton {
             id:spectator

@@ -1708,6 +1708,39 @@ private slots:
         QVERIFY(teams.size() >= 3);
     }
 
+    void neonReadyRepairIdentifiesOnlyTheAllyWhoWillReceiveIt() {
+        Arcade game;
+        game.game = "neon";
+        game.mode = "control";
+        game.duration = 120;
+        QVERIFY(game.arrangeSeats(8, 2));
+        game.launch(8, 42);
+        for (int i = 0; i < 8; ++i) {
+            QVERIFY(!game.view(i).contains("repair"));
+            game.substitutes.insert(i, QString{});
+        }
+        // Take back the controls as soon as an injured ally is in reach.
+        for (int tick = 0; tick < 600 && !game.finished; ++tick) {
+            game.tick();
+            for (int i = 0; i < 8; ++i) {
+                const auto before = game.view(i);
+                const int target = before["repair"].toInt(-1);
+                if (target < 0 || target == i) continue;
+                QCOMPARE(game.sides[target], game.sides[i]);
+                game.substitutes.remove(i);
+                const auto health = [target](QJsonObject state) {
+                    return state["pilots"].toArray()[target].toArray()[3].toInt();
+                };
+                QVERIFY(game.act(i, {{"op","repair"}}));
+                QCOMPARE(health(game.view(i)), health(before) + 1);
+                QVERIFY(!game.view(i).contains("repair"));
+                QVERIFY(!game.act(i, {{"op","repair"}}));
+                return;
+            }
+        }
+        QFAIL("No pilot saw their repair target before being able to help");
+    }
+
     void neonHealthyBotsCanProtectInjuredPartners() {
         for(int seed=1;seed<=8;++seed) {
             Arcade a;

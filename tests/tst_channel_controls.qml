@@ -7591,7 +7591,7 @@ TestCase {
         host.finishClose();guest.finishClose()
     }
 
-    function test_arcadeScoreboardOffersHostFirstReplayAfterTwoHumanRounds() {
+    function openArcadeDuelFromGarden(gameId) {
         verify(session.setLanguage("de"))
         if (Qt.platform.os !== "ios" && Qt.platform.os !== "android") {
             view.width = 390; view.height = 760
@@ -7626,7 +7626,7 @@ TestCase {
         mouseClick(findChild(chat,"startArcade"))
         const picker=findChild(chat,"arcadePicker")
         tryCompare(picker,"opened",true)
-        const choice=visualChild(picker.contentItem,"pick_word")
+        const choice=visualChild(picker.contentItem,"pick_"+gameId)
         shot(view,"games")
         mouseClick(choice)
         const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
@@ -7637,6 +7637,124 @@ TestCase {
             mouseClick(hostControl("arcadeShrink"))
             tryVerify(()=>host.game.capacity===n-1)
         }
+        function leaveGame() {
+            function close(pane) {
+                const inPlay=pane.playing
+                mouseClick(visualChild(pane.contentItem,"gameLeave"))
+                if(inPlay) {
+                    const prompt=findChild(pane,"gameDepartureConfirmation")
+                    tryCompare(prompt,"opened",true)
+                    verify(waitForPolish(prompt.contentItem))
+                    verify(waitForFrame(pane.contentItem))
+                    const leave=prompt.standardButton(Dialog.Ok)
+                    verify(leave.visible && leave.width>=44 && leave.height>=44)
+                    mouseClick(leave)
+                    tryCompare(prompt,"opened",false)
+                }
+            }
+            close(host)
+            tryVerify(()=>view.studioSelected && !!office()?.visible && !host.visible)
+            mouseClick(findChild(view,"panelChat"))
+            tryVerify(()=>chat.visible && draft.visible)
+            compare(draft.text,"Bis gleich im Garten.")
+            compare(channel.joinedHostId,channel.ownId)
+            const actor=()=>visualChild(office(),"studioActor_"+channel.ownId)
+            tryVerify(()=>!!actor()?.visible && actor().opacity===1)
+            shot(view,"return")
+            if(guest.playing)tryVerify(()=>guest.game.players[0].computer && guest.game.owner===remoteChannel.ownId)
+            close(guest)
+            tryVerify(()=>controllerView.studioSelected && !guest.visible)
+        }
+        return {host,guest,hostControl,id,shot,leaveGame}
+    }
+    function test_neonDirectHitsEndInOneResultAndAPlayableRematch() {
+        const {host,guest,hostControl,id,shot,leaveGame}=openArcadeDuelFromGarden("neon")
+        const invitation=()=>visualChild(controllerView.contentItem,"gameCard_"+id)
+        tryVerify(()=>!!invitation()?.visible)
+        shot(controllerView,"neon-invited")
+        mouseClick(findChild(invitation(),"gameJoin"))
+        tryVerify(()=>host.players.length===2 && guest.visible)
+        mouseClick(hostControl("arcadeMode_control"))
+        tryVerify(()=>guest.game.mode==="control" && host.game.mode==="control")
+        shot(view,"neon-lobby")
+        gameFeedback.target=host
+        guestFeedback.target=guest
+        gameFeedback.clear()
+        guestFeedback.clear()
+        roomSounds.clear()
+        const endings=spy=>spy.signalArguments.map(args=>args[0]).filter(k=>["game-triumph","game-end","game-draw"].includes(k))
+        mouseClick(hostControl("arcadeLaunch"))
+        tryVerify(()=>!!hostControl("neonFire")?.visible && guest.game.phase==="playing")
+        const me=()=>host.game.data.pilots[0], rival=()=>guest.game.data.pilots[1]
+        shot(view,"neon-ready")
+        // Advance into mutual sight along the open lane with the on-screen stick.
+        const pad=hostControl("neonMovePad")
+        const startX=me()[0]
+        const touch=touchEvent(pad)
+        touch.press(0,pad,pad.width/2,pad.height*.035).commit()
+        try {
+            tryVerify(()=>Math.abs(me()[0]-startX)>1.5 && host.game.data.pilots[1][0]>0 && guest.game.data.pilots[0][0]>0)
+        } finally { touch.release(0,pad,pad.width/2,pad.height*.035).commit() }
+        shot(view,"neon-contact")
+        let lastTap=0
+        for(let life=2;life>0;--life) {
+            for(let hit=1;hit<=3;++hit) {
+                tryVerify(()=>me()[6]===0)
+                const before=me()[11]
+                const firedAt=Date.now()
+                mouseClick(hostControl("neonFire"))
+                tryVerify(()=>me()[11]===before+1,2000,
+                          "Pulse "+(before+1)+" refused after recharge, previous tap was "+(firedAt-lastTap)+"ms ago")
+                lastTap=firedAt
+                compare(me()[10],(2-life)*3+hit,"A straight shot with both pilots visible must connect")
+                if(hit===1 && life===2) {
+                    tryVerify(()=>rival()[3]===2)
+                    shot(view,"neon-hit")
+                    shot(controllerView,"neon-hit-received")
+                }
+            }
+            tryVerify(()=>rival()[4]===life-1)
+            if(life===2) {
+                const guard=visualChild(guest.contentItem,"neonSpawnGuard")
+                tryVerify(()=>!!guard?.visible)
+                shot(controllerView,"neon-respawn")
+                tryVerify(()=>!guard.visible,3500)
+            }
+        }
+        tryVerify(()=>host.game.phase==="finished" && guest.game.phase==="finished")
+        compare(host.game.winner,channel.ownId)
+        compare(me()[11],6)
+        tryVerify(()=>!!hostControl("arcadeResultsTable")?.visible && !!visualChild(guest.contentItem,"arcadeResultsTable")?.visible)
+        tryCompare(hostControl("arcadeResults").parent,"opacity",1)
+        compare(endings(gameFeedback),["game-triumph"])
+        compare(endings(guestFeedback),["game-end"])
+        compare(roomSounds.count,0)
+        shot(view,"neon-win")
+        shot(controllerView,"neon-loss")
+        compare(hostControl("arcadeStat_0_0").text,"2","Remaining lives explain why this 0–0 match has a winner")
+        compare(hostControl("arcadeStat_1_0").text,"0")
+        compare(hostControl("arcadeStat_0_1").text,"6")
+        mouseClick(hostControl("arcadeRematch"))
+        tryVerify(()=>host.game.id!==id && host.game.phase==="waiting")
+        const replay=host.game.id
+        compare(host.game.mode,"control")
+        tryVerify(()=>remoteChannel.games.some(g=>g.id===replay && g.phase==="waiting"))
+        compare(guest.game.id,id)
+        mouseClick(visualChild(guest.contentItem,"arcadeRematch"))
+        tryVerify(()=>host.players.length===2 && guest.game.id===replay)
+        shot(view,"neon-replay")
+        mouseClick(hostControl("arcadeLaunch"))
+        tryVerify(()=>!!hostControl("neonFire")?.visible && guest.game.phase==="playing")
+        compare(me()[10],0)
+        compare(rival()[4],2)
+        compare(rival()[3],3)
+        compare(me()[5],8)
+        gameFeedback.target=null
+        guestFeedback.target=null
+        leaveGame()
+    }
+    function test_arcadeScoreboardOffersHostFirstReplayAfterTwoHumanRounds() {
+        const {host,guest,hostControl,id,shot,leaveGame}=openArcadeDuelFromGarden("word")
         const language=hostControl("arcadeLanguage")
         mouseClick(language)
         tryCompare(language.popup,"opened",true)
@@ -7829,17 +7947,7 @@ TestCase {
         tryVerify(()=>host.players.length===2 && guest.game.id===host.game.id)
         verify(host.act("leave"))
         tryVerify(()=>guest.game.phase==="cancelled")
-        mouseClick(hostControl("gameLeave"))
-        tryVerify(()=>view.studioSelected && !!office()?.visible && !host.visible)
-        mouseClick(findChild(view,"panelChat"))
-        tryVerify(()=>chat.visible && draft.visible)
-        compare(draft.text,"Bis gleich im Garten.")
-        compare(channel.joinedHostId,channel.ownId)
-        const actor=()=>visualChild(office(),"studioActor_"+channel.ownId)
-        tryVerify(()=>!!actor()?.visible && actor().opacity===1)
-        shot(view,"return")
-        mouseClick(visualChild(guest.contentItem,"gameLeave"))
-        tryVerify(()=>controllerView.studioSelected && !guest.visible)
+        leaveGame()
     }
     function test_channelOwnerStopsOnlyPausedArcadeGame() {
         verify(fixtures.startHost())
@@ -8881,6 +8989,77 @@ TestCase {
         return pane
     }
 
+    function test_neonAReadyWeaponAcceptsTheNextTap() {
+        resizeGameWindow(390,760)
+        const host=startNeonDuel("control")
+        const fire=visualChild(host.contentItem,"neonFire")
+        const pilot=()=>host.game.data.pilots[0]
+        const start=host.game.data.seconds
+        // Fire near the end of a simulation tick. Five reload ticks can then
+        // complete before a separate wall clock would expect them to.
+        const end=Date.now()+2500
+        while(host.game.data.seconds===start && Date.now()<end)wait(4)
+        verify(host.game.data.seconds<start)
+        wait(78)
+        mouseClick(fire)
+        tryVerify(()=>pilot()[11]===1 && pilot()[6]>0)
+        mouseClick(fire)
+        const deadline=Date.now()+1500
+        while(pilot()[6] && Date.now()<deadline)wait(4)
+        compare(pilot()[6],0)
+        compare(pilot()[11],1,"The second tap during recharge must be ignored")
+        mouseClick(fire)
+        tryVerify(()=>pilot()[11]===2,1200,"The first tap after the game reports ready must fire")
+    }
+
+    function test_neonExpandedRadarKeepsTheMovementPadFree() {
+        resizeGameWindow(640,320)
+        const host=startNeonDuel("control")
+        const radar=visualChild(host.contentItem,"neonRadar")
+        const pad=visualChild(host.contentItem,"neonMovePad")
+        const reticle=visualChild(host.contentItem,"neonReticle")
+        const vitals=visualChild(host.contentItem,"neonVitals")
+        const rect=item=>item.mapToItem(pad.parent,Qt.rect(0,0,item.width,item.height))
+        for(const [w,h] of [[640,320],[568,320],[812,390],[320,568],[390,760],[1120,760]]) {
+            resizeGameWindow(w,h)
+            const small=radar.width
+            mouseClick(radar)
+            tryVerify(()=>radar.checked && radar.width>small+8)
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/radar-"+w+".png"))
+            const box=rect(radar)
+            const withObjective=Qt.rect(box.x,box.y,box.width,box.height+25)
+            for(const control of [pad,reticle,vitals])
+                verify(separateTargets(withObjective,rect(control)),w+"×"+h+" "+withObjective+" covers "+control.objectName+" "+rect(control))
+            mouseClick(radar)
+            tryCompare(radar,"checked",false)
+        }
+    }
+
+    function test_neonRepairOnlyActsOnDamageAndDoesNotFireThroughCooldown() {
+        resizeGameWindow(390,760)
+        const host=startNeonDuel("control")
+        const repair=visualChild(host.contentItem,"neonRepair")
+        const me=()=>host.game.data.pilots[0]
+        verify(repair?.visible && repair.width>=44)
+        verify(!repair.enabled,"No repair is possible in a duel at full shield")
+        const aim=remoteChannel.currentGame.data.pilots[1][0]>13.5 ? Math.PI : 0
+        verify(remoteChannel.gameAction("play",{id:host.game.id,round:remoteChannel.currentGame.round,input:{op:"pulse",angle:aim}}))
+        tryVerify(()=>me()[3]===2 && repair.enabled)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/ready.png"))
+        mouseClick(repair)
+        tryVerify(()=>me()[3]===3 && me()[7]>0 && !repair.enabled)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/restored.png"))
+        mouseClick(repair)
+        const finger=touchEvent(repair)
+        finger.press(0,repair,repair.width/2,repair.height/2).commit()
+        finger.release(0,repair,repair.width/2,repair.height/2).commit()
+        tryVerify(()=>me()[7]<75)
+        compare(me()[11],0,"Tapping the spent repair must never fire a pulse")
+    }
+
     function test_neonMovementSurvivesAButtonPress() {
         resizeGameWindow(1120,760)
         const host=startNeonDuel("control")
@@ -8902,7 +9081,8 @@ TestCase {
     }
 
     function test_neonIncomingDamageFollowsTheReticle_data() {
-        return [{tag:"portrait",w:390,h:760},{tag:"landscape",w:812,h:390},{tag:"desktop",w:1120,h:760}]
+        return [{tag:"portrait",w:390,h:760},{tag:"landscape",w:812,h:390},{tag:"desktop",w:1120,h:760},
+                {tag:"expanded",w:320,h:568}]
     }
 
     function test_neonIncomingDamageFollowsTheReticle(data) {
@@ -8923,6 +9103,8 @@ TestCase {
         finger.move(0,field,x+drag,y).commit()
         finger.release(0,field,x+drag,y).commit()
         tryVerify(()=>Math.abs(Math.sin(host.game.data.pilots[0][2]))>.1)
+        const radar=visualChild(host.contentItem,"neonRadar")
+        if(data.tag==="expanded" && view.width===320)mouseClick(radar)
         shoot()
         tryVerify(()=>host.game.data.pilots[0][3]===2)
         wait(80)
@@ -8934,6 +9116,9 @@ TestCase {
             return Qt.point(center.x-reticle.width/2,center.y-reticle.height/2)
         }
         const offset=direction()
+        const warning=cue.mapToItem(radar,cue.width/2,cue.height/2)
+        verify(warning.x<0 || warning.x>radar.width || warning.y>radar.height+25,
+               "An expanded map must not cover the incoming shot")
         const directionToRival=aim-Math.PI-host.game.data.pilots[0][2]
         const radius=Math.hypot(offset.x,offset.y)
         verify(radius>40 && radius<Math.min(field.width,field.height)*.32)
@@ -9005,84 +9190,80 @@ TestCase {
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         tryVerify(()=>remoteChannel.chatReady)
         view.chatExpanded=true
-        try {
-            verify(channel.gameAction("start",{id:"",round:0,game:"neon",capacity:2,teams:2,duration:120}))
-            const pane=findChild(view,"gamePane")
-            tryVerify(()=>pane.visible && pane.game.phase==="waiting")
-            verify(remoteChannel.gameAction("join",{id:pane.game.id,round:pane.game.round}))
-            tryVerify(()=>pane.game.players.length===2)
-            verify(pane.act("launch"))
-            const field=()=>visualChild(pane.contentItem,"neonField")
-            tryVerify(()=>pane.game.phase==="playing" && field()?.visible)
-            verify(waitForFrame(view.contentItem))
-            const x=field().width*.56,y=field().height*.49,dy=Math.min(80,field().height*.15)
-            const shots=()=>pane.game.data.pilots[0][11]
-            if(data.touch) {
-                const finger=touchEvent(field())
-                finger.press(0,field(),x,y).commit()
-                for(let i=1;i<=4;++i)finger.move(0,field(),x,y+dy*i/4).commit()
-                finger.release(0,field(),x,y+dy).commit()
-            } else mouseDrag(field(),x,y,0,dy,Qt.LeftButton,Qt.NoModifier,200)
-            if(imageDirectory.length){verify(waitForFrame(view.contentItem));verify(fixtures.saveWindow(view,imageDirectory+"/neon-vertical-drag-"+data.tag+".png"))}
-            wait(600)
-            compare(shots(),0,"Dragging vertically is an aim gesture, not a shot")
-            if(data.touch) {
-                const finger=touchEvent(field())
-                finger.press(0,field(),x,y).commit();finger.release(0,field(),x,y).commit()
-            } else mouseClick(field(),x,y)
-            tryVerify(()=>shots()===1,1500,"A deliberate tap still fires")
-        } finally {remoteChannel.leave()}
+        verify(channel.gameAction("start",{id:"",round:0,game:"neon",capacity:2,teams:2,duration:120}))
+        const pane=findChild(view,"gamePane")
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        verify(remoteChannel.gameAction("join",{id:pane.game.id,round:pane.game.round}))
+        tryVerify(()=>pane.game.players.length===2)
+        verify(pane.act("launch"))
+        const field=()=>visualChild(pane.contentItem,"neonField")
+        tryVerify(()=>pane.game.phase==="playing" && field()?.visible)
+        verify(waitForFrame(view.contentItem))
+        const x=field().width*.56,y=field().height*.49,dy=Math.min(80,field().height*.15)
+        const shots=()=>pane.game.data.pilots[0][11]
+        if(data.touch) {
+            const finger=touchEvent(field())
+            finger.press(0,field(),x,y).commit()
+            for(let i=1;i<=4;++i)finger.move(0,field(),x,y+dy*i/4).commit()
+            finger.release(0,field(),x,y+dy).commit()
+        } else mouseDrag(field(),x,y,0,dy,Qt.LeftButton,Qt.NoModifier,200)
+        if(imageDirectory.length){verify(waitForFrame(view.contentItem));verify(fixtures.saveWindow(view,imageDirectory+"/neon-vertical-drag-"+data.tag+".png"))}
+        wait(600)
+        compare(shots(),0,"Dragging vertically is an aim gesture, not a shot")
+        if(data.touch) {
+            const finger=touchEvent(field())
+            finger.press(0,field(),x,y).commit();finger.release(0,field(),x,y).commit()
+        } else mouseClick(field(),x,y)
+        tryVerify(()=>shots()===1,1500,"A deliberate tap still fires")
     }
 
     function test_neonDesktopAimMoveAndPulseWithoutIdleWorldRepaints() {
         resizeGameWindow(1120,760)
+        const pane=startNeonDuel("classic")
+        const field=visualChild(pane.contentItem,"neonField")
+        const pilot=()=>pane.game.data.pilots[0], position=()=>Qt.point(pilot()[0],pilot()[1])
+        verify(waitForFrame(view.contentItem));wait(250)
+        const contacts=visualChild(pane.contentItem,"neonContacts")
+        let paints=0, contactsPainted=0
+        const painted=()=>paints++, moved=()=>contactsPainted++
+        field.painted.connect(painted)
+        contacts.painted.connect(moved)
         try {
-            const pane=startNeonDuel("classic")
-            const field=visualChild(pane.contentItem,"neonField")
-            const pilot=()=>pane.game.data.pilots[0], position=()=>Qt.point(pilot()[0],pilot()[1])
-            verify(waitForFrame(view.contentItem));wait(250)
-            const contacts=visualChild(pane.contentItem,"neonContacts")
-            let paints=0, contactsPainted=0
-            const painted=()=>paints++, moved=()=>contactsPainted++
-            field.painted.connect(painted)
-            contacts.painted.connect(moved)
-            try {
-                wait(1600)
-                const idlePaints=paints
-                paints=0
-                compare(contactsPainted,0,"The countdown must not redraw stationary pilots")
-                const original=pilot()[2]
-                mouseMove(field,field.width*.42,field.height*.55)
-                wait(40)
-                mouseMove(field,field.width*.47,field.height*.55)
-                tryVerify(()=>Math.abs(Math.sin(pilot()[2]-original))>.05)
-                compare(pilot()[11],0)
-                const before=position()
-                keyPress(Qt.Key_W)
-                tryVerify(()=>Math.hypot(position().x-before.x,position().y-before.y)>.15)
-                keyRelease(Qt.Key_W)
-                wait(300)
-                console.info("Neon 1600ms idle world paints",idlePaints,"aim and walk paints",paints)
-                verify(paints>0,"The field must paint during movement and aim")
-                compare(idlePaints,0,"A countdown update alone must not repaint the 3D world")
-                paints=0
-                mouseClick(field,field.width*.47,field.height*.55)
-                tryVerify(()=>pilot()[11]===1)
-                tryVerify(()=>pilot()[6]===0)
-                compare(paints,0,"Shooting and recharging must leave stationary walls untouched")
-                const rival=remoteChannel.currentGame.data.pilots[1], startX=rival[0], startY=rival[1]
-                verify(remoteChannel.gameAction("play",{id:pane.game.id,round:remoteChannel.currentGame.round,
-                    input:{op:"walk",angle:rival[2],x:0,y:1}}))
-                // The host's own view may have no line of sight to the guest.
-                tryVerify(()=>{const q=remoteChannel.currentGame.data.pilots[1];return q[0]!==startX || q[1]!==startY},3000,"guest walk")
-                const seconds=pane.game.data.seconds
-                tryVerify(()=>pane.game.data.seconds<seconds,3000,"host clock")
-                compare(paints,0,"Moving pilots must not cast the static arena again")
-            } finally {
-                field.painted.disconnect(painted)
-                contacts.painted.disconnect(moved)
-            }
-        } finally {remoteChannel.leave()}
+            wait(1600)
+            const idlePaints=paints
+            paints=0
+            compare(contactsPainted,0,"The countdown must not redraw stationary pilots")
+            const original=pilot()[2]
+            mouseMove(field,field.width*.42,field.height*.55)
+            wait(40)
+            mouseMove(field,field.width*.47,field.height*.55)
+            tryVerify(()=>Math.abs(Math.sin(pilot()[2]-original))>.05)
+            compare(pilot()[11],0)
+            const before=position()
+            keyPress(Qt.Key_W)
+            tryVerify(()=>Math.hypot(position().x-before.x,position().y-before.y)>.15)
+            keyRelease(Qt.Key_W)
+            wait(300)
+            console.info("Neon 1600ms idle world paints",idlePaints,"aim and walk paints",paints)
+            verify(paints>0,"The field must paint during movement and aim")
+            compare(idlePaints,0,"A countdown update alone must not repaint the 3D world")
+            paints=0
+            mouseClick(field,field.width*.47,field.height*.55)
+            tryVerify(()=>pilot()[11]===1)
+            tryVerify(()=>pilot()[6]===0)
+            compare(paints,0,"Shooting and recharging must leave stationary walls untouched")
+            const rival=remoteChannel.currentGame.data.pilots[1], startX=rival[0], startY=rival[1]
+            verify(remoteChannel.gameAction("play",{id:pane.game.id,round:remoteChannel.currentGame.round,
+                input:{op:"walk",angle:rival[2],x:0,y:1}}))
+            // The host's own view may have no line of sight to the guest.
+            tryVerify(()=>{const q=remoteChannel.currentGame.data.pilots[1];return q[0]!==startX || q[1]!==startY},3000,"guest walk")
+            const seconds=pane.game.data.seconds
+            tryVerify(()=>pane.game.data.seconds<seconds,3000,"host clock")
+            compare(paints,0,"Moving pilots must not cast the static arena again")
+        } finally {
+            field.painted.disconnect(painted)
+            contacts.painted.disconnect(moved)
+        }
     }
 
     function test_arcadeImpactFollowsTheVisibleSide() {

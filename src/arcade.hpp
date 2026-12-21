@@ -243,6 +243,7 @@ struct Arcade final {
         void setup(Arcade&);
         bool clear(QPointF, QPointF) const;
         double spawnAngle(QPointF) const;
+        int repairTarget(const Arcade&, int) const;
         bool act(Arcade&, int, const QJsonObject&);
         bool tick(Arcade&);
         QJsonObject view(const Arcade&, int) const;

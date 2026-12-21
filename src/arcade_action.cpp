@@ -643,6 +643,18 @@ bool Arcade::Neon::clear(QPointF from, QPointF to) const {
     return true;
 }
 
+int Arcade::Neon::repairTarget(const Arcade& a, int s) const {
+    const auto& me = pilots[s];
+    if (a.finished || !me.lives || me.heal) return -1;
+    int who = s;
+    for (int j = 0; j < pilots.size(); ++j) {
+        const auto& ally = pilots[j];
+        if (a.sides[j] == a.sides[s] && ally.lives && ally.hp < pilots[who].hp &&
+            length(me.p - ally.p) < 4 && clear(me.p, ally.p)) who = j;
+    }
+    return pilots[who].hp < 3 ? who : -1;
+}
+
 bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     auto& me = pilots[s];
     if (!me.lives || a.finished) return false;
@@ -656,13 +668,9 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
         me.moveUntil = a.clock + 4;
         return true;
     }
-    if (op == "repair" && !me.heal) {
-        int who = s;
-        for (int j = 0; j < a.capacity; ++j)
-            if (a.sides[j] == a.sides[s] && pilots[j].lives && pilots[j].hp < 3 && length(me.p - pilots[j].p) < 4 &&
-                clear(me.p, pilots[j].p))
-                if (pilots[j].hp < pilots[who].hp) who = j;
-        if (pilots[who].hp >= 3) return false;
+    if (op == "repair") {
+        const int who = repairTarget(a, s);
+        if (who < 0) return false;
         ++pilots[who].hp;
         me.heal = 80;
         if (who != s) ++me.saves;
@@ -998,6 +1006,7 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
             {"theme", theme},
             {"seconds", a.duration - a.clock / 10},
             {"radar", known}};
+    if (const int who = repairTarget(a, s); who >= 0) data.insert("repair", who);
     if (!wards.isEmpty()) data.insert("wards", wards);
     if (pilots[s].flash) data.insert("incoming",pilots[s].incoming);
     if (a.mode != "classic") {

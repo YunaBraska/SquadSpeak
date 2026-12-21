@@ -444,6 +444,9 @@ both a line of sight to the target and a clear path along the aim ray.
 Respawning clears the old sighting before any view can reveal the new
 position. The optional `wards` list names only visible pilots under temporary
 spawn protection. A shield in the HUD marks the viewer's own protection.
+The optional `repair` seat is visible to the acting pilot only. It points to
+the weakest reachable squadmate (including yourself) when repair is ready.
+The host checks current cover, range and shield levels again on use.
 Bots disregard protected targets and move on from an empty last sighting.
 In Core, a fresh sighting of the carrier takes priority over nearer opponents
 only inside the bot's own firing cone and range.
