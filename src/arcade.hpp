@@ -249,6 +249,7 @@ struct Arcade final {
         QJsonObject view(const Arcade&, int) const;
     };
     struct Party {
+        static QString wordKey(const QString& upper);
         static constexpr int strokeBatch = 12, strokeLimit = 380, relayLimit = 220;
         static int pointLimit(const QString& mode) { return mode == "relay" ? relayLimit : strokeLimit; }
         QString word, effect, caption;

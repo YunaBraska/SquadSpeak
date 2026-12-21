@@ -7545,7 +7545,7 @@ TestCase {
             answer.text=value
             verify(fixtures.pressAccessible(submit))
         }
-        send(Array.from(word)[0])
+        send(Array.from(word)[0]+"\u0308")
         tryVerify(()=>host.game.data.effect==="letter" && feedback.visible)
         compare(feedback.kind,"letter"); compare(feedback.who,0)
         tryVerify(()=>first && first.visible && first.text.toUpperCase()===Array.from(word)[0])
@@ -7565,6 +7565,8 @@ TestCase {
         compare(feedback.kind,"miss");compare(host.game.data.mistakes,1)
         answer.text=wrong.toLowerCase()
         verify(!submit.enabled,"A repeated letter must not be sent as another guess")
+        answer.text=wrong.toLowerCase()+"\u0301"
+        verify(!submit.enabled,"An accent must not turn a repeated miss into a new attempt")
         answer.text="!42"
         verify(!submit.enabled,"Keep malformed guesses available for correction")
         compare(answer.text,"!42")

@@ -36,6 +36,17 @@ struct Match final {
         return result;
     }
 };
+
+// Find a real choice without depending on the order of the translated deck.
+bool selectPrompt(Arcade& game, const QString& word) {
+    for (int seed=1;seed<=1500;++seed) {
+        game.launch(2,seed);
+        const auto choices=game.view(1)["choices"].toArray();
+        for (int i=0;i<choices.size();++i)
+            if (choices.at(i)==word) return game.act(1,{{"op","select"},{"index",i}});
+    }
+    return false;
+}
 }
 
 class ChannelGameTests final : public QObject {
@@ -1075,6 +1086,91 @@ private slots:
         QVERIFY(a.tick());
         QVERIFY(a.finished);
         QCOMPARE(a.scores[1]-before,expected);
+    }
+
+    void wordRescueAcceptsLatinVariants_data() {
+        QTest::addColumn<QString>("language");
+        QTest::addColumn<QString>("solution");
+        QTest::addColumn<QString>("letter");
+        QTest::addColumn<QString>("mask");
+        QTest::addColumn<QString>("answer");
+        QTest::newRow("umlaut") << QString("de") << QString("KÄSE") << QString("a") << QString("_Ä__") << QString("kase");
+        QTest::newRow("caron") << QString("de") << QString("KÄSE") << QString("ǎ") << QString("_Ä__") << QString("kásé");
+        QTest::newRow("combining mark") << QString("de") << QString("KÄSE") << QString("a\u0308") << QString("_Ä__") << QString("kąse");
+        QTest::newRow("ogonek") << QString("pl") << QString("CIĄGNIK") << QString("á") << QString("__Ą____") << QString("ciagnik");
+        QTest::newRow("stroke") << QString("pl") << QString("BAKŁAŻAN") << QString("l") << QString("___Ł____") << QString("baklazan");
+        QTest::newRow("dotted and dotless") << QString("tr") << QString("FISKİYE") << QString("i") << QString("_I__İ__") << QString("fiskiye");
+    }
+
+    void wordRescueAcceptsLatinVariants() {
+        QFETCH(QString, language);
+        QFETCH(QString, solution);
+        QFETCH(QString, letter);
+        QFETCH(QString, mask);
+        QFETCH(QString, answer);
+        Arcade a;
+        a.game="word"; a.language=language; a.duration=90;
+        QVERIFY(a.arrangeSeats(2,2));
+        QVERIFY(selectPrompt(a,solution));
+        const auto guess=[&](const QString& text){return a.act(0,{{"op","guess"},{"text",text}});};
+        QVERIFY(guess(letter));
+        const auto hit=a.view(0);
+        QCOMPARE(hit["mask"].toString(),mask);
+        QCOMPARE(hit["effect"].toString(),"letter");
+        QCOMPARE(hit["mistakes"].toInt(),0);
+        for (const auto& variant : language=="de" ? QStringList{"A","ä","á","ǎ","ą","a\u0308"} : QStringList{letter})
+            QVERIFY(!guess(variant));
+        QCOMPARE(a.view(0),hit);
+        QVERIFY(guess(answer));
+        QCOMPARE(a.view(0)["effect"].toString(),"correct");
+        QCOMPARE(a.view(0)["mask"].toString(),solution);
+        QCOMPARE(a.view(0)["attempts"].toArray().at(0).toInt(),2);
+    }
+
+    void wordRescueStillCountsUnrelatedMistakes() {
+        Arcade a;
+        a.game="word"; a.language="de"; a.duration=90;
+        QVERIFY(a.arrangeSeats(2,2));
+        QVERIFY(selectPrompt(a,"KÄSE"));
+        QVERIFY(a.act(0,{{"op","guess"},{"text","ü"}}));
+        QVERIFY(!a.act(0,{{"op","guess"},{"text","u"}}));
+        QVERIFY(a.act(0,{{"op","guess"},{"text","Kasse"}}));
+        QCOMPARE(a.view(0)["mistakes"].toInt(),2);
+        QCOMPARE(a.view(0)["mask"].toString(),"____");
+        for (const auto& letter : {"k","a","s","e"})
+            QVERIFY(a.act(0,{{"op","guess"},{"text",letter}}));
+        QCOMPARE(a.view(0)["effect"].toString(),"correct");
+        QCOMPARE(a.view(0)["mask"].toString(),"KÄSE");
+    }
+
+    void wordRescueKeepsDistinctVowelsInHindi() {
+        Arcade a;
+        a.game="word"; a.language="hi"; a.duration=90;
+        QVERIFY(a.arrangeSeats(2,2));
+        QVERIFY(selectPrompt(a,"किला"));
+        QVERIFY(a.act(0,{{"op","guess"},{"text","केला"}}));
+        QCOMPARE(a.view(0)["effect"].toString(),"miss");
+        QVERIFY(a.act(0,{{"op","guess"},{"text","किला"}}));
+        QCOMPARE(a.view(0)["effect"].toString(),"correct");
+    }
+
+    void wordBotFinishesAccentedRoundsWithoutRepeatingLetters() {
+        for (const auto& language : {"de","pl","tr","vi"}) {
+            Arcade a;
+            a.game="word"; a.language=language; a.duration=60;
+            QVERIFY(a.arrangeSeats(2,2));
+            a.launch(1,17);
+            for (int i=0; i<700 && a.pending(); ++i) a.tick();
+            QVERIFY(a.act(0,{{"op","select"},{"index",0}}));
+            for (int i=0; i<600 && a.view(0)["phase"]==1; ++i) a.tick();
+            const auto outcome=a.view(0);
+            QVERIFY2(outcome["mistakes"]==6 || outcome["solved"].toArray()[1]==1, language);
+            auto guesses=outcome["guessed"].toString().split(' ',Qt::SkipEmptyParts);
+            QVERIFY(!guesses.isEmpty());
+            QCOMPARE(guesses.removeDuplicates(),0);
+            for (const auto& ch : guesses)
+                QVERIFY2(ch.size()==1 && ch[0]>='A' && ch[0]<='Z',qPrintable(ch));
+        }
     }
 
     void wordBotCanDeduceWholeAnswersFromVisibleClues() {
@@ -2742,12 +2838,15 @@ private slots:
             return m.game.act(m.id,m.view(ids[i])["round"].toInt(),ids[i],"Guest","play",input,m.now++).accepted;
         };
         QVERIFY(play(1,{{"op","select"},{"index",0}}));
+        auto disguised=m.view(guest)["data"].toObject()["mask"].toString();
+        disguised.insert(1,QChar(0x0301));
+        QVERIFY(!play(2,{{"op","hint"},{"text",disguised}}));
         QVERIFY(play(2,{{"op","hint"},{"text","Yellow"}}));
         auto hints=[&](int i){return m.view(ids[i])["data"].toObject()["hints"].toArray();};
         QCOMPARE(hints(0),QJsonArray({"YELLOW"}));
         QVERIFY(hints(1).isEmpty());
         QVERIFY(!play(2,{{"op","hint"},{"text","More"}}));
-        QVERIFY(play(4,{{"op","hint"},{"text","yellow"}}));
+        QVERIFY(play(4,{{"op","hint"},{"text","yéllow"}}));
         QVERIFY(hints(0).isEmpty());
         QVERIFY(play(0,{{"op","guess"},{"text","Unlikely"}}));
         QCOMPARE(m.view()["data"].toObject()["turn"].toInt(),3);

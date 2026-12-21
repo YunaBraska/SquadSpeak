@@ -242,6 +242,7 @@ public:
     [[nodiscard]] QString gameId() const;
     [[nodiscard]] QStringList arcadeGames() const;
     [[nodiscard]] QVariantMap arcadeRules() const;
+    Q_INVOKABLE QString wordGuessKey(const QString& upper) const { return Arcade::Party::wordKey(upper); }
     [[nodiscard]] bool canStartArcade() const;
     [[nodiscard]] bool canStartGame() const;
     [[nodiscard]] QVariantMap currentGame() const;

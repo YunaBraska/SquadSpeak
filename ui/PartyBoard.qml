@@ -9,6 +9,8 @@ ArcadeBoard {
     id: root
     readonly property real speakerTop: paperFrame.y + paperFrame.parent.y
     readonly property bool drawing: game.game==="draw"
+    readonly property string mask: d.mask||""
+    readonly property string maskKey: drawing ? mask : pane.network.wordGuessKey(mask)
     readonly property bool author: d.author===seat
     readonly property bool awaitingPicker: d.phase===0 && !author
     readonly property bool relay: game.mode==="relay"
@@ -467,7 +469,8 @@ ArcadeBoard {
             Flow {
                 id: wordGlyphs
                 objectName:"partyGlyphs"
-                readonly property var letters:Array.from(root.d.mask||"")
+                readonly property var letters:Array.from(root.mask)
+                readonly property var keys:Array.from(root.maskKey)
                 readonly property int letterCount:letters.length
                 // Flow places cells on logical pixels. Fractional widths can send
                 // only the final character to a second line at phone sizes.
@@ -509,7 +512,7 @@ ArcadeBoard {
                             border.width:1
                         }
                         readonly property bool revealed:resultMark.visible && (resultMark.kind==="letter" || resultMark.kind==="correct")
-                            && character.toUpperCase()===root.feedbackMark.toUpperCase()
+                            && wordGlyphs.keys[index]===root.feedbackMark
                         Rectangle {
                             anchors.fill:parent;anchors.margins:1;radius:6
                             color:"#69ffc155";visible:letter.revealed
@@ -518,8 +521,7 @@ ArcadeBoard {
                         // Follow only one flight even if the answer contains
                         // the letter many times. All matching positions light up.
                         Loader {
-                            active:letter.revealed && letter.index===wordGlyphs.letters.findIndex(
-                                c=>c.toUpperCase()===root.feedbackMark.toUpperCase())
+                            active:letter.revealed && letter.index===wordGlyphs.keys.indexOf(root.feedbackMark)
                             sourceComponent:SceneMotion.Handoff {
                                 objectName:"letterPath_"+letter.index
                                 parent:paperFrame;z:6;duration:440;lift:10
@@ -730,13 +732,14 @@ ArcadeBoard {
                 placeholderText: root.d.helper ? "✦ → ?  ×1" : root.drawing ? qsTr("Guess the drawing") : qsTr("Letter or word")
                 // Match the word alphabet, including combining marks and curly apostrophes.
                 validator: RegularExpressionValidator { regularExpression: /\s*\p{L}[\p{L}\p{M} '’-]*/ }
-                readonly property string canonical: text.trim().toLocaleUpperCase(Qt.locale(root.game.language||"en")).replace(/’/g,"'")
+                readonly property string upper: text.trim().toLocaleUpperCase(Qt.locale(root.game.language||"en")).replace(/’/g,"'")
+                readonly property string canonical: root.drawing ? upper : root.pane.network.wordGuessKey(upper)
                 readonly property bool repeated: !root.drawing && !root.d.helper && canonical.length>0
                     && (root.d.guessed||"").split(" ").includes(canonical)
                 readonly property bool canSend: root.guess && acceptableInput && canonical.length>0 && canonical.length<=maximumLength
                     && !repeated && (!root.relay || !!root.d.strokes?.length)
-                    && (!root.d.helper || (!canonical.includes(" ") && !(root.d.mask||"").includes(canonical)
-                                          && !canonical.includes(root.d.mask||"")))
+                    && (!root.d.helper || (!canonical.includes(" ") && !root.maskKey.includes(canonical)
+                                          && !canonical.includes(root.maskKey)))
                 function send() {
                     if(canSend && root.play({op:root.d.helper?"hint":"guess",text:text.trim()}))clear()
                 }

@@ -440,7 +440,11 @@ int progress(const Arcade& a, int ticks) {
 QJsonArray uniqueClues(const QMap<int, QString>& hints) {
     QJsonArray clues;
     const auto words = hints.values();
-    for (const auto& clue : words) if (words.count(clue) == 1) clues.append(clue);
+    if (words.size() < 2) return QJsonArray::fromStringList(words);
+    QStringList keys;
+    for (const auto& clue : words) keys.append(Arcade::Party::wordKey(clue));
+    for (qsizetype i = 0; i < words.size(); ++i)
+        if (keys.count(keys[i]) == 1) clues.append(words[i]);
     return clues;
 }
 int pointsForGuess(const Arcade::Party& p, int elapsed) {
@@ -451,7 +455,7 @@ QString masked(const Arcade::Party& p, int elapsed) {
     const auto count = std::count_if(parts.cbegin(), parts.cend(), [](const auto& part) { return part.front().isLetter(); });
     int reveal = std::min(int(count - 1), elapsed / 100);
     for (auto& part : parts)
-        if (part.front().isLetter() && (p.drawing ? reveal-- <= 0 : !p.guessed.contains(part))) part = "_";
+        if (part.front().isLetter() && (p.drawing ? reveal-- <= 0 : !p.guessed.contains(Arcade::Party::wordKey(part)))) part = "_";
     return parts.join("");
 }
 QPoint decode(int point) {
@@ -480,6 +484,31 @@ QVector<QPoint> normalizedInk(const auto& points) {
 
 bool Arcade::supportsLanguage(const QString& code) {
     return lexicon(code) != nullptr;
+}
+
+// Input and deck entries are already uppercased in the round's language.
+// Fold only Latin marks. Removing every mark would also erase vowels in Hindi.
+QString Arcade::Party::wordKey(const QString& upper) {
+    if (std::all_of(upper.cbegin(), upper.cend(), [](QChar c) { return c.unicode() < 128; }))
+        return upper;
+    QString key;
+    key.reserve(upper.size());
+    bool latin = false;
+    for (QChar c : upper.normalized(QString::NormalizationForm_D)) {
+        if (latin && c.isMark()) continue;
+        latin = c.script() == QChar::Script_Latin;
+        // Strokes and hooks in the decks have no canonical decomposition.
+        switch (c.unicode()) {
+        case u'Ø': c = 'O'; break;
+        case u'Ł': c = 'L'; break;
+        case u'Đ': case u'Ɗ': c = 'D'; break;
+        case u'Ħ': c = 'H'; break;
+        case u'Ɓ': c = 'B'; break;
+        case u'Ƙ': c = 'K'; break;
+        }
+        key += c;
+    }
+    return key.normalized(QString::NormalizationForm_C);
 }
 
 void Arcade::Party::deal(Arcade& a) {
@@ -573,8 +602,10 @@ bool Arcade::Party::act(Arcade& a, int s, const QJsonObject& in) {
         std::any_of(guess.begin(), guess.end(), [](auto c) {
             return !c.isLetter() && !c.isMark() && c != ' ' && c != '-' && c != QChar(39);
         })) return false;
+    const auto key = drawing ? guess : wordKey(guess);
+    const auto target = drawing ? word : wordKey(word);
     if (hint) {
-        if (guess.size() > 18 || guess.contains(' ') || guess.contains(word) || word.contains(guess)) return false;
+        if (guess.size() > 18 || guess.contains(' ') || key.contains(target) || target.contains(key)) return false;
         hints.insert(s, guess);
         return true;
     }
@@ -592,23 +623,21 @@ bool Arcade::Party::act(Arcade& a, int s, const QJsonObject& in) {
         time = 0;
         return true;
     }
-    const bool single = !drawing && letters(guess).size() == 1;
-    if (single && guessed.contains(guess)) return false;
+    const bool single = !drawing && letters(key).size() == 1;
+    if (single && guessed.contains(key)) return false;
     ++attempts[s];
     mark = s;
-    if (single) {
-        guessed += guess;
-        if (!letters(word).contains(guess)) ++mistakes;
-    } else if (!drawing && guess != word)
-        ++mistakes;
-    if (guess == word || (!drawing && !masked(*this, 0).contains('_'))) {
+    if (single) guessed += key;
+    const bool hit = single && letters(target).contains(key);
+    if (!drawing && !hit && key != target) ++mistakes;
+    if (key == target || (hit && !masked(*this, 0).contains('_'))) {
         correct.insert(s);
         effect = "correct";
         ++solved[s];
         a.scores[s] += pointsForGuess(*this, progress(a, time));
         if (drawing) a.scores[author] += 10;
     } else
-        effect = single && letters(word).contains(guess) ? "letter" : "miss";
+        effect = hit ? "letter" : "miss";
     if (a.mode == "hints" && effect == "miss") {
         turn = round;
         if (s == round) {
@@ -666,18 +695,17 @@ bool Arcade::Party::tick(Arcade& a) {
     if (!drawing && a.bot(turn) && elapsed / interval != previous / interval) {
         const auto bot = a.profile(turn);
         QMap<QString, int> rank;
-        int matches=0;
-        QString lastMatch;
-        const auto mask = letters(masked(*this, elapsed));
+        const auto mask = letters(wordKey(masked(*this, elapsed)));
+        QSet<QString> candidates;
         for (const auto& candidate : std::as_const(vocabulary)) {
-            const auto item = letters(candidate);
+            const auto key = wordKey(candidate);
+            const auto item = letters(key);
             if (item.size() != mask.size()) continue;
             bool possible = true;
             for (int j = 0; j < mask.size(); ++j)
                 if (mask[j] == "_" ? guessed.contains(item[j]) : mask[j] != item[j]) possible = false;
-            if (possible) {
-                ++matches;
-                lastMatch=candidate;
+            if (possible && !candidates.contains(key)) {
+                candidates.insert(key);
                 // Coverage across words versus repeated letters in a single word.
                 QSet<QString> counted;
                 for (const auto& ch : item) {
@@ -690,8 +718,9 @@ bool Arcade::Party::tick(Arcade& a) {
         }
         // A whole-word deduction needs evidence on the board, even when
         // the vocabulary contains only one word of a particular length.
-        if(matches==1 && guessed.size()>=4-bot.skill && mask.count("_")+2<=mask.size() &&
-           act(a,turn,{{"op","guess"},{"text",lastMatch}})) return true;
+        const int matches = int(candidates.size());
+        if (matches == 1 && guessed.size() >= 4 - bot.skill && mask.count("_") + 2 <= mask.size() &&
+            act(a, turn, {{"op","guess"}, {"text",*candidates.cbegin()}})) return true;
         // With guesses to spare a careful solver prefers a letter that
         // divides candidates. Near defeat, maximise the chance of a hit.
         if (bot.style == BotProfile::Cautious && bot.skill && matches > 2 && mistakes < 4)
