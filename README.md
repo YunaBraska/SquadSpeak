@@ -1,30 +1,34 @@
 # SquadSpeak
 
-Small voice chat. Your channels. Your computers.
+A place to hang out with friends and coworkers. Build a room together, talk,
+send messages, sketch on the whiteboard and start one of 15 games without
+leaving the call.
 
-SquadSpeak keeps voice, Markdown chat and animated portraits in one compact window.
-Run it with friends on your local network, or connect directly to a host by name or IP address.
-No chat account is required. Each running app can provide a channel while its owner talks somewhere else.
+One desktop app hosts and joins rooms. No separate server or chat account is
+required. Play on the same local network without internet, or invite people
+online when they can reach the host. For an always-on room, the same
+executable can run headless.
 
 **[Product site](https://yunabraska.github.io/SquadSpeak/)** | **[User documentation](https://yunabraska.github.io/SquadSpeak/documentation.html)** | **[Install](https://yunabraska.github.io/SquadSpeak/install.html)**
 
 [Open release work](docs/roadmap.md#release-work-with-explicit-exit-conditions) · [Office and game ideas](docs/roadmap.md#office-and-game-ideas)
 
-![SquadSpeak, TeamSpeak and Mumble channel trees with private messages and a Markdown conversation](docs/Page/assets/screenshots/workspace-light.png)
+![Robin and Mira in their garden with a Spark Grove game invitation](docs/Page/assets/screenshots/garden-invitation.png)
 
 ## Try it
 
 Download the desktop packages from [Releases](https://github.com/YunaBraska/SquadSpeak/releases).
+Versions through 2026.12.20 predate the walkable Office and Arcade shown here.
 The release notes distinguish automated package checks from device tests that
 still need real hardware. See the [user documentation](https://yunabraska.github.io/SquadSpeak/documentation.html) for feature status and setup.
 
-- **macOS:** Native Apple Silicon and Intel builds target macOS 14.4 or newer. Apple Silicon does not need Rosetta. Snapshot packages use an ad-hoc signature. The published `2026.10.19` archives are also ad-hoc signed and not notarized. A replacement is pending. New stable publication requires Developer ID signing, notarization and signed architecture-specific update feeds.
+- **macOS:** Native Apple Silicon and Intel builds target macOS 14.4 or newer. Apple Silicon does not need Rosetta. Snapshot packages use an ad-hoc signature. Stable publication requires Developer ID signing, notarization and signed architecture-specific update feeds.
 - **Linux:** The current package targets Ubuntu 26.04. Under Wayland, screen sharing currently captures the whole screen; individual windows follow later. Global push-to-talk depends on desktop support; voice activation and the app's own push-to-talk control remain available.
 - **Windows:** Native x86_64 archive for Windows 10 version 1903 or newer, with runtime libraries included. Screen audio requires Windows 11 or Server 2022; Windows 10 retains screen video. CI currently runs on Server 2022; Windows 10 runtime verification and publisher signing are pending.
 - **Android, iPhone and iPad:** Mobile packages are still in development. Apple mobile builds target iOS and iPadOS 18 or newer.
 
-Homebrew installation is pending publication in the tap. Use the release
-archives for now. Snapshots are previews and do not replace stable installations.
+See the [installation options](https://yunabraska.github.io/SquadSpeak/install.html) for Homebrew and other package managers.
+Snapshots are previews and do not replace stable installations.
 
 <details>
 <summary>Install the Windows archive</summary>

@@ -114,11 +114,13 @@ pre code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
 .landing-hero { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: clamp(24px, 4vw, 56px); padding: 18px 0 64px; }
 .landing-hero h1 { font-size: clamp(2.6rem, 5vw, 4.25rem); line-height: 1.04; letter-spacing: -.045em; max-width: 12ch; }
 .landing-hero .lead { max-width: 34ch; font-size: clamp(1.05rem, 1.8vw, 1.23rem); }
+.landing-network { margin: 14px 0 0; max-width: 46ch; color: var(--landing-text); }
 .landing-platforms { color: var(--landing-text); font-size: .88rem; margin: 15px 0 0; }
 .landing .hero-art, .landing-shot { border: 1px solid var(--landing-line); border-radius: 12px; background: #fff; overflow: hidden; box-shadow: 0 12px 26px #1720330d; }
 .landing .hero-art figcaption, .landing-shot figcaption { font-size: .83rem; color: var(--landing-text); line-height: 1.45; padding: 12px 14px; }
 .landing-shot { margin: 0; }
 .landing-shot a { display: block; }
+.landing .hero-art figcaption a { display: inline; color: var(--landing-link); }
 .landing-shot img { display: block; width: 100%; height: auto; }
 .landing-shot a:focus-visible, .landing .hero-art a:focus-visible { outline-offset: -4px; }
 .landing .section { scroll-margin-top: 20px; }
@@ -165,6 +167,9 @@ pre code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
 @media (max-width: 580px) {
   .landing-hero { padding: 12px 0 40px; gap: 22px; }
   .landing-hero h1 { font-size: clamp(2.35rem, 10.5vw, 3.2rem); max-width: 13ch; }
+  .landing-hero .lead { margin-top: 14px; }
+  .landing-hero .actions { margin-top: 20px; }
+  .landing-hero .landing-network { font-size: .94rem; }
   .landing .actions { gap: 8px; }
   .landing .button { padding: 10px 12px; font-size: .94rem; }
   .landing-media, .landing-features, .game-catalog, .landing-detail, .release-grid { grid-template-columns: minmax(0, 1fr); }
@@ -173,7 +178,7 @@ pre code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
   .game-category li { min-height: 55px; }
   .landing-detail .landing-shot { justify-self: center; }
 }
-@media (max-width: 420px) {
+@media (max-width: 350px) {
   .landing-hero .actions { display: grid; grid-template-columns: minmax(0, 1fr); }
   .landing-hero .actions .button { text-align: center; }
 }

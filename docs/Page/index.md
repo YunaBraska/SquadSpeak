@@ -1,52 +1,53 @@
 ---
 layout: default
-title: Voice, rooms and games
-description: SquadSpeak is a self-hosted voice and chat app. Explore its development preview of interactive rooms and 15 arcade games alongside the published desktop releases.
+title: Voice chat, shared rooms and games
+description: Build a room with friends or coworkers, talk, draw and play 15 games in SquadSpeak. Host from the same app, online or on a local network without internet.
 ---
 
 <div class="landing">
 <section class="hero landing-hero">
   <div class="hero-copy">
-    <p class="eyebrow">Self-hosted voice and chat</p>
-    <h1>Voice chat for your group.</h1>
-    <p class="lead">Host your own channel, talk with friends and share your screen. Join familiar TeamSpeak 3 and Mumble servers, too.</p>
-    <p class="actions"><a class="button" href="{{ '/install.html' | relative_url }}">Get the desktop app</a><a class="button secondary" href="#preview">Office &amp; games preview</a></p>
+    <p class="eyebrow">Voice chat for friends and teams</p>
+    <h1>Your own place to hang out.</h1>
+    <p class="lead">Build a room together, chat over coffee or start a game without leaving the call.</p>
+    <p class="landing-network">Host and join from one app, online or on a local network without internet. No account or separate server required.</p>
+    <p class="actions"><a class="button" href="{{ '/install.html' | relative_url }}">Get SquadSpeak</a><a class="button secondary" href="#arcade">See all 15 games</a></p>
     <p class="landing-platforms">macOS · Windows · Linux</p>
   </div>
   <figure class="hero-art">
-    <a href="{{ '/assets/screenshots/workspace-light.png' | relative_url }}"><img src="{{ '/assets/screenshots/workspace-light.png' | relative_url }}" width="1120" height="760" fetchpriority="high" alt="SquadSpeak chat, nearby and saved channels, and a participant's active voice portrait."></a>
-    <figcaption>SquadSpeak voice and chat, with external server connections alongside your own channels.</figcaption>
+    <a href="{{ '/assets/screenshots/garden-invitation.png' | relative_url }}"><img src="{{ '/assets/screenshots/garden-invitation.png' | relative_url }}" width="870" height="670" fetchpriority="high" alt="Robin asks for one more game in the garden. Mira replies and invites Robin to Spark Grove."></a>
+    <figcaption>Mira invites Robin to Spark Grove. <a href="#download">Which version do I need?</a></figcaption>
   </figure>
 </section>
 
 <section class="landing-preview section" id="preview" aria-labelledby="preview-title">
   <div class="preview-heading">
-    <p class="eyebrow">In development · Office and Arcade preview</p>
-    <h2 id="preview-title">Meet in a room. Stay for a game.</h2>
-    <p class="section-intro">The current development version expands SquadSpeak into a shared space with walkable rooms, interactive avatars and games for up to 16 participants. The screenshots below show development builds. Availability in published packages depends on the release.</p>
+    <p class="eyebrow">The Office</p>
+    <h2 id="preview-title">What would you build together?</h2>
+    <p class="section-intro">Start with a garden. Turn it into a studio for your team, a cinema for friends or a quiet spot for two. Give a friend building rights and watch the room take shape together.</p>
   </div>
   <div class="landing-media">
     <figure class="landing-shot primary-shot">
       <a href="{{ '/assets/screenshots/preview-garden.png' | relative_url }}"><img src="{{ '/assets/screenshots/preview-garden.png' | relative_url }}" width="1280" height="840" loading="lazy" alt="A walkable SquadSpeak garden with an avatar, benches, fountain, radio and a highlighted destination."></a>
-      <figcaption>Walk around your room, hang out in the garden and interact with shared objects.</figcaption>
+      <figcaption>The garden is yours to change, one tile at a time.</figcaption>
     </figure>
     <figure class="landing-shot companion-shot">
       <a href="{{ '/assets/screenshots/preview-room.png' | relative_url }}"><img src="{{ '/assets/screenshots/preview-room.png' | relative_url }}" width="560" height="790" loading="lazy" alt="Two participants standing together by a fountain in a compact SquadSpeak room."></a>
-      <figcaption>Keep your room available on compact screens, too.</figcaption>
+      <figcaption>The same room in a narrow window.</figcaption>
     </figure>
   </div>
   <div class="landing-features">
-    <article><h3>Give your room a personality</h3><p>Choose your avatar and outfit. With room permissions, arrange furniture, add floors and walls, connect rooms and care for shared pets.</p></article>
-    <article><h3>Talk, listen and draw together</h3><p>Open the shared whiteboard or channel radio, or switch to text chat. Room permissions and voice membership stay with the host.</p></article>
-    <article><h3>Keep your usual workspace</h3><p>Open the room and chat side by side or switch to the full text view. The room and its text view share the same history.</p></article>
+    <article><h3>Make yourself at home</h3><p>Pick an avatar and an outfit. Lay a path, place a bench and add a door to another room.</p></article>
+    <article><h3>Walk over for a chat</h3><p>See who’s speaking. Messages appear above your friends and stay in the room chat. Whisper when it’s just for one person.</p></article>
+    <article><h3>Do something together</h3><p>Draw on the same board, share a screen or put on the radio. Walk up to the arcade cabinet when it’s time for a break.</p></article>
   </div>
 </section>
 
 <section class="section landing-arcade" id="arcade" aria-labelledby="arcade-title">
   <div class="preview-heading">
-    <p class="eyebrow">Arcade preview</p>
-    <h2 id="arcade-title">15 games for your voice room.</h2>
-    <p class="section-intro">Open the arcade, invite members of your SquadSpeak room and fill empty seats with bots. Play a quick round of drawing or action, team up on a battlefield, or settle into a cooperative expedition. Seat limits vary by game.</p>
+    <p class="eyebrow">The Arcade</p>
+    <h2 id="arcade-title">15 games, one voice room.</h2>
+    <p class="section-intro">Draw a clue in Quick Sketch, build a settlement in Frontier Realms or explore a ruined world together in Echoes. Invite the room in one tap. Bots fill the empty seats, so you can start on your own or play with up to 16 people.</p>
   </div>
   <div class="landing-media arcade-media">
     <figure class="landing-shot primary-shot">
@@ -90,16 +91,15 @@ description: SquadSpeak is a self-hosted voice and chat app. Explore its develop
       </ul>
     </section>
   </div>
-  <p class="landing-note">Games run inside your SquadSpeak room. The host manages the match, and voice and chat remain available while you play.</p>
+  <p class="landing-note">Player counts include bots. In team games with human teammates, voice switches to your team during play. Everyone can talk again at the results table.</p>
 </section>
 
 <section class="section" id="voice">
-  <h2>Make your own voice space.</h2>
-  <p class="section-intro">Discover a nearby channel, enter a host address or host one yourself. No general chat account is required. You decide who can join a channel you host.</p>
+  <h2>One of you opens the room. The rest join.</h2>
   <div class="landing-features">
-    <article><h3>Your host, your rules</h3><p>Host while participating elsewhere, or run the server from the command line without a personal voice participant.</p></article>
-    <article><h3>Voice, chat and sharing</h3><p>Use push-to-talk or voice activation, share your screen, send Markdown and images, and keep private conversations alongside channels.</p></article>
-    <article><h3>Connect to existing servers</h3><p>Join TeamSpeak 3 and Mumble channels from the same interface. Provider symbols keep connections recognisable.</p></article>
+    <article><h3>At the same table</h3><p>Open SquadSpeak on each device. Find the host on the same local network and join. Voice, chat and games work without internet.</p></article>
+    <article><h3>Miles apart</h3><p>Share a room link and approve new guests. For internet play the host must be reachable, for example through a forwarded port or a shared VPN. <a href="{{ '/help/index.html#hosting' | relative_url }}">Hosting guide</a></p></article>
+    <article><h3>Keep a room open</h3><p>The room stays online while the host app runs. For an always-on space, the same desktop program can run without a window. You can also join existing TeamSpeak 3 and Mumble servers.</p></article>
   </div>
   <div class="landing-detail">
     <div><h3>Make voice work for you.</h3><p>Use automatic input settings or adjust echo, gain, noise reduction and frequency filters. Balance received voices, music and app sounds independently.</p><a href="{{ '/help/index.html#voice' | relative_url }}">Voice and audio help</a></div>
@@ -108,18 +108,18 @@ description: SquadSpeak is a self-hosted voice and chat app. Explore its develop
 </section>
 
 <section class="section landing-download" id="download" aria-labelledby="download-title">
-  <h2 id="download-title">Choose the version you want.</h2>
+  <h2 id="download-title">Bring your group to SquadSpeak.</h2>
   <div class="release-grid">
     <article class="release stable-release">
       <p class="eyebrow">Published releases</p>
       <h3>Desktop downloads</h3>
-      <p>Get SquadSpeak for macOS, Windows or Linux. Check the release notes for supported platforms, available features and installation details.</p>
+      <p>Get the latest build for macOS, Windows or Linux. Releases through {{ site.last_classic_release }} predate the walkable Office and the 15-game Arcade.</p>
       <p class="actions"><a class="button" href="{{ site.repository }}/releases/latest">Latest stable release</a><a class="button secondary" href="{{ '/install.html' | relative_url }}">Installation options</a></p>
     </article>
     <article class="release preview-release">
-      <p class="eyebrow">Development preview</p>
-      <h3>Office, Arcade and mobile development</h3>
-      <p>The room and game scenes above come from development builds. Preview builds and the Android, iPhone and iPad ports are still being developed. Check the project and build status before trying a preview.</p>
+      <p class="eyebrow">Development</p>
+      <h3>Follow the next build</h3>
+      <p>The screenshots show the new Office and Arcade. Android, iPhone and iPad builds are still in development. See what’s being tested or build from source.</p>
       <p class="actions"><a class="button secondary" href="{{ site.repository }}/actions">View build checks</a><a class="release-source" href="{{ site.repository }}">Source code</a></p>
     </article>
   </div>
