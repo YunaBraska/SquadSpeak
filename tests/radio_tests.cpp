@@ -566,7 +566,9 @@ private slots:
             const auto before = packets.size();
             QElapsedTimer stall;
             stall.start();
-            QTest::qSleep(42); // Two 20 ms frames, with headroom below the 60 ms cutoff.
+            // The UI thread must stall while the decoder keeps running. A
+            // single long sleep can be coalesced past 60 ms on macOS hosts.
+            while (stall.elapsed() < 45) QTest::qSleep(2);
             const auto elapsed = stall.elapsed();
             QCoreApplication::sendPostedEvents();
             if (elapsed < 60) {
