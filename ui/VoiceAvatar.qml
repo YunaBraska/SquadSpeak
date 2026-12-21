@@ -17,7 +17,7 @@ Item {
     property bool music: false
     // The office places this portrait between the figure's coat and collar.
     property bool officeHead: false
-    readonly property bool headReady: circle.headReady
+    readonly property bool headReady: officeHead && circle.portraitReady
     property string provider: ""
     property bool systemMessage: false
     property string identity: name
@@ -83,7 +83,14 @@ Item {
         border.color: root.speaking ? Theme.accent : "transparent"
         border.width: 2
     }
-    Glyph { anchors.centerIn: parent; width: parent.width * 0.55; height: width; symbol: "music"; color: root.speaking ? Theme.accent : Theme.muted; visible: root.music && !root.officeHead }
+    Glyph {
+        objectName: "portraitFallback"
+        anchors.centerIn: parent; width: Math.min(parent.width,parent.height) * 0.55; height: width
+        symbol: root.music ? "music" : "person"
+        color: root.speaking ? Theme.accent : Theme.muted
+        visible: !root.officeHead && (root.music || (root.framed && !circle.portraitReady))
+        Accessible.ignored: true
+    }
     Canvas {
         id: circle
         objectName: "avatarCanvas"
@@ -95,11 +102,11 @@ Item {
         property url atlas: root.atlasSource
         readonly property rect crop: Atlas.frameRect(root.atlasLayout, root.clipRow, root.column)
         property url loadedAtlas: ""
-        property bool headReady: false
+        property bool portraitReady: false
         function syncImage() {
             const next = visible ? atlas : ""
             if (loadedAtlas.toString() !== next.toString()) {
-                headReady = false
+                portraitReady = false
                 if (loadedAtlas.toString().length > 0) unloadImage(loadedAtlas)
                 loadedAtlas = next
                 if (loadedAtlas.toString().length > 0) loadImage(loadedAtlas)
@@ -132,7 +139,7 @@ Item {
                 c.quadraticCurveTo(-30, -70, -29, -83)
                 c.closePath(); c.clip()
                 c.drawImage(atlas, crop.x, crop.y, crop.width, crop.height, -23, -73, 46, 43)
-                headReady = true
+                if (!portraitReady) portraitReady = true
                 return
             }
             if (root.circular) {
@@ -159,6 +166,7 @@ Item {
                 c.scale(1 / pixelRatio, 1 / pixelRatio)
                 c.putImageData(pixels, 0, 0, 0, 0, pixels.width, pixels.height)
             }
+            if (!portraitReady) portraitReady = true
         }
     }
     Rectangle {

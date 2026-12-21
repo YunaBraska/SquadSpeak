@@ -14210,7 +14210,9 @@ TestCase {
         })
         verify(item)
         const canvas = findChild(item, "avatarCanvas")
-        tryVerify(function() { return fixtures.portraitHasDetail(item) })
+        const fallback=findChild(item,"portraitFallback")
+        verify(fallback?.visible && fallback.symbol==="person","A pending portrait must not start with an empty circle")
+        tryVerify(function() { return !fallback.visible && fixtures.portraitHasDetail(item) })
         for (const state of [
             {circular: false, online: true, systemMessage: false, animated: true},
             {circular: false, online: false, systemMessage: false, animated: true},
@@ -14224,7 +14226,12 @@ TestCase {
         item.visible = false
         compare(canvas.loadedAtlas.toString(), "")
         item.visible = true
-        tryVerify(function() { return fixtures.portraitHasDetail(item) })
+        verify(fallback.visible)
+        tryVerify(function() { return !fallback.visible && fixtures.portraitHasDetail(item) })
+        item.music=true
+        verify(fallback.visible && fallback.symbol==="music")
+        item.officeHead=true
+        verify(!fallback.visible)
     }
 
     function test_denseAvatarFramesRenderAtDisplaySize_data() {
