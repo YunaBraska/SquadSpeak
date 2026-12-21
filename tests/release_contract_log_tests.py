@@ -16,6 +16,15 @@ class ContractLogTests(unittest.TestCase):
             return subprocess.run([sys.executable, Path(__file__).with_name("check_contracts.py"), *flags, log],
                                   env={**clean, **env}, capture_output=True, text=True, timeout=10)
 
+    def test_only_named_capture_cases_can_require_a_separate_device_run(self):
+        for name in ("CapturesAndCanRestart", "TransmitsWithPlaybackAndMute"):
+            with self.subTest(name=name):
+                line = f"SKIP   : audio_controls::DirectChannelControls::test_iosAudioSession{name}() Requires an explicit capture run"
+                self.assertEqual(self.check_log(line, SQUADSPEAK_TEST_INPUT="absent").returncode, 0)
+                self.assertEqual(self.check_log(line, SQUADSPEAK_TEST_INPUT="present").returncode, 1)
+        other = "SKIP   : audio_controls::DirectChannelControls::test_voice() Requires an explicit capture run"
+        self.assertEqual(self.check_log(other).returncode, 1)
+
     def test_device_and_unknown_skips_stay_fatal(self):
         for reason in ("Requires device audio", "Requires an isolated Mumble server", "Requires a supporter host"):
             with self.subTest(reason=reason):

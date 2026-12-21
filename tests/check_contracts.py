@@ -18,6 +18,13 @@ def main():
             "ChannelTests::officeOnlineSourcesProvideDaylightAndIdleTv() Requires explicit access to weather and NASA",
         })
     controls = "audio_controls::DirectChannelControls::test_"
+    # The capture journeys explicitly require an input device. Keep them
+    # mandatory on runners with a configured microphone, including Linux CI.
+    if os.getenv("SQUADSPEAK_TEST_INPUT") != "present":
+        optional.update({
+            f"{controls}iosAudioSessionCapturesAndCanRestart() Requires an explicit capture run",
+            f"{controls}iosAudioSessionTransmitsWithPlaybackAndMute() Requires an explicit capture run",
+        })
     for service in ("TeamSpeak", "Mumble"):
         if not os.getenv(f"SQUAD_SHOWCASE_{service.upper()}_ENDPOINT"):
             optional.add(f"{controls}directExternalLounge({service}) Requires an isolated external voice server")
