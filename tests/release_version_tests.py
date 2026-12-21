@@ -39,6 +39,22 @@ class ReleaseVersionTests(unittest.TestCase):
         self.assertIn('("CFBundleIdentifier", "app.squadspeak.desktop")', appcast)
 
     @unittest.skipUnless(sys.platform == "darwin", "requires the Apple SDK tools")
+    def test_macos_build_rejects_missing_toolchain_before_checking_cached_dependencies(self):
+        source = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp)
+            prefix = build / "dependencies/prefix"
+            prefix.mkdir(parents=True)
+            (prefix / ".build-inputs").write_text("stale\n")
+            result = subprocess.run(
+                ["sh", "tests/macos-ci.sh", tmp, tmp, "build"], cwd=source,
+                env=dict(os.environ, DEVELOPER_DIR=str(build / "missing-xcode")),
+                text=True, capture_output=True, timeout=15)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("missing-xcode", result.stderr)
+            self.assertNotIn("Dependency cache inputs do not match", result.stderr)
+
+    @unittest.skipUnless(sys.platform == "darwin", "requires the Apple SDK tools")
     def test_ios_audio_processing_links_with_a_named_sdk(self):
         cmake = Path(__file__).resolve().parents[1] / "cmake/AudioProcessing.cmake"
         with tempfile.TemporaryDirectory() as directory:

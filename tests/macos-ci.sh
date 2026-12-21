@@ -91,7 +91,11 @@ fetch() {
 prefix="$build_root/dependencies/prefix"
 if test "$phase" = build || test "$phase" = all; then
 stamp="$prefix/.build-inputs"
-inputs=$( { shasum -a 256 "$0"; xcrun clang --version; xcrun --show-sdk-version; printf '%s\n' "$architecture" "$MACOSX_DEPLOYMENT_TARGET"; } | shasum -a 256 | cut -d ' ' -f 1)
+script_digest=$(shasum -a 256 "$0")
+compiler=$(xcrun --sdk macosx clang --version)
+sdk_version=$(xcrun --sdk macosx --show-sdk-version)
+inputs=$(printf '%s\n' "$script_digest" "$compiler" "$sdk_version" "$architecture" "$MACOSX_DEPLOYMENT_TARGET" | shasum -a 256)
+inputs=${inputs%% *}
 if test -f "$stamp"; then
     test "$(cat "$stamp")" = "$inputs" || { printf 'Dependency cache inputs do not match.\n' >&2; exit 1; }
     for file in include/openssl/ssl.h include/opus/opus.h include/samplerate.h \
