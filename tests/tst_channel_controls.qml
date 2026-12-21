@@ -7844,6 +7844,14 @@ TestCase {
         compare(host.game.winner,channel.ownId)
         const champion=visualChild(host.contentItem,"arcadeChampion_0")
         verify(!!champion && champion.visible && champion.width>=40,"Show the actual winner on the banner")
+        if (view.width===390 && view.height===760) {
+            resizeGameWindow(568,320)
+            verify(champion.visible && champion.width>=40,"Keep the winner visible after rotating to landscape")
+            tryCompare(visualChild(host.contentItem,"arcadeResults").parent,"opacity",1)
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/word-winner-landscape.png"))
+            resizeGameWindow(390,760)
+        }
         compare(endings(gameFeedback),["game-win"])
         compare(roomSounds.count,0,"Game feedback must not play through the test machine's speakers")
         tryVerify(()=>!!visualChild(guest.contentItem,"arcadeResultsTable"))
@@ -7888,6 +7896,13 @@ TestCase {
         compare(host.players.length,1)
         tryVerify(()=>remoteChannel.games.some(g=>g.id===replayId && g.phase==="waiting"))
         compare(guest.game.id,id,"The guest remains in the previous result until opting in")
+        const rotateGuest = Qt.platform.os!=="ios" && Qt.platform.os!=="android"
+        if (rotateGuest) {
+            controllerView.width=568
+            controllerView.height=320
+            verify(waitForPolish(controllerView))
+            verify(waitForFrame(controllerView.contentItem))
+        }
         const chatTab=findChild(controllerView,"panelChat")
         tryVerify(()=>chatTab && chatTab.visible)
         mouseClick(chatTab)
@@ -7918,6 +7933,12 @@ TestCase {
         mouseClick(join)
         tryVerify(()=>host.players.length===2 && guest.game.id===host.game.id)
         tryVerify(()=>guest.game.phase==="waiting" && guest.players.length===2)
+        if (rotateGuest) {
+            controllerView.width=390
+            controllerView.height=650
+            verify(waitForPolish(controllerView))
+            verify(waitForFrame(controllerView.contentItem))
+        }
         mouseClick(findChild(view,"panelChat"))
         const hostPanel=findChild(view,"chatPanel")
         let hostCard
@@ -9358,6 +9379,7 @@ TestCase {
             [{tag:"echo-radio",game:"echo",mode:"radio",narrow:true},
              {tag:"draw-flip",game:"draw",mode:"flip",narrow:true},
              {tag:"draw-relay",game:"draw",mode:"relay",narrow:true},
+             ...["word","draw","forest","neon"].map(game=>({tag:game+"-landscape",game,narrow:true,width:568,height:320})),
              {tag:"word-hints",game:"word",mode:"hints",narrow:true},
              {tag:"neon-control",game:"neon",mode:"control",narrow:true},
              {tag:"neon-sixteen",game:"neon",targetCapacity:16,narrow:true},
@@ -9698,7 +9720,11 @@ TestCase {
             verify(p.x>=-1 && p.x+place.width<=seats.width+1,"No team column should disappear off the side of the lobby")
             verify(p.y+place.height<=seats.contentHeight+1,"Each seat can be reached by scrolling vertically")
         }
-        press(launch)
+        const bounds=launch.mapToItem(pane.contentItem,Qt.rect(0,0,launch.width,launch.height))
+        verify(bounds.top>=0 && bounds.bottom<=pane.contentItem.height+.5 && bounds.height>=44,
+               data.tag+" start button ends at "+bounds.bottom+" of "+pane.contentItem.height)
+        if (data.tag.endsWith("-landscape")) mouseClick(launch)
+        else press(launch)
         tryVerify(()=>pane.game.phase === (data.game==="elements" ? "preparing" : "playing"))
         tryVerify(()=>!!visualChild(pane.contentItem,"board_"+data.game))
         compare(pane.players.length,pane.game.capacity)
@@ -9953,10 +9979,14 @@ TestCase {
                 waitForRendering(map)
             }
             finger.release(0,map,x-86,y).release(1,map,x+86,y).commit()
-            tryVerify(()=>map.contentWidth>initial+40,1500,"Pinch must zoom the map")
-            const before=map.contentX
-            mouseDrag(map,x,y,before>50?75:-75,0,Qt.LeftButton)
-            tryVerify(()=>Math.abs(map.contentX-before)>10,1500,"Pan the enlarged board")
+            // In landscape a square map can grow past the top and bottom while
+            // still fitting between its side margins. Pan along the overflowing axis.
+            tryVerify(()=>map.enlarged && (map.contentWidth>initial+40 || map.contentHeight>height+40),1500,"Pinch must zoom the map")
+            const horizontal=map.contentWidth>initial+40
+            const offset=()=>horizontal ? map.contentX : map.contentY
+            const before=offset(), drag=before>50 ? 65 : -65
+            mouseDrag(map,x,y,horizontal ? drag : 0,horizontal ? 0 : drag,Qt.LeftButton)
+            tryVerify(()=>Math.abs(offset()-before)>10,1500,"Pan the enlarged board")
             tryCompare(map,"moving",false)
             if(imageDirectory.length) {
                 verify(waitForFrame(view.contentItem))
@@ -10539,8 +10569,10 @@ TestCase {
             tryVerify(()=>!pane.game.data.towers.some(t=>t.cell===cell))
             tryVerify(()=>!visualChild(pane.contentItem,"forestTower_"+cell),1000,"A sold tower must disappear without waiting for the next wave")
             const wave=visualChild(pane.contentItem,"forestPreparation")
-            const edge=wave.mapToItem(viewport,wave.width,0)
-            verify(edge.x<=viewport.width, "Start wave must fit in the HUD")
+            const hud=visualChild(pane.contentItem,"board_forest")
+            const preparation=wave.mapToItem(hud,Qt.rect(0,0,wave.width,wave.height))
+            verify(preparation.left>=0 && preparation.right<=hud.width+.5 && preparation.top>=0 && preparation.bottom<=hud.height+.5,
+                   "The preparation counter fits the whole HUD, including the space above the card column")
             if (overview.visible) press(overview)
             tryVerify(()=>map.width<=viewport.width+.01 && map.height<=viewport.height+.01)
             verify(waitForPolish(view))
@@ -10565,17 +10597,15 @@ TestCase {
                 tryVerify(()=>map.width>viewport.width || map.height>viewport.height)
                 verify(waitForFrame(view.contentItem))
             }
-            const home=roadCells(state).findIndex((road,i)=>!road && !pane.game.data.towers.some(t=>t.cell===i) &&
-                Math.abs(cellX(i)-cellX(entrance))<=2*tile && Math.abs(cellY(i)-cellY(entrance))<=2*tile)
-            verify(home>=0)
-            tap(cellX(home),cellY(home))
+            // The sold site at the gate is visible again after returning from the overview.
+            pickCell()
             tryVerify(buildMenu)
             if (imageDirectory.length) {
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/arcade-choose-"+data.tag+".png"))
             }
             press(visualChild(pane.contentItem,"forestBuild_fire"))
-            tryVerify(()=>pane.game.data.towers.some(t=>t.cell===home && t.kind==="fire"))
+            tryVerify(()=>pane.game.data.towers.some(t=>t.cell===cell && t.kind==="fire"))
             press(visualChild(pane.contentItem,"forestCard_0"))
             tryVerify(()=>pane.game.data.mobs.length>0)
             if (imageDirectory.length) tryVerify(()=>pane.game.data.mobs.length>=pane.game.teams)

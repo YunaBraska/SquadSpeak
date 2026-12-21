@@ -200,279 +200,305 @@ Item {
         width:Math.max(0,Math.min(860,parent.width-2*Math.min(20,Math.round(parent.width*.028))))
         height: parent.height
         active: root.waiting
-        sourceComponent: ColumnLayout {
+        sourceComponent: GridLayout {
             id: lobby
-            // Party lobbies also reserve a language row above the team list.
-            readonly property bool compact: !!root.game.duration && root.height < (root.party ? 500 : 400)
-            spacing: compact ? 4 : 8
-            ArcadeBanner {
-                visible: !lobby.compact
-                gameId: root.game.game || ""
-                surround: root.palette.window
-                Layout.fillWidth: true
-                Layout.minimumHeight:0
-                Layout.preferredHeight: Math.min(170,root.height*.22)
-            }
-            Label {
-                objectName:"echoBriefing"
-                visible:root.game.game==="echo"
-                Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter
-                text:qsTranslate("EchoBoard","Food is running out. What awaits us outside?")+"\n⌕  "+
-                     qsTranslate("EchoBoard","Bring three clues home")
-                wrapMode:Text.Wrap; color:root.palette.windowText; font.pixelSize:Theme.fontSize(13)
-            }
-            RowLayout {
-                Label { text:qsTr("Lobby"); font.bold:true; color:root.palette.windowText; Layout.fillWidth:true; elide: Text.ElideRight }
-                LobbyButton {
-                    implicitWidth:Theme.touchTarget; font.pixelSize:Theme.fontSize(22)
-                    objectName: "arcadeShrink"; text: "−"; flat: true; visible: root.owner && root.sizes.length>1
-                    enabled: root.sizeIndex>0 && root.sizes[root.sizeIndex-1]>=root.players.length
-                    onClicked: root.resize(-1)
-                }
-                RowLayout {
-                    spacing:6
-                    Glyph { symbol:"person"; color:root.palette.highlight }
-                    Label {
-                        text:root.players.length+" / "+root.game.capacity
-                        color:root.palette.windowText; font.bold:true
-                    }
-                }
-                LobbyButton {
-                    implicitWidth:Theme.touchTarget; font.pixelSize:Theme.fontSize(22)
-                    objectName: "arcadeGrow"; text: "+"; flat: true; visible: root.owner && root.sizes.length>1
-                    enabled: root.sizeIndex<root.sizes.length-1
-                    onClicked: root.resize(1)
-                }
-            }
-            RowLayout {
-                id: formats
-                Layout.fillHeight: false
-                readonly property bool forest: root.game.game==="forest"
-                visible: root.owner && (forest ? root.game.capacity>1 : root.game.game==="neon" && root.game.capacity>2)
-                Layout.fillWidth: true
-                Label {
-                    visible: formats.forest
-                    Layout.maximumWidth: formats.width*.35
-                    text: qsTranslate("ArcadePicker","teams")
-                    color: root.palette.windowText
-                    elide: Text.ElideRight
-                }
-                Repeater {
-                    model: !formats.visible ? 0 : formats.forest ? Math.min(root.game.capacity,4) : 2
-                    LobbyChoice {
-                        required property int index
-                        readonly property int count: formats.forest ? index+1
-                            : index ? root.game.capacity : Math.max(2,Math.ceil(root.game.capacity/4))
-                        objectName: formats.forest ? "forestTeams_"+count : index ? "neonSolo" : "neonSquads"
-                        Layout.minimumWidth: Theme.touchTarget
-                        Layout.fillHeight: true
-                        Layout.minimumHeight: Math.max(Theme.touchTarget,implicitHeight)
-                        wrapMode: Text.Wrap
-                        padding: 6
-                        primary: root.game.teams===count
-                        text: formats.forest ? String(count)
-                            : index ? qsTranslate("ArcadePicker","Free for all") : qsTranslate("ArcadePicker","Squads")
-                        Accessible.name: formats.forest ? qsTranslate("ArcadePicker","teams")+" "+text : text
-                        onClicked: if (!primary) root.configure({teams:count})
-                    }
-                }
-            }
-            RowLayout {
-                visible: root.party
-                Layout.fillWidth: true
-                Label { text: qsTranslate("Channels","Language"); color: root.palette.windowText }
-                ChoiceBox {
-                    objectName: "arcadeLanguage"; enabled: root.owner
-                    Layout.fillWidth: true; model: root.pane.voice.languages
-                    textRole: "label"; valueRole: "code"
-                    currentIndex: model.findIndex(item => item.code === root.game.language)
-                    onActivated: root.configure({language:currentValue})
-                    Accessible.name: qsTranslate("Channels","Language")
-                }
-            }
-            RowLayout {
-                id: variants
-                readonly property var options: root.pane.network.arcadeRules[root.game.game]?.modes || []
-                readonly property string current: root.game.mode || "classic"
-                FontMetrics { id: modeFont; font.pixelSize: Theme.fontSize(13) }
-                readonly property real widest: Math.max(0,...options.map(mode=>modeFont.advanceWidth(Info.variantName(mode,root.game.game))))
-                readonly property bool labelled: width >= options.length * (widest + 44 + spacing)
-                visible: root.owner && options.length>1
-                Layout.fillWidth: true; spacing: options.length>5 ? 2 : 4
-                Repeater {
-                    model: variants.visible ? variants.options : []
-                    LobbyChoice {
-                        required property string modelData
-                        objectName: "arcadeMode_"+modelData
-                        Layout.minimumWidth: 0
-                        padding: variants.labelled ? 8 : 2
-                        font: modeFont.font
-                        text: Info.variantName(modelData,root.game.game)
-                        glyph: "arcade-"+modelData
-                        iconOnly: !variants.labelled
-                        primary: variants.current===modelData
-                        onClicked: if (!primary) root.configure({mode:modelData})
-                    }
-                }
-            }
-            Label {
-                objectName: "arcadeSelectedMode"
-                visible: variants.options.length>1 && (!root.owner || !variants.labelled)
-                Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter
-                text:Info.variantName(variants.current,root.game.game)
-                color:root.palette.windowText; font.bold:true; elide:Text.ElideRight
-            }
-            RowLayout {
-                objectName: "arcadeTimeLimit"
-                visible: !!root.game.duration
-                Layout.fillWidth: true
-                spacing: 5
-                Label {
-                    id: timeLabel
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    text: root.party ? qsTr("Time per round") : qsTr("Game time")
-                    color: root.palette.windowText
-                    wrapMode: Text.Wrap
-                }
-                Repeater {
-                    model: root.owner ? (root.game.durations?.length || 0) : 0
-                    LobbyButton {
-                        required property int index
-                        readonly property int seconds: root.game.durations?.[index] || 0
-                        objectName: "arcadeDuration_"+seconds
-                        Layout.preferredWidth: Math.min(82,root.width*.21)
-                        Layout.minimumWidth: 52
-                        flat: !primary
-                        text: Info.clock(seconds)
-                        primary: root.game.duration===seconds
-                        Accessible.name: timeLabel.text+" "+text
-                        Accessible.role: Accessible.RadioButton
-                        Accessible.checkable: true
-                        Accessible.checked: primary
-                        onClicked: if (!primary) root.configure({duration:seconds})
-                    }
-                }
-                Label {
-                    objectName: "arcadeGuestTime"
-                    visible: !root.owner
-                    text: Info.clock(root.game.duration || 0)
-                    color: root.palette.windowText
-                    font.bold: true
-                }
-            }
+            readonly property bool split: width>=480 && height<400
+            readonly property bool compact: height<500
+            columns: split ? 2 : 1
+            rowSpacing: compact ? 4 : 8
+            columnSpacing: 16
+            // Keep the start action outside both scrolling regions. Only the
+            // roster scrolls when the options fit, including after rotation.
             Flickable {
-                id: lobbyScroll
-                objectName: "arcadeSlots"
-                Layout.minimumHeight:Math.min(root.height*.24,root.grouped ? 88 : 50)
-                Layout.fillWidth: true; Layout.fillHeight: true; clip: true
-                contentHeight: slots.height+10
+                id: lobbyOptions
+                Layout.fillWidth: true; Layout.preferredWidth: 1
+                Layout.fillHeight: lobby.split
+                Layout.preferredHeight: settings.implicitHeight
+                Layout.minimumHeight: 44
+                contentHeight: settings.implicitHeight
+                clip: true
+                interactive: contentHeight>height
                 flickableDirection: Flickable.VerticalFlick
                 ScrollBar.vertical: ScrollBar {}
-                Grid {
-                    id: slots
-                    spacing: 6
-                    readonly property real widthLimit: Math.max(0,lobbyScroll.width-8)
-                    readonly property int fit: Math.max(1,Math.floor((widthLimit+spacing)/(140+spacing)))
-                    readonly property int groups: root.grouped ? root.game.teams||1 : Math.min(4,fit)
-                    // Keep four teams in two balanced rows when only three columns fit.
-                    columns: groups===4 && fit===3 ? 2 : Math.min(groups,fit)
-                    Repeater {
-                        id: groupRepeater
-                        model: slots.groups
-                        Column {
-                            id: group
-                            required property int index
-                            width: (slots.widthLimit-(slots.columns-1)*slots.spacing)/slots.columns
-                            spacing: 6
-                            function slotAt(scenePoint) {
-                                for (let i=0;i<places.count;++i) {
-                                    const p=places.itemAt(i)
-                                    if (!p || !p.visible || !p.player) continue
-                                    const q=p.mapFromItem(null,scenePoint.x,scenePoint.y)
-                                    if (q.x>=0 && q.y>=0 && q.x<p.width && q.y<p.height) return i
+                ColumnLayout {
+                    id: settings
+                    width: lobbyOptions.width
+                    spacing: lobby.rowSpacing
+                    ArcadeBanner {
+                        visible: !lobby.compact
+                        gameId: root.game.game || ""
+                        surround: root.palette.window
+                        Layout.fillWidth: true
+                        Layout.minimumHeight:0
+                        Layout.preferredHeight: Math.min(170,root.height*.22)
+                    }
+                    Label {
+                        objectName:"echoBriefing"
+                        visible:root.game.game==="echo"
+                        Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter
+                        text:qsTranslate("EchoBoard","Food is running out. What awaits us outside?")+"\n⌕  "+
+                             qsTranslate("EchoBoard","Bring three clues home")
+                        wrapMode:Text.Wrap; color:root.palette.windowText; font.pixelSize:Theme.fontSize(13)
+                    }
+                    RowLayout {
+                        Label { text:qsTr("Lobby"); font.bold:true; color:root.palette.windowText; Layout.fillWidth:true; elide: Text.ElideRight }
+                        LobbyButton {
+                            implicitWidth:Theme.touchTarget; font.pixelSize:Theme.fontSize(22)
+                            objectName: "arcadeShrink"; text: "−"; flat: true; visible: root.owner && root.sizes.length>1
+                            enabled: root.sizeIndex>0 && root.sizes[root.sizeIndex-1]>=root.players.length
+                            onClicked: root.resize(-1)
+                        }
+                        RowLayout {
+                            spacing:6
+                            Glyph { symbol:"person"; color:root.palette.highlight }
+                            Label {
+                                text:root.players.length+" / "+root.game.capacity
+                                color:root.palette.windowText; font.bold:true
+                            }
+                        }
+                        LobbyButton {
+                            implicitWidth:Theme.touchTarget; font.pixelSize:Theme.fontSize(22)
+                            objectName: "arcadeGrow"; text: "+"; flat: true; visible: root.owner && root.sizes.length>1
+                            enabled: root.sizeIndex<root.sizes.length-1
+                            onClicked: root.resize(1)
+                        }
+                    }
+                    RowLayout {
+                        id: formats
+                        Layout.fillHeight: false
+                        readonly property bool forest: root.game.game==="forest"
+                        visible: root.owner && (forest ? root.game.capacity>1 : root.game.game==="neon" && root.game.capacity>2)
+                        Layout.fillWidth: true
+                        Label {
+                            visible: formats.forest
+                            Layout.maximumWidth: formats.width*.35
+                            text: qsTranslate("ArcadePicker","teams")
+                            color: root.palette.windowText
+                            elide: Text.ElideRight
+                        }
+                        Repeater {
+                            model: !formats.visible ? 0 : formats.forest ? Math.min(root.game.capacity,4) : 2
+                            LobbyChoice {
+                                required property int index
+                                readonly property int count: formats.forest ? index+1
+                                    : index ? root.game.capacity : Math.max(2,Math.ceil(root.game.capacity/4))
+                                objectName: formats.forest ? "forestTeams_"+count : index ? "neonSolo" : "neonSquads"
+                                Layout.minimumWidth: Theme.touchTarget
+                                Layout.fillHeight: true
+                                Layout.minimumHeight: Math.max(Theme.touchTarget,implicitHeight)
+                                wrapMode: Text.Wrap
+                                padding: 6
+                                primary: root.game.teams===count
+                                text: formats.forest ? String(count)
+                                    : index ? qsTranslate("ArcadePicker","Free for all") : qsTranslate("ArcadePicker","Squads")
+                                Accessible.name: formats.forest ? qsTranslate("ArcadePicker","teams")+" "+text : text
+                                onClicked: if (!primary) root.configure({teams:count})
+                            }
+                        }
+                    }
+                    RowLayout {
+                        visible: root.party
+                        Layout.fillWidth: true
+                        Label { text: qsTranslate("Channels","Language"); color: root.palette.windowText }
+                        ChoiceBox {
+                            objectName: "arcadeLanguage"; enabled: root.owner
+                            Layout.fillWidth: true; model: root.pane.voice.languages
+                            textRole: "label"; valueRole: "code"
+                            currentIndex: model.findIndex(item => item.code === root.game.language)
+                            onActivated: root.configure({language:currentValue})
+                            Accessible.name: qsTranslate("Channels","Language")
+                        }
+                    }
+                    RowLayout {
+                        id: variants
+                        readonly property var options: root.pane.network.arcadeRules[root.game.game]?.modes || []
+                        readonly property string current: root.game.mode || "classic"
+                        FontMetrics { id: modeFont; font.pixelSize: Theme.fontSize(13) }
+                        readonly property real widest: Math.max(0,...options.map(mode=>modeFont.advanceWidth(Info.variantName(mode,root.game.game))))
+                        readonly property bool labelled: width >= options.length * (widest + 44 + spacing)
+                        visible: root.owner && options.length>1
+                        Layout.fillWidth: true; spacing: options.length>5 ? 2 : 4
+                        Repeater {
+                            model: variants.visible ? variants.options : []
+                            LobbyChoice {
+                                required property string modelData
+                                objectName: "arcadeMode_"+modelData
+                                Layout.minimumWidth: 0
+                                padding: variants.labelled ? 8 : 2
+                                font: modeFont.font
+                                text: Info.variantName(modelData,root.game.game)
+                                glyph: "arcade-"+modelData
+                                iconOnly: !variants.labelled
+                                primary: variants.current===modelData
+                                onClicked: if (!primary) root.configure({mode:modelData})
+                            }
+                        }
+                    }
+                    Label {
+                        objectName: "arcadeSelectedMode"
+                        visible: variants.options.length>1 && (!root.owner || !variants.labelled)
+                        Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter
+                        text:Info.variantName(variants.current,root.game.game)
+                        color:root.palette.windowText; font.bold:true; elide:Text.ElideRight
+                    }
+                    RowLayout {
+                        objectName: "arcadeTimeLimit"
+                        visible: !!root.game.duration
+                        Layout.fillWidth: true
+                        spacing: 5
+                        Label {
+                            id: timeLabel
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            text: root.party ? qsTr("Time per round") : qsTr("Game time")
+                            color: root.palette.windowText
+                            wrapMode: Text.Wrap
+                        }
+                        Repeater {
+                            model: root.owner ? (root.game.durations?.length || 0) : 0
+                            LobbyButton {
+                                required property int index
+                                readonly property int seconds: root.game.durations?.[index] || 0
+                                objectName: "arcadeDuration_"+seconds
+                                Layout.preferredWidth: Math.min(82,settings.width*.21)
+                                Layout.minimumWidth: 52
+                                flat: !primary
+                                text: Info.clock(seconds)
+                                primary: root.game.duration===seconds
+                                Accessible.name: timeLabel.text+" "+text
+                                Accessible.role: Accessible.RadioButton
+                                Accessible.checkable: true
+                                Accessible.checked: primary
+                                onClicked: if (!primary) root.configure({duration:seconds})
+                            }
+                        }
+                        Label {
+                            objectName: "arcadeGuestTime"
+                            visible: !root.owner
+                            text: Info.clock(root.game.duration || 0)
+                            color: root.palette.windowText
+                            font.bold: true
+                        }
+                    }
+                }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true; Layout.preferredWidth: 1
+                Layout.fillHeight: true
+                spacing: lobby.rowSpacing
+                Flickable {
+                    id: lobbyScroll
+                    objectName: "arcadeSlots"
+                    Layout.minimumHeight:Math.min(root.height*.24,root.grouped ? 88 : 50)
+                    Layout.fillWidth: true; Layout.fillHeight: true; clip: true
+                    contentHeight: slots.height+10
+                    flickableDirection: Flickable.VerticalFlick
+                    ScrollBar.vertical: ScrollBar {}
+                    Grid {
+                        id: slots
+                        spacing: 6
+                        readonly property real widthLimit: Math.max(0,lobbyScroll.width-8)
+                        readonly property int fit: Math.max(1,Math.floor((widthLimit+spacing)/(140+spacing)))
+                        readonly property int groups: root.grouped ? root.game.teams||1 : Math.min(4,fit)
+                        // Keep four teams in two balanced rows when only three columns fit.
+                        columns: groups===4 && fit===3 ? 2 : Math.min(groups,fit)
+                        Repeater {
+                            id: groupRepeater
+                            model: slots.groups
+                            Column {
+                                id: group
+                                required property int index
+                                width: (slots.widthLimit-(slots.columns-1)*slots.spacing)/slots.columns
+                                spacing: 6
+                                function slotAt(scenePoint) {
+                                    for (let i=0;i<places.count;++i) {
+                                        const p=places.itemAt(i)
+                                        if (!p || !p.visible || !p.player) continue
+                                        const q=p.mapFromItem(null,scenePoint.x,scenePoint.y)
+                                        if (q.x>=0 && q.y>=0 && q.x<p.width && q.y<p.height) return i
+                                    }
+                                    return -1
                                 }
-                                return -1
-                            }
-                            TeamLabel {
-                                width: group.width; height: 32; visible: root.grouped
-                                team: group.index; label: root.teamName(group.index)
-                            }
-                            Repeater {
-                                id: places
-                                model: root.game.capacity || 0
-                                Button {
-                                    id: place
-                                    required property int index
-                                    objectName: visible ? "arcadeSlot_"+index : ""
-                                    readonly property var player: root.players[index]
-                                    readonly property int side: (root.game.sides||[])[index] || 0
-                                    visible: (root.grouped ? side : index%slots.groups)===group?.index
-                                    width: group?.width ?? 0
-                                    height: Math.max(root.game.capacity>=10?46:49, Math.min(78,Math.round(root.height*.083),width*.32))
-                                    enabled: root.canSwap && !!player || (root.owner && root.teams && root.game.game==="neon" && !player)
-                                    onClicked: {
-                                        if (player) root.chooseSlot(index)
-                                        else root.pane.act("team",{slot:index})
-                                    }
-                                    text: player?.name || qsTr("Open")
-                                    Accessible.name: text
-                                    background: Rectangle {
-                                        radius: Theme.controlRadius
-                                        color: place.hovered || place.down ? root.palette.button : "transparent"
-                                        border.width: root.swapSlot===place.index || root.dragSlot===place.index || place.visualFocus ? 2 : 0
-                                        border.color: root.palette.highlight
-                                        Rectangle { width: parent.width; height: 1; color: Qt.alpha(root.palette.mid,.32); visible: !parent.border.width }
-                                    }
-                                    DragHandler {
-                                        target: null
-                                        enabled: root.canSwap && !!place.player
-                                        onCentroidChanged: if (active) root.dragPoint=centroid.scenePosition
-                                        onActiveChanged: {
-                                            if (active) {
-                                                root.swapSlot=-1
-                                                root.dragSlot=place.index
-                                                root.dragPoint=centroid.scenePosition
-                                            } else if (root.dragSlot===place.index) {
-                                                let target=-1
-                                                const q=lobbyScroll.mapFromItem(null,root.dragPoint.x,root.dragPoint.y)
-                                                if (q.x>=0 && q.y>=0 && q.x<lobbyScroll.width && q.y<lobbyScroll.height)
-                                                    for (let g=0;g<groupRepeater.count && target<0;++g)
-                                                        target=groupRepeater.itemAt(g).slotAt(root.dragPoint)
-                                                root.dragSlot=-1
-                                                if (target>=0 && target!==place.index)
-                                                    root.pane.act("team",{slot:place.index,with:target})
+                                TeamLabel {
+                                    width: group.width; height: 32; visible: root.grouped
+                                    team: group.index; label: root.teamName(group.index)
+                                }
+                                Repeater {
+                                    id: places
+                                    model: root.game.capacity || 0
+                                    Button {
+                                        id: place
+                                        required property int index
+                                        objectName: visible ? "arcadeSlot_"+index : ""
+                                        readonly property var player: root.players[index]
+                                        readonly property int side: (root.game.sides||[])[index] || 0
+                                        visible: (root.grouped ? side : index%slots.groups)===group?.index
+                                        width: group?.width ?? 0
+                                        height: Math.max(root.game.capacity>=10?46:49, Math.min(78,Math.round(root.height*.083),width*.32))
+                                        enabled: root.canSwap && !!player || (root.owner && root.teams && root.game.game==="neon" && !player)
+                                        onClicked: {
+                                            if (player) root.chooseSlot(index)
+                                            else root.pane.act("team",{slot:index})
+                                        }
+                                        text: player?.name || qsTr("Open")
+                                        Accessible.name: text
+                                        background: Rectangle {
+                                            radius: Theme.controlRadius
+                                            color: place.hovered || place.down ? root.palette.button : "transparent"
+                                            border.width: root.swapSlot===place.index || root.dragSlot===place.index || place.visualFocus ? 2 : 0
+                                            border.color: root.palette.highlight
+                                            Rectangle { width: parent.width; height: 1; color: Qt.alpha(root.palette.mid,.32); visible: !parent.border.width }
+                                        }
+                                        DragHandler {
+                                            target: null
+                                            enabled: root.canSwap && !!place.player
+                                            onCentroidChanged: if (active) root.dragPoint=centroid.scenePosition
+                                            onActiveChanged: {
+                                                if (active) {
+                                                    root.swapSlot=-1
+                                                    root.dragSlot=place.index
+                                                    root.dragPoint=centroid.scenePosition
+                                                } else if (root.dragSlot===place.index) {
+                                                    let target=-1
+                                                    const q=lobbyScroll.mapFromItem(null,root.dragPoint.x,root.dragPoint.y)
+                                                    if (q.x>=0 && q.y>=0 && q.x<lobbyScroll.width && q.y<lobbyScroll.height)
+                                                        for (let g=0;g<groupRepeater.count && target<0;++g)
+                                                            target=groupRepeater.itemAt(g).slotAt(root.dragPoint)
+                                                    root.dragSlot=-1
+                                                    if (target>=0 && target!==place.index)
+                                                        root.pane.act("team",{slot:place.index,with:target})
+                                                }
                                             }
                                         }
-                                    }
-                                    contentItem: RowLayout {
-                                        Loader {
-                                            active: place.visible && !!place.player
-                                            Layout.preferredWidth: place.height*.69; Layout.preferredHeight: place.height*.69
-                                            sourceComponent: Portrait { pos: place.index }
-                                            Glyph { visible: !parent.active; anchors.centerIn: parent; symbol: "person"; color: root.palette.placeholderText; description: place.text }
+                                        contentItem: RowLayout {
+                                            Loader {
+                                                active: place.visible && !!place.player
+                                                Layout.preferredWidth: place.height*.69; Layout.preferredHeight: place.height*.69
+                                                sourceComponent: Portrait { pos: place.index }
+                                                Glyph { visible: !parent.active; anchors.centerIn: parent; symbol: "person"; color: root.palette.placeholderText; description: place.text }
+                                            }
+                                            Label {
+                                                text: place.text; textFormat: Text.PlainText
+                                                Layout.fillWidth: true; Layout.minimumWidth: 0
+                                                color: place.player ? root.palette.windowText : root.palette.placeholderText
+                                                elide: Text.ElideRight; wrapMode: Text.Wrap; maximumLineCount: 2
+                                            }
+                                            Label { visible: place.enabled; text: place.player ? "⇄" : "↻"; color: root.palette.windowText }
                                         }
-                                        Label {
-                                            text: place.text; textFormat: Text.PlainText
-                                            Layout.fillWidth: true; Layout.minimumWidth: 0
-                                            color: place.player ? root.palette.windowText : root.palette.placeholderText
-                                            elide: Text.ElideRight; wrapMode: Text.Wrap; maximumLineCount: 2
-                                        }
-                                        Label { visible: place.enabled; text: place.player ? "⇄" : "↻"; color: root.palette.windowText }
                                     }
                                 }
                             }
                         }
                     }
                 }
-            }
-            Label { horizontalAlignment:Text.AlignHCenter; visible: root.players.length<root.game.capacity; text: qsTr("Bots fill empty seats at launch."); color: root.palette.placeholderText; wrapMode: Text.Wrap; Layout.fillWidth: true }
-            PlayButton {
-                objectName: "arcadeLaunch"; visible: root.owner
-                glyph: "play"
-                text: qsTr("Start game")
-                enabled: new Set(root.game.sides||[]).size===root.game.teams
-                onClicked: root.pane.act("launch")
+                Label { horizontalAlignment:Text.AlignHCenter; visible: root.players.length<root.game.capacity; text: qsTr("Bots fill empty seats at launch."); color: root.palette.placeholderText; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                PlayButton {
+                    objectName: "arcadeLaunch"; visible: root.owner
+                    glyph: "play"
+                    text: qsTr("Start game")
+                    enabled: new Set(root.game.sides||[]).size===root.game.teams
+                    onClicked: root.pane.act("launch")
+                }
             }
         }
     }
@@ -567,7 +593,10 @@ Item {
                 // Leave room for the first rows even when a whole squad wins together.
                 readonly property real room: root.height-154-Math.min(8,podium.rows.length)*42-(podium.echo ? 72 : 0)
                 Layout.fillWidth: true
-                Layout.preferredHeight: art ? Math.min(244,root.height*.34,room) : title.implicitHeight+6
+                readonly property bool inlineWinner: !art && podium.champions.length===1 && !root.dataState.gallery
+                readonly property int inlineDiameter: 48
+                Layout.preferredHeight: art ? Math.min(244,root.height*.34,room) :
+                    Math.max(inlineWinner ? 52 : 0,title.implicitHeight+6)
                 ArcadeBanner {
                     anchors.fill: parent; visible: summary.art
                     gameId: root.game.game || ""
@@ -580,31 +609,32 @@ Item {
                             GradientStop { position:1; color:"#f00e1023" }
                         }
                     }
-                    Row {
-                        id: laureates
-                        readonly property real space: parent.height-title.implicitHeight-14
-                        readonly property real diameter: Math.max(0,Math.min(126,space*.83,
-                            (parent.width-22)/Math.max(1,podium.champions.length)-5))
-                        visible: diameter>=28
-                        spacing: 5; anchors.horizontalCenter: parent.horizontalCenter
-                        y: (space-height)/2+4
-                        Repeater {
-                            model: podium.champions
-                            delegate: Rectangle {
-                                id: medal
-                                required property var modelData
-                                width: laureates.diameter; height: width; radius: width/2
-                                color:"#ffdc7f"; border.color:"#fff1be"; border.width:1
-                                scale: .78+.22*resultScreen.opacity
-                                ArcadeBurst {
-                                    anchors.centerIn: parent; width:parent.width*1.72; height:width
-                                    progress: Math.max(0,(resultScreen.opacity-.36)/.64)
-                                }
-                                Portrait {
-                                    objectName:"arcadeChampion_"+pos
-                                    pos: medal.modelData.pos
-                                    anchors.centerIn: parent; width:Math.max(0,parent.width-7); height:width
-                                }
+                }
+                Row {
+                    id: laureates
+                    readonly property real space: parent.height-title.implicitHeight-14
+                    readonly property real diameter: summary.inlineWinner ? summary.inlineDiameter : Math.max(0,Math.min(126,space*.83,
+                        (parent.width-22)/Math.max(1,podium.champions.length)-5))
+                    visible: (summary.art || summary.inlineWinner) && diameter>=28
+                    spacing: 5
+                    x: (parent.width-width-(summary.inlineWinner ? title.paintedWidth+8 : 0))/2
+                    y: summary.inlineWinner ? (parent.height-height)/2 : (space-height)/2+4
+                    Repeater {
+                        model: podium.champions
+                        delegate: Rectangle {
+                            id: medal
+                            required property var modelData
+                            width: laureates.diameter; height: width; radius: width/2
+                            color:"#ffdc7f"; border.color:"#fff1be"; border.width:1
+                            scale: .78+.22*resultScreen.opacity
+                            ArcadeBurst {
+                                anchors.centerIn: parent; width:parent.width*1.72; height:width
+                                progress: Math.max(0,(resultScreen.opacity-.36)/.64)
+                            }
+                            Portrait {
+                                objectName:"arcadeChampion_"+pos
+                                pos: medal.modelData.pos
+                                anchors.centerIn: parent; width:Math.max(0,parent.width-7); height:width
                             }
                         }
                     }
@@ -612,8 +642,10 @@ Item {
                 Label {
                     id: title
                     objectName: "arcadeOutcome"
+                    readonly property real leading: summary.inlineWinner ? summary.inlineDiameter+8 : 0
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: parent.width-20
+                    anchors.horizontalCenterOffset: leading/2
+                    width: Math.max(0,parent.width-20-leading)
                     y: summary.art && (root.cancelled || (laureates.visible && podium.champions.length)) ? parent.height-height-14 : (parent.height-height)/2
                     color: summary.art ? "white" : root.palette.windowText
                     horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap

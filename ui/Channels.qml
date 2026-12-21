@@ -3819,10 +3819,10 @@ PanelWindow {
         y: mainLayout.y + panes.y + panes.height - height
         property bool showInvitation: false
         // Space for the grip, composer, unread message and invitation actions.
-        readonly property real minimumHeight: showInvitation ? Math.min(panes.height*.7,6*Theme.touchTarget+Theme.fontSize(22))
+        readonly property real minimumHeight: showInvitation ? 6*Theme.touchTarget+Theme.fontSize(22)
                                                             : root.mobileKeyboard ? 244 : 182
         height: root.sceneDetails ? Math.max(1, panes.height-Math.min(130,panes.height*.19)) :
-                Math.min(Math.max(0,panes.height-(root.studioSelected ? 160 : 0)), Math.max(minimumHeight, panes.height * root.drawerFraction))
+                Math.min(Math.max(0,panes.height-(root.studioSelected && !showInvitation ? 160 : 0)), Math.max(minimumHeight, panes.height * root.drawerFraction))
         radius: gamePane.visible ? 0 : Theme.panelRadius; color: root.scenePalette.alternateBase; clip: true
         function resize(pixels) {
             showInvitation = false
