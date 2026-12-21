@@ -559,6 +559,8 @@ Item {
             Item { visible: root.cancelled; Layout.fillHeight: true }
             Item {
                 id: summary
+                // In landscape, announce the winner beside the team score instead of twice.
+                visible: !standings.compact
                 Layout.maximumWidth: root.cancelled ? 450 : root.width
                 Layout.alignment: Qt.AlignHCenter
                 readonly property bool art: !root.dataState.gallery && root.height>=(podium.echo && !root.cancelled ? 480 : 360) && room>=98
@@ -654,6 +656,8 @@ Item {
                 text: qsTranslate("GamePane","Defeat"); font.bold: true; font.pixelSize: Theme.fontSize(17)
             }
             Flow {
+                id: standings
+                readonly property bool compact: visible && !!root.winner && root.height<300
                 Layout.fillWidth: true; spacing: 5; visible: root.game.teams>1 && root.teams && podium.rows.length
                 Repeater {
                     model: parent.visible ? root.game.teams : 0
@@ -668,7 +672,9 @@ Item {
                             : seats.reduce((s,p)=>s+p.score,0)
                         team: index; height: 28
                         width: Math.min(root.width-6,implicitWidth+12)
-                        label: !seats.length ? "" : (champion?"♛  ":root.winner?"×  ":"") + root.teamName(index) +
+                        label: !seats.length ? "" : (champion && standings.compact
+                            ? qsTranslate("GameCard","%1 wins!").arg(root.teamName(index))
+                            : (champion?"♛  ":root.winner?"×  ":"") + root.teamName(index)) +
                             (root.party ? "  Ø "+(total/seats.length).toFixed(1) : "  "+total+(root.game.game==="relic"?"/2":" ★"))
                     }
                 }

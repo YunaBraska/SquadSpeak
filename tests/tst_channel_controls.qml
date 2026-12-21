@@ -8139,6 +8139,33 @@ TestCase {
         verify(camera.contains(p),"The castle should be on screen on the first frame")
         verify(pane.game.data.sites.length>0)
     }
+    function test_stormPersonalRankMatchesTheWinningTeamRows() {
+        resizeGameWindow(568,320)
+        const game=fixtures.stormResult()
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>!!child("arcadeResultsTable"))
+        tryCompare(child("arcadeResults").parent,"opacity",1)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/storm-landscape.png"))
+        const table=child("arcadeResultsTable"), jump=child("arcadePersonalRank")
+        const player=game.players.findIndex(p=>p.id===game.owner)
+        const name=child("arcadeName_"+player)
+        verify(table.height>=2*name.height,"Compare two players at once ("+table.height+" of "+2*name.height+")")
+        const expected=game.players.filter(p=>p.team===game.players[player].team && p.score>game.players[player].score).length+1
+        if (table.contentHeight>table.height) {
+            verify(jump.text.startsWith("#"+expected+" "))
+            verify(fixtures.pressAccessible(jump))
+        }
+        tryVerify(()=>{ const y=name.mapToItem(table,0,0).y;return y>=-.5 && y+name.height<=table.height+.5 })
+        compare(child("arcadeRank_"+player)?.text,String(expected),"Winning teammates keep their individual ranks")
+        if(imageDirectory.length) {
+            wait(280)
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/storm-own-place.png"))
+        }
+    }
+
     function test_stormResultsShowTheSameTeamPointsAsTheLastTick() {
         resizeGameWindow(390,760)
         const game=fixtures.stormResult()

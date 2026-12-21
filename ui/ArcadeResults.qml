@@ -73,7 +73,7 @@ Item {
             onClicked:{
                 resultsScroll.cancelFlick()
                 follow.stop()
-                const y=rowTop-(resultsScroll.height-podium.rowHeight)/2
+                const y=rowTop-Math.floor(resultsScroll.height/(2*podium.rowHeight))*podium.rowHeight
                 follow.to=Math.max(0,Math.min(resultsScroll.contentHeight-resultsScroll.height,y))
                 if(Theme.reducedMotion) resultsScroll.contentY=follow.to
                 else follow.start()
@@ -146,11 +146,15 @@ Item {
                         width: podium.identityWidth; height: parent.height
                         Label {
                             id: rank
+                            objectName: "arcadeRank_"+entry.modelData.pos
+                            readonly property bool trophy: entry.isWinner && !podium.teams
                             x: 5; width: 19*podium.uiScale; height: parent.height
-                            text: entry.isWinner ? "" : entry.place
-                            font.pixelSize: Theme.fontSize(Math.round(13*podium.uiScale)); color: podium.palette.placeholderText
+                            text: trophy ? "" : entry.place
+                            font.pixelSize: Theme.fontSize(Math.round(13*podium.uiScale))
+                            font.bold: entry.isWinner
+                            color: entry.isWinner ? podium.palette.windowText : podium.palette.placeholderText
                             Glyph {
-                                visible: entry.isWinner; symbol: "trophy"
+                                visible: rank.trophy; symbol: "trophy"
                                 anchors.centerIn: parent; width: parent.width; height: width
                                 color: "#ffda77"
                                 description: qsTranslate("GamePane","Victory")
