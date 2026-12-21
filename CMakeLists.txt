@@ -1044,9 +1044,8 @@ if(BUILD_TESTING)
     add_test(NAME scene_environment COMMAND controls_tests -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_environment.qml")
     set_tests_properties(scene_environment PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=${ui_test_platform};QT_QUICK_BACKEND=software;QT_QUICK_CONTROLS_STYLE=Basic")
-    add_test(NAME channel_controls COMMAND ${controls_test_command} -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_channel_controls.qml"
-        -o "${CMAKE_BINARY_DIR}/smoke/channel-controls.xml,junitxml"
-        -o "${CMAKE_BINARY_DIR}/smoke/channel-controls-timing.xml,xml" -o -,txt)
+    add_test(NAME channel_controls COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_channel_controls.py"
+        ${controls_test_command} -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_channel_controls.qml")
     # Omitting TIMEOUT inherits CTest's 1500 s default, which cuts the
     # desktop suite off mid-run. Keep the CI job watchdog as the deadline.
     set_tests_properties(channel_controls PROPERTIES

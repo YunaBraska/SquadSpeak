@@ -301,6 +301,12 @@ before opening a device. Tests requiring a real device report a skip. For a
 dedicated audio run, use `SQUADSPEAK_TEST_AUDIO_IO=1 ctest --test-dir BUILD -j1 -R '^(native_audio_output|native_notification_.*|audio_controls|channel_controls)$'`.
 The macOS CI runner opts in automatically. The application does not read this flag.
 
+The desktop `channel_controls` test uses Qt's function list to distribute
+offscreen journeys across up to four processes. Each keeps its data rows
+together and writes reports and screenshots to `BUILD/smoke/channel-*`.
+Set `CTEST_PARALLEL_LEVEL=1` to reproduce a single-process run. Native
+Windows tests always share one desktop and run sequentially.
+
 ### Device checks with limited human time
 
 The maintainer runs and diagnoses automation before asking someone to test.

@@ -176,7 +176,8 @@ run_ctest() {
     fi
     # Hosted runners own their audio session. Local test runs stay device-free.
     if test "${GITHUB_ACTIONS:-}" = true; then export SQUADSPEAK_TEST_AUDIO_IO=1; fi
-    QT_LOGGING_RULES='squadspeak.discovery.debug=true' ctest --parallel "${CTEST_PARALLEL_LEVEL:-4}" --test-dir "$build_root/app" --output-on-failure --no-tests=error \
+    export CTEST_PARALLEL_LEVEL="${CTEST_PARALLEL_LEVEL:-4}"
+    QT_LOGGING_RULES='squadspeak.discovery.debug=true' ctest --parallel "$CTEST_PARALLEL_LEVEL" --test-dir "$build_root/app" --output-on-failure --no-tests=error \
         --output-junit "$build_root/artifacts/ctest.xml" --output-log "$build_root/artifacts/ctest.log" "$@"
 }
 run_ctest || result=$?
