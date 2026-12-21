@@ -1450,7 +1450,7 @@ ArcadeBoard {
             const damage=qsTranslate("ArcadePane","Damage"), reach=qsTranslate("ForestBoard","Range")
             const effects=[qsTranslate("ArcadePane","Gold")+" / "+qsTr("Wood")+" +3",damage+" +6",
                 damage+" +6  ↑", "♟ +2",reach+" +1  ⚔ +4",people[3]+"  ◎ +1", "⚔ +2   ⛨ +2",
-                "✦ +6   ♥ +5",people[6]+" +12"]
+                "★ +6   ♥ +5",people[6]+" +12"]
             if(k<9) choices.push({id:"research",icon:"research",name:effects[k],hint:learned?"✓":"",
                 cost:learned?[]:costs.build[k].research,
                 lock:learned || sites.some(v=>v[1]===seat && v[2]===k && v[4]===3)})

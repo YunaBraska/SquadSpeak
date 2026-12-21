@@ -40,7 +40,7 @@ ArcadeBoard {
     readonly property var elements: ["❄","✹","ϟ","≋"]
     readonly property var threatNames: [qsTranslate("GameExample","Enemy"), qsTr("Speed"),
                                         qsTranslate("ArcadeInfo","Escort"), qsTr("Air"), qsTranslate("GameExample","Boss")]
-    readonly property var bonusIcons: ["✦","ϟ","◎","✷","☠","♥"]
+    readonly property var bonusIcons: ["★","ϟ","◎","✷","☠","♥"]
     readonly property var bonusValues: ["+1","+15%","+½","+0.2s","+1/s","+2"]
     readonly property var bonusNames: [qsTranslate("ArcadePane","Damage"),qsTr("Speed"),qsTr("Range"),qsTr("Stun"),qsTr("Poison"),qsTr("Health")]
     function perks(t) {
@@ -96,7 +96,7 @@ ArcadeBoard {
             ArcadeToken.Coin { anchors.fill: parent }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter; y:-14
-                text:"+"+amount+" ✦"; color:"#ffe18a"; style:Text.Outline; styleColor:"#4c2c14"
+                text:"+"+amount+" ★"; color:"#ffe18a"; style:Text.Outline; styleColor:"#4c2c14"
                 font.bold:true; font.pixelSize:15
             }
         }
@@ -591,7 +591,15 @@ ArcadeBoard {
                     if (gate===undefined) return Qt.point(.5,.5)
                     return Qt.point((root.cellX(gate)+.5)/root.side,(root.cellY(gate)+.5)/root.side)
                 }
-                detailZoom: Math.max(1.4,(width>=640 ? 27:36)*root.side/Math.max(1,mapWidth))
+                readonly property real crystalTiles: 2.35
+                detailZoom: {
+                    // Frame the gate and the far edge of the crystal together
+                    // when they fit without shrinking build targets below 27 px.
+                    const span = Math.abs(home.x-.5)>Math.abs(home.y-.5) ? width : height
+                    const fit = (span-4)*2/(root.side+crystalTiles)
+                    const tile = width>=640 ? 27 : Math.max(27,Math.min(36,fit))
+                    return Math.max(1.4,tile*root.side/Math.max(1,mapWidth))
+                }
                 onMovementStarted: { root.selectedCell = -1; root.cursorCell = -1; root.invalidCell=-1;invalidMark.stop() }
                 onZoomChanged: root.selectedCell = -1
                 ArcadeLandscape { id:forestAtmosphere; parent: viewport; z: -1; scene: "forest"; match: root.game.id || ""
@@ -934,7 +942,7 @@ ArcadeBoard {
                 SceneCanvas {
                     objectName: "forestStar"
                     x: (parent.width-width)/2; y: (parent.height-height)/2
-                    width: Math.max(30,board.tile*2.35); height: width
+                    width: Math.max(30,board.tile*viewport.crystalTiles); height: width
                     onWidthChanged: requestPaint()
                     onPaint: {
                         const ctx=getContext("2d")
@@ -1727,7 +1735,7 @@ ArcadeBoard {
                             function value(base,bonus) {return String(base)+(bonus ? " +"+bonus : "")}
                             Repeater {
                                 model:[
-                                    ["✦",towerStats.value(towerStats.baseDamage,towerStats.bonusDamage),root.bonusNames[0]],
+                                    ["★",towerStats.value(towerStats.baseDamage,towerStats.bonusDamage),root.bonusNames[0]],
                                     ["◎",towerStats.value((towerStats.baseRange/10).toFixed(1),towerStats.rangeGain ? (towerStats.rangeGain/10).toFixed(1):0),root.bonusNames[2]],
                                     ["ϟ",towerStats.interval.toFixed(1)+"s"+(towerStats.haste ? " +"+towerStats.haste+"%":""),root.bonusNames[1]],
                                     ["♥",(menu.tower.hp||0)+"/"+(menu.tower.maxHp||0),root.bonusNames[5]]
@@ -1814,7 +1822,7 @@ ArcadeBoard {
                         readonly property color ink: root.tints[kind]
                         readonly property int count: root.boosts[root.team]?.[card] || 0
                         readonly property bool risky: card===root.defenseState.risk
-                        readonly property string trade: risky ? "  ✦+3 ♥−4" : ""
+                        readonly property string trade: risky ? "  ★+3 ♥−4" : ""
                         readonly property string title: root.bonusNames[bonus]+" "+root.bonusValues[bonus]+trade
                         Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.fillHeight: true
                         padding: 5

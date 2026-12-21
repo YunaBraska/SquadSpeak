@@ -622,30 +622,32 @@ ArcadeBoard {
                     Text {text:(root.d.moves||0)+"/"+(root.d.limit||0);color:"#d4d7b8";font.pixelSize:11}
                 }
                 TerritoryToggle {visible:!hud.twoRows}
-                Row {
-                    visible:!hud.twoRows;spacing:3
-                    Text {text:"✦ 3·2·2";color:"#e5d5a1";font.pixelSize:12;anchors.verticalCenter:parent.verticalCenter}
-                    Repeater {
-                        model:root.d.contracts||[]
-                        TileImage {required property int modelData;terrainId:modelData;mask:10;width:hud.compact?22:29;height:width}
-                    }
-                }
+                Contracts {visible:!hud.twoRows}
             }
             RowLayout {
                 visible:hud.twoRows;Layout.fillWidth:true;spacing:5
                 TerritoryToggle {}
                 Item {Layout.fillWidth:true}
                 Text {text:(root.d.moves||0)+"/"+(root.d.limit||0);color:"#d4d7b8";font.pixelSize:10}
-                Text {text:"✦ 3·2·2";color:"#e5d5a1";font.pixelSize:11}
-                Repeater {
-                    model:root.d.contracts||[]
-                    TileImage {required property int modelData;terrainId:modelData;mask:10;Layout.preferredWidth:23;Layout.preferredHeight:23}
-                }
+                Contracts {}
             }
             Rectangle {
                 Layout.fillWidth:true;Layout.preferredHeight:2;radius:1;color:"#546863"
                 Rectangle {width:parent.width*Math.min(1,(root.d.moves||0)/Math.max(1,root.d.limit||1));height:parent.height;radius:1;color:"#cbb77d"}
             }
+        }
+    }
+    component Contracts:Row {
+        spacing:3
+        Glyph {
+            anchors.verticalCenter:parent.verticalCenter
+            symbol:"arcade-bounty";color:"#e5d5a1";width:13;height:width
+            description:Info.variantName("bounty")
+        }
+        Text {text:"3·2·2";color:"#e5d5a1";font.pixelSize:hud.twoRows?11:12;anchors.verticalCenter:parent.verticalCenter}
+        Repeater {
+            model:root.d.contracts||[]
+            TileImage {required property int modelData;terrainId:modelData;mask:10;width:hud.twoRows?23:hud.compact?22:29;height:width}
         }
     }
     component TerritoryToggle:Button {

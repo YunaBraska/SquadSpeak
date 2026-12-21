@@ -142,7 +142,7 @@ Item {
         case "loot": return [score(qsTr("Chests")),column("♥",i=>d.life[i])]
         case "convoy": return [points,column(qsTr("Hits"),i=>d.stats[i][1]),column("⚓ ↓",i=>d.stats[i][2]),
                               column("◎ +",i=>d.stats[i][3]),column(qsTr("Saves"),i=>d.stats[i][4],1,"⬡")]
-        case "funken": return [points,column("⚑",i=>points.read(i)-d.bonuses[i]),column("✦",i=>d.bonuses[i])]
+        case "funken": return [points,column("⚑",i=>points.read(i)-d.bonuses[i]),column("★",i=>d.bonuses[i])]
         case "echo": return [points,column(qsTranslate("EchoBoard","Clues"),i=>d.results[i][0]),
                             column(qsTranslate("EchoBoard","Rescue"),i=>d.results[i][1],1,"SOS"),
                             column(qsTranslate("EchoBoard","Relays"),i=>d.results[i][2]),
@@ -222,26 +222,32 @@ Item {
             Flickable {
                 id: lobbyOptions
                 Layout.fillWidth: true; Layout.preferredWidth: 1
-                Layout.fillHeight: lobby.split
-                Layout.preferredHeight: settings.implicitHeight
+                // Let the options yield to the roster and Start. Crop the art
+                // before making any interactive settings scroll.
+                readonly property real artHeight: lobby.compact ? 0 : Math.min(170,root.height*.22)
+                Layout.fillHeight: true
+                Layout.preferredHeight: settings.implicitHeight + (artHeight ? artHeight+lobby.rowSpacing : 0)
+                Layout.maximumHeight: lobby.split ? Number.POSITIVE_INFINITY : Layout.preferredHeight
                 Layout.minimumHeight: 44
-                contentHeight: settings.implicitHeight
+                contentHeight: settings.y + settings.implicitHeight
                 clip: true
                 interactive: contentHeight>height
                 flickableDirection: Flickable.VerticalFlick
                 ScrollBar.vertical: ScrollBar {}
+                ArcadeBanner {
+                    id: lobbyBanner
+                    gameId: root.game.game || ""
+                    surround: root.palette.window
+                    width: lobbyOptions.width
+                    height: Math.max(0, Math.min(lobbyOptions.artHeight,
+                                lobbyOptions.height-settings.implicitHeight-lobby.rowSpacing))
+                    visible: height>=Theme.touchTarget
+                }
                 ColumnLayout {
                     id: settings
+                    y: lobbyBanner.visible ? lobbyBanner.height+lobby.rowSpacing : 0
                     width: lobbyOptions.width
                     spacing: lobby.rowSpacing
-                    ArcadeBanner {
-                        visible: !lobby.compact
-                        gameId: root.game.game || ""
-                        surround: root.palette.window
-                        Layout.fillWidth: true
-                        Layout.minimumHeight:0
-                        Layout.preferredHeight: Math.min(170,root.height*.22)
-                    }
                     Label {
                         objectName:"echoBriefing"
                         visible:root.game.game==="echo"
@@ -555,7 +561,10 @@ Item {
             if (file) setSource(file+"Board.qml",{arcade:root})
             else source=""
         }
-        onLoaded: (item as Item).forceActiveFocus()
+        // A remote launch may arrive while the guest is typing in chat.
+        // Select the board inside the game without focusing the whole window.
+        focus: active
+        onLoaded: (item as Item).focus = true
     }
     Loader {
         id: resultScreen

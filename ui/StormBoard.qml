@@ -399,7 +399,7 @@ ArcadeBoard {
                         visible:beacon.gold || root.d.nextGold===beacon.index
                         x:parent.width-width*.33; y:-height*.5
                         font.pixelSize:Math.max(14,parent.height*.72); font.bold:true
-                        text:beacon.gold ? "✦" : "◇"; color:beacon.gold?"#ffdb68":"#fff7c0"
+                        text:beacon.gold ? "★" : "◇"; color:beacon.gold?"#ffdb68":"#fff7c0"
                         style:Text.Outline; styleColor:"#483546"
                     }
                 }

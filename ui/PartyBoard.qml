@@ -606,9 +606,10 @@ ArcadeBoard {
                             rotation:(index-1)*20*parent.spread
                             ink:"#534063"; lit:false; marked:false; down:false
                             z:index===1 ? 2 : 1
-                            Text {
-                                anchors.centerIn:parent; text:"✦";color:"#ffe1a0"
-                                font.pixelSize:Math.max(9,parent.width*.55)
+                            Glyph {
+                                objectName:"partyCardMark_"+parent.index
+                                anchors.centerIn:parent;symbol:"arcade-bounty";color:"#ffe1a0"
+                                width:Math.max(10,parent.width*.5);height:width
                                 Accessible.ignored:true
                             }
                         }
@@ -663,7 +664,7 @@ ArcadeBoard {
                                     model:choices.cards ? 2 : 0
                                     Text {
                                         required property int index
-                                        text:"✧  ✦  ✧"; color:"#f2c88a";Accessible.ignored:true
+                                        text:"☆  ★  ☆"; color:"#f2c88a";Accessible.ignored:true
                                         font.pixelSize:Math.min(18,face.height*.09)
                                         anchors.horizontalCenter:face.horizontalCenter
                                         y:(index ? .78 : .22)*face.height-height/2
@@ -720,7 +721,7 @@ ArcadeBoard {
             visible: root.guess; Layout.fillWidth:true
             Text {
                 visible:!!root.d.helper
-                text:root.game.players?.[root.d.turn]?.computer ? "✦ → ⚡ ×1.5" : "✦ →"
+                text:root.game.players?.[root.d.turn]?.computer ? "★ → ⚡ ×1.5" : "★ →"
                 color:"#ffdf9a"
             }
             EntryField {
@@ -729,7 +730,7 @@ ArcadeBoard {
                 Accessible.name: placeholderText
                 Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.minimumHeight:44
                 maximumLength: root.d.helper?18:48
-                placeholderText: root.d.helper ? "✦ → ?  ×1" : root.drawing ? qsTr("Guess the drawing") : qsTr("Letter or word")
+                placeholderText: root.d.helper ? "★ → ?  ×1" : root.drawing ? qsTr("Guess the drawing") : qsTr("Letter or word")
                 // Match the word alphabet, including combining marks and curly apostrophes.
                 validator: RegularExpressionValidator { regularExpression: /\s*\p{L}[\p{L}\p{M} '’-]*/ }
                 readonly property string upper: text.trim().toLocaleUpperCase(Qt.locale(root.game.language||"en")).replace(/’/g,"'")

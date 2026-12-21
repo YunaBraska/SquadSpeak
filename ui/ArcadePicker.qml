@@ -96,7 +96,7 @@ Popup {
                         readonly property var config: root.rules[modelData]
                         readonly property var seats: config.sizes
                         readonly property string count: (seats[seats.length-1]-seats[0]+1!==seats.length && seats.length<=4) ? seats.join("·") : seats[0]+"–"+seats[seats.length-1]
-                        readonly property string format: modelData==="funken" ? "✧" : modelData==="echo" ? "♥" :
+                        readonly property string format: modelData==="funken" ? "☆" : modelData==="echo" ? "♥" :
                             ["cloud","storm","frontier","convoy","relic","elements","word","draw"].includes(modelData) ? "⚑" :
                             ["forest","neon"].includes(modelData) ? "⚑ / ◉" : "◉"
                         readonly property string clock: config.seconds>0 ? Info.clock(config.seconds) + (["word","draw"].includes(modelData) ? " ↻" : "") : "∞"

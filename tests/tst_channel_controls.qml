@@ -3913,6 +3913,27 @@ TestCase {
         details.close()
     }
 
+    function wardrobePortrait(child, id) {
+        let button
+        tryVerify(()=>{
+            button=child("studioHead_"+id)
+            if(!button?.visible || !button.picked)return false
+            const list=button.ListView.view
+            const x=button.mapToItem(list,0,0).x
+            return x>=-1 && x+button.width<=list.width+1 && fixtures.portraitHasDetail(button.contentItem)
+        },5000,"Show the selected portrait in the visible part of the wardrobe")
+        return button
+    }
+    function chooseFirstOtherPortrait(child, profile) {
+        const target=profile.avatars[Number(profile.avatar===profile.avatars[0])]
+        const list=wardrobePortrait(child,profile.avatar).ListView.view
+        list.positionViewAtBeginning()
+        tryVerify(()=>!!child("studioHead_"+target)?.visible)
+        verify(waitForFrame(list))
+        mouseClick(child("studioHead_"+target))
+        tryCompare(profile,"avatar",target)
+        wardrobePortrait(child,target)
+    }
     function test_guestWardrobeEditsOnlyTheVisitorProfile() {
         const original={name:remoteSession.userName, avatar:remoteSession.avatar}
         const owner={name:session.userName, avatar:session.avatar}
@@ -3937,13 +3958,7 @@ TestCase {
             keyClick(Qt.Key_Z)
             keyClick(Qt.Key_Return)
             tryCompare(remoteSession,"userName","z")
-            const target=remoteSession.avatars[Number(original.avatar===remoteSession.avatars[0])]
-            const list=child("studioHead_"+original.avatar).ListView.view
-            list.positionViewAtBeginning()
-            tryVerify(()=>!!child("studioHead_"+target)?.visible)
-            verify(waitForFrame(controllerView.contentItem))
-            mouseClick(child("studioHead_"+target))
-            tryCompare(remoteSession,"avatar",target)
+            chooseFirstOtherPortrait(child,remoteSession)
             compare(session.userName,owner.name)
             compare(session.avatar,owner.avatar)
         } finally {
@@ -6215,7 +6230,7 @@ TestCase {
             compare(Math.abs(studio.me.x-2)+Math.abs(studio.me.y-4),1)
             if(imageDirectory.length) {
                 verify(waitForPolish(view))
-                tryVerify(()=>fixtures.portraitHasDetail(child("studioHead_"+session.avatars[3]).contentItem))
+                wardrobePortrait(child,session.avatar)
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/wardrobe-desktop.png"))
             }
@@ -8144,6 +8159,11 @@ TestCase {
         const picker=()=>visualChild(guest.contentItem,"partyPicker")
         tryVerify(()=>!!picker()?.visible,1200,"Show the player choosing the word")
         compare(picker().seat,guest.game.data.author)
+        for (let i=0;i<3;i++) {
+            const mark=visualChild(guest.contentItem,"partyCardMark_"+i)
+            verify(mark?.visible && mark.width>=10 && mark.height>=10,
+                   "Each hidden choice needs a legible card back without a symbol font")
+        }
         verify(!visualChild(guest.contentItem,"secret_0"))
         tryVerify(()=>!!visualChild(host.contentItem,"secret_0")?.visible)
         if(imageDirectory.length) {
@@ -8345,15 +8365,22 @@ TestCase {
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/storm-totals.png"))
         }
+        // Mobile windows can stay fullscreen. Resize the actual results surface
+        // so the desktop typography check really runs against a wide table.
+        pane.anchors.fill=null
         for(const [w,h] of [[320,568],[1120,760]]) {
             resizeGameWindow(w,h)
+            pane.width=w
+            pane.height=h
             verify(waitForFrame(view.contentItem))
+            tryCompare(visualChild(pane.contentItem,"arcadeResultsTable"),"width",w)
             for(const [i,player] of game.players.entries()) {
                 const team=visualChild(pane.contentItem,"arcadeRankTeam_"+i)
                 verify(!team.truncated && team.paintedWidth<=team.width+1,player.name+" at "+w)
                 if(w>=1000) verify(team.font.pixelSize>=16 && team.height>=18,"Team names should scale with the table")
             }
-            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/storm-totals-"+w+".png"))
+            if(imageDirectory.length && view.width===w && view.height===h)
+                verify(fixtures.saveWindow(view,imageDirectory+"/storm-totals-"+w+".png"))
         }
     }
 
@@ -8549,6 +8576,37 @@ TestCase {
         tryVerify(()=>!visualChild(host.contentItem,"cloudBreakthrough"))
     }
 
+    function test_guestCanFinishTypingWhileTheHostStartsTheGame_data() {
+        return [{tag:"wide", width:1100, game:"neon"}, {tag:"narrow", width:390, game:"trail"}]
+    }
+    function test_guestCanFinishTypingWhileTheHostStartsTheGame(row) {
+        controllerView.width=row.width
+        controllerView.height=760
+        const {host,guest}=joinArcadeFromChat({game:row.game,capacity:4,teams:row.game==="trail"?4:2})
+        controllerView.requestActivate()
+        tryCompare(controllerView,"active",true)
+        const toggle=findChild(controllerView,"panelChat")
+        mouseClick(toggle)
+        const draft=findChild(findChild(controllerView,"chatPanel"),"chatDraft")
+        tryVerify(()=>draft.visible && draft.enabled)
+        verifyLayout(controllerView)
+        mouseClick(draft)
+        tryCompare(draft,"activeFocus",true)
+        draft.selectAll()
+        keyClick(Qt.Key_D)
+        tryCompare(draft,"text","d")
+        verify(host.act("launch"))
+        let field
+        tryVerify(()=>{field=visualChild(guest.contentItem,"board_"+row.game);return field?.item?.visible})
+        verify(draft.activeFocus)
+        keyClick(Qt.Key_Space)
+        keyClick(Qt.Key_W)
+        tryCompare(draft,"text","d w")
+        keyClick(Qt.Key_Return)
+        tryVerify(()=>channel.messages.some(m=>m.text==="d w" && m.sender===remoteChannel.ownId))
+        mouseClick(toggle)
+        tryCompare(field.item,"activeFocus",true)
+    }
     function test_arcadeGuestJoinsFromChatUntilHostLaunches() {
         const {host,guest}=joinArcadeFromChat({game:"trail",capacity:6,teams:6,duration:90})
         verify(!visualChild(guest.contentItem,"gameRadio").visible)
@@ -9533,6 +9591,7 @@ TestCase {
              {tag:"draw-relay",game:"draw",mode:"relay",narrow:true},
              ...["word","draw","forest","neon"].map(game=>({tag:game+"-landscape",game,narrow:true,width:568,height:320})),
              {tag:"word-hints",game:"word",mode:"hints",narrow:true},
+             {tag:"neon-short",game:"neon",narrow:true,width:393,height:611},
              {tag:"neon-control",game:"neon",mode:"control",narrow:true},
              {tag:"neon-sixteen",game:"neon",targetCapacity:16,narrow:true},
              ...["loops","territory","shed","baton","bounty","symbiosis"].map(mode=>({tag:"trail-"+mode,game:"trail",mode:mode,narrow:true})),
@@ -9889,6 +9948,10 @@ TestCase {
         if (["cloud","storm","frontier","neon","islands"].includes(data.game)) {
             const progress=visualChild(pane.contentItem,"arcadeProgress")
             verify(progress && progress.visible && !progress.truncated,"Progress fits the existing header")
+            if(data.game==="neon" || data.game==="islands") {
+                const objective=visualChild(pane.contentItem,"arcadeObjective")
+                verify(objective?.visible && objective.width>=12,"Show the goal flag independently of the platform font")
+            }
             if(data.game==="neon") {
                 const team=pane.players.filter(p=>p.team===pane.players[0].team).reduce((n,p)=>n+p.score,0)
                 const goal=pane.game.data.goal
@@ -10647,6 +10710,12 @@ TestCase {
                 verify(viewport.enlarged,"Mobile starts close enough to aim at the opening gate")
             const star=visualChild(pane.contentItem,"forestStar")
             verify(star && star.visible)
+            if (data.tag==="forest-narrow") {
+                const crystal=star.mapToItem(viewport,0,0,star.width,star.height)
+                verify(crystal.y>=0 && crystal.y+crystal.height<=viewport.height,
+                       "Show the complete crystal and gate together on entry: "+crystal+" in "+viewport.height)
+                verify(map.width/side>=27,"Preserve build targets when framing the crystal")
+            }
             for(const path of state.paths) compare(path[path.length-1], Math.floor(side*side/2))
             function tap(x,y) {
                 const finger=touchEvent(map)
@@ -11943,10 +12012,12 @@ TestCase {
         }
         if (imageDirectory.length > 0) verify(fixtures.saveWindow(view, imageDirectory + "/avatar-catalog.png"))
         portraitGallery.online = false
-        for (let i = 0; i < session.avatars.length; ++i) {
-            const avatar = findChild(galleryPortraits.itemAt(i), "avatarCanvas").parent
-            tryVerify(function() { return fixtures.portraitHasDetail(avatar, true) }, 5000, session.avatars[i] + " remains visible offline")
-        }
+        // The entire gallery repaints on the next frame. Sample all portraits
+        // from that frame instead of grabbing the window once per avatar.
+        verify(waitForFrame(portraitGallery))
+        const offline = session.avatars.map((_, i) => findChild(galleryPortraits.itemAt(i), "avatarCanvas").parent)
+        tryVerify(() => fixtures.portraitsHaveDetail(offline, true), 5000,
+                  "All portraits remain visible and grayscale offline")
         if (imageDirectory.length > 0) verify(fixtures.saveWindow(view, imageDirectory + "/avatar-catalog-offline.png"))
         portraitGallery.visible = false
     }
@@ -13965,9 +14036,15 @@ TestCase {
                     }
                 }
                 verify(label.paintedWidth <= label.width + 1, "Translated labels must wrap without clipping")
-                verify(setting.height <= Math.max(44, label.implicitHeight), "Filters must not reserve a second slider row")
                 const automatic = findChild(setting, "automaticControl")
+                const value = findChild(setting, "valueLabel")
+                // Some scripts need more vertical space for the value and Auto stacked beside the slider.
+                const valueHeight = value.implicitHeight + (automatic.visible ? automatic.implicitHeight : 0)
+                verify(setting.height <= Math.ceil(Math.max(44, label.implicitHeight, valueHeight)),
+                       filter+" must fit in one row with its labels ("+setting.height+", "+valueHeight+")")
                 if (automatic.visible) {
+                    verify(value.y + value.height <= automatic.y && automatic.y + automatic.height <= setting.height,
+                           "The automatic switch must fit under the value without overlapping it")
                     const indicator = automatic.indicator
                     verify(Math.abs(indicator.x - (automatic.mirrored ? automatic.width - indicator.width : 0)) < 1,
                            "The Auto checkbox must stay beside its label in both text directions")
@@ -17653,6 +17730,8 @@ TestCase {
         const studio=openFreshOffice(), original=session.avatar, name=session.userName
         const pick=id=>visualChild(view.contentItem,id)
         try {
+            const last=session.avatars[9]
+            verify(session.setAvatar(last))
             verify(!pick("studioZoom"))
             mouseClick(pick("studio_mood"))
             verify(waitForFrame(view.contentItem))
@@ -17664,19 +17743,16 @@ TestCase {
             keyClick(Qt.Key_Q)
             keyClick(Qt.Key_Return)
             tryCompare(session,"userName","q")
-            const target=session.avatars[Number(original===session.avatars[0])]
-            mouseClick(pick("studioHead_"+target))
-            tryCompare(session,"avatar",target)
+            chooseFirstOtherPortrait(pick,session)
             verify(!!pick("studioPick_13"))
             mouseClick(pick("studioPick_13"))
             tryVerify(()=>studio.outfit[0]===13)
             mouseClick(pick("studioLook_1"))
             tryVerify(()=>!!pick("studioPick_9"))
-            tryVerify(()=>fixtures.portraitHasDetail(pick("studioHead_"+target).contentItem))
+            wardrobePortrait(pick,session.avatar)
             tryVerify(()=>fixtures.portraitHasDetail(pick("studioPortrait_"+channel.ownId)))
             if(imageDirectory.length) {
                 verify(waitForPolish(view))
-                tryVerify(()=>fixtures.portraitHasDetail(pick("studioHead_"+session.avatars[3]).contentItem))
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/wardrobe.png"))
             }
@@ -17943,6 +18019,10 @@ TestCase {
         }
         tryVerify(()=>channel.participants.some(person=>person.name===remoteSession.userName))
         tryCompare(findChild(lounge(),"externalLoungeGrid"),"count",channel.participants.length)
+        for(const client of [channel,remoteChannel])
+            tryVerify(()=>client.participants.length===2 &&
+                [session.userName,remoteSession.userName].every(name=>client.participants.some(person=>person.name===name)),
+                3000,"Only send a test message in an isolated voice room")
         verify(remoteChannel.sendChat("Presence remains alongside messages"))
         tryVerify(()=>channel.messages.some(m=>m.text==="Presence remains alongside messages"))
         tryVerify(()=>!!lounge()?.visible)

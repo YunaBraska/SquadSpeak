@@ -844,7 +844,7 @@ ArcadeBoard {
     }
     Text {
         x:parent.width*.5+24; y:parent.height*.51-height*.5
-        text:root.awarded ? "✧ +"+root.awarded : "✧"
+        text:root.awarded ? "☆ +"+root.awarded : "☆"
         color:"#baffbc"; style:Text.Outline; styleColor:"#0b2936"
         font.pixelSize:24; font.bold:true; opacity:0
         NumberAnimation on opacity { id: confirmHit; running: false; from: 1; to: 0; duration: 820 }
@@ -941,11 +941,10 @@ ArcadeBoard {
         }
         function stop(){root.strafe=0;root.forward=0;root.dirty=true;root.sendWalk()}
         Repeater {
-            model:["▲","▶","▼","◀"]
+            model:4
             Text {
                 required property int index
-                required property string modelData
-                color:"#d9faff";text:modelData;font.pixelSize:13
+                color:"#d9faff";text:"▲";rotation:90*index;font.pixelSize:13
                 x:movePad.width*(.5+.34*Math.sin(index*Math.PI/2))-width/2
                 y:movePad.height*(.5-.34*Math.cos(index*Math.PI/2))-height/2
             }

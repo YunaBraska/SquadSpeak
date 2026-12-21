@@ -466,7 +466,7 @@ ArcadeBoard {
                 opacity:flash.running ? 1 : .72
                 Text {
                     x:Math.hypot(parent.dx,parent.dy)*.5-width/2; y:-height/2
-                    text:root.move.portal ? "✦" : "➤"
+                    text:root.move.portal ? "★" : "➤"
                     font.pixelSize:Math.min(24,root.edge*.32)
                     color:"#ffecac";style:Text.Outline;styleColor:"#172846"
                 }
@@ -522,7 +522,7 @@ ArcadeBoard {
                         Timer { id:changedCard;interval:1200 }
                         color: changedCard.running ? "#80ffdb" : "#ffe4a0"; font.bold: true
                         font.underline:changedCard.running
-                        text: "✦"+team.score+(root.paired ? "\n"+root.cardSymbol(card) : "")
+                        text: "★"+team.score+(root.paired ? "\n"+root.cardSymbol(card) : "")
                         horizontalAlignment:Text.AlignHCenter; font.pixelSize:Math.min(13,team.size*.38)
                     }
                 }

@@ -484,7 +484,7 @@ ArcadeBoard {
                                 border.color:"white"
                                 Text {
                                     anchors.centerIn:parent; color:"white"; font.bold:true
-                                    text: chest.sealedBox?"▣":chest.advised?"✦":root.lamp===chest.index ? String(root.d.lantern?.[1]??0) : "?"
+                                    text: chest.sealedBox?"▣":chest.advised?"★":root.lamp===chest.index ? String(root.d.lantern?.[1]??0) : "?"
                                 }
                             }
                             ArcadeAvatar {
@@ -587,7 +587,7 @@ ArcadeBoard {
                             y:exchange.sy+dy*u+dx*arc-height/2
                             rotation:arc*120
                             color:index ? "#365467" : "#643768";border.width:2;border.color:"#ffde95"
-                            Text {anchors.centerIn:parent;text:"✦";color:"#ffe8a6";font.pixelSize:parent.width*.65}
+                            Text {anchors.centerIn:parent;text:"★";color:"#ffe8a6";font.pixelSize:parent.width*.65}
                         }
                     }
                 }

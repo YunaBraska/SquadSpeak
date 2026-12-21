@@ -346,6 +346,12 @@ Pane {
             Item { visible:!actorRow.visible; Layout.fillWidth: true }
             // The vacant turn slot in simultaneous games carries the live score.
             // Keep the full playfield and use the same units as the result table.
+            Glyph {
+                objectName:"arcadeObjective"
+                visible:progress.visible && (progress.squad || root.game.game==="islands")
+                symbol:"flag";color:root.ink;Accessible.ignored:true
+                Layout.preferredWidth:progress.font.pixelSize;Layout.preferredHeight:progress.font.pixelSize
+            }
             Label {
                 id: progress
                 objectName:"arcadeProgress"
@@ -364,8 +370,8 @@ Pane {
                 text:{
                     if(!visibleGame)return ""
                     const d=root.game.data
-                    if(squad)return d?.goal ? "⚑ "+points+"/"+d.goal : ""
-                    if(root.game.game==="islands")return "⚑ "+points+"/"+(d?.ports?.length||0)
+                    if(squad)return d?.goal ? points+"/"+d.goal : ""
+                    if(root.game.game==="islands")return points+"/"+(d?.ports?.length||0)
                     return cloud ? "♜ "+points+"   ⚔ "+defeated : "★ "+points
                 }
                 Accessible.name:cloud ? qsTranslate("ArcadePane","Damage")+" "+points+", "+
@@ -401,6 +407,7 @@ Pane {
         Loader {
             id: arcade
             active: !!root.game.arcade
+            focus: active
             anchors { top: gameHeader.bottom; topMargin: 0; left: parent.left; right: parent.right; bottom: gameError.visible ? gameError.top : parent.bottom }
             sourceComponent: ArcadePane { pane: root }
         }

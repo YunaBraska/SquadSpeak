@@ -61,7 +61,7 @@ PanelDialog {
             ["★", "🌼🌾🏛 1    🌲🛤🌊💎 2    ⛰🏘 3"],
             ["🏘", "🛤 × 2   →   ✓   ·   ♟ ↩"],
             ["✓", "1–3 ▦   +1 ★ / ▦     ·     4⁺ ▦   +2 ★ / ▦"],
-            ["✦", "+3  /  +2  /  +2    ·    ↻ 3 × 👤"],
+            ["★", "+3  /  +2  /  +2    ·    ↻ 3 × 👤"],
             ["★", qsTr("Most points wins")]]
         case "frontier": return [
             ["◆ ▤", qsTranslate("FrontierBoard","Worker")+" → "+qsTranslate("ArcadePane","Gold")+" / "+qsTranslate("FrontierBoard","Wood")],
