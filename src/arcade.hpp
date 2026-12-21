@@ -266,7 +266,7 @@ struct Arcade final {
             int pos, kind;
         };
         QVector<Piece> units;
-        int turn = 0, stone = 17, carrier = -1, moves = 0, from = -1, to = -1;
+        int turn = 0, stone = 17, carrier = -1, moves = 0, circuits = 0, from = -1, to = -1;
         QVector<int> mana, duels, cards, gates;
         int cost(int distance, int swap, const Arcade& a) const;
         static bool playable(int pos, int capacity);

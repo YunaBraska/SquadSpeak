@@ -13,6 +13,7 @@ import "ConvoyArt.js" as Convoy
 ColumnLayout {
     id: example
     required property string gameId
+    required property int capacity
     required property string variant
     required property GameBoard elements
     signal pieceHeard(string kind)
@@ -42,7 +43,13 @@ ColumnLayout {
             case "forest": return [["frost",94,29,48],[3,53,60,37],[1,280,60,37],["fire",243,92,47]]
             case "trail": return [[Info.trailFruitScores(example.variant)?2:0,266,60,32],[3,310,28,40],[4,310,92,40]]
             case "islands": return [["castle",56,55,93],["beacon",279,55,87]]
-            case "relic": return [["water",80,59,50],["relic",100,44,24],["frost",279,52,68]]
+            case "relic": {
+                const pieces=[["water",28,31,44],["relic",46,15,23],["water",28,90,44]]
+                if (example.capacity>2)
+                    pieces.push(["water",222,62,47],["relic",240,44,25],["water",303,62,47],["receive",267,94,46])
+                else pieces.push(["relic",213,58,51],["frost",302,58,62])
+                return pieces
+            }
             case "word": case "draw": return [[1,288,64,73]]
             default: return []
             }
@@ -161,10 +168,19 @@ ColumnLayout {
                     break
                 case "relic":
                     box(0,0,340,120,ink)
-                    for(let i=0;i<7;i++) for(let j=0;j<3;j++)
-                        box(3+i*48,1+j*40,46,38,i===5?"#287773":(i+j)%2?"#244658":"#1d394d")
-                    for(let i=0;i<3;i++)arrow(114+i*48,61,139+i*48,mint)
-                    badge(277,100,50,"×2",gold)
+                    for(let j=0;j<2;j++) {
+                        for(let i=0;i<3;i++)
+                            box(2+i*57,2+j*59,55,57,i===j+1?"#366058":"#213e55")
+                        arrow(51,30+j*59,84,mint)
+                    }
+                    arrow(97,89,121,mint)
+                    badge(150,90,35,"◆1","#88f6ff")
+                    box(178,2,160,116,"#1d394d")
+                    arrow(245,60,273,gold)
+                    if(example.capacity>2) {
+                        line([202,87,242,87],mint,4)
+                        line([283,87,323,87],mint,4)
+                    } else badge(300,101,44,"×2",gold)
                     break
                 case "trail":
                     box(0,0,340,120,"#1b2143")
@@ -239,7 +255,7 @@ ColumnLayout {
                         }
                     }
                 }
-                Component { id:token; ArcadeToken { kind:sample.code } }
+                Component { id:token; ArcadeToken { kind:sample.code; objectName:kind==="receive"?"relicHandoff":"" } }
                 Component {
                     id:figure
                     ArcadeFigure {

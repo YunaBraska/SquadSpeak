@@ -540,6 +540,7 @@ int Arcade::Relic::target(int i, int dst, int swap, const Arcade& a) const {
     const int n = a.capacity, perSeat = n == 2 ? 6 : 3, w = n == 2 ? 7 : 9;
     if (i < 0 || i >= units.size() || i / perSeat != turn || !playable(dst, n) || swap < -1 || swap > 2) return -2;
     const auto& p = units[i];
+    if (swap == p.kind) return -2;
     const int d = distance(p.pos, dst, n);
     const bool portal = d > 0 && gates.contains(p.pos) && gates.contains(dst);
     if (portal) {
@@ -648,27 +649,32 @@ bool Arcade::Relic::act(Arcade& a, int s, const QJsonObject& in) {
         stone = open[a.roll(open.size())];
     }
     // A portal is a shortcut for escorts. The carrier still walks one tile.
-    if (cards.value(a.sides[s], -1) == 2 && distance(from, to, n) == 1 && swap < 0)
+    if (!pass && cards.value(a.sides[s], -1) == 2 && distance(from, to, n) == 1 && swap < 0)
         mana[s] = std::min(3, mana[s] + 1);
     if (cards.value(a.sides[s], -1) == 3 && victim >= 0 && !pass) mana[s] = 3;
     ++moves;
-    if (n > 2 && moves % n == 0) {
-        std::rotate(cards.begin(), cards.begin()+1, cards.end());
-        gates.clear();
-        if ((moves / n) % 2)
-            gates = n == 4 ? QVector<int>{48,32} : n == 6 ? QVector<int>{48,31,41} : QVector<int>{48,30,32,50};
-    }
-    if (moves % (3 * n) == 0)
-        for (auto& v : mana)
-            v = std::min(3, v + 1);
+    // Count actions for the match limit, but rotate bonuses at the seat
+    // boundary. Skipping a blocked seat must not split the next circuit.
+    bool hasMove;
+    do {
+        turn = (turn + 1) % n;
+        if (turn == 0) {
+            ++circuits;
+            if (!cards.isEmpty()) {
+                std::rotate(cards.begin(), cards.begin()+1, cards.end());
+                gates.clear();
+                if (circuits % 2)
+                    gates = n == 4 ? QVector<int>{48,32} : n == 6 ? QVector<int>{48,31,41} : QVector<int>{48,30,32,50};
+            }
+            if (circuits % 3 == 0)
+                for (auto& v : mana) v = std::min(3, v + 1);
+        }
+        hasMove = mobile(a);
+    } while (!hasMove && turn != s);
     QVector<int> totals(a.teams);
     for (int j = 0; j < n; ++j)
         totals[a.sides[j]] += a.scores[j];
-    const int limit = std::max(120, n * 30);
-    do {
-        turn = (turn + 1) % n;
-    } while (n > 2 && turn != s && !mobile(a));
-    if (totals[a.sides[s]] >= 2 || moves >= limit || (turn == s && !mobile(a))) {
+    if (totals[a.sides[s]] >= 2 || moves >= std::max(120, n * 30) || !hasMove) {
         a.finished = true;
         const int best = *std::max_element(totals.cbegin(), totals.cend());
         a.winner = totals.count(best) == 1 ? a.sides.indexOf(totals.indexOf(best)) : -1;
@@ -746,13 +752,23 @@ bool Arcade::Relic::tick(Arcade& a) {
                 const int goal = carrier >= 0 ? units[carrier].pos : stone;
                 if (goal >= 0) value -= distance(dst, goal, n);
                 if (takes) value += 2;
+                if (carrier >= 0 && a.sides[carrier / count] == side && carrier / count != turn) {
+                    // Only the partner can receive a pass. Get ahead of the
+                    // carrier or clear a block instead of chasing its tail.
+                    const int ahead = homeDistance(side, goal) - homeDistance(side, dst);
+                    if (ahead > 0 && distance(dst, goal, n) == 1) value += 5 + bot.support;
+                    if (takes && ahead >= 0) value += 6;
+                }
                 // Keep cover near the next pickup instead of sending every
                 // escort after the same rival. Captures still take priority.
                 if (n > 2 && carrier >= 0 && a.sides[carrier / count] != side && !takes &&
                     bot.style != BotProfile::Bold)
                     value -= 3 * distance(dst, 40, n);
-                if (k >= 0) --value;
+                // Random choices may vary the opening route. Only spend
+                // transformation mana for a duel or a fight over the carrier.
                 value += a.roll(8 - 3 * bot.skill) / 2;
+                if (k >= 0 && !takes && nextCarrier < 0) continue;
+                if (k >= 0) --value;
                 if (value > best) {
                     best = value;
                     choice = {{"op","move"},{"unit",i},{"kind",k},{"to",dst}};
@@ -760,11 +776,8 @@ bool Arcade::Relic::tick(Arcade& a) {
             }
         }
     }
-    if (choice.isEmpty()) {
-        a.finished = true;
-        a.winner = n == 2 ? 0 : -1;
-        return true;
-    }
+    // A turn is offered only to a mobile seat, regardless of controller.
+    Q_ASSERT(!choice.isEmpty());
     return act(a, turn, choice);
 }
 QJsonObject Arcade::Relic::view(const Arcade&, int) const {

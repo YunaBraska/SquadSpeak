@@ -94,6 +94,11 @@ Canvas {
             face([x,y-r,x-r*.62,y,x,y-r*.44],"#eaffff")
         }
         c.lineJoin="round"
+        if(kind==="receive") {
+            face([6,56,28,47,56,56,60,61,56,65,35,62,54,71,87,50,94,52,93,59,59,88,47,88,22,78,6,84],"#86ffcf")
+            gem(53,25,22,"#ffda71")
+            return
+        }
         if(kind==="relic") {
             halo(50,47,49,"#ffb644")
             orb(50,50,34,"#c32e3562",gold,5)

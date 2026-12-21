@@ -1258,6 +1258,24 @@ private slots:
         }
     }
 
+    void relicEscortsSaveTransformationManaOnAnOpenBoard() {
+        for (int seed = 1; seed <= 32; ++seed) {
+            Arcade game;
+            game.game = "relic";
+            QVERIFY(game.arrangeSeats(4, 2));
+            game.launch(1, seed);
+            game.substitutes.insert(0, "user");
+            const auto start = game.view(0)["units"].toArray();
+            for (int t = 0; t < 10; ++t) game.tick();
+            const auto after = game.view(0);
+            QCOMPARE(after["moves"].toInt(), 1);
+            // No escort can engage an enemy or reach the relic on this opening.
+            const auto positions = after["units"].toArray();
+            for (int i = 0; i < 3; ++i)
+                QCOMPARE(positions[i].toArray()[1].toInt(), start[i].toArray()[1].toInt());
+        }
+    }
+
     void relicEightBotsMakeProgressInsteadOfRepeatingHandoffs() {
         int draws = 0;
         for (int seed = 1; seed <= 128; ++seed) {
@@ -2819,6 +2837,105 @@ private slots:
         data.insert("turn", n);
         invalid.insert("data", data);
         QVERIFY(!ChannelGame::validView(invalid));
+    }
+
+    void relicCircuitsRotateCardsAcrossSkippedSeats() {
+        Arcade game;
+        game.game = "relic";
+        QVERIFY(game.arrangeSeats(4, 2));
+        game.launch(4, 73);
+        const auto move = [&](int seat, int unit, int dst) {
+            return game.act(seat, {{"op","move"},{"unit",unit},{"to",dst}});
+        };
+        // Close off seat zero in its home corner with its partner's pieces.
+        const QList<int> first{64,63,72,65,64,63,74,73,54,63,54,63,54,63};
+        const QList<int> partner{60,59,58,57,56,55,67,66,65,64,76,75,74,54};
+        for (int r = 0; r < first.size(); ++r) {
+            QVERIFY(move(0, r < 3 ? 0 : r == 6 || r == 7 ? 2 : 1, first[r]));
+            QVERIFY(move(1, 3, r%2 ? 15 : 16));
+            QVERIFY(move(2, r < 6 || r == 13 ? 6 : r < 10 ? 7 : 8, partner[r]));
+            QVERIFY(move(3, 9, r%2 ? 11 : 10));
+        }
+        const auto blocked = game.view(0);
+        QCOMPARE(blocked["turn"].toInt(), 1);
+        QVERIFY(blocked["gates"].toArray().isEmpty());
+        QVERIFY(move(1, 3, 16));
+        QVERIFY(move(2, 8, 75)); // Free the previously blocked seat.
+        QCOMPARE(game.view(0)["cards"], blocked["cards"]);
+        QVERIFY(move(3, 9, 10));
+        const auto again = game.view(0);
+        QCOMPARE(again["turn"].toInt(), 0);
+        QCOMPARE(again["moves"].toInt(), 59);
+        QVERIFY(again["cards"] != blocked["cards"]);
+        QCOMPARE(again["gates"].toArray(), QJsonArray({48,32}));
+        QVERIFY(move(0, 2, 74));
+        QCOMPARE(game.view(0)["cards"], again["cards"]);
+    }
+
+    void relicHandoffDoesNotEarnWalkingMana() {
+        Arcade game;
+        game.game = "relic";
+        QVERIFY(game.arrangeSeats(8, 4));
+        game.launch(8, 7);
+        // Spend a point on turn one, collect the relic and meet the partner.
+        const int paths[8][3] = {{48,39,40},{20,19,20},{16,15,16},{62,61,62},
+                                 {50,41,60},{56,55,56},{10,11,10},{26,25,26}};
+        for (int circuit = 0; circuit < 3; ++circuit) {
+            for (int seat = 0; seat < 8; ++seat) {
+                const int unit = 3*seat + (seat == 0 || (seat == 4 && circuit < 2));
+                QVERIFY(game.act(seat, {{"op","move"},{"unit",unit},{"to",paths[seat][circuit]}}));
+            }
+        }
+        const auto before = game.view(0);
+        QCOMPARE(before["cards"].toArray()[0].toInt(), 2);
+        QCOMPARE(before["mana"].toArray()[0].toInt(), 2);
+        QCOMPARE(before["carrier"].toInt(), 1);
+        QVERIFY(game.act(0, {{"op","move"},{"unit",1},{"to",41}}));
+        const auto after = game.view(0);
+        QCOMPARE(after["carrier"].toInt(), 13);
+        QCOMPARE(after["units"], before["units"]);
+        QCOMPARE(after["mana"], before["mana"]);
+    }
+
+    void relicCannotSpendManaToKeepItsCurrentElement() {
+        Match m(73);
+        QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game","relic"},{"capacity",2},{"teams",2}}));
+        m.id = m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        const auto before = m.view();
+        const int kind = before["data"].toObject()["units"].toArray()[0].toArray()[1].toInt();
+        QVERIFY(!m.act(0,"play",{{"op","move"},{"unit",0},{"to",21},{"kind",kind}}).accepted);
+        QCOMPARE(m.view(), before);
+        QVERIFY(m.act(0,"play",{{"op","move"},{"unit",0},{"to",21}}).accepted);
+    }
+
+    void relicDuelSkipsAnImmobilePlayerInsteadOfWaitingForever() {
+        Arcade game;
+        game.game = "relic";
+        QVERIFY(game.arrangeSeats(2, 2));
+        game.launch(2, 74);
+        const auto move = [&](int seat, int unit, int dst, int change = -1) {
+            return game.act(seat, {{"op","move"},{"unit",unit},{"to",dst},{"kind",change}});
+        };
+        // Red retreats into a 2 × 3 corner. Blue surrounds the corner while
+        // Red uses its last transformation. No adjacent duel is winnable.
+        const QList<int> retreat{35,31,24,23,22,29,27,26,25,24,23,22,21,28,39,38,37};
+        const QList<int> surround{8,15,22,16,23,18,25,24,31,27,34,33,32,39,38,14,4,21};
+        const QList<int> attackers{11,11,11,8,8,7,7,7,7,6,6,6,6,6,6,9,10,9};
+        for (int i = 0; i < retreat.size(); ++i) {
+            QVERIFY(move(0, i == 0 ? 0 : i < 6 ? 2 : i < 14 ? 3 : 5, retreat[i]));
+            QVERIFY(move(1, 6, i % 2 ? 13 : 20));
+        }
+        for (int i = 0; i < surround.size(); ++i) {
+            QVERIFY(move(0, 3, i % 2 ? 28 : 21, i == surround.size()-1 ? 2 : -1));
+            QVERIFY(move(1, attackers[i], surround[i]));
+        }
+        QVERIFY(!game.finished);
+        QCOMPARE(game.view(0)["turn"].toInt(), 1);
+        QVERIFY(move(1, 9, 14));
+        QCOMPARE(game.view(0)["turn"].toInt(), 0);
+        QVERIFY(move(0, 3, 21));
     }
 
     void pairedRelicMoves_data() {

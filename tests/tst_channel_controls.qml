@@ -8543,6 +8543,7 @@ TestCase {
              {tag:"frontier-small",game:"frontier",narrow:true,small:true},
              {tag:"frontier-eight-narrow",game:"frontier",narrow:true,seats:8},
              {tag:"relic-duel",game:"relic",narrow:false,seats:2},
+             {tag:"relic-small",game:"relic",narrow:true,small:true,seats:8,width:320,height:568},
              {tag:"relic-six-narrow",game:"relic",narrow:true,seats:6},
              {tag:"relic-eight-narrow",game:"relic",narrow:true,seats:8},
              {tag:"relic-eight",game:"relic",narrow:false,seats:8},
@@ -8556,8 +8557,8 @@ TestCase {
         compare(Theme.reducedMotion,false)
         if (data.narrow) verify(session.setLanguage("de"))
         if (Qt.platform.os !== "ios" && Qt.platform.os !== "android") {
-            view.width = data.small ? 360 : data.narrow ? 390 : 1120
-            view.height = data.small ? 525 : 760
+            view.width = data.width || (data.small ? 360 : data.narrow ? 390 : 1120)
+            view.height = data.height || (data.small ? 525 : 760)
         }
         verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
         tryVerify(() => channel.joined && channel.chatReady)
@@ -8641,6 +8642,9 @@ TestCase {
             verify(waitForPolish(view))
             const picture=findChild(help,"gameExample_"+data.game)
             verify(picture && picture.visible && picture.width>200 && picture.height>60, data.game+" visual example")
+            if (data.game==="relic")
+                compare(!!findChild(picture,"relicHandoff")?.visible,pane.game.capacity>2,
+                        "Only paired games teach passing to a partner")
             if (!lobby && data.game==="trail") {
                 const fruit=visualChild(picture,"fruitPoints")
                 verify(fruit && fruit.visible===!["territory","baton"].includes(data.mode),
@@ -9753,6 +9757,36 @@ TestCase {
             mouseClick(tile)
             tryVerify(()=>target.enabled)
             verify(visualChild(target,"relicStep_1")?.visible,"One free step has a footprint")
+            verify(target.Accessible.name.length>0, "A highlighted move needs a spoken label")
+            const gameData = pane.game.data
+            const baseKind = gameData.units[scout][1]
+            const same = visualChild(pane.contentItem, "relicElement_" + baseKind)
+            verify(same && same.visible && !same.enabled, "Never spend mana on an unchanged element")
+            const swap = visualChild(pane.contentItem, "relicElement_" + ((baseKind+1)%3))
+            const card = gameData.cards[0] ?? -1
+            if (n>2) {
+                const future = visualChild(pane.contentItem,"relicNextCard")
+                verify(future?.visible)
+                compare(future.card,gameData.cards[1])
+            }
+            const far = visualChild(pane.contentItem,"relicTile_"+(pos-(n===2?14:18)))
+            const payment = tile => visualChild(pane.contentItem, "relicPrice_"+tile.index)
+            verify(!payment(target)?.visible)
+            verify(far.enabled)
+            if (card === 0) verify(!payment(far)?.visible)
+            else compare(payment(far)?.amount,1)
+            press(swap)
+            tryVerify(()=>!!payment(target)?.visible)
+            compare(payment(target).amount,card===1?1:2)
+            compare(far.enabled,card===0 || card===1,"Transformation and movement draw on the same mana")
+            if (far.enabled) compare(payment(far)?.amount,2)
+            compare(target.mapToItem(pane.contentItem,0,0),before)
+            if (imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/relic-mana-"+data.tag+".png"))
+            }
+            press(swap)
+            tryVerify(()=>!payment(target)?.visible)
             verify(waitForPolish(view))
             if(n===2 && pos%7===stone%7) {
                 const objective=visualChild(pane.contentItem,"relicTile_"+stone)
@@ -9772,8 +9806,43 @@ TestCase {
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/arcade-selected-"+data.tag+".png"))
             }
-            mouseClick(target)
-            tryVerify(()=>pane.game.data.moves>=1)
+            const transform = data.tag==="relic-small"
+            if (transform) press(swap)
+            const due = payment(target)?.amount ?? 0
+            const initialMana = gameData.mana[0]
+            const reduced = data.tag==="relic-duel"
+            if (reduced) {
+                systemAppearance.reducedMotion=true
+                tryCompare(Theme,"reducedMotion",true)
+            }
+            let landed = false, crossed = false
+            function observePath() {
+                if (piece.y>target.y+1 && piece.y<tile.y-1) crossed=true
+            }
+            function observeLanding(sound) {
+                if ((sound==="game-move" || sound==="piece-core") && pane.game.data.moves===1)
+                    landed = Math.abs(piece.y-target.y)<1
+            }
+            pane.feedbackRequested.connect(observeLanding)
+            piece.yChanged.connect(observePath)
+            try {
+                mouseClick(target)
+                tryVerify(()=>pane.game.data.moves>=1)
+                compare(pane.game.data.mana[0],Math.min(3,initialMana-due+(!transform && card===2 ? 1 : 0)))
+                compare(pane.game.data.units[scout][1],transform ? (baseKind+1)%3 : baseKind)
+                tryCompare(piece,"x",target.x,1400)
+                tryCompare(piece,"y",target.y,1400)
+                tryVerify(()=>landed,1500,"The cue must belong to this landing, not the click or the next bot")
+                verify(crossed,"The path still identifies the mover with decorative motion disabled")
+            } finally {
+                pane.feedbackRequested.disconnect(observeLanding)
+                piece.yChanged.disconnect(observePath)
+                if (reduced) systemAppearance.reducedMotion=false
+            }
+            if (data.tag==="relic") {
+                tryVerify(()=>pane.game.data.moves>=n,12000)
+                compare(pane.game.data.cards[0],gameData.cards[1])
+            }
         }
         function verifyRoundClock() {
             tryVerify(()=>pane.game.data.phase===1 && pane.game.data.seconds<selected,5500)

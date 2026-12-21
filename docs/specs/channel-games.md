@@ -727,15 +727,29 @@ Paired games use a 9 × 9 grid with the relic in the center. For three teams
 the board is a hexagon of radius four, with camps on alternate edges.
 Axial coordinates use the same cell numbers as the square, with (0, 0) at
 cell 40. The client orients the home edge toward the viewer. A carrier
-walks one cell per turn and cannot change element. Each player recovers one
-mana every three circuits, up to three. Tap an adjacent partner to pass
-the relic without moving or dueling. Paired teams trade their public cards
-after a circuit. They grant a free second step, a cheaper transformation,
-mana on a single step or a refill after a duel. Open gates connect empty
-destinations for escorts on alternate circuits. A blocked seat skips a turn. After
-120, 180 or 240 moves respectively the highest team total wins, with equal
-leaders drawing. When an opponent carries the relic, bold bots give chase.
-Other bots favor covering the central respawn while still taking captures.
+walks one cell per turn and cannot change element. Tap an adjacent partner
+marked with an open palm to pass the relic. Both pieces stay put. A pass
+earns no walking or duel bonus.
+
+Footprints show the distance. A blue diamond on the destination shows the
+total mana cost, including a change of element. A second step normally costs
+one mana, a transformation two. Choosing the current element spends nothing.
+Paired teams can see their current and next movement cards. These grant a
+free second step, a cheaper transformation, mana on an untransformed single
+step or a refill after a duel. Open gates connect empty destinations for
+escorts on alternate circuits.
+
+Blocked seats are skipped in duels and paired games. Crossing the first
+seat completes a circuit even if that seat is blocked. Cards rotate and
+gates change then. Each player recovers one mana every three circuits, up
+to three. Only accepted moves count toward the match limit of 120 moves
+for two or four players, 180 for six and 240 for eight. At the limit or
+when nobody can act, the highest team total wins and tied leaders draw.
+
+Bots save transformation mana on the uncontested approach. A partner can
+get ahead of the carrier to receive a pass or clear the route home. When
+an opponent carries the relic, bold bots give chase. Other bots favor
+covering the central respawn while still taking captures.
 
 ### Compatibility and traffic
 

@@ -9,6 +9,7 @@ PanelDialog {
     id: help
     objectName: "gameInformation"
     required property string gameId
+    required property int capacity
     property string variant: ""
     required property int duration
     required property GameBoard elements
@@ -159,6 +160,7 @@ PanelDialog {
                 GameExample {
                     Layout.fillWidth: true
                     gameId: help.gameId
+                    capacity: help.capacity
                     variant: help.variant
                     elements: help.elements
                     onPieceHeard: kind => help.pieceHeard(kind)
