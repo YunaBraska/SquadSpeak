@@ -15,6 +15,16 @@ TestCase {
         item.Window.window.update()
         return waitForRendering(item)
     }
+    function clickAfterLayout(item) {
+        const win=item.Window.window
+        verifyLayout(win)
+        verify(waitForFrame(win.contentItem))
+        // A newly displayed board or popup can schedule another layout
+        // while rendering its first frame. Click only at the final bounds.
+        verifyLayout(win)
+        verify(item.visible && item.enabled && item.width>0 && item.height>0, item.objectName)
+        mouseClick(item)
+    }
     function verifyLayout(target) {
         // Cocoa may withhold display updates on hosted runners. A software grab
         // renders the pending layout synchronously without waiting for a refresh.
@@ -2008,10 +2018,10 @@ TestCase {
         if (row.tag==="crew" || row.tag==="costs") {
             if (row.tag==="crew") {
                 tryVerify(()=>role(0)?.visible && role(0).enabled)
-                verify(waitForFrame(role(0)))
-                mouseClick(role(0))
-                tryVerify(()=>role(0).Accessible.checked && visualChild(pin(pane.game.data.target),"echoAtRisk")?.visible,
-                          5000, "Picking the guard must show the threat before sending chat")
+                clickAfterLayout(role(0))
+                tryVerify(()=>role(0).Accessible.checked,5000,"The guard click must select the guard")
+                tryVerify(()=>visualChild(pin(pane.game.data.target),"echoAtRisk")?.visible,
+                          5000, "The selected guard must show the threat before sending chat")
                 verify(channel.sendChat("Take cover"))
                 tryCompare(channel, "chatPending", false)
                 verify(role(0).Accessible.checked, "Chat must not reset the guard or dismiss the warning")
@@ -7761,7 +7771,7 @@ TestCase {
         const office=()=>visualChild(view.contentItem,"studio")
         tryVerify(()=>!!office()?.visible)
         const menu=openOfficeMenu(view)
-        mouseClick(findChild(menu,"studioRoomJoin"))
+        clickAfterLayout(findChild(menu,"studioRoomJoin"))
         tryVerify(()=>channel.joined && channel.chatReady && view.studioSelected)
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         controllerView.show(); controllerView.chatExpanded=true
@@ -7786,12 +7796,13 @@ TestCase {
         const choice=visualChild(picker.contentItem,"pick_"+gameId)
         shot(view,"games")
         mouseClick(choice)
+        tryCompare(picker,"visible",false)
         const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting" && remoteChannel.games.length>0)
         const id=host.game.id
         const hostControl=name=>visualChild(host.contentItem,name)
         for(let n=host.game.capacity;n>2;--n) {
-            mouseClick(hostControl("arcadeShrink"))
+            clickAfterLayout(hostControl("arcadeShrink"))
             tryVerify(()=>host.game.capacity===n-1)
         }
         function leaveGame() {
@@ -17805,12 +17816,6 @@ TestCase {
         verify(!findChild(phone,"phoneLabel").visible)
         verify(!findChild(phone,"phoneInvitation").visible)
         shot("pad-editor")
-        // Each mode recentres the dialog around a differently sized form.
-        function clickAfterLayout(item) {
-            verify(waitForPolish(view))
-            verify(waitForFrame(view.contentItem))
-            mouseClick(item)
-        }
         const mode=findChild(phone,"padMode")
         clickAfterLayout(mode)
         tryVerify(()=>!!findChild(phone,"phoneInvitation")?.visible && !button()?.visible)
