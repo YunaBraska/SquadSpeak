@@ -2007,8 +2007,11 @@ TestCase {
         const center=r=>Qt.point(r.x+r.width/2,r.y+r.height/2)
         if (row.tag==="crew" || row.tag==="costs") {
             if (row.tag==="crew") {
+                tryVerify(()=>role(0)?.visible && role(0).enabled)
+                verify(waitForFrame(role(0)))
                 mouseClick(role(0))
-                verify(role(0).Accessible.checked)
+                tryVerify(()=>role(0).Accessible.checked && visualChild(pin(pane.game.data.target),"echoAtRisk")?.visible,
+                          5000, "Picking the guard must show the threat before sending chat")
                 verify(channel.sendChat("Take cover"))
                 tryCompare(channel, "chatPending", false)
                 verify(role(0).Accessible.checked, "Chat must not reset the guard or dismiss the warning")
@@ -3503,8 +3506,11 @@ TestCase {
         const bubble=()=>visualChild(view.contentItem,"studioLobbySpeech")
         tryVerify(()=>bubble()?.visible && bubble().message.endsWith("Grüße aus dem Textchat"))
         const id=bubble().entry.sequence
+        verify(waitForPolish(view))
+        verify(waitForFrame(bubble()))
         mouseClick(bubble())
-        tryVerify(()=>panel.readable && visualChild(panel,"messageRow_"+id)?.inViewport)
+        tryVerify(()=>panel.readable, 5000, "Clicking the lobby bubble opens chat")
+        tryVerify(()=>visualChild(panel,"messageRow_"+id)?.inViewport, 5000, "The original message is in view")
         verify(!remoteChannel.joined)
     }
     function test_studioStackedMessagesOpenTheirOwnHistoryEntry() {
@@ -4130,7 +4136,7 @@ TestCase {
     }
 
     function test_studioExpiryLeavesResidentsAndAllowsOnlyRemovalAboveTheLimit() {
-        if(!supporterLicense.directDistribution)skip("Store hosts cannot enable Supporter")
+        if(!supporterLicense.directDistribution)skip("Requires a supporter host")
         verify(fixtures.startHost());verify(fixtures.setSupporter(true))
         const host=channel.ownId
         verify(channel.joinSaved(host))
@@ -4294,7 +4300,8 @@ TestCase {
         tryVerify(()=>findChild(view,"voiceChannelName").text.includes("Kino"),2500,
                   "The footer identifies the destination")
         floor=child("studioFloor")
-        tryVerify(()=>Math.abs(floor.mapToItem(studio,390,408).y-studio.height/2-16*studio.zoom)<1)
+        tryVerify(()=>Math.abs(floor.mapToItem(studio,390,408).y-studio.frameHeight/2-16*studio.zoom)<1,
+                  5000,"Centre the entrance above the chat drawer")
         tryVerify(()=>!!child("studioAdjacent_0"))
         shot("adjacent")
         mouseClick(floor,6*60+20,6*48+12)
@@ -5138,7 +5145,7 @@ TestCase {
         compare(channel.ownedChannels[count].name,"West")
     }
     function test_studioEachDirectionLinksBackToTheSameDoor() {
-        if(!supporterLicense.directDistribution)skip("Four neighbours need the larger office")
+        if(!supporterLicense.directDistribution)skip("Requires a supporter host")
         view.width=1280;view.height=850
         let studio=openFreshOffice(), host=studio.office.host
         const first=studio.rooms.length
@@ -5250,7 +5257,7 @@ TestCase {
         return [{tag:"dog",kind:2},{tag:"rabbit",kind:3}]
     }
     function test_studioPetMovesItsFeetWithoutIdleBodyRepaints(data) {
-        if(!supporterLicense.directDistribution)skip("Store hosts cannot add pets")
+        if(!supporterLicense.directDistribution)skip("Requires a supporter host")
         resizeGameWindow(1150,840)
         let studio=openFreshOffice()
         const room=studio.rooms.length, child=name=>visualChild(studio,name)
@@ -5298,7 +5305,7 @@ TestCase {
     }
 
     function test_studioQuietPetLeavesThroughAnInteriorDoorWithoutMovingTheCaller() {
-        if(!supporterLicense.directDistribution)skip("Store hosts cannot add pets")
+        if(!supporterLicense.directDistribution)skip("Requires a supporter host")
         verify(session.setLanguage("de"))
         view.width=1280;view.height=840
         const child=name=>visualChild(view.contentItem,name)
@@ -5350,7 +5357,7 @@ TestCase {
     }
 
     function test_studioCatWaitsBeforeSleepingOnALapAndStaysWhenThePersonStands() {
-        if(!supporterLicense.directDistribution)skip("Store hosts cannot add pets")
+        if(!supporterLicense.directDistribution)skip("Requires a supporter host")
         verify(session.setLanguage("de"))
         view.width=1280;view.height=840
         const child=name=>visualChild(view.contentItem,name)
@@ -5431,7 +5438,7 @@ TestCase {
     }
 
     function test_studioEightResidentsCanShareOneRoom() {
-        if(!supporterLicense.directDistribution)skip("Store hosts cannot add pets")
+        if(!supporterLicense.directDistribution)skip("Requires a supporter host")
         verify(session.setLanguage("de"))
         view.width=390;view.height=760
         const child=name=>visualChild(view.contentItem,name)
@@ -5472,7 +5479,7 @@ TestCase {
     }
 
     function test_studioSharedPetSlotsUseGlobalSoundControls() {
-        if(!supporterLicense.directDistribution)skip("Store hosts cannot add pets")
+        if(!supporterLicense.directDistribution)skip("Requires a supporter host")
         verify(session.setLanguage("de"))
         view.width=1280;view.height=915
         const child=name=>visualChild(view.contentItem,name)
@@ -7003,14 +7010,17 @@ TestCase {
                 tryVerify(()=>pane.game.data.resolving)
                 return
             }
+            tryVerify(()=>!camera.moving && !pane.game.data.resolving)
             const x=field.width*(p%9+.5)/9,y=field.height*(Math.floor(p/9)+.5)/9
+            const coordinate=String.fromCharCode(65+p%9)+(Math.floor(p/9)+1)
+            mouseMove(field,x,y)
             mousePress(field,x,y)
             try {
                 verify(waitForFrame(view.contentItem))
                 verify(!pane.game.data.resolving,"Pressing previews the order without committing")
                 verify(child("convoyReticle")?.visible,"The selected deck must be visible before release")
-                const coordinate=String.fromCharCode(65+p%9)+(Math.floor(p/9)+1)
-                verify(child("convoyStatus").text.includes(coordinate))
+                const status=child("convoyStatus").text
+                verify(status.includes(coordinate),"Expected "+coordinate+" at wave "+pane.game.data.wave+", got "+status)
                 if(row.tag==="twelve" && camera.enlarged) {
                     const rim=field.width*.425/9
                     for(const dir of [-1,1]) {
@@ -7300,6 +7310,7 @@ TestCase {
         compare(host.players.length,8)
         compare(host.game.data.board.length,8)
         const child=name=>visualChild(host.contentItem,name)
+        tryVerify(()=>child("funkenBoard")?.visible && child("arcadeViewport_funken") && child("arcadeZoom"))
         const field=child("funkenBoard")
         const viewport=child("arcadeViewport_funken")
         const zoom=child("arcadeZoom")
@@ -9327,6 +9338,9 @@ TestCase {
 
     function test_neonDesktopAimMoveAndPulseWithoutIdleWorldRepaints() {
         resizeGameWindow(1120,760)
+        // Enter from the toolbar. A cursor already at the end of the swipe
+        // would turn left and back again within a single network update.
+        mouseMove(view.contentItem,2,2)
         const pane=startNeonDuel("classic")
         const field=visualChild(pane.contentItem,"neonField")
         const pilot=()=>pane.game.data.pilots[0], position=()=>Qt.point(pilot()[0],pilot()[1])
@@ -10087,8 +10101,12 @@ TestCase {
             compare(resourcePositions(),hudBefore,"Spending resources must not move the HUD")
             press(visualChild(pane.contentItem,"frontier_army"))
             press(visualChild(pane.contentItem,"frontier_group_2"))
-            tapCell(cell+3)
-            tryVerify(()=>pane.game.data.units.some(u=>u[1]===0 && u[2]===2 && u[6]===cell+3))
+            // The seeded river can run right behind the barracks.
+            const ground=pane.game.data.map.join("")
+            const march=[cell+3,cell-2,cell-2-w,cell+2+w].find(c=>ground[c]==="G")
+            verify(march!==undefined,"A knight needs an open destination near the castle")
+            tapCell(march)
+            tryVerify(()=>pane.game.data.units.some(u=>u[1]===0 && u[2]===2 && u[6]===march))
             const expand=!data.narrow || data.seats===8
             if(expand) {
                 for(const [target,kind] of [[cell-2-2*w,2],[cell-2+w,3]]) {
@@ -11474,12 +11492,15 @@ TestCase {
         compare(findChild(info, "channelName").text, "Quiet room")
         compare(findChild(info, "hostPort").value, channel.configuredPort)
         const ttl = findChild(info, "messageLifetime")
-        ttl.currentIndex = 2; ttl.activated(2)
-        compare(owner.messageLifetimeDays, 30)
-        compare(ttl.count, 6)
-        for (let i = 3; i < 6; ++i) {
+        const days = supporterLicense.directDistribution ? [1, 7, 30, 90, 180, 360] : [1, 7, 30]
+        compare(ttl.count, days.length)
+        for (let i = 0; i < days.length; ++i) {
             ttl.currentIndex = i; ttl.activated(i)
-            compare(owner.messageLifetimeDays, [90, 180, 360][i - 3])
+            compare(owner.messageLifetimeDays, days[i])
+        }
+        if (!supporterLicense.directDistribution) {
+            verify(!owner.setMessageLifetimeDays(90))
+            compare(owner.messageLifetimeDays, 30)
         }
         compare(channel.messageLifetimeDays, 1)
         if (imageDirectory.length > 0) verify(fixtures.saveWindow(view, imageDirectory + "/owned-channel-info.png"))

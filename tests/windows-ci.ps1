@@ -153,9 +153,10 @@ if (Test-Path $details) { Copy-Item $details "$BuildRoot/test-details.log" }
 if (-not (Test-Path $details)) {
     Write-Warning 'CTest produced no detailed test report'
     $testExit = 1
-} elseif (Select-String -Path $details -Pattern '^SKIP\s+:' -Quiet) {
-    Write-Warning 'Windows tests skipped required cases'
-    $testExit = 1
+} else {
+    $check = @("$repo/tests/check_contracts.py", $details)
+    if ($Store) { $check += "--store" }
+    Invoke-Checked python $check
 }
 
 if ($testExit -ne 0) { throw "Windows tests failed with exit code $testExit" }

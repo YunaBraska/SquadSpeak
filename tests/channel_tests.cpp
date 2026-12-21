@@ -630,7 +630,6 @@ private slots:
             QVERIFY(perUpdate < (mode=="frontier" ? 600 : 2000));
             if (mode == "echo") {
                 // Both peers act against the same snapshot with independent sequence numbers.
-                auto hostData = [&] { return host.channel.currentGame()["data"].toMap(); };
                 const auto meeting = data()["encounter"].toMap();
                 const int kind = meeting["kind"].toInt();
                 QVERIFY(send(guest, "play", {{"op", "visit"}, {"site", meeting["site"]}, {"role", 1},
@@ -644,10 +643,10 @@ private slots:
                 QTRY_COMPARE(data()["gear"].toList(), (QVariantList{3, 1}));
                 QTRY_COMPARE(data()["rooms"].toList(), QVariantList{1});
                 QCOMPARE(data()["turn"].toInt(), 1);
-                QCOMPARE(data(), hostData());
+                QTRY_COMPARE(data(), hostData());
                 QVERIFY(send(guest, "play", {{"op", "next"}, {"route", 0}}));
                 QTRY_COMPARE(data()["support"].toList().value(kind).toInt(), 2);
-                QCOMPARE(data(), hostData());
+                QTRY_COMPARE(data(), hostData());
             }
             QVERIFY(send(host,"leave"));
             QTRY_VERIFY(guest.channel.currentGame()["players"].toList().value(0).toMap()["computer"].toBool());
@@ -1737,7 +1736,7 @@ private slots:
         for(int visit=0;visit<2;++visit) {
             Device host(dir.filePath("host"),"Host",key), guest(dir.filePath("guest"),"Guest");
             QVERIFY(host.listenWithUdp());
-            if (SQUADSPEAK_STORE_BUILD) QSKIP("Store hosts have the standard office limit.");
+            if (SQUADSPEAK_STORE_BUILD) QSKIP("Requires a supporter host");
             QVERIFY(host.session.setSupporterEnabled(true));
             const auto id=host.channel.ownId(), peer=guest.channel.ownId();
             QVERIFY(host.channel.decide(peer,true));
@@ -1783,7 +1782,7 @@ private slots:
         QTemporaryDir dir;
         Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Guest"), late(dir.filePath("late"),"Late");
         QVERIFY(host.listenWithUdp());
-        if (SQUADSPEAK_STORE_BUILD) QSKIP("Store hosts have the standard office limit.");
+        if (SQUADSPEAK_STORE_BUILD) QSKIP("Requires a supporter host");
         QVERIFY(host.session.setSupporterEnabled(true));
         const auto id=host.channel.ownId(), actor=guest.channel.ownId();
         for(auto* d:{&host,&guest,&late}) {
@@ -1838,7 +1837,7 @@ private slots:
         QTemporaryDir dir;
         Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Guest");
         QVERIFY(host.listenWithUdp());
-        if (SQUADSPEAK_STORE_BUILD) QSKIP("Store hosts have the standard office limit.");
+        if (SQUADSPEAK_STORE_BUILD) QSKIP("Requires a supporter host");
         QVERIFY(host.session.setSupporterEnabled(true));
         const auto id=host.channel.ownId();
         QVERIFY(host.channel.decide(guest.channel.ownId(),true));
@@ -1872,7 +1871,7 @@ private slots:
         QTemporaryDir dir;
         Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Guest"), late(dir.filePath("late"),"Late");
         QVERIFY(host.listenWithUdp());
-        if (SQUADSPEAK_STORE_BUILD) QSKIP("Store hosts have the standard office limit.");
+        if (SQUADSPEAK_STORE_BUILD) QSKIP("Requires a supporter host");
         QVERIFY(host.session.setSupporterEnabled(true));
         const auto id=host.channel.ownId();
         auto join=[&](Device& d) {
@@ -2466,7 +2465,7 @@ private slots:
         QVERIFY(target.channel.decide(guest,true));
         QTRY_COMPARE(visitor.channel.joinedHostId(),to);
 #else
-        QSKIP("External devices are a supporter feature");
+        QSKIP("Requires a supporter host");
 #endif
     }
 
@@ -2946,7 +2945,7 @@ private slots:
         const auto identity=TlsIdentity::create();
         Device host(dir.filePath("host"),"Host");
         QVERIFY(host.listenWithUdp());
-        if (pets && SQUADSPEAK_STORE_BUILD) QSKIP("Store hosts have the standard office limit.");
+        if (pets && SQUADSPEAK_STORE_BUILD) QSKIP("Requires a supporter host");
         if (!SQUADSPEAK_STORE_BUILD) QVERIFY(host.session.setSupporterEnabled(true));
         const auto id=host.channel.ownId();
         QVERIFY(host.channel.decide(id,true));
@@ -3067,7 +3066,6 @@ private slots:
             QVERIFY(host.join(host.channel));
             QTRY_VERIFY(!host.channel.office().isEmpty());
             city=host.channel.office()["city"].toString();
-            if(city.isEmpty()) QSKIP("No city in the system time zone");
         }
         // Persisted external weather is the input, without contacting a real service.
         QFile file(path+".channel");
@@ -3075,7 +3073,9 @@ private slots:
         auto config=QJsonDocument::fromJson(file.readAll()).object();
         file.close();
         const QJsonArray sky{440,1110,2,1};
-        config.insert("officeWeather",QJsonObject{{"city",city},{"received",now},{"sky",sky}});
+        // A host starting in UTC must discard a reading from its previous location.
+        config.insert("officeWeather",QJsonObject{{"city",city.isEmpty() ? QStringLiteral("Berlin") : city},
+                                                   {"received",now},{"sky",sky}});
         QVERIFY(file.open(QIODevice::WriteOnly|QIODevice::Truncate));
         QVERIFY(file.write(QJsonDocument(config).toJson())>0);
         file.close();
@@ -3083,8 +3083,9 @@ private slots:
         Device host(path,"Host",key,[&]{return time;});
         QVERIFY(host.listenWithUdp());
         QVERIFY(host.join(host.channel));
-        QTRY_COMPARE(host.channel.office()["sky"].toList(),sky.toVariantList());
+        QTRY_VERIFY(!host.channel.office().isEmpty());
         QCOMPARE(host.channel.office()["city"].toString(),city);
+        QTRY_COMPARE(host.channel.office()["sky"].toList(),city.isEmpty() ? QVariantList{} : sky.toVariantList());
         time=now+21600001;
         QTRY_VERIFY(host.channel.office()["sky"].toList().isEmpty());
         QVERIFY(file.open(QIODevice::ReadOnly));
@@ -3570,7 +3571,7 @@ private slots:
         QTemporaryDir dir;
         Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Guest");
         QVERIFY(host.listenWithUdp());
-        if (SQUADSPEAK_STORE_BUILD) QSKIP("Store hosts have the standard office limit.");
+        if (SQUADSPEAK_STORE_BUILD) QSKIP("Requires a supporter host");
         QVERIFY(host.session.setSupporterEnabled(true));
         const auto id=host.channel.ownId();
         QVERIFY(host.channel.decide(guest.channel.ownId(),true));

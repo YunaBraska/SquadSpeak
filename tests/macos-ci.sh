@@ -215,10 +215,7 @@ if test "$architecture" = x86_64; then
         decodedImagesKeepIndependentStorage > "$build_root/artifacts/video-guard.log" 2>&1 || result=$?
     cat "$build_root/artifacts/video-guard.log"
 fi
-if grep -q '^SKIP *:' "$build_root/artifacts/test-details.log"; then
-    printf 'A contract was skipped; inspect test-details.log.\n' >&2
-    exit 1
-fi
+python3 "$source_root/tests/check_contracts.py" "$build_root/artifacts/test-details.log"
 test "$result" -eq 0
 fi
 if test "$phase" = package || test "$phase" = all; then

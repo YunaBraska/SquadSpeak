@@ -43,7 +43,9 @@ foreach(line IN LISTS lines)
     endforeach()
     string(APPEND contents " [=[${CHANNEL_TEST_EXECUTABLE}]=] [=[${function}]=])\n")
     string(APPEND contents "set_tests_properties([=[${name}]=] PROPERTIES TIMEOUT 300)\n")
-    if(function MATCHES "^(sixtyFourClientsHaveOneConsistentRosterAndAudioFanout|sixtyFourVideoViewersKeepIndependentQualityAndVoice|mediaAdmissionExceeds64AcrossOwnedChannels)$"
+    # Measuring the link midpoint requires that the loopback proxy can run on time.
+    if(function STREQUAL "officeClockAccountsForTheLinkDelayOnEntry"
+       OR function MATCHES "^(sixtyFourClientsHaveOneConsistentRosterAndAudioFanout|sixtyFourVideoViewersKeepIndependentQualityAndVoice|mediaAdmissionExceeds64AcrossOwnedChannels)$"
        OR function MATCHES "(screenQualityAdaptsForOnlyTheSlowReceiver|screenUsesUdpWhileReliableTrafficIsDelayed|voiceUsesUdpWhileReliableTrafficIsDelayedThenFallsBackAndRecovers)")
         string(APPEND contents "set_tests_properties([=[${name}]=] PROPERTIES RUN_SERIAL TRUE COST 1000)\n")
     endif()

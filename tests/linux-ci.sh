@@ -291,13 +291,9 @@ SQUADSPEAK_TEST_INPUT=absent PULSE_SERVER=unix:/tmp/nonexistent-squadspeak-ci \
     > /output/no-input-device.log 2>&1 || result=$?
 cat /output/no-input-device.log
 test "$result" -eq 0
-python3 - <<'CHECK'
-from pathlib import Path
-import re
-for name in ("test-details.log", "no-input-device.log"):
-    if re.search(r"^SKIP\s+:", (Path("/output") / name).read_text(), re.MULTILINE):
-        raise SystemExit(f"A contract was skipped; inspect {name} before accepting this run.")
-CHECK
+set -- /output/test-details.log /output/no-input-device.log
+if test "$mode" = store; then set -- --store "$@"; fi
+python3 /source/tests/check_contracts.py "$@"
 
 # Instrumented and Store test builds are verification artifacts, never direct packages.
 if test "$mode" != release; then exit 0; fi

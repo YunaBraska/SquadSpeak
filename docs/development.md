@@ -307,6 +307,16 @@ together and writes reports and screenshots to `BUILD/smoke/channel-*`.
 Set `CTEST_PARALLEL_LEVEL=1` to reproduce a single-process run. Native
 Windows tests always share one desktop and run sequentially.
 
+Desktop CI checks the raw Qt logs with `tests/check_contracts.py`. Unexpected
+skips fail the job, including missing audio devices. Store builds report
+Supporter-only scenarios separately. Both editions keep the same checks for
+the free features. Live Office image and weather checks require explicit
+`SQUAD_TEST_OFFICE_ONLINE=1`. The external voice journeys require an isolated
+`SQUAD_SHOWCASE_MUMBLE_ENDPOINT` with `SQUAD_SHOWCASE_MUMBLE_PASSWORD` or
+`SQUAD_SHOWCASE_TEAMSPEAK_ENDPOINT` with its corresponding password. Enabling
+a service makes skipping its checks a failure. The separate Linux Mumble
+contract uses a disposable loopback server.
+
 ### Device checks with limited human time
 
 The maintainer runs and diagnoses automation before asking someone to test.
