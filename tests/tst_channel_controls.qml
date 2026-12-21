@@ -2018,13 +2018,29 @@ TestCase {
         if (row.tag==="crew" || row.tag==="costs") {
             if (row.tag==="crew") {
                 tryVerify(()=>role(0)?.visible && role(0).enabled)
+                function checkRole(chosen) {
+                    for(let i=0;i<4;i++) {
+                        const option=role(i)
+                        verify(option.Accessible.checkable,option.objectName+" must expose its selection")
+                        compare(option.Accessible.role,Accessible.RadioButton)
+                        compare(option.checked,i===chosen,option.objectName)
+                        compare(option.Accessible.checked,option.checked,option.objectName)
+                    }
+                }
+                checkRole(Math.max(0,pane.game.data.role))
+                clickAfterLayout(role(1))
+                checkRole(1)
                 clickAfterLayout(role(0))
-                tryVerify(()=>role(0).Accessible.checked,5000,"The guard click must select the guard")
+                checkRole(0)
+                mouseClick(role(0))
+                checkRole(0)
                 tryVerify(()=>visualChild(pin(pane.game.data.target),"echoAtRisk")?.visible,
                           5000, "The selected guard must show the threat before sending chat")
                 verify(channel.sendChat("Take cover"))
                 tryCompare(channel, "chatPending", false)
-                verify(role(0).Accessible.checked, "Chat must not reset the guard or dismiss the warning")
+                checkRole(0)
+                verify(visualChild(pin(pane.game.data.target),"echoAtRisk")?.visible,
+                       "Chat must not dismiss the warning")
             }
             for (const [w,h] of mobile ? [[view.width,view.height]] : [[320,568],[360,525],[640,360],[390,760],[1280,780]]) {
                 if (!mobile) resizeGameWindow(w,h)

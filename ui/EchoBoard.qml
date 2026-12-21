@@ -1206,9 +1206,11 @@ ArcadeBoard {
             rowSpacing:3; columnSpacing:4
             Repeater {
                 model: 4
-                Button {
+                RadioButton {
                     id: role
                     required property int index
+                    indicator: null
+                    checked: root.selectedRole===index
                     objectName: "echoRole_"+index
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
@@ -1217,9 +1219,11 @@ ArcadeBoard {
                     padding: 2
                     enabled: root.field && root.mine && !root.d.used?.[index]
                     Accessible.name: root.roles[index]+"  "+root.marks[index]
-                    Accessible.checked: root.selectedRole===index
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.checkable: checkable
+                    Accessible.checked: checked
                     background: ArcadeKey {
-                        control: role; selected: root.selectedRole===role.index
+                        control: role; selected: role.checked
                         surface: "#172e35"; ink: root.inks[role.index]
                     }
                     contentItem: Item {
