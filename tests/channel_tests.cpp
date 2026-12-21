@@ -11581,6 +11581,9 @@ private slots:
         QVERIFY(controller.channel.remoteAction("leave")); QTRY_VERIFY(!target.channel.joined());
         QVERIFY(target.channel.hosting());
         QTRY_VERIFY(!controller.channel.remoteView().value("joined").toBool());
+        QVERIFY2(controller.channel.controlConnected(), qPrintable(controller.channel.controlStatus()));
+        QCOMPARE(target.channel.office().value("host").toString(), target.channel.ownId());
+        QVERIFY(controller.channel.office().isEmpty());
         QVERIFY(controller.channel.remoteAction("join", {{"hostId", upstream.channel.ownId()}}));
         QTRY_VERIFY(target.channel.chatReady());
         QTRY_COMPARE(controller.channel.remoteView().value("joinedHostId").toString(), upstream.channel.ownId());

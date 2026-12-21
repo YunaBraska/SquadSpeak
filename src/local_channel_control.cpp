@@ -419,7 +419,9 @@ void LocalChannel::sendRemoteView(QSslSocket* socket, bool gameOnly, bool office
         }
         peer.officeDirty=false;
         if (!scene) {
-            scene=QJsonObject::fromVariantMap(office());
+            // The local owner keeps their home office after leaving voice. The controller
+            // only receives an office for the room the target has actually joined.
+            scene = joinedHostId_.isEmpty() ? QJsonObject{} : QJsonObject::fromVariantMap(office());
             scene->remove("city");
         }
         if (officeOnly) {
