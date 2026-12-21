@@ -430,7 +430,8 @@ ArcadeBoard {
                 let rx=(sx>0?ix+1-p[0]:p[0]-ix)*tx,ry=(sy>0?iy+1-p[1]:p[1]-iy)*ty
                 let dist=40, side=false, wall
                 for(let j=0;j<90;++j) {
-                    side=rx>ry
+                    // Same closed corner as the host. Hit the solid face first.
+                    side=Math.abs(rx-ry)<1e-10 ? map[iy]?.[ix+sx]==="." : rx>ry
                     if(side){iy+=sy;dist=ry;ry+=ty}else{ix+=sx;dist=rx;rx+=tx}
                     wall=map[iy]?.[ix]
                     if(wall!==".")break

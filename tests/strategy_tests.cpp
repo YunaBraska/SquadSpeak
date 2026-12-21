@@ -1755,6 +1755,45 @@ private slots:
         QVERIFY(privateFrames>0);
     }
 
+    void neonCoverBlocksBothDirectionsAtTheSameCorner() {
+        Arcade game;
+        game.game = "neon";
+        game.mode = "control";
+        game.duration = 120;
+        QVERIFY(game.arrangeSeats(2, 2));
+        game.launch(2, 42);
+        const auto pilot = [&](int seat) { return game.view(seat)["pilots"].toArray()[seat].toArray(); };
+        const auto row = game.view(0)["map"].toArray()[12].toString();
+        int wall = 4;
+        while (wall < 22 && (row[wall] == '.' || row[wall + 1] != '.')) ++wall;
+        QVERIFY(wall < 22);
+        const int west = pilot(0)[0].toDouble() < 13.5 ? 0 : 1, east = 1 - west;
+        const auto move = [&](int seat, int x, int y, int ticks) {
+            // An eighth of a tile per tick, so both diagonals meet exactly at the corner.
+            for (int tick = 0; tick < ticks; ++tick) {
+                QVERIFY(game.act(seat, {{"op","walk"},{"x",y*.125/.205},{"y",x*.125/.205},{"angle",0}}));
+                game.tick();
+            }
+            QVERIFY(game.act(seat, {{"op","walk"},{"x",0},{"y",0},{"angle",0}}));
+        };
+        move(west, 1, 0, (wall - 3)*8);
+        move(east, -1, 0, (22 - wall)*8);
+        move(east, 0, -1, 8);
+        QCOMPARE(pilot(west)[0].toDouble(), wall + .5);
+        QCOMPARE(pilot(east)[0].toDouble(), wall + 1.5);
+        QCOMPARE(pilot(east)[1].toDouble(), 12.5);
+        QVERIFY(game.act(west, {{"op","pulse"},{"angle",-std::numbers::pi/4}}));
+        QVERIFY(game.act(east, {{"op","pulse"},{"angle",3*std::numbers::pi/4}}));
+        QCOMPARE(pilot(west)[10].toInt(), 0);
+        QCOMPARE(pilot(east)[10].toInt(), 0);
+        // Step back into the open aisle. Both pilots can now tag each other.
+        move(east, 0, 1, 8);
+        QVERIFY(game.act(west, {{"op","pulse"},{"angle",0}}));
+        QVERIFY(game.act(east, {{"op","pulse"},{"angle",std::numbers::pi}}));
+        QCOMPARE(pilot(west)[10].toInt(), 1);
+        QCOMPARE(pilot(east)[10].toInt(), 1);
+    }
+
     void neonPulsesCannotBendAroundCover() {
         Arcade game;
         game.game = "neon";

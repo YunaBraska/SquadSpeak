@@ -627,6 +627,10 @@ bool Arcade::Neon::clear(QPointF from, QPointF to) const {
     double nextX = (sx > 0 ? x + 1 - from.x() : from.x() - x) * dy;
     double nextY = (sy > 0 ? y + 1 - from.y() : from.y() - y) * dx;
     while (x != endX || y != endY) {
+        // At a shared corner the ray touches both neighbours. Never favour
+        // the pilot who approaches from the open side of the same wall.
+        if (x != endX && y != endY && std::abs(nextX - nextY) < 1e-10 &&
+            (map[y][x + sx] != '.' || map[y + sy][x] != '.')) return false;
         if (y == endY || (x != endX && nextX <= nextY)) {
             x += sx;
             nextX += dy;
