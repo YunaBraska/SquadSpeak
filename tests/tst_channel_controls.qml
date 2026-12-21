@@ -7432,6 +7432,19 @@ TestCase {
     }
 
     function test_arcadeLobbySwapsOccupiedSeatsByTapAndDrag() {
+        const owner=session.userName, guest=remoteSession.userName
+        try {
+            checkSeatSwaps()
+        } finally {
+            session.setUserName(owner)
+            remoteSession.setUserName(guest)
+        }
+    }
+    function checkSeatSwaps() {
+        verify(session.setLanguage("de"))
+        resizeGameWindow(390,760)
+        verify(session.setUserName("Lunar Puffin"))
+        verify(remoteSession.setUserName("Mischievous Quokka"))
         verify(fixtures.startHost())
         verify(channel.decide(remoteChannel.ownId,true))
         verify(channel.joinSaved(channel.ownId))
@@ -7445,9 +7458,26 @@ TestCase {
         tryVerify(()=>host.players.length===2)
         const slot=i=>visualChild(host.contentItem,"arcadeSlot_"+i)
         verify(slot(0).visible && slot(1).visible)
+        function checkTeams(label) {
+            verify(waitForPolish(view))
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/teams-lobby-"+label+".png"))
+            for(const i of [0,1]) {
+                const team=Info.teamName(host.game.id,host.players[i].team)
+                const subtitle=visualChild(slot(i),"arcadeSeatTeam_"+i)
+                verify(subtitle?.visible && !subtitle.truncated,"A seat keeps its team when the header scrolls out of view")
+                compare(subtitle.text,team)
+                verify(slot(i).Accessible.description.includes(team))
+                compare(visualChild(slot(i),"arcadeSeatName_"+i).font.bold,host.players[i].id===channel.ownId)
+            }
+        }
+        checkTeams("before")
         verify(fixtures.pressAccessible(slot(0)))
         verify(fixtures.pressAccessible(slot(1)))
         tryVerify(()=>host.players[1].id===channel.ownId)
+        checkTeams("after")
+        resizeGameWindow(1120,760)
+        checkTeams("desktop")
         compare(host.game.owner,channel.ownId)
         tryVerify(()=>remoteChannel.games.find(g=>g.id===host.game.id)?.players[0].id===remoteChannel.ownId)
         verify(waitForPolish(view))
@@ -8212,6 +8242,7 @@ TestCase {
     }
 
     function test_stormResultsShowTheSameTeamPointsAsTheLastTick() {
+        verify(session.setLanguage("de"))
         resizeGameWindow(390,760)
         const game=fixtures.stormResult()
         compare(game.phase,"finished")
@@ -8225,10 +8256,28 @@ TestCase {
             verify(label.visible && label.label.endsWith("  "+score+" ★"),label.label+" expected "+score)
         }
         verify(rounded,"Exercise a team whose individual scores lose fractions when rounded")
+        for (const [i,player] of game.players.entries()) {
+            const team=visualChild(pane.contentItem,"arcadeRankTeam_"+i)
+            verify(team?.visible && !team.truncated,"Players need a readable team name without relying on colour")
+            compare(team.text,Info.teamName(game.id,player.team))
+            const name=visualChild(pane.contentItem,"arcadeName_"+i)
+            verify(name.mapToItem(team,0,name.height).y<=.5,"Team and name do not overlap")
+            compare(name.Accessible.name,player.name)
+        }
         if(imageDirectory.length) {
             tryCompare(visualChild(pane.contentItem,"arcadeResults").parent,"opacity",1)
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/storm-totals.png"))
+        }
+        for(const [w,h] of [[320,568],[1120,760]]) {
+            resizeGameWindow(w,h)
+            verify(waitForFrame(view.contentItem))
+            for(const [i,player] of game.players.entries()) {
+                const team=visualChild(pane.contentItem,"arcadeRankTeam_"+i)
+                verify(!team.truncated && team.paintedWidth<=team.width+1,player.name+" at "+w)
+                if(w>=1000) verify(team.font.pixelSize>=16 && team.height>=18,"Team names should scale with the table")
+            }
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/storm-totals-"+w+".png"))
         }
     }
 
@@ -9743,6 +9792,10 @@ TestCase {
         for (let n=0;n<pane.game.capacity;++n) {
             const place=visualChild(seats,"arcadeSlot_"+n)
             verify(place?.visible && place.height>=44 && place.width>=44,"Finger-sized seat "+n)
+            const label=visualChild(place,"arcadeSeatTeam_"+n)
+            const grouped=pane.game.teams>1 && pane.game.teams<pane.game.capacity
+            compare(label.visible,grouped && (!!pane.game.players[n] || seats.contentHeight>seats.height))
+            if(label.visible)compare(label.text,Info.teamName(pane.game.id,pane.game.sides[n]))
             const p=place.mapToItem(seats,0,0)
             verify(p.x>=-1 && p.x+place.width<=seats.width+1,"No team column should disappear off the side of the lobby")
             verify(p.y+place.height<=seats.contentHeight+1,"Each seat can be reached by scrolling vertically")

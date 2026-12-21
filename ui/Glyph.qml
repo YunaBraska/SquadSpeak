@@ -97,6 +97,10 @@ SceneCanvas {
         } else if (symbol === "info") {
             c.beginPath(); c.arc(12, 12, 9, 0, Math.PI * 2); c.stroke()
             line([12, 11, 12, 17]); c.beginPath(); c.arc(12, 7, 1, 0, Math.PI * 2); c.fill()
+        } else if (symbol === "flag") {
+            line([4,3,4,21])
+            c.beginPath(); c.moveTo(5,4); c.lineTo(22,4); c.lineTo(17,9)
+            c.lineTo(22,14); c.lineTo(5,14); c.closePath(); c.fill()
         } else if (symbol === "trophy") {
             line([6, 3, 18, 3, 17, 11, 12, 15, 7, 11, 6, 3]); line([12, 15, 12, 21]); line([7, 21, 17, 21])
             line([6, 5, 2, 5, 3, 10, 7, 12]); line([18, 5, 22, 5, 21, 10, 17, 12])

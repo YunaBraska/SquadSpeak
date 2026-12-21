@@ -47,7 +47,7 @@ Item {
     readonly property string resultCue: draw ? "game-draw" : !won(pane.me) ? "game-end" :
         ["cloud","storm","frontier","forest","neon","convoy","echo","islands"].includes(game.game) ?
             "game-triumph" : "game-win"
-    readonly property bool grouped: teams || ["word","draw","cloud","elements","forest","storm","echo","frontier","convoy"].includes(game.game)
+    readonly property bool grouped: teams && game.teams>1
     readonly property bool party: ["word","draw"].includes(game.game)
     property int swapSlot: -1
     property int dragSlot: -1
@@ -160,11 +160,21 @@ Item {
     component TeamLabel: RowLayout {
         required property int team
         required property string label
-        spacing: 6
-        Rectangle { color: Info.color(parent.team); width: 10; height: 10; radius: width/2 }
+        id: marker
+        property bool champion: false
+        readonly property color ink: Info.color(team)
+        readonly property int size: Math.max(14,Math.min(19,Math.round(root.width/54)))
+        spacing: 4
+        Glyph {
+            symbol: marker.champion ? "trophy" : "flag"; color: marker.champion ? "#ffda77" : marker.ink
+            Layout.preferredWidth: marker.size+4; Layout.preferredHeight: marker.size+4
+            Accessible.ignored: true
+        }
         Label {
-            text: parent.label; font.bold: true; color: root.palette.windowText; elide: Text.ElideRight
-            textFormat: Text.PlainText; Layout.fillWidth: true
+            text: marker.label; font.bold: true; color: root.palette.windowText; elide: Text.ElideRight
+            font.pixelSize: Theme.fontSize(marker.size); fontSizeMode: Text.Fit; minimumPixelSize: 10
+            textFormat: Text.PlainText; Layout.fillWidth: true; Layout.minimumWidth: 0
+            Accessible.name: (marker.champion ? qsTranslate("GamePane","Victory")+" · " : "")+text
         }
     }
     component LobbyButton: ActionButton {
@@ -420,6 +430,7 @@ Item {
                                     return -1
                                 }
                                 TeamLabel {
+                                    objectName: "arcadeLobbyTeam_"+group.index
                                     width: group.width; height: 32; visible: root.grouped
                                     team: group.index; label: root.teamName(group.index)
                                 }
@@ -441,13 +452,21 @@ Item {
                                             else root.pane.act("team",{slot:index})
                                         }
                                         text: player?.name || qsTr("Open")
+                                        readonly property bool mine: !!player && root.seat===index
                                         Accessible.name: text
+                                        Accessible.description: root.grouped ? root.teamName(side) : ""
+                                        padding: 4
                                         background: Rectangle {
                                             radius: Theme.controlRadius
-                                            color: place.hovered || place.down ? root.palette.button : "transparent"
+                                            color: place.hovered || place.down ? root.palette.button : place.mine ? Qt.alpha(root.grouped ? Info.color(place.side) : root.palette.highlight,.14) : "transparent"
                                             border.width: root.swapSlot===place.index || root.dragSlot===place.index || place.visualFocus ? 2 : 0
                                             border.color: root.palette.highlight
-                                            Rectangle { width: parent.width; height: 1; color: Qt.alpha(root.palette.mid,.32); visible: !parent.border.width }
+                                            Rectangle {
+                                                width: root.grouped ? 3 : parent.width; height: root.grouped ? parent.height-6 : 1
+                                                y: root.grouped ? 3 : 0; radius: 1
+                                                color: root.grouped ? Info.color(place.side) : Qt.alpha(root.palette.mid,.32)
+                                                visible: !parent.border.width
+                                            }
                                         }
                                         DragHandler {
                                             target: null
@@ -477,11 +496,12 @@ Item {
                                                 sourceComponent: Portrait { pos: place.index }
                                                 Glyph { visible: !parent.active; anchors.centerIn: parent; symbol: "person"; color: root.palette.placeholderText; description: place.text }
                                             }
-                                            Label {
-                                                text: place.text; textFormat: Text.PlainText
-                                                Layout.fillWidth: true; Layout.minimumWidth: 0
-                                                color: place.player ? root.palette.windowText : root.palette.placeholderText
-                                                elide: Text.ElideRight; wrapMode: Text.Wrap; maximumLineCount: 2
+                                            ArcadeIdentity {
+                                                Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumWidth: 0
+                                                seat: place.index; mine: place.mine; name: place.text; occupied: !!place.player
+                                                match: root.game.id
+                                                team: root.grouped && (place.player || lobbyScroll.contentHeight>lobbyScroll.height) ? place.side : -1
+                                                nameSize: Math.min(18,Math.max(13,Math.round(place.width/14)))
                                             }
                                             Label { visible: place.enabled; text: place.player ? "⇄" : "↻"; color: root.palette.windowText }
                                         }
@@ -697,7 +717,7 @@ Item {
                         required property int index
                         objectName: "arcadeStanding_"+index
                         readonly property var seats: root.players.filter(p=>p.team===index)
-                        readonly property bool champion: !!root.winner && root.winner.team===index
+                        champion: !!root.winner && root.winner.team===index
                         // Bridge credits are rounded per seat. Only the host's
                         // team counter preserves points split across players.
                         readonly property int total: root.game.game==="storm" ? root.dataState.points[index]
@@ -706,7 +726,7 @@ Item {
                         width: Math.min(root.width-6,implicitWidth+12)
                         label: !seats.length ? "" : (champion && standings.compact
                             ? qsTranslate("GameCard","%1 wins!").arg(root.teamName(index))
-                            : (champion?"♛  ":root.winner?"×  ":"") + root.teamName(index)) +
+                            : root.teamName(index)) +
                             (root.party ? "  Ø "+(total/seats.length).toFixed(1) : "  "+total+(root.game.game==="relic"?"/2":" ★"))
                     }
                 }

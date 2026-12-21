@@ -13,9 +13,10 @@ Item {
     readonly property var columns: definitions.map(c=>c.label)
     readonly property bool echo: pane.game.game==="echo"
     readonly property bool teams: pane.game.teams<pane.game.capacity
+    readonly property bool showTeams: teams && pane.game.teams>1
     readonly property int seat: pane.localSeat
     readonly property real uiScale: Math.min(1.65,Math.max(1,width/640))
-    readonly property real identityWidth: Math.min(210*uiScale,Math.max(88,width*(columns.length>=5 ? .37 : .45)))
+    readonly property real identityWidth: Math.min(230*uiScale,Math.max(88,width*(columns.length>=5 ? (showTeams ? .42 : .37) : .46)))
     readonly property real columnWidth: (width-identityWidth)/Math.max(1,columns.length)
     // Each column has one rule. Ties share the star unless every value is equal.
     readonly property var leaders: definitions.map((column,i)=>{
@@ -38,7 +39,7 @@ Item {
         return ranks
     }
     readonly property int mine: rows.findIndex(row=>row.pos===seat)
-    readonly property int rowHeight: Math.max(40,Math.min(64*uiScale,Math.floor(resultsScroll.height/Math.max(1,rows.length))))
+    readonly property int rowHeight: Math.max(showTeams ? Math.max(48,Math.round(34*uiScale)) : 40,Math.min(64*uiScale,Math.floor(resultsScroll.height/Math.max(1,rows.length))))
     implicitHeight: header.height+44*uiScale*rows.length
     Item {
         id: header
@@ -135,10 +136,10 @@ Item {
                     readonly property int place: podium.places[index] ?? index+1
                     Rectangle {
                         visible:entry.index===podium.mine
-                        anchors.fill:parent; color:Qt.alpha(podium.palette.highlight,.095)
+                        anchors.fill:parent; color:Qt.alpha(podium.showTeams ? Info.color(entry.modelData.player.team) : podium.palette.highlight,.13)
                     }
                     Rectangle {
-                        visible: podium.teams
+                        visible: podium.showTeams
                         width: 4; height: parent.height*.5; anchors.verticalCenter: parent.verticalCenter
                         color: Info.color(entry.modelData.player.team); radius: width/2
                     }
@@ -163,24 +164,17 @@ Item {
                         }
                         ArcadeAvatar {
                             id: rankAvatar
-                            pane: podium.pane; seat: entry.modelData.pos; x: rank.x+rank.width+2; width: Math.min(parent.height-10,40*podium.uiScale); height: width
+                            pane: podium.pane; seat: entry.modelData.pos; x: rank.x+rank.width+2; width: Math.min(parent.height-10,podium.identityWidth<154 ? 26 : 40*podium.uiScale); height: width
                             anchors.verticalCenter: parent.verticalCenter
                         }
-                        Label {
-                            id: playerName
-                            objectName: "arcadeName_"+entry.modelData.pos
-                            readonly property bool mission: podium.echo && podium.pane.game.data.missionSeat===entry.modelData.pos
+                        ArcadeIdentity {
+                            readonly property bool completed: podium.echo && podium.pane.game.data.missionSeat===entry.modelData.pos
                             x: rankAvatar.x+rankAvatar.width+5; width: Math.max(0,parent.width-x-3); height: parent.height
-                            text: entry.modelData.player.name+(mission?" ✓":"")
-                            Accessible.name: entry.modelData.player.name
-                            Accessible.description: (podium.teams?Info.teamName(podium.pane.game.id,entry.modelData.player.team)+" · ":"")+
-                                (mission?Info.echoMission(podium.pane.game.data.mission)+" +2":"")
-                            color: entry.modelData.pos===podium.seat ? podium.palette.highlight : podium.palette.windowText; font.bold: entry.isWinner
-                            textFormat: Text.PlainText; elide: Text.ElideRight
-                            font.pixelSize: Theme.fontSize(podium.width<440 ? 12 : Math.round(14*podium.uiScale))
-                            wrapMode: Text.WordWrap; maximumLineCount: 2
-                            fontSizeMode: Text.Fit; minimumPixelSize: 10
-                            verticalAlignment: Text.AlignVCenter
+                            result: true; seat: entry.modelData.pos; match: podium.pane.game.id
+                            name: entry.modelData.player.name; mine: entry.modelData.pos===podium.seat
+                            winner: entry.isWinner; team: podium.showTeams ? entry.modelData.player.team : -1
+                            mission: completed ? Info.echoMission(podium.pane.game.data.mission)+" +2" : ""
+                            nameSize: podium.width<440 ? 12 : Math.round(14*podium.uiScale)
                         }
                     }
                     Row {
