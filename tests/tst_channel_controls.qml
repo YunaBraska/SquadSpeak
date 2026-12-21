@@ -2149,6 +2149,17 @@ TestCase {
         } finally { gameFeedback.target=null }
     }
 
+    function pressArcadeControl(pane,name) {
+        // The game can already be playing while the board loader is pending.
+        let item
+        tryVerify(()=>{
+            item=visualChild(pane.contentItem,name)
+            return item?.visible && item.enabled
+        },5000,name)
+        verify(waitForPolish(pane.Window.window))
+        verify(fixtures.pressAccessible(item),name)
+    }
+
     function test_arcadeEchoEncounterAndTwoSectorSupport() {
         verify(session.setLanguage("de"))
         if (Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
@@ -2162,12 +2173,7 @@ TestCase {
         verify(channel.gameAction("start",{id:"",round:0,game:"echo",capacity:1,teams:1}))
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
-        function press(name) {
-            const item=visualChild(pane.contentItem,name)
-            verify(item && item.visible && item.enabled,name)
-            verify(waitForPolish(view))
-            verify(fixtures.pressAccessible(item))
-        }
+        const press=name=>pressArcadeControl(pane,name)
         press("arcadeLaunch")
         tryVerify(()=>pane.game.phase==="playing")
         const encounter=pane.game.data.encounter
@@ -2262,10 +2268,7 @@ TestCase {
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
         const id=pane.game.id
         function press(name) {
-            const item=visualChild(pane.contentItem,name)
-            verify(item && item.visible && item.enabled,name)
-            verify(waitForPolish(view))
-            verify(fixtures.pressAccessible(item))
+            pressArcadeControl(pane,name)
             if(name.startsWith("echoSite_") && visualChild(pane.contentItem,"echoSolo")?.visible)
                 press("echoSolo")
         }
@@ -7307,12 +7310,9 @@ TestCase {
         }
         verify(host.act("launch"))
         tryVerify(()=>host.game.phase==="playing" && host.game.data?.board?.length===2)
+        tryVerify(()=>visualChild(host.contentItem,"funkenBoard")?.visible)
         const field=visualChild(host.contentItem,"funkenBoard")
-        function press(name) {
-            const item=visualChild(host.contentItem,name)
-            verify(item && item.visible && item.enabled,name)
-            verify(fixtures.pressAccessible(item))
-        }
+        const press=name=>pressArcadeControl(host,name)
         const current=visualChild(host.contentItem,"arcadeTurnAvatar")
         verify(current && current.visible && current.seat===0)
         verify(!visualChild(host.contentItem,"funkenGuard_0").visible,"Choose land before assigning a guard")
