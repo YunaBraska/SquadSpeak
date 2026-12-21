@@ -903,7 +903,8 @@ private slots:
             }
         }
         QVERIFY(data(rival)["fleets"].toList()[0].toList().isEmpty());
-        QTRY_COMPARE(data(rival)["wave"].toInt(),2);
+        // An eight-seat volley can occupy six one-second ticks before the next wave is sent.
+        QTRY_COMPARE_WITH_TIMEOUT(data(rival)["wave"].toInt(), 2, 8000);
     }
 
     void arcadeFunkenPeersSeeTheSameLandAndContracts() {
