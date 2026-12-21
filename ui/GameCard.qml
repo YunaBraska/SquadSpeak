@@ -11,26 +11,30 @@ Rectangle {
     required property string identity
     property bool canJoin: false
     property bool compact: false
+    property bool inlineActions: false
+    readonly property string inviter: qsTr("Invited by %1").arg((players[0] || {}).name || "")
+    readonly property int inset: inlineActions ? 4 : 10
     signal actionRequested(string action, var selection)
     signal openRequested()
     signal dismissRequested()
     readonly property var players: game.players || []
     readonly property bool participant: players.some(p => p.id === identity)
-    color: root.palette.button
+    color: root.inlineActions ? "transparent" : root.palette.button
     radius: Theme.panelRadius
-    implicitHeight: content.implicitHeight + 20
+    implicitHeight: content.implicitHeight + 2 * inset
 
-    ColumnLayout {
+    GridLayout {
         id: content
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
-        spacing: 8
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: root.inset }
+        columns: root.inlineActions ? 2 : 1
+        columnSpacing: 4; rowSpacing: 8
 
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: root.compact ? 50 : root.game.arcade ? 78 : 52
+            Layout.preferredHeight: root.inlineActions ? Math.max(52,caption.implicitHeight+8) : root.compact ? 50 : root.game.arcade ? 78 : 52
 
             ArcadeBanner {
-                surround: root.color
+                surround: root.inlineActions ? root.palette.alternateBase : root.color
                 anchors.fill: parent
                 visible: !!root.game.arcade
                 gameId: root.game.game || ""
@@ -49,18 +53,32 @@ Rectangle {
                 width: 52; height: 52
                 anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
             }
-            Label {
+            Column {
+                id: caption
                 anchors.left: parent.left
                 anchors.leftMargin: root.game.arcade ? 10 : 60
                 anchors.right: seats.left
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.game.arcade ? Info.title(root.game.game) : qsTr("Elements")
-                textFormat: Text.PlainText
-                color: root.game.arcade ? "#fff6dc" : root.palette.windowText
-                font.bold: true
-                font.pixelSize: Theme.fontSize(17)
-                elide: Text.ElideRight
+                Label {
+                    width: parent.width
+                    text: root.game.arcade ? Info.title(root.game.game) : qsTr("Elements")
+                    textFormat: Text.PlainText
+                    color: root.game.arcade ? "#fff6dc" : root.palette.windowText
+                    font.bold: true
+                    font.pixelSize: Theme.fontSize(root.inlineActions ? 15 : 17)
+                    elide: Text.ElideRight
+                }
+                Label {
+                    visible: root.inlineActions
+                    width: parent.width
+                    text: root.players[0]?.name || ""
+                    Accessible.name: root.inviter
+                    textFormat: Text.PlainText
+                    color: root.game.arcade ? "white" : root.palette.windowText
+                    font.pixelSize: Theme.fontSize(12)
+                    elide: Text.ElideRight
+                }
             }
             Rectangle {
                 id: seats
@@ -83,9 +101,11 @@ Rectangle {
             }
         }
         RowLayout {
-            Layout.fillWidth: true
+            Layout.fillWidth: !root.inlineActions
+            spacing: 4
             Label {
-                text: qsTr("Invited by %1").arg((root.players[0] || {}).name || "")
+                visible: !root.inlineActions
+                text: root.inviter
                 textFormat: Text.PlainText
                 color: root.palette.placeholderText
                 wrapMode: Text.Wrap
@@ -94,6 +114,9 @@ Rectangle {
             }
             ActionButton {
                 objectName: "gameJoin"
+                Layout.minimumHeight: 44; Layout.minimumWidth: 44
+                iconOnly: root.inlineActions && root.width < 330
+                glyph: iconOnly ? "play" : ""
                 text: qsTr("Join")
                 primary: true
                 visible: !root.participant && root.game.phase === "waiting" && root.players.length < root.game.capacity
@@ -102,6 +125,7 @@ Rectangle {
             }
             ActionButton {
                 objectName: "gameDismiss"
+                Layout.minimumHeight: 44; Layout.minimumWidth: 44
                 text: qsTranslate("Channels","Close")
                 glyph: "close"; iconOnly: true; flat: true
                 visible: !root.participant && root.game.phase === "waiting"
@@ -109,6 +133,9 @@ Rectangle {
             }
             ActionButton {
                 objectName: "gameOpen"
+                Layout.minimumHeight: 44; Layout.minimumWidth: 44
+                iconOnly: root.inlineActions && root.width < 330
+                glyph: iconOnly ? "play" : ""
                 text: qsTr("Open")
                 primary: true
                 visible: root.participant && root.game.phase === "waiting"

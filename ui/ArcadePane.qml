@@ -14,7 +14,8 @@ Item {
     readonly property int seat: pane.localSeat
     readonly property bool owner: game.owner===pane.identity
     readonly property bool waiting: game.phase==="waiting"
-    readonly property bool terminal: ["finished","cancelled"].includes(game.phase)
+    readonly property bool cancelled: game.phase==="cancelled"
+    readonly property bool terminal: cancelled || game.phase==="finished"
     readonly property bool ended: terminal && (!visible || finalFrame)
     property bool finalFrame: false
     Timer { id: lastAction; interval: 1350; onTriggered: root.finishBoard() }
@@ -255,7 +256,11 @@ Item {
             RowLayout {
                 id: variants
                 readonly property var options: root.pane.network.arcadeRules[root.game.game]?.modes || []
-                visible: options.length>1
+                readonly property string current: root.game.mode || "classic"
+                FontMetrics { id: modeFont; font.pixelSize: Theme.fontSize(13) }
+                readonly property real widest: Math.max(0,...options.map(mode=>modeFont.advanceWidth(Info.variantName(mode,root.game.game))))
+                readonly property bool labelled: width >= options.length * (widest + 44 + spacing)
+                visible: root.owner && options.length>1
                 Layout.fillWidth: true; spacing: options.length>5 ? 2 : 4
                 Repeater {
                     model: variants.visible ? variants.options : []
@@ -264,21 +269,24 @@ Item {
                         objectName: "arcadeMode_"+modelData
                         Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
                         flat: !primary
-                        padding: variants.options.length>5 ? 2 : 8
+                        padding: variants.labelled ? 8 : 2
+                        font: modeFont.font
                         text: Info.variantName(modelData,root.game.game)
                         glyph: "arcade-"+modelData
-                        iconOnly: true
-                        primary: (root.game.mode||"classic")===modelData
-                        enabled: root.owner
-                        Accessible.name: text
+                        iconOnly: !variants.labelled
+                        primary: variants.current===modelData
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.checkable: true
+                        Accessible.checked: primary
                         onClicked: if (!primary) root.configure({mode:modelData})
                     }
                 }
             }
             Label {
-                visible: !!root.game.mode
+                objectName: "arcadeSelectedMode"
+                visible: variants.options.length>1 && (!root.owner || !variants.labelled)
                 Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter
-                text:Info.variantName(root.game.mode,root.game.game)
+                text:Info.variantName(variants.current,root.game.game)
                 color:root.palette.windowText; font.bold:true; elide:Text.ElideRight
             }
             RowLayout {
@@ -303,7 +311,7 @@ Item {
                         Layout.preferredWidth: Math.min(82,root.width*.21)
                         Layout.minimumWidth: 52
                         flat: !primary
-                    text: Info.clock(seconds)
+                        text: Info.clock(seconds)
                         primary: root.game.duration===seconds
                         Accessible.name: timeLabel.text+" "+text
                         Accessible.role: Accessible.RadioButton
@@ -425,8 +433,8 @@ Item {
             Label { horizontalAlignment:Text.AlignHCenter; visible: root.players.length<root.game.capacity; text: qsTr("Bots fill empty seats at launch."); color: root.palette.placeholderText; wrapMode: Text.Wrap; Layout.fillWidth: true }
             PlayButton {
                 objectName: "arcadeLaunch"; visible: root.owner
-                text: "▷  "+qsTr("Start game")
-                Accessible.name:qsTr("Start game")
+                glyph: "play"
+                text: qsTr("Start game")
                 enabled: new Set(root.game.sides||[]).size===root.game.teams
                 onClicked: root.pane.act("launch")
             }
@@ -455,9 +463,10 @@ Item {
         opacity: root.ended ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: Theme.reducedMotion ? 0 : 670; easing.type: Easing.InOutQuad } }
         // Let the final move start its animation before releasing the board.
-        Binding on active { delayed: true; value: !root.waiting && (!root.ended || field.opacity>0) && root.seat>=0 }
+        readonly property bool hasBoard: !root.waiting && !root.cancelled && root.seat>=0
+        Binding on active { delayed: true; value: field.hasBoard && (!root.ended || field.opacity>0) }
         readonly property var loadedBoard: item
-        readonly property string title: active && !root.waiting ? root.game.game || "" : ""
+        readonly property string title: active && hasBoard ? root.game.game || "" : ""
         objectName: status===Loader.Ready && title!=="elements" ? "board_"+title : ""
         onTitleChanged: {
             const file=root.pane.network.arcadeRules[title]?.board
@@ -470,10 +479,10 @@ Item {
         id: resultScreen
         anchors.fill: parent; active: root.ended
         opacity: root.ended ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.reducedMotion ? 0 : 760; easing.type: Easing.InOutQuad } }
+        Behavior on opacity { NumberAnimation { duration: Theme.reducedMotion ? 0 : root.cancelled ? 180 : 760; easing.type: Easing.InOutQuad } }
         sourceComponent: ColumnLayout {
             objectName: "arcadeResults"
-            readonly property var rows: root.game.phase==="cancelled" ? [] : root.players.map((p,i)=>({player:p,pos:i,won:root.won(p),stats:podium.definitions.map(c=>c.read(i))})).sort((a,b)=>
+            readonly property var rows: root.cancelled ? [] : root.players.map((p,i)=>({player:p,pos:i,won:root.won(p),stats:podium.definitions.map(c=>c.read(i))})).sort((a,b)=>
                 Number(b.won)-Number(a.won) || (root.game.game==="loot" ? root.dataState.rank[a.pos]-root.dataState.rank[b.pos] : b.player.score-a.player.score))
             readonly property var definitions: root.metrics()
             readonly property bool echo: root.game.game==="echo"
@@ -511,10 +520,12 @@ Item {
                     }
                 }
             }
+            Item { visible: root.cancelled; Layout.fillHeight: true }
             Item {
                 id: summary
-                readonly property bool art: !root.dataState.gallery && root.height>= (podium.echo ? 480 : 360) &&
-                    root.game.phase!=="cancelled" && room>=98
+                Layout.maximumWidth: root.cancelled ? 450 : root.width
+                Layout.alignment: Qt.AlignHCenter
+                readonly property bool art: !root.dataState.gallery && root.height>=(podium.echo && !root.cancelled ? 480 : 360) && room>=98
                 // Leave room for the first rows even when a whole squad wins together.
                 readonly property real room: root.height-154-Math.min(8,podium.rows.length)*42-(podium.echo ? 72 : 0)
                 Layout.fillWidth: true
@@ -565,14 +576,14 @@ Item {
                     objectName: "arcadeOutcome"
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: parent.width-20
-                    y: summary.art && laureates.visible && podium.champions.length ? parent.height-height-14 : (parent.height-height)/2
+                    y: summary.art && (root.cancelled || (laureates.visible && podium.champions.length)) ? parent.height-height-14 : (parent.height-height)/2
                     color: summary.art ? "white" : root.palette.windowText
                     horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                     textFormat: Text.PlainText
                     font.pixelSize: Theme.fontSize(Math.min(30,Math.max(20,width*.055))); font.bold: true
                     fontSizeMode: Text.Fit; minimumPixelSize: Theme.fontSize(14); maximumLineCount: 2
                     elide: Text.ElideRight
-                    text: root.game.phase==="cancelled" ? qsTranslate("GameCard","Game ended") :
+                    text: root.cancelled ? qsTranslate("GameCard","Game ended") :
                         podium.echo ? (root.winner ? qsTranslate("GamePane","Victory") : qsTranslate("GamePane","Defeat")) :
                         !root.winner ? (root.draw ? qsTr("Draw") : qsTranslate("GamePane","Defeat")) :
                         qsTranslate("GameCard","%1 wins!").arg(root.teams ? root.teamName(root.winner.team) : root.winner.name)
@@ -627,6 +638,7 @@ Item {
                 }
             }
             ArcadeResults {
+                visible: !root.cancelled
                 Layout.fillWidth: true; Layout.fillHeight: true
                 pane: root.pane; rows: podium.rows; definitions: podium.definitions
                 reveal: resultScreen.opacity
@@ -634,9 +646,11 @@ Item {
             PlayButton {
                 objectName: "arcadeRematch"
                 primary: !root.replayRequested
-                text: root.replayRequested ? "✓  "+qsTranslate("GamePane","Waiting for the other player") : "↻  "+qsTr("Play again")
+                glyph: root.replayRequested ? "check" : "arcade-clockwise"
+                text: root.replayRequested ? qsTranslate("GamePane","Waiting for the other player") : qsTr("Play again")
                 onClicked: root.rematch()
             }
+            Item { visible: root.cancelled; Layout.fillHeight: true }
         }
     }
 }

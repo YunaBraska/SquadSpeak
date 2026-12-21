@@ -1448,6 +1448,88 @@ TestCase {
         finger.press(0, item, item.width / 2, item.height / 2).commit()
         finger.release(0, item, item.width / 2, item.height / 2).commit()
     }
+    function test_cancelGameDepartureKeepsTheViewedRoomAndItsDraft_data() {
+        return [{tag:"drawer",width:390},{tag:"pinned",width:1140}]
+    }
+    function test_cancelGameDepartureKeepsTheViewedRoomAndItsDraft(data) {
+        verify(session.setTheme("light"))
+        verify(session.setLanguage("de"))
+        resizeGameWindow(data.width,760)
+        verify(fixtures.startHost()); verify(fixtures.startRemoteHost())
+        verify(remoteChannel.decide(channel.ownId,true))
+        verify(channel.openChat(remoteChannel.ownId,"127.0.0.1",remoteChannel.servicePort))
+        tryCompare(channel,"chatReady",true)
+        verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joinedHostId===channel.ownId && channel.chatReady)
+        verify(channel.gameAction("start",{id:"",round:0,game:"trail",capacity:4,teams:4,duration:90}))
+        const pane=findChild(view,"gamePane"), chat=findChild(view,"chatPanel")
+        const get=name=>visualChild(view.contentItem,name)
+        tryVerify(()=>pane.visible && get("arcadeLaunch")?.enabled)
+        tapControl(get("arcadeLaunch"))
+        tryCompare(pane,"playing",true)
+        tryVerify(()=>channel.currentGame.phase==="playing")
+        const id=channel.currentGame.id
+        if(view.wideLayout && !view.docked) tapControl(findChild(view,"pinScenePanel"))
+        const docked=view.docked
+        tapControl(findChild(view,"panelHosts"))
+        const side=findChild(view,"channelSidebar")
+        if (docked) {
+            const handle=findChild(view,"channelResize")
+            tryVerify(()=>handle.visible && side.width>0)
+            const width=side.width
+            handle.forceActiveFocus()
+            keyClick(Qt.Key_Right)
+            tryVerify(()=>side.width>width)
+        }
+        const panelWidth=side.width
+        const name="channelRow_"+remoteChannel.ownId
+        tryVerify(()=>!!get(name)?.visible)
+        verify(waitForPolish(view));verify(waitForFrame(view.contentItem))
+        mouseClick(get(name),35,get(name).height/2)
+        tryVerify(()=>chat.visible && channel.chatHostId===remoteChannel.ownId && channel.chatReady)
+        compare(view.docked,docked,"Reading a different room must preserve the game panel layout")
+        const draft=findChild(chat,"chatDraft")
+        draft.text="Bitte warte noch auf mich."
+        const prompt=findChild(pane,"gameDepartureConfirmation")
+        tryVerify(()=>!!get("joinViewedChannel")?.visible)
+        tapControl(get("joinViewedChannel"))
+        tryCompare(prompt,"opened",true)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/leave-game-"+data.tag+".png"))
+        const cancel=prompt.standardButton(Dialog.Cancel)
+        compare(cancel.text,qsTranslate("Channels","Cancel"))
+        verify(cancel.width>=44 && cancel.height>=44)
+        tapControl(cancel)
+        tryCompare(prompt,"visible",false)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/after-cancel-"+data.tag+".png"))
+        compare(channel.currentGame.id,id)
+        compare(channel.joinedHostId,channel.ownId)
+        compare(channel.chatHostId,remoteChannel.ownId,"A cancelled voice switch must keep the conversation open")
+        verify(chat.visible && draft.visible && pane.visible)
+        compare(view.docked,view.wideLayout)
+        if(docked)compare(side.width,panelWidth)
+        compare(draft.text,"Bitte warte noch auf mich.")
+        const surface=fixtures.renderedColor(get("chatContext"),8,8)
+        for(const label of ["conversationTitle","chatOnlyHint"])
+            verifyTextContrast(get(label).color,surface,label)
+        const join=get("joinViewedChannel")
+        verifyTextContrast(join.palette.windowText,fixtures.renderedColor(join,4,4),"Join voice")
+        if (docked) {
+            failOnWarning(/Cannot set activeFocusOnTab/)
+            const handle=findChild(view,"channelResize"), grip=findChild(view,"historyGrip")
+            handle.forceActiveFocus()
+            verify(handle.activeFocus)
+            tapControl(findChild(view,"pinScenePanel"))
+            tryVerify(()=>!view.docked && !handle.activeFocus)
+            grip.forceActiveFocus()
+            verify(grip.activeFocus)
+            tapControl(findChild(view,"pinScenePanel"))
+            tryVerify(()=>view.docked && !grip.activeFocus)
+            compare(side.width,panelWidth)
+        }
+    }
+
     function test_gameBoardVoiceJourney_data() {
         return [{tag: "compact", width: 390, height: 760, language: "en", exit: "window"},
                 {tag: "wide", width: 1100, height: 760, remoteHeight: 820, language: "en", exit: "channel"},
@@ -3626,7 +3708,9 @@ TestCase {
         view.width=1160;view.height=770
         const office=openFreshOffice(), panel=findChild(view,"chatPanel"), draft=findChild(panel,"chatDraft")
         const tabs=findChild(view,"panelChat"), side=findChild(view,"channelSidebar")
+        verify(waitForPolish(view));verify(waitForFrame(view.contentItem))
         mouseClick(tabs)
+        tryVerify(()=>tabs.checked && panel.visible,1500,"The chat tab must open the sidebar")
         verify(waitForPolish(view))
         verify(view.docked,"On desktop the first open should be on the left")
         const hammer=findChild(view,"panelBuild")
@@ -7428,6 +7512,8 @@ TestCase {
         tryVerify(()=>host.game.data.phase===1 && !!host.contentItem)
         const answer=visualChild(host.contentItem,"partyAnswer")
         const submit=visualChild(host.contentItem,"partySubmit")
+        compare(submit.glyph,"send")
+        compare(submit.Accessible.name,answer.placeholderText)
         const feedback=visualChild(host.contentItem,"partyFeedback")
         verify(answer && submit && feedback)
         const score=visualChild(host.contentItem,"partyScore")
@@ -7509,23 +7595,63 @@ TestCase {
         verify(session.setLanguage("de"))
         if (Qt.platform.os !== "ios" && Qt.platform.os !== "android") {
             view.width = 390; view.height = 760
-            controllerView.width = 390; controllerView.height = 760
+            controllerView.width = 390; controllerView.height = 650
         }
         verify(fixtures.startHost())
         verify(channel.decide(remoteChannel.ownId,true))
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        verify(channel.initialize())
+        tryVerify(()=>view.atHome && channel.chatReady)
+        const office=()=>visualChild(view.contentItem,"studio")
+        tryVerify(()=>!!office()?.visible)
+        const menu=openOfficeMenu(view)
+        mouseClick(findChild(menu,"studioRoomJoin"))
+        tryVerify(()=>channel.joined && channel.chatReady && view.studioSelected)
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         controllerView.show(); controllerView.chatExpanded=true
         tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined)
-        verify(channel.gameAction("start",{id:"",round:0,game:"word",capacity:2,teams:2,language:"fr"}))
+        const chat=findChild(view,"chatPanel"), draft=findChild(chat,"chatDraft")
+        mouseClick(findChild(view,"panelChat"))
+        tryVerify(()=>chat.visible && draft.visible)
+        draft.text="Bis gleich im Garten."
+        function shot(window,label) {
+            const drawer=findChild(window,"sceneDrawer")
+            if(drawer.visible) tryCompare(drawer,"opacity",1)
+            verify(waitForPolish(window));verify(waitForFrame(window.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(window,imageDirectory+"/journey-"+label+".png"))
+        }
+        shot(view,"chat")
+        mouseClick(findChild(chat,"chatAdd"))
+        tryCompare(findChild(chat,"chatAddMenu"),"opened",true)
+        shot(view,"actions")
+        mouseClick(findChild(chat,"startArcade"))
+        const picker=findChild(chat,"arcadePicker")
+        tryCompare(picker,"opened",true)
+        const choice=visualChild(picker.contentItem,"pick_word")
+        shot(view,"games")
+        mouseClick(choice)
         const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting" && remoteChannel.games.length>0)
         const id=host.game.id
-        verify(remoteChannel.gameAction("join",{id:id,round:host.game.round}))
+        const hostControl=name=>visualChild(host.contentItem,name)
+        for(let n=host.game.capacity;n>2;--n) {
+            mouseClick(hostControl("arcadeShrink"))
+            tryVerify(()=>host.game.capacity===n-1)
+        }
+        const language=hostControl("arcadeLanguage")
+        mouseClick(language)
+        tryCompare(language.popup,"opened",true)
+        const languages=language.popup.contentItem, french=language.indexOfValue("fr")
+        languages.positionViewAtIndex(french,ListView.Center)
+        tryVerify(()=>!!languages.itemAtIndex(french))
+        verify(waitForFrame(view.contentItem))
+        mouseClick(languages.itemAtIndex(french))
+        tryVerify(()=>host.game.language==="fr")
+        const invitation=()=>visualChild(controllerView.contentItem,"gameCard_"+id)
+        tryVerify(()=>!!invitation()?.visible)
+        shot(controllerView,"invited")
+        mouseClick(findChild(invitation(),"gameJoin"))
         tryVerify(()=>host.players.length===2 && guest.visible)
-        verify(fixtures.pressAccessible(visualChild(host.contentItem,"arcadeDuration_120")))
+        mouseClick(hostControl("arcadeDuration_120"))
         tryVerify(()=>guest.game.duration===120 && host.game.duration===120)
         verify(!visualChild(guest.contentItem,"arcadeDuration_120"))
         compare(visualChild(guest.contentItem,"arcadeGuestTime").text,"2:00")
@@ -7535,7 +7661,19 @@ TestCase {
             verify(paper.r<.25 && paper.g<.3 && paper.b<.35,phase+" keeps the game colours")
         }
         checkSurface("Lobby")
+        shot(view,"lobby")
+        const hints=hostControl("arcadeMode_hints")
+        verify(hints?.visible && hints.Accessible.checkable && !hints.Accessible.checked)
+        if(view.width>=390) verify(!hints.iconOnly,"Name the modes when two labels fit across the lobby")
+        const summary=visualChild(guest.contentItem,"arcadeSelectedMode")
+        verify(summary.visible && summary.text.length>0)
+        mouseClick(hints)
+        tryVerify(()=>summary.text===hints.text && hints.Accessible.checked)
+        mouseClick(hostControl("arcadeMode_classic"))
+        tryVerify(()=>!hints.Accessible.checked && summary.text!==hints.text)
         const launch=visualChild(host.contentItem,"arcadeLaunch")
+        compare(launch.glyph,"play")
+        compare(launch.Accessible.name,qsTranslate("ArcadePane","Start game"))
         const accent=fixtures.renderedColor(launch,launch.width*.12,launch.height*.6)
         verify(accent.r>accent.b && accent.r>accent.g,"Word Rescue carries its warm accent into the lobby")
         gameFeedback.target=host
@@ -7545,18 +7683,28 @@ TestCase {
         guestFeedback.target=guest
         guestFeedback.clear()
         const endings=spy=>spy.signalArguments.map(args=>args[0]).filter(k=>k==="game-end" || k==="game-win")
-        verify(host.act("launch"))
+        mouseClick(launch)
         for(const [author,reader] of [[guest,host],[host,guest]]) {
-            tryVerify(()=>author.game.data?.choices?.length===3,8000)
-            const word=author.game.data.choices[0]
-            verify(author.act("play",{input:{op:"select",index:0}}))
-            tryVerify(()=>reader.game.data.phase===1)
+            const secret=()=>visualChild(author.contentItem,"secret_0")
+            tryVerify(()=>!!secret()?.visible && secret().enabled,8000)
+            const word=secret().text
+            shot(author===host?view:controllerView,author===host?"choose2":"choose1")
+            mouseClick(secret())
+            const answer=()=>visualChild(reader.contentItem,"partyAnswer")
+            tryVerify(()=>reader.game.data.phase===1 && !!answer()?.visible)
             verify(reader.game.data.seconds>90 && reader.game.data.seconds<=120)
+            const guess=text=>{
+                answer().text=text
+                const send=visualChild(reader.contentItem,"partySubmit")
+                tryVerify(()=>send.visible && send.enabled)
+                mouseClick(send)
+            }
             if (reader===guest) {
-                verify(reader.act("play",{input:{op:"guess",text:word.toUpperCase()==="LUNE"?"SOLEIL":"LUNE"}}))
+                guess(word.toUpperCase()==="LUNE"?"SOLEIL":"LUNE")
                 tryVerify(()=>reader.game.data.mistakes===1)
             }
-            verify(reader.act("play",{input:{op:"guess",text:word}}))
+            shot(reader===host?view:controllerView,reader===host?"guess1":"guess2")
+            guess(word)
             tryVerify(()=>author.game.data.phase===2)
         }
         tryVerify(()=>host.game.phase==="finished" && guest.game.phase==="finished",8000)
@@ -7601,7 +7749,8 @@ TestCase {
         compare(endings(guestFeedback),["game-end"])
         gameFeedback.target=null
         guestFeedback.target=null
-        verify(fixtures.pressAccessible(visualChild(host.contentItem,"arcadeRematch")))
+        compare(hostControl("arcadeRematch").Accessible.name,qsTranslate("ArcadePane","Play again"))
+        mouseClick(hostControl("arcadeRematch"))
         tryVerify(()=>host.game.id!==id && host.game.phase==="waiting")
         const replayId=host.game.id
         checkSurface("Replay")
@@ -7631,7 +7780,14 @@ TestCase {
             verify(waitForFrame(controllerView.contentItem))
             verify(fixtures.saveWindow(controllerView,imageDirectory+"/arcade-rematch.png"))
         }
-        verify(fixtures.pressAccessible(findChild(card,"gameJoin")))
+        const history=findChild(panel,"chatHistory"), join=findChild(card,"gameJoin")
+        verify(waitForPolish(controllerView))
+        verify(waitForFrame(controllerView.contentItem))
+        tryVerify(()=>join.mapToItem(history,0,0).y>=0 && join.mapToItem(history,0,join.height).y<=history.height,
+                  1500,"Opening chat at the latest invitation must show the entire Join button")
+        tryVerify(()=>visualChild(panel,"messageRow_"+records[messageIndex].sequence)?.inViewport,
+                  1500,"The unread message before the invitation must remain visible")
+        mouseClick(join)
         tryVerify(()=>host.players.length===2 && guest.game.id===host.game.id)
         tryVerify(()=>guest.game.phase==="waiting" && guest.players.length===2)
         mouseClick(findChild(view,"panelChat"))
@@ -7653,13 +7809,37 @@ TestCase {
         tryVerify(()=>guest.game.phase==="cancelled")
         if(chatTab.checked)mouseClick(chatTab)
         tryCompare(guest,"visible",true)
-        verify(fixtures.pressAccessible(visualChild(host.contentItem,"arcadeRematch")))
+        verify(waitForFrame(controllerView.contentItem))
+        verify(!visualChild(guest.contentItem,"board_word")?.visible,
+               "Cancelling a waiting lobby must not flash a fresh game board")
+        // The two clients receive the cancellation independently.
+        for (const pane of [host,guest]) {
+            tryVerify(()=>pane.game.phase==="cancelled")
+            tryVerify(()=>visualChild(pane.contentItem,"arcadeRematch")?.visible)
+            const again=visualChild(pane.contentItem,"arcadeRematch")
+            const title=visualChild(pane.contentItem,"arcadeOutcome")
+            tryVerify(()=>title.visible && !title.truncated && again.mapToItem(title,0,0).y<=title.height+44,
+                      2000,"A cancelled lobby keeps its message and next action together")
+        }
+        tryCompare(visualChild(guest.contentItem,"arcadeResults").parent,"opacity",1)
+        shot(controllerView,"cancelled")
+        verify(fixtures.pressAccessible(hostControl("arcadeRematch")))
         tryVerify(()=>host.game.id!==replayId && host.game.phase==="waiting")
         verify(fixtures.pressAccessible(visualChild(guest.contentItem,"arcadeRematch")))
         tryVerify(()=>host.players.length===2 && guest.game.id===host.game.id)
         verify(host.act("leave"))
         tryVerify(()=>guest.game.phase==="cancelled")
-        host.finishClose();guest.finishClose()
+        mouseClick(hostControl("gameLeave"))
+        tryVerify(()=>view.studioSelected && !!office()?.visible && !host.visible)
+        mouseClick(findChild(view,"panelChat"))
+        tryVerify(()=>chat.visible && draft.visible)
+        compare(draft.text,"Bis gleich im Garten.")
+        compare(channel.joinedHostId,channel.ownId)
+        const actor=()=>visualChild(office(),"studioActor_"+channel.ownId)
+        tryVerify(()=>!!actor()?.visible && actor().opacity===1)
+        shot(view,"return")
+        mouseClick(visualChild(guest.contentItem,"gameLeave"))
+        tryVerify(()=>controllerView.studioSelected && !guest.visible)
     }
     function test_channelOwnerStopsOnlyPausedArcadeGame() {
         verify(fixtures.startHost())
@@ -14674,17 +14854,20 @@ TestCase {
         verify(portrait.atlasSource.toString().endsWith("system-animated.png"))
     }
 
-    function test_paletteTextContrast(row) {
+    function verifyTextContrast(foreground,background,description) {
         function luminance(color) {
             return [color.r, color.g, color.b].map(c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4))
                 .reduce((sum, c, index) => sum + c * [0.2126, 0.7152, 0.0722][index], 0)
         }
+        const a = luminance(foreground), b = luminance(background)
+        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+        verify(ratio >= 4.5, description+" contrast: "+ratio)
+    }
+    function test_paletteTextContrast(row) {
         verify(session.setTheme(row.mode)); verify(session.setPalette(row.palette))
         for (const foreground of [Theme.text, Theme.muted, Theme.accent, Theme.warning, Theme.danger]) {
             for (const background of [Theme.background, Theme.surface, Theme.raised, Theme.input]) {
-                const a = luminance(foreground), b = luminance(background)
-                const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-                verify(ratio >= 4.5, "Small text contrast: " + ratio)
+                verifyTextContrast(foreground,background,"Small text")
             }
         }
     }
@@ -15900,7 +16083,8 @@ TestCase {
 
     function test_chatKeepsReadingPositionAcrossResize_data() {
         return Qt.platform.os === "ios" || Qt.platform.os === "android" ? [{tag: "native"}]
-            : [{tag: "phone", width: 390, height: 844}, {tag: "tablet", width: 820, height: 1180}]
+            : [{tag: "phone", width: 390, height: 844}, {tag: "tablet", width: 820, height: 1180},
+               {tag:"office",width:390,height:844}]
     }
     function orientChat(landscape) {
         view.showMaximized()
@@ -15928,6 +16112,11 @@ TestCase {
         }
         view.chatExpanded = true
         const panel = findChild(view, "chatPanel"), history = findChild(panel, "chatHistory")
+        if (data.tag==="office") {
+            tryVerify(()=>view.studioSelected && findChild(view,"panelChat").visible)
+            tapControl(findChild(view,"panelChat"))
+            tryVerify(()=>panel.readable && view.studioSelected)
+        } else showTextChat()
         tryCompare(history.rows, "count", 30)
         tryCompare(panel, "updating", false)
         history.scrollTo(history.rows.itemAt(12).y + 4)

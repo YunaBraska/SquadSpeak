@@ -20,6 +20,11 @@ PanelWindow {
     readonly property bool sidebarHosts: panel === "hosts"
     readonly property bool panelOpen: splitChat && !!panel && (!details || discover.inOffice)
     readonly property bool docked: wideLayout && (office.host ? !!office.pinned : pinForSession)
+    // Opening another chat detaches the room snapshot. Keep only the panel geometry.
+    onOfficeChanged: if (office.host) {
+        pinForSession = !!office.pinned
+        sidebarWidth = office.sidebar || 280
+    }
     readonly property bool sceneDetails: splitChat && !!details && !discover.inOffice
     readonly property bool building: splitChat && studioSelected && !!chat.studioView?.build
     readonly property bool buildLeft: building && wideLayout && height>=500 && !!chat.studioView?.editingCell
@@ -31,6 +36,8 @@ PanelWindow {
         if (target && sceneDetails) details.close()
         if (target && building) chat.studioView.tool = ""
         if (target !== "hosts") searchOpen = false
+        // Size once on open. Incoming invitations must never move a chat being read.
+        drawer.showInvitation = target==="chat" && chat.invitations.length>0
         panel = target
         if (!panel && gamePane.visible) gamePane.forceActiveFocus()
     }
@@ -3272,7 +3279,9 @@ PanelWindow {
                         objectName: "historyGrip"
                         Layout.fillWidth: true; Layout.minimumWidth: drawer.visible ? 44 : 0
                         implicitHeight: 44
-                        activeFocusOnTab: drawer.visible
+                        enabled: drawer.visible
+                        activeFocusOnTab: true
+                        Accessible.ignored: !enabled
                         Accessible.role: Accessible.Splitter
                         Accessible.name: qsTr("Chat")+" / "+qsTr("Hosts")
                         Keys.onUpPressed: drawer.resize(drawer.height + 40)
@@ -3284,7 +3293,6 @@ PanelWindow {
                         }
                         MouseArea {
                             id: gripArea
-                            enabled: drawer.visible
                             anchors.fill: parent; cursorShape: Qt.SplitVCursor; hoverEnabled: true
                             property real start
                             onPressed: mouse => start=drawer.height+mapToItem(panes,0,mouse.y).y
@@ -3491,9 +3499,10 @@ PanelWindow {
             Item {
                 id: divider
                 objectName: "channelResize"
+                enabled: visible
                 visible: root.wideLayout && sideSlot.visible && (root.showChat || !!root.details)
                 Layout.preferredWidth: 12; Layout.fillHeight: true
-                activeFocusOnTab: visible
+                activeFocusOnTab: true
                 readonly property int direction: Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1
                 function clamp(value) {
                     const remaining = root.details && !root.sceneDetails && root.splitDetails && root.showChat ? 728 : 450
@@ -3616,18 +3625,20 @@ PanelWindow {
                     }
                     ColumnLayout {
                         id: gameChatColumn
+                        palette: root.scenePalette
                         parent: chat.studio && chat.invitations.length ? invitationSlot : root.splitChat ? sidebarChatContent : conversationLayout
                         visible: !root.splitChat || (chat.studio ? chat.invitations.length > 0 : root.panelOpen && !root.sidebarHosts)
                         Layout.fillWidth: true; Layout.fillHeight: true
                         Layout.minimumWidth: 0
                         spacing: 6
                     Rectangle {
-                        objectName: "chatContext"
+                        id: chatContext; objectName: "chatContext"
+                        readonly property color hint: gamePane.visible ? root.scenePalette.highlight : Theme.warning
                         visible: !root.viewingVoice && !root.studioSelected
                         Layout.fillWidth: true
                         implicitHeight: chatContextRow.implicitHeight + 12
                         radius: Theme.controlRadius
-                        color: root.current.joined ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.12) : Theme.surface
+                        color: root.current.joined ? Qt.alpha(hint, .12) : gamePane.visible ? root.scenePalette.button : Theme.surface
                         RowLayout {
                             id: chatContextRow
                             anchors.fill: parent; anchors.margins: 6; spacing: 6
@@ -3644,10 +3655,10 @@ PanelWindow {
                                     TextToolTip { parent: chatContextTitle; text: chatContextTitle.text; visible: chatContextTitle.truncated && titleHover.hovered }
                                     HoverHandler { id: titleHover }
                                 }
-                                Label { objectName: "chatOnlyHint"; text: root.viewingVoice ? qsTr("Connected to voice") : root.current.chatReady ? qsTr("Chat only") : qsTr("Not connected"); font.pixelSize: Theme.fontSize(11); color: root.current.chatReady ? Theme.warning : Theme.muted }
+                                Label { objectName: "chatOnlyHint"; text: root.viewingVoice ? qsTr("Connected to voice") : root.current.chatReady ? qsTr("Chat only") : qsTr("Not connected"); font.pixelSize: Theme.fontSize(11); color: root.current.chatReady ? chatContext.hint : root.scenePalette.placeholderText }
                             }
-                            Glyph { objectName: "conversationOwned"; symbol: "home"; visible: !root.inspectedChannel.private && (!!root.inspectedChannel.owned || root.inspectedHost === (root.current.ownId || root.network.ownId)); description: qsTr("You host"); color: Theme.accent }
-                            Glyph { symbol: "music"; visible: !!root.inspectedChannel.music; description: qsTr("Radio"); color: Theme.accent }
+                            Glyph { objectName: "conversationOwned"; symbol: "home"; visible: !root.inspectedChannel.private && (!!root.inspectedChannel.owned || root.inspectedHost === (root.current.ownId || root.network.ownId)); description: qsTr("You host"); color: root.scenePalette.highlight }
+                            Glyph { symbol: "music"; visible: !!root.inspectedChannel.music; description: qsTr("Radio"); color: root.scenePalette.highlight }
                             ActionButton {
                                 objectName: "conversationOptions"
                                 text: qsTr("Room options"); glyph: "more"; iconOnly: true; flat: true
@@ -3669,6 +3680,7 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: parent === chatActions
                         parent: root.hasStudio ? viewActions : root.splitChat && root.viewingVoice ? hostActions : chatActions
+                        palette: root.scenePalette
                         visible: !root.compactInput && !root.inspectedChannel.private
                         spacing: root.hasStudio ? 1 : 5
                         MemberSummary {
@@ -3676,7 +3688,7 @@ PanelWindow {
                             visible: !!root.inspectedChannel.online && !root.viewingVoice
                             compact: gameChatColumn.width < 440 && root.chatRadio && root.chatRadio.active
                         }
-                        Label { text: root.accessLabel(root.inspectedChannel.access); visible: !root.inspectedChannel.online; color: Theme.muted }
+                        Label { text: root.accessLabel(root.inspectedChannel.access); visible: !root.inspectedChannel.online; color: root.scenePalette.placeholderText }
                         Item { Layout.fillWidth: true; visible: !root.splitChat && !root.hasStudio }
                         Repeater {
                             model: [
@@ -3805,10 +3817,15 @@ PanelWindow {
         visible: (root.panelOpen || root.sceneDetails) && !root.docked
         x: mainLayout.x + panes.x; width: panes.width
         y: mainLayout.y + panes.y + panes.height - height
+        property bool showInvitation: false
+        // Space for the grip, composer, unread message and invitation actions.
+        readonly property real minimumHeight: showInvitation ? Math.min(panes.height*.7,6*Theme.touchTarget+Theme.fontSize(22))
+                                                            : root.mobileKeyboard ? 244 : 182
         height: root.sceneDetails ? Math.max(1, panes.height-Math.min(130,panes.height*.19)) :
-                Math.min(Math.max(0,panes.height-(root.studioSelected ? 160 : 0)), Math.max(Math.min(panes.height,root.mobileKeyboard ? 244 : 182), panes.height * root.drawerFraction))
+                Math.min(Math.max(0,panes.height-(root.studioSelected ? 160 : 0)), Math.max(minimumHeight, panes.height * root.drawerFraction))
         radius: gamePane.visible ? 0 : Theme.panelRadius; color: root.scenePalette.alternateBase; clip: true
         function resize(pixels) {
+            showInvitation = false
             root.drawerFraction = Math.max(.18,Math.min(.94,pixels/Math.max(1,panes.height)))
         }
         // Keep the board from interpreting taps or wheel input in the gaps between controls.

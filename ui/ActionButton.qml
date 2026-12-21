@@ -28,8 +28,9 @@ Button {
         Glyph {
             visible: root.glyph.length > 0
             symbol: root.glyph
-            x: root.mirrored && !root.iconOnly ? parent.width - width : 0
-            anchors.horizontalCenter: root.iconOnly ? parent.horizontalCenter : undefined
+            readonly property real inset: root.iconOnly ? (parent.width-width)/2
+                : root.horizontalAlignment===Text.AlignHCenter ? Math.max(0,(parent.width-parent.implicitWidth)/2) : 0
+            x: root.mirrored ? parent.width - width - inset : inset
             anchors.verticalCenter: parent.verticalCenter
             color: root.primary ? root.palette.highlightedText : root.destructive ? root.dangerInk : root.palette.windowText
         }

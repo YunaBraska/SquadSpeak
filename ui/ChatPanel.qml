@@ -404,6 +404,7 @@ Item {
             contentHeight: messageColumn.height
             flickableDirection: Flickable.VerticalFlick
             property alias rows: messageRows
+            readonly property bool compact: !root.studio && height < 300
             function scrollTo(y) {
                 cancelFlick()
                 contentY = Math.max(0, Math.min(y, contentHeight - height))
@@ -442,7 +443,7 @@ Item {
             Column {
                 id: messageColumn
                 width: history.width
-                spacing: 14
+                spacing: history.compact ? 7 : 14
                 // The protocol bounds this window to 160 messages / 512 KiB.
                 // Lay it out exactly so scrolling never changes estimated height.
                 Item {
@@ -484,7 +485,7 @@ Item {
                         readonly property bool own: !systemMessage && message.sender === root.current.ownId
                         objectName: "messageRow_" + message.sequence
                         width: messageColumn.width - 8
-                        height: messageBody.implicitHeight + 12
+                        height: messageBody.implicitHeight + 2 * messageBody.y
                         readonly property bool inViewport: root.active && !root.studio && y + height >= history.contentY
                             && y <= history.contentY + history.height
                         Rectangle {
@@ -497,7 +498,7 @@ Item {
                             id: messageBody
                             objectName: "messageBody_" + messageRow.message.sequence
                             x: messageRow.own ? messageRow.width - width - 6 : 6
-                            y: 6
+                            y: history.compact && messageRow.localNotice ? 0 : 6
                             width: messageRow.width * (messageRow.message.game ? 1 : 0.88) - 12
                             layoutDirection: messageRow.own ? Qt.RightToLeft : Qt.LeftToRight
                             spacing: 8
@@ -565,6 +566,7 @@ Item {
                                     sourceComponent: GameCard {
                                         objectName: "gameCard_" + messageRow.message.game
                                         compact:root.studio
+                                        inlineActions: history.compact
                                         game: (root.current.games || []).find(g => g.id === messageRow.message.game) || ({})
                                         identity: root.current.ownId || ""
                                         canJoin: !!root.current.canStartGame

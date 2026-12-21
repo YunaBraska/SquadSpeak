@@ -209,7 +209,9 @@ Pane {
             qsTranslate("GamePane", "Cancel this invitation?")
         pendingDeparture = action
         cancelledDeparture = cancelled || null
-        activated(); if (!departure.opened) departure.open()
+        // This may come from another room's chat. Navigation belongs to the
+        // accepted action, so cancelling never has to reconstruct that view.
+        if (!departure.opened) departure.open()
     }
     function finishClose() {
         if (playing) return
@@ -527,20 +529,58 @@ Pane {
         Label { objectName: "boardStatus"; visible: false; text: root.statusText }
         Label { id: gameError; anchors.bottom: parent.bottom; width: parent.width; visible: !!root.actionError || !!root.game.error; text: root.actionError || root.game.error || ""; color: "#ffacac"; textFormat: Text.PlainText; wrapMode: Text.Wrap; Layout.fillWidth: true }
     }
-    Dialog {
+    component GamePrompt: Dialog {
+        id: prompt
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(360,parent.width-24)
+        modal: true
+        focus: true
+        palette: root.palette
+        contentHeight: contentItem.visible ? contentItem.implicitHeight : 0
+        padding: 14; topPadding: contentItem.visible ? 10 : 0
+        spacing: 0
+        background: Rectangle {
+            radius: Theme.panelRadius
+            color: root.surface
+            border.color: root.divider
+        }
+        header: Label {
+            text: prompt.title
+            padding: 16; bottomPadding: 0
+            color: root.ink; font.bold: true; font.pixelSize: Theme.fontSize(18)
+            wrapMode: Text.Wrap
+        }
+        contentItem: Label { visible: !!text; color: root.muted; wrapMode: Text.Wrap }
+        footer: DialogButtonBox {
+            background: null
+            padding: 12; topPadding: 0; spacing: 8
+            delegate: ActionButton {
+                id: choice
+                implicitHeight: Math.max(Theme.touchTarget,contentItem.implicitHeight+16)
+                readonly property bool proceed: DialogButtonBox.buttonRole===DialogButtonBox.AcceptRole
+                                              || DialogButtonBox.buttonRole===DialogButtonBox.YesRole
+                destructive: proceed && !!(prompt.standardButtons & Dialog.Ok)
+                glyph: destructive ? "leave" : ""
+                Binding {
+                    target: choice; property: "text"
+                    value: !choice.proceed ? qsTranslate("Channels","Cancel")
+                         : choice.destructive ? qsTranslate("Channels","Leave") : qsTranslate("Channels","Play")
+                }
+            }
+        }
+    }
+    GamePrompt {
         id: computerConfirmation; objectName: "gameComputerConfirmation"
-        anchors.centerIn: parent; width: Math.min(340, root.width - 24); modal: true
         title: qsTranslate("GamePane", "Play against the computer?")
         standardButtons: Dialog.Yes | Dialog.No
         onAccepted: if (root.canAddComputer) root.act("computer")
     }
-    Dialog {
+    GamePrompt {
         id: departure; objectName: "gameDepartureConfirmation"
-        anchors.centerIn: parent; width: Math.max(240, Math.min(360, root.width - 32)); modal: true
         contentWidth: width - leftPadding - rightPadding
         title: qsTranslate("GamePane", "Leave game?")
         standardButtons: Dialog.Ok | Dialog.Cancel
-        contentItem: Label { visible: text.length>0; color: Theme.text; wrapMode: Text.Wrap }
         onAccepted: { const action = root.pendingDeparture; root.pendingDeparture = null; root.cancelledDeparture = null; if (action) action() }
         onRejected: { const action = root.cancelledDeparture; root.pendingDeparture = null; root.cancelledDeparture = null; if (action) action() }
     }

@@ -746,8 +746,9 @@ ArcadeBoard {
                 objectName:"partySubmit"
                 Layout.minimumWidth:44; Layout.minimumHeight:44
                 hints:false; primary:true
-                text: answer.repeated ? "↺" : root.relay && !root.d.strokes?.length ? "✎" : "✓"
-                Accessible.name: answer.placeholderText
+                text: answer.placeholderText
+                iconOnly: true
+                glyph: answer.repeated ? "arcade-counterclockwise" : root.relay && !root.d.strokes?.length ? "pen" : "send"
                 enabled: answer.canSend
                 onClicked: answer.send()
             }
