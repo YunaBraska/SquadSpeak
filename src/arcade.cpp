@@ -404,6 +404,7 @@ bool Arcade::valid(const QJsonObject& state) {
                 if (!o[i].isDouble() || o[i].toDouble() < -1 || o[i].toDouble() >= m.size()) return false;
         }
         if ((data.contains("goal") && !integer(data.value("goal"), 8, 64)) ||
+            (data.contains("wards") && (!list("wards", 1, n) || !ints(data["wards"].toArray(), 0, n-1))) ||
             (data.contains("incoming") && !integer(data.value("incoming"), 0, 7)) ||
             m.size() < 17 || m.size() > 49 || !rows("pilots", n, n, 14) || !rows("gems", 0, 48, 3) ||
             !list("radar", n, n) || !integer(data.value("theme"), 0, 3))

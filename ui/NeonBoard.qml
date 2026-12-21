@@ -24,9 +24,10 @@ ArcadeBoard {
     property int previousLives: 0
     property real hitBearing: 0
     property real flankBearing: 0
-    readonly property real hitDirection: hitBearing-(hitStrength===3 ? 0 : angle)
-    property int hitStrength: 0
-    property bool brokenShield: false
+    readonly property real hitDirection: hitBearing-(lifeLost ? 0 : angle)
+    property bool hasBearing: false
+    property bool lifeLost: false
+    readonly property var wards:d.wards||[]
     property int previousCharge: 8
     property int previousShield: 0
     property var visiblePilots: []
@@ -147,21 +148,21 @@ ArcadeBoard {
             // Retain a single previous sector on crossfire. Don't stack repeated
             // hits from one shooter, or carry a bearing into the next life.
             if (previousLives>p[4] || d.incoming===undefined) flankFade.stop()
-            else if (hurt.running && hitStrength>0 && hitStrength<3 &&
+            else if (hurt.running && hasBearing && !lifeLost &&
                      Math.cos(hitBearing-d.incoming*Math.PI/4)<.9) {
                 flankBearing=hitBearing
                 flankFade.restart()
             }
-            hitStrength=d.incoming===undefined ? 0 : previousLives>p[4] ? 3 : previousShield-p[3]
-            brokenShield=previousShield>0 && (!p[3] || previousLives>p[4])
-            hitBearing=(d.incoming||0)*Math.PI/4-(hitStrength===3 ? angle : 0)
+            hasBearing=d.incoming!==undefined
+            lifeLost=previousLives>p[4]
+            hitBearing=(d.incoming||0)*Math.PI/4-(lifeLost ? angle : 0)
             hurt.restart()
         }
         if(previousLives && p[4]===previousLives && (p[3]>previousShield || p[13]>previousSaves)) {
             recovery=p[13]>previousSaves?2:1
             recovered.restart()
-            cue("piece-core")
         }
+        const helped=p[13]>previousSaves
         previousSaves=p[13]
         const score=game.players?.[seat]?.score||0
         if(p[10]>previousHits && previousLives) {
@@ -172,12 +173,12 @@ ArcadeBoard {
         previousScore=score
         if(p[4] && !previousLives) {watch=-1;angle=p[2];lastPulse=0}
         if(previousLives && p[4]<previousLives) {
-            cue("game-trap",false,hitStrength ? Math.sin(hitDirection) : 0);angle=p[2];lastPulse=0
+            cue("game-trap",false,hasBearing ? Math.sin(hitDirection) : 0);angle=p[2];lastPulse=0
             if(!p[4])releaseControls()
         }
-        else if(previousShield>p[3])cue(brokenShield ? "game-ward" : "game-mist",false,hitStrength ? Math.sin(hitDirection) : 0)
+        else if(previousShield>p[3])cue("game-mist",false,hasBearing ? Math.sin(hitDirection) : 0)
         else if(p[10]>previousHits)cue("game-bolt")
-        else if(p[5]>previousCharge)cue("piece-core")
+        else if(previousLives && (p[5]>previousCharge || p[3]>previousShield || helped))cue("piece-core")
         previousShield=p[3]
         previousHits=p[10];previousLives=p[4];previousCharge=p[5]
     }
@@ -197,7 +198,7 @@ ArcadeBoard {
         id: radar
         objectName: "neonRadar"
         x: 8; y: x+width+4>vitals.x ? vitals.y+vitals.height+8 : 8
-        z: 2; checkable: true
+        z: 2; checkable: true; focusPolicy: Qt.TabFocus
         // A wide map fits beside the crosshair, a tall one above it.
         readonly property real clearance: Math.max(root.width*.5-24,root.height*.51-148-(root.objective.length?25:0))
         width: checked ? Math.min(root.radarSize*1.72,clearance) : root.radarSize
@@ -514,7 +515,7 @@ ArcadeBoard {
         // by the host. A hidden contact becomes an empty slot immediately.
         readonly property string contactsKey: [
             root.pilots.map((v,i)=>i===root.viewer || v[0]<0 || !v[4] ? "" :
-                [v[0],v[1],v[2],v[3],!!v[5],v[6]>=4?2:v[6]?1:0,!!v[9]].join(",")).join(";"),
+                [v[0],v[1],v[2],v[3],!!v[5],v[6]>=4?2:v[6]?1:0,!!v[9],root.wards.includes(i)].join(",")).join(";"),
             (root.d.gems||[]).join(";"),root.objective.slice(0,2).join(",")
         ].join("/")
         onContactsKeyChanged:if(motion.exposed)requestPaint()
@@ -576,6 +577,11 @@ ArcadeBoard {
                     const size=Math.max(15,s)
                     c.save();c.scale(size/100,size/100)
                     c.fillStyle="#77061120";c.beginPath();c.ellipse(-31,36,62,12);c.fill()
+                    if(root.wards.includes(t.idx)) {
+                        c.strokeStyle="#affaff";c.fillStyle="#365ce9ff";c.lineWidth=3
+                        c.beginPath();c.moveTo(0,-54);c.lineTo(48,-29);c.lineTo(48,20)
+                        c.lineTo(0,51);c.lineTo(-48,20);c.lineTo(-48,-29);c.closePath();c.fill();c.stroke()
+                    }
                     // Distance, not x+y: a north-east run must still take steps.
                     const last=steps[t.idx]
                     const distance=last ? Math.hypot(t.v[0]-last.x,t.v[1]-last.y) : 0
@@ -632,7 +638,7 @@ ArcadeBoard {
         }
     }
     Canvas {
-        objectName:"neonReticle"
+        id:reticle;objectName:"neonReticle"
         visible:root.alive
         width:40;height:40;x:Math.round(root.width*.5-20);y:Math.round(root.height*.51-20)
         readonly property int cooldown:root.eye[6]||0
@@ -751,55 +757,57 @@ ArcadeBoard {
         opacity:0
         NumberAnimation on opacity {id:recovered;running:false;from:1;to:0;duration:940;easing.type:Easing.InQuad}
     }
-    Text {
-        objectName:"neonCrossfire"
-        visible:flankFade.running && root.alive && Math.cos(root.flankBearing-root.hitBearing)<.9
-        readonly property real bearing:root.flankBearing-root.angle
-        x:parent.width*(.5+.34*Math.sin(bearing))-width/2
-        y:parent.height*(.5-.34*Math.cos(bearing))-height/2
-        rotation:bearing*180/Math.PI-90
-        text:"❯"; color:"#ffcb71"; font.bold:true;font.pixelSize:21
-        style:Text.Outline;styleColor:"#2a1036"
-        NumberAnimation on opacity { id:flankFade;running:false;from:.82;to:0;duration:750;easing.type:Easing.InQuad }
-    }
-    Rectangle {
-        anchors.fill: parent; color: "#18d61642"; border.width: 5; border.color: "#ff8089"; opacity: 0
-        NumberAnimation on opacity { id: hurt; running: false; from: .9; to: 0; duration: 1050; easing.type:Easing.InQuad }
-        Text {
-            visible:root.hitStrength===3 && hurt.running
-            anchors.centerIn:parent; anchors.verticalCenterOffset:-42
-            text:"♥ −1"; color:"#ff9ba7"; font.bold:true; font.pixelSize:24
-            style:Text.Outline; styleColor:"#4c1223"
-        }
-        Canvas {
-            visible:root.brokenShield && root.hitStrength>0 && hurt.running
-            width:Math.min(124,parent.width*.26);height:width*.62
-            x:parent.width*(.5+.39*Math.sin(root.hitDirection))-width/2
-            y:parent.height*(.5-.39*Math.cos(root.hitDirection))-height/2
-            rotation:root.hitDirection*180/Math.PI
-            onVisibleChanged:if(visible)requestPaint()
-            onPaint:{
-                const c=getContext("2d");c.reset();c.scale(width/100,height/62)
-                c.beginPath();c.moveTo(6,5);c.lineTo(39,20);c.lineTo(31,27);c.lineTo(58,34);c.lineTo(51,47);c.lineTo(78,61)
-                c.moveTo(58,34);c.lineTo(82,20);c.lineTo(96,22)
-                c.lineWidth=6;c.strokeStyle="#151c39";c.stroke();c.lineWidth=3;c.strokeStyle="#b7f7ff";c.stroke()
+    // Keep the bearing on a circle around the sight. Scaling the axes separately
+    // distorted diagonals and pushed one half of the cue under the radar.
+    component Sector: Canvas {
+        required property real bearing
+        property bool fractured: false
+        property bool secondary: false
+        readonly property real distance:Math.min(116,root.width*.245,root.height*.235)
+        width:secondary?49:78;height:secondary?19:31
+        x:reticle.x+reticle.width/2+distance*Math.sin(bearing)-width/2
+        y:reticle.y+reticle.height/2-distance*Math.cos(bearing)-height/2
+        rotation:bearing*180/Math.PI
+        onFracturedChanged:requestPaint()
+        onVisibleChanged:if(visible)requestPaint()
+        onPaint:{
+            const c=getContext("2d");c.reset();c.scale(width/78,height/31)
+            c.beginPath()
+            c.moveTo(3,27);c.quadraticCurveTo(13,15,28,12);c.lineTo(39,2)
+            c.lineTo(50,12);c.quadraticCurveTo(65,15,75,27)
+            c.lineTo(49,20);c.lineTo(39,24);c.lineTo(29,20);c.closePath()
+            c.lineJoin="round";c.strokeStyle="#13142e";c.lineWidth=4;c.stroke()
+            c.fillStyle=fractured?"#8aefff":secondary?"#ffcd72":"#ff7856";c.fill()
+            c.lineWidth=2;c.strokeStyle="#fff4e1";c.beginPath()
+            c.moveTo(27,14);c.lineTo(39,4);c.lineTo(51,14);c.stroke()
+            if(fractured) {
+                c.beginPath();c.moveTo(42,1);c.lineTo(35,12);c.lineTo(43,14);c.lineTo(35,26)
+                c.lineWidth=4;c.strokeStyle="#101329";c.stroke()
             }
         }
-        Rectangle {
-            visible:root.hitStrength>0 && !root.brokenShield
-            width:Math.min(parent.width,parent.height)*.14; height:5; radius:3
-            color:"#fff1bb"; border.color:"#e7443b"; border.width:1
-            rotation:root.hitDirection*180/Math.PI
-            x:parent.width*(.5+.39*Math.sin(root.hitDirection))-width/2
-            y:parent.height*(.5-.39*Math.cos(root.hitDirection))-height/2
+    }
+    Sector {
+        objectName:"neonCrossfire"
+        visible:flankFade.running && root.alive && Math.cos(root.flankBearing-root.hitBearing)<.9
+        bearing:root.flankBearing-root.angle
+        secondary:true
+        NumberAnimation on opacity { id:flankFade;running:false;from:.82;to:0;duration:750;easing.type:Easing.InQuad }
+    }
+    Item {
+        anchors.fill:parent
+        visible:hurt.running
+        NumberAnimation on opacity { id:hurt; running:false; from:1; to:0; duration:1050; easing.type:Easing.InQuad }
+        Sector {
+            objectName:"neonIncoming"
+            visible:root.hasBearing
+            bearing:root.hitDirection
+            fractured:root.lifeLost
         }
         Text {
-            visible:root.hitStrength>0
-            text:"❯"
-            color:root.brokenShield ? "#a8f4ff" : "#ff795e"; style:Text.Outline;styleColor:"#381d39";font.bold:true;font.pixelSize:28
-            rotation:root.hitDirection*180/Math.PI-90
-            x:parent.width*(.5+.32*Math.sin(root.hitDirection))-width/2
-            y:parent.height*(.5-.32*Math.cos(root.hitDirection))-height/2
+            visible:root.lifeLost
+            anchors.centerIn:parent; anchors.verticalCenterOffset:-39
+            text:"♥ −1"; color:"#ff9ba7"; font.bold:true; font.pixelSize:22
+            style:Text.Outline; styleColor:"#4c1223"
         }
     }
     Text {
@@ -823,6 +831,19 @@ ArcadeBoard {
                 ArcadeAvatar { pane: root.pane; seat: root.viewer; width: 30; height: width }
                 Text { text: Info.clock(root.d.seconds||0); color: "white"; font.bold: true; y: 6; font.pixelSize: 14 }
                 Text { text: "♥".repeat(Math.max(0,root.eye[4]||0)); color: "#ff7d98"; y: 5; font.pixelSize: 15 }
+                Canvas {
+                    objectName:"neonSpawnGuard"
+                    visible:root.wards.includes(root.viewer)
+                    width:22;height:24;y:3
+                    onVisibleChanged:if(visible)requestPaint()
+                    onPaint:{
+                        const c=getContext("2d");c.reset()
+                        c.beginPath();c.moveTo(11,2);c.lineTo(20,6);c.lineTo(20,13)
+                        c.lineTo(11,22);c.lineTo(2,13);c.lineTo(2,6);c.closePath()
+                        c.fillStyle="#41547f";c.fill();c.lineWidth=2;c.strokeStyle="#a5ffff";c.stroke()
+                        c.beginPath();c.moveTo(11,5);c.lineTo(11,18);c.stroke()
+                    }
+                }
             }
             Repeater {
                 model: 2
@@ -907,6 +928,8 @@ ArcadeBoard {
     }
     component PadButton: Button {
         id:pad
+        // Pointer actions must not steal focus and cancel walking on Linux.
+        focusPolicy:Qt.TabFocus
         required property color ink
         padding:0
         implicitWidth:50;implicitHeight:implicitWidth

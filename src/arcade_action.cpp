@@ -616,12 +616,25 @@ double Arcade::Neon::spawnAngle(QPointF p) const {
 }
 
 bool Arcade::Neon::clear(QPointF from, QPointF to) const {
-    const int count = std::max(1, int(std::ceil(length(to - from) * 8)));
-    for (int i = 1; i <= count; ++i) {
-        const auto p = from + (to - from) * (double(i) / count);
-        if (p.x() < 1 || p.y() < 1 || p.x() >= map.size() - 1 || p.y() >= map.size() - 1 ||
-            map[int(p.y())][int(p.x())] != '.')
-            return false;
+    // Cross each cell boundary exactly once, in the same order as the camera.
+    // Sampling at fixed intervals skipped short crossings at corners.
+    const int n = map.size();
+    if (to.x() < 1 || to.y() < 1 || to.x() >= n - 1 || to.y() >= n - 1) return false;
+    int x = int(from.x()), y = int(from.y());
+    const int endX = int(to.x()), endY = int(to.y());
+    const int sx = to.x() > from.x() ? 1 : -1, sy = to.y() > from.y() ? 1 : -1;
+    const double dx = std::abs(to.x() - from.x()), dy = std::abs(to.y() - from.y());
+    double nextX = (sx > 0 ? x + 1 - from.x() : from.x() - x) * dy;
+    double nextY = (sy > 0 ? y + 1 - from.y() : from.y() - y) * dx;
+    while (x != endX || y != endY) {
+        if (y == endY || (x != endX && nextX <= nextY)) {
+            x += sx;
+            nextX += dy;
+        } else {
+            y += sy;
+            nextY += dx;
+        }
+        if (map[y][x] != '.') return false;
     }
     return true;
 }
@@ -659,16 +672,19 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     ++me.shots;
     me.reload = 5;
     int victim = -1;
+    const auto beam = unit(angle);
     double distance = 25;
     for (int j = 0; j < a.capacity; ++j) {
         auto& v = pilots[j];
         const auto diff = v.p - me.p;
-        if (!v.lives || v.invul || a.sides[j] == a.sides[s] || length(diff) >= distance) continue;
-        if (std::abs(delta(direction(diff) - me.angle)) > std::max(.038, std::atan2(.35, length(diff))) ||
-            !clear(me.p, v.p))
+        if (!v.lives || v.invul || a.sides[j] == a.sides[s]) continue;
+        const double range = length(diff);
+        if (range >= distance || std::abs(delta(direction(diff) - me.angle)) > std::max(.038, std::atan2(.35, range)))
             continue;
+        // Keep the aim tolerance, but it must not bend a pulse through cover.
+        if (!clear(me.p, v.p) || !clear(me.p, me.p + beam * QPointF::dotProduct(diff, beam))) continue;
         victim = j;
-        distance = length(diff);
+        distance = range;
     }
     if (victim < 0) return true;
     auto& v = pilots[victim];
@@ -705,6 +721,7 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
                 }
                 if (safety > best) { best = safety; pad = candidate; }
             }
+            for (auto& row : radar) row[victim] = {};
             v.p = spawns[pad];
             v.angle = spawnAngle(v.p);
             v.move = {};
@@ -725,8 +742,9 @@ bool Arcade::Neon::tick(Arcade& a) {
     QVector<int> points(a.teams);
     for (int i = 0; i < a.capacity; ++i) {
         auto& p = pilots[i];
+        if (p.flash) --p.flash;
         if (!p.lives) continue;
-        for (auto counter : {&p.reload, &p.invul, &p.heal, &p.boost, &p.flash})
+        for (auto counter : {&p.reload, &p.invul, &p.heal, &p.boost})
             if (*counter) --*counter;
         if (a.bot(i)) {
             const auto bot = a.profile(i);
@@ -754,11 +772,19 @@ bool Arcade::Neon::tick(Arcade& a) {
                 const auto known = mark.position;
                 const bool inSight = clear(p.p, known);
                 const double distance = length(known - p.p) + (inSight ? 0 : 20);
-                if (distance < nearest) {
+                const bool fresh = mark.tick == a.clock - 1;
+                if (fresh && pilots[j].invul) continue;
+                // Don't camp on a stale sighting. A carrier only outranks a
+                // closer opponent inside our own current firing cone.
+                if (!fresh && distance < .4) continue;
+                const bool carrier = j == holder && a.mode == "core" && fresh && distance < 12 &&
+                    std::abs(delta(direction(known - p.p) - p.angle)) <= neonHalfFov;
+                if (carrier || distance < nearest) {
                     nearest = distance;
                     goal = known;
-                    visible = inSight && mark.tick == a.clock - 1;
+                    visible = inSight && fresh;
                     target = j;
+                    if (carrier) break;
                 }
             }
             if (p.energy && a.mode != "classic" && !(a.mode == "core" && holder >= 0) &&
@@ -890,6 +916,7 @@ bool Arcade::Neon::tick(Arcade& a) {
                         ally.hp = 3;
                         ally.energy = 8;
                         ally.invul = 20;
+                        ally.flash = 0;
                         ally.p = rescuer.p;
                         ++rescuer.saves;
                         ++a.scores[near];
@@ -944,11 +971,12 @@ bool Arcade::Neon::tick(Arcade& a) {
     return true;
 }
 QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
-    QJsonArray list, items, known;
+    QJsonArray list, items, known, wards;
     for (int i = 0; i < pilots.size(); ++i) {
         const auto& p = pilots[i];
         const auto& mark = radar[a.sides[s]][i];
         const bool seen = a.sides[i] == a.sides[s] || (mark.tick == a.clock && !mark.down);
+        if (seen && p.invul) wards.append(i);
         if (mark.tick>=0 && (mark.down || a.clock-mark.tick<50))
             known.append(QJsonArray{precise(mark.position.x()),precise(mark.position.y()),a.clock-mark.tick,mark.down});
         else known.append(QJsonArray{});
@@ -966,6 +994,7 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
             {"theme", theme},
             {"seconds", a.duration - a.clock / 10},
             {"radar", known}};
+    if (!wards.isEmpty()) data.insert("wards", wards);
     if (pilots[s].flash) data.insert("incoming",pilots[s].incoming);
     if (a.mode != "classic") {
         const bool held = a.mode == "core" && holder >= 0;

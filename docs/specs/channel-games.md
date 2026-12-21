@@ -417,7 +417,15 @@ A depleted cell recharges in place. The left touch pad moves while a
 second contact aims or fires. Releasing an aim drag does not fire.
 Only the victim's view includes an optional eight-way incoming bearing
 during the hit flash. It is calculated before respawn and contains neither
-the shooter's identity nor their position.
+the shooter's identity nor their position. The indicator turns with the
+view until a life is lost, then keeps the bearing at impact. A pulse needs
+both a line of sight to the target and a clear path along the aim ray.
+Respawning clears the old sighting before any view can reveal the new
+position. The optional `wards` list names only visible pilots under temporary
+spawn protection. A shield in the HUD marks the viewer's own protection.
+Bots disregard protected targets and move on from an empty last sighting.
+In Core, a fresh sighting of the carrier takes priority over nearer opponents
+only inside the bot's own firing cone and range.
 
 In Quick Sketch, each bot compares the visible strokes against its vocabulary
 after an individual, repeatable reaction delay. Several bots can respond to

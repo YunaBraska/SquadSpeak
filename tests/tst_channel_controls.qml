@@ -8089,6 +8089,91 @@ TestCase {
         tryCompare(deviceTilt,"active",false)
         pane.finishClose()
     }
+    function startNeonDuel(mode) {
+        verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        verify(channel.decide(remoteChannel.ownId,true))
+        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
+        tryVerify(()=>remoteChannel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"neon",mode:mode,capacity:2,teams:2,duration:120}))
+        const pane=findChild(view,"gamePane")
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        verify(remoteChannel.gameAction("join",{id:pane.game.id,round:pane.game.round}))
+        tryVerify(()=>pane.game.players.length===2)
+        verify(pane.act("launch"))
+        tryVerify(()=>pane.game.phase==="playing" && remoteChannel.currentGame.phase==="playing" &&
+                     !!visualChild(pane.contentItem,"neonField"))
+        return pane
+    }
+
+    function test_neonMovementSurvivesAButtonPress() {
+        resizeGameWindow(1120,760)
+        const host=startNeonDuel("control")
+        const field=visualChild(host.contentItem,"neonField")
+        const fire=visualChild(host.contentItem,"neonFire")
+        const position=()=>host.game.data.pilots[0][0]
+        const start=position()
+        view.requestActivate(); tryCompare(view,"active",true)
+        verify(waitForFrame(view.contentItem))
+        field.parent.forceActiveFocus()
+        keyPress(Qt.Key_W)
+        try {
+            tryVerify(()=>Math.abs(position()-start)>.15)
+            mouseClick(fire)
+            tryVerify(()=>host.game.data.pilots[0][11]===1)
+            const after=position()
+            tryVerify(()=>Math.abs(position()-after)>1.05,1600,"A held walk must outlast the four-tick command timeout")
+        } finally { keyRelease(Qt.Key_W) }
+    }
+
+    function test_neonIncomingDamageFollowsTheReticle_data() {
+        return [{tag:"portrait",w:390,h:760},{tag:"landscape",w:812,h:390},{tag:"desktop",w:1120,h:760}]
+    }
+
+    function test_neonIncomingDamageFollowsTheReticle(data) {
+        resizeGameWindow(data.w,data.h)
+        const host=startNeonDuel("control")
+        const field=visualChild(host.contentItem,"neonField"), reticle=visualChild(host.contentItem,"neonReticle")
+        const aim=remoteChannel.currentGame.data.pilots[1][0]>13.5 ? Math.PI : 0
+        const shoot=()=>{
+            tryVerify(()=>remoteChannel.currentGame.data.pilots[1][6]===0)
+            verify(remoteChannel.gameAction("play",{id:host.game.id,round:remoteChannel.currentGame.round,input:{op:"pulse",angle:aim}}))
+        }
+        verify(waitForFrame(view.contentItem))
+        // Rotate by a diagonal with the same gesture as a phone user.
+        const x=field.width*.42, y=field.height*.55
+        const drag=Math.round(Math.max(220,field.width)*.15625)
+        const finger=touchEvent(field)
+        finger.press(0,field,x,y).commit()
+        finger.move(0,field,x+drag,y).commit()
+        finger.release(0,field,x+drag,y).commit()
+        tryVerify(()=>Math.abs(Math.sin(host.game.data.pilots[0][2]))>.1)
+        shoot()
+        tryVerify(()=>host.game.data.pilots[0][3]===2)
+        wait(80)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/neon-sector-"+data.tag+".png"))
+        const cue=visualChild(host.contentItem,"neonIncoming")
+        verify(cue?.visible, "A hit with a bearing must be visible")
+        function direction() {
+            const center=cue.mapToItem(reticle,cue.width/2,cue.height/2)
+            return Qt.point(center.x-reticle.width/2,center.y-reticle.height/2)
+        }
+        const offset=direction()
+        const directionToRival=aim-Math.PI-host.game.data.pilots[0][2]
+        const radius=Math.hypot(offset.x,offset.y)
+        verify(radius>40 && radius<Math.min(field.width,field.height)*.32)
+        verify(Math.abs(offset.x-radius*Math.sin(directionToRival))<3 && Math.abs(offset.y+radius*Math.cos(directionToRival))<3,
+               "The marker should line up with the incoming shot at any aspect ratio")
+        shoot()
+        tryVerify(()=>host.game.data.pilots[0][3]===1)
+        shoot()
+        tryVerify(()=>host.game.data.pilots[0][4]===1)
+        tryVerify(()=>!!visualChild(host.contentItem,"neonSpawnGuard")?.visible,1000)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/neon-guard-"+data.tag+".png"))
+        tryVerify(()=>!visualChild(host.contentItem,"neonSpawnGuard")?.visible,3500)
+    }
+
     function test_neonMobileWalkingAimingAndFiringUseIndependentFingers() {
         resizeGameWindow(390,760)
         view.touchControls=true
@@ -8177,20 +8262,8 @@ TestCase {
 
     function test_neonDesktopAimMoveAndPulseWithoutIdleWorldRepaints() {
         resizeGameWindow(1120,760)
-        verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        verify(channel.decide(remoteChannel.ownId,true))
-        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
-        tryVerify(()=>remoteChannel.chatReady)
-        view.chatExpanded=true
         try {
-            verify(channel.gameAction("start",{id:"",round:0,game:"neon",capacity:2,teams:2,duration:120}))
-            const pane=findChild(view,"gamePane")
-            tryVerify(()=>pane.visible && pane.game.phase==="waiting")
-            verify(remoteChannel.gameAction("join",{id:pane.game.id,round:pane.game.round}))
-            tryVerify(()=>pane.game.players.length===2)
-            verify(pane.act("launch"))
-            tryVerify(()=>pane.game.phase==="playing" && !!visualChild(pane.contentItem,"neonField"))
+            const pane=startNeonDuel("classic")
             const field=visualChild(pane.contentItem,"neonField")
             const pilot=()=>pane.game.data.pilots[0], position=()=>Qt.point(pilot()[0],pilot()[1])
             verify(waitForFrame(view.contentItem));wait(250)
