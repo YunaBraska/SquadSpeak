@@ -116,7 +116,9 @@ printf '%s' isolated-ci-keyring | gnome-keyring-daemon --unlock --components=sec
 # Qt excludes sink monitors from microphone enumeration. Remap the silent
 # monitor as an input device so settings tests exercise both device directions.
 pulseaudio --start --exit-idle-time=-1
-pactl load-module module-null-sink sink_name=ci_audio rate=48000 channels=2
+# Use PulseAudio's 50 ms null-sink blocks. The default 2 s blocks can keep a
+# short effect playing past the UI test deadline. PipeWire runs separately.
+pactl load-module module-null-sink sink_name=ci_audio rate=48000 channels=2 norewinds=1
 pactl load-module module-remap-source master=ci_audio.monitor source_name=ci_microphone
 pactl set-default-sink ci_audio
 pactl set-default-source ci_microphone
