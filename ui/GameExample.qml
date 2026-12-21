@@ -41,7 +41,13 @@ ColumnLayout {
             case "cloud": return [[0,62,38,38],[1,102,38,38],[2,62,79,41],[0,102,79,38]]
             case "storm": return [[1,169,46,44],[1,38,86,39]]
             case "forest": return [["frost",94,29,48],[3,53,60,37],[1,280,60,37],["fire",243,92,47]]
-            case "trail": return [[Info.trailFruitScores(example.variant)?2:0,266,60,32],[3,310,28,40],[4,310,92,40]]
+            case "trail":
+                if(example.variant==="territory" || example.variant==="baton")return []
+                if(example.variant==="loops")return [[2,108,60,37]]
+                if(example.variant==="symbiosis")return [[2,265,60,39]]
+                if(example.variant==="bounty")return [["star",264,60,42]]
+                if(example.variant==="shed")return [["scale",255,60,36],["scale",284,60,36],["scale",313,60,36]]
+                return [[2,266,60,32],[3,310,28,40],[4,310,92,40]]
             case "islands": return [["castle",56,55,93],["beacon",279,55,87]]
             case "relic": {
                 const pieces=[["water",28,31,44],["relic",46,15,23],["water",28,90,44]]
@@ -61,6 +67,8 @@ ColumnLayout {
             onGameChanged: requestPaint()
             readonly property string variant: example.variant
             onVariantChanged: requestPaint()
+            readonly property int seats:example.capacity
+            onSeatsChanged: requestPaint()
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
             onPaint: {
@@ -182,19 +190,66 @@ ColumnLayout {
                         line([283,87,323,87],mint,4)
                     } else badge(300,101,44,"×2",gold)
                     break
-                case "trail":
-                    box(0,0,340,120,"#1b2143")
+                case "trail": {
+                    box(0,0,340,120,"#141d3c")
                     for(let x=0;x<340;x+=16) for(let y=0;y<120;y+=16) dot(x,y,1,"#39426a")
-                    if(variant==="territory") {
-                        for(let i=0;i<10;i++)box(3+i*18,43+18*Math.round(1.3*Math.sin(i*.74)),17,17,"#247d8a")
+                    function snake(path,body,shine) {
+                        line(path,ink,20)
+                        line(path,body,15)
+                        for(let i=2;i<path.length-2;i+=2)dot(path[i],path[i+1]-2,5,shine)
+                        const x=path[path.length-2],y=path[path.length-1]
+                        dot(x,y,17,ink);dot(x,y,15,shine)
+                        dot(x+6,y-5,3,ink);dot(x+6,y+5,3,ink)
                     }
-                    for(let i=0;i<15;i++)dot(12+i*11,59+24*Math.sin(i*.45),8+i*.19,i%2?"#47baae":mint)
-                    dot(170,60,17,ink);dot(170,60,15,mint)
-                    dot(176,54,3,ink);dot(176,65,3,ink)
-                    arrow(200,60,239,mint)
-                    if(Info.trailFruitScores(variant))badge(266,21,39,"+5",gold)
-                    else badge(168,22,47,variant==="territory"?"▦ +1":"⚑ +1",gold)
+                    if(variant==="loops") {
+                        snake([30,31,49,41,52,61,66,85,94,97,128,95,156,79,167,55,152,32,115,23,80,28,54,49],"#249790",mint)
+                        arrow(197,60,242,mint)
+                        badge(278,60,49,"+5",gold)
+                        break
+                    }
+                    if(variant==="baton") {
+                        snake([15,46,36,49,53,64,69,76,88,75,105,66,116,53],"#249790",mint)
+                        snake([225,66,242,76,265,76,283,66,300,51,317,49],"#8156b2","#e9acff")
+                        arrow(139,55,202,gold)
+                        if(seats>3) {
+                            for(const [x,y] of [[116,53],[317,49]]) {
+                                c.beginPath();c.arc(x,y,20,0,Math.PI*2);c.strokeStyle=gold;c.lineWidth=2;c.stroke()
+                            }
+                            badge(173,92,52,"+3",gold)
+                        } else badge(173,92,99,"1 s   +1",gold)
+                        break
+                    }
+                    if(variant==="symbiosis") {
+                        snake([18,30,39,34,58,43,78,42,99,36,119,30],"#249790",mint)
+                        snake([18,88,40,81,61,76,81,76,100,83,119,90],"#8156b2","#e9acff")
+                        Info.mark(c,"symbiosis",119,60,24,paper)
+                        for(const y of [30,90])badge(176,y,45,"+5",gold)
+                        arrow(202,60,234,mint)
+                        break
+                    }
+                    if(variant==="territory") {
+                        for(let i=0;i<10;i++)box(3+i*18,44+18*Math.round(1.3*Math.sin(i*.74)),17,17,"#247d8a")
+                        box(188,53,17,17,mint)
+                        arrow(218,60,245,mint)
+                        Info.mark(c,"territory",270,60,27,mint)
+                        badge(310,60,38,"+1",gold)
+                    }
+                    const body=[]
+                    for(let i=0;i<15;i++)body.push(12+i*11,59+24*Math.sin(i*.45))
+                    snake(body,"#249790",mint)
+                    if(variant==="shed") {
+                        line([195,60,209,60,234,23,287,23],mint,4)
+                        arrow(276,23,310,mint)
+                        line([205,77,222,94],coral,5)
+                        line([222,77,205,94],coral,5)
+                        Info.mark(c,"shed",262,98,22,mint)
+                        badge(297,98,40,"≥6",paper)
+                    } else if(variant!=="territory") {
+                        arrow(200,60,239,mint)
+                        badge(266,21,42,variant==="bounty"?"+3":"+5",gold)
+                    }
                     break
+                }
                 case "neon":
                     box(0,0,340,120,"#18132e")
                     for(let x=-100;x<510;x+=38)line([170+(x-170)*.1,50,x,120],"#3b306a",1)
@@ -234,6 +289,14 @@ ColumnLayout {
                 }
             }
         }
+        Glyph {
+            objectName:"relayPass"
+            visible:example.gameId==="trail" && example.variant==="baton"
+            x:scene.width*.5-width/2; y:scene.height*.21-height/2
+            width:Math.max(20,scene.width*.088); height:width
+            symbol:"arcade-baton";color:"#ffda71"
+            description:Info.variantName("baton","trail")
+        }
         Repeater {
             model:scene.objects
             Loader {
@@ -242,9 +305,10 @@ ColumnLayout {
                 readonly property var code: modelData[0]
                 width:scene.width*modelData[3]/340; height:width
                 x:scene.width*modelData[1]/340-width/2; y:scene.height*modelData[2]/120-height/2
-                sourceComponent: example.gameId==="trail" ? pickup : example.gameId==="islands" ? harbour :
+                sourceComponent: example.gameId==="trail" ? (typeof code==="number" ? pickup : trailMark) : example.gameId==="islands" ? harbour :
                                  typeof code==="number" ? figure : code==="water" ? waterPiece : token
                 Component { id:pickup; ArcadeToken.Pickup { kind:sample.code } }
+                Component { id:trailMark; ArcadeToken.TrailMark { prize:sample.code==="star"; own:false; ink:"#ff9484" } }
                 Component {
                     id: harbour
                     Item {

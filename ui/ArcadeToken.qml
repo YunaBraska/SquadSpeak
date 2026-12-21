@@ -33,6 +33,33 @@ Canvas {
             brush.path([48,74,66,45,48,45],"#f1ab34","",0)
         }
     }
+    // Only another snake can score a star or collide with a shed scale.
+    component TrailMark: SceneFigure {
+        required property bool prize
+        required property bool own
+        required property string ink
+        objectName:"trailMark"
+        design:"trail/"+(prize?"prize":"scale")+"/"+(own?"own":prize?"gold":ink)
+        pixels:64
+        Accessible.role:Accessible.Graphic
+        Accessible.ignored:own
+        Accessible.name:prize ? qsTranslate("ArcadeInfo","Bounty")+" +3" : qsTranslate("ArcadePane","Crashes")
+        onPaintPose:c=>{
+            const star=[48,4,60,35,92,48,60,61,48,92,36,61,4,48,36,35,48,4]
+            const spike=[7,8,48,23,89,8,74,48,89,88,48,73,7,88,22,48,7,8]
+            if(own) {
+                c.path(prize?star:spike,"#70151a3a","#9aafc9",6)
+            } else if(prize) {
+                c.path(star,"#ffb438","#653213",8)
+                c.path([48,5,60,35,90,48,48,48,35,61,6,48,36,35],"#ffec85","",0)
+                c.path([48,25,55,41,70,48,55,54,48,71,41,54,26,48,41,41],"white","",0)
+            } else {
+                c.path(spike,"#532137","#ff8c70",8)
+                c.path([16,16,48,48,80,16,48,30],"#ffd4ba","",0)
+                c.oval(48,48,15,15,ink,"#160d31")
+            }
+        }
+    }
     component Pickup: SceneFigure {
         id: pickup
         required property int kind

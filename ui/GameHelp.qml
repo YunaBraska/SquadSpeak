@@ -22,7 +22,8 @@ PanelDialog {
     padding: 14
     modal: true
     focus: true
-    title: Info.title(gameId)
+    title: gameId==="trail" && variant && variant!=="classic" ?
+           Info.title(gameId)+" · "+Info.variantName(variant,gameId) : Info.title(gameId)
     header: RowLayout {
         Label {
             Layout.fillWidth: true; Layout.minimumWidth: 0
@@ -104,17 +105,10 @@ PanelDialog {
             ["chest", qsTranslate("LootBoard","Open a chest or play one card first.")],
             ["↻", qsTranslate("LootBoard","New chests appear when only traps remain.")],
             ["♥", qsTr("Last survivor wins")]]
-        case "trail": {
-            const rules = [
-                ["↔", qsTr("Steer by dragging or using the arrow keys")],
-                [Info.trailFruitScores(variant)?"+★":"● → 〰", qsTr("Collect fruit and avoid tails")]]
-            if (variant && variant !== "classic") rules.push([({
-                loops:"◯ ⊃ ● → ★", territory:"▦ → ▦ +1", shed:"〰 ✂ → ▪",
-                baton:"⚑ → ⚑  +★", bounty:"♛ · ✦ → +3", symbiosis:"◉ + ◉ → ★ + ★"
-            })[variant] || "", Info.variantName(variant,gameId)])
-            rules.push([Info.clock(duration), qsTr("Most points wins")])
-            return rules
-        }
+        case "trail": return [
+            ["↔", qsTr("Steer by dragging or using the arrow keys")],
+            [Info.trailFruitScores(variant)?"+★":"● → 〰", qsTr("Collect fruit and avoid tails")],
+            [Info.clock(duration), qsTr("Most points wins")]]
         case "neon": return [
             ["◎", qsTr("Move, aim and tap to tag")],
             ["ϟ  +", qsTr("Collect energy and heal allies")],

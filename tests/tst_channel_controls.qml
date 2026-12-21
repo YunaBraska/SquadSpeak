@@ -9402,7 +9402,9 @@ TestCase {
             }
             const help=findChild(pane,"gameInformation")
             tryCompare(help,"opened",true)
-            compare(help.title,title)
+            const variant=data.game==="trail" && pane.game.mode && pane.game.mode!=="classic" ?
+                             " · "+Info.variantName(pane.game.mode,data.game) : ""
+            compare(help.title,title+variant)
             verify(waitForPolish(view))
             const picture=findChild(help,"gameExample_"+data.game)
             verify(picture && picture.visible && picture.width>200 && picture.height>60, data.game+" visual example")
@@ -9410,12 +9412,25 @@ TestCase {
                 compare(!!findChild(picture,"relicHandoff")?.visible,pane.game.capacity>2,
                         "Only paired games teach passing to a partner")
             if (!lobby && data.game==="trail") {
-                const fruit=visualChild(picture,"fruitPoints")
-                verify(fruit && fruit.visible===!["territory","baton"].includes(data.mode),
-                       "The example shows the same rewards as the board")
+                if(data.mode==="baton") {
+                    const baton=visualChild(picture,"relayPass")
+                    verify(baton?.visible && baton.width>=20,"Show the baton moving between the runners")
+                    verify(!visualChild(picture,"fruitPoints")?.visible)
+                } else if(data.mode==="territory") {
+                    verify(!visualChild(picture,"fruitPoints")?.visible,"Only occupied squares score in Territory")
+                } else if(data.mode==="bounty" || data.mode==="shed") {
+                    const trace=visualChild(picture,"trailMark")
+                    verify(trace?.visible && trace.width>=24,"Show the actual trail marker instead of a five-point fruit")
+                    verify(trace.Accessible.name.includes(data.mode==="bounty" ? "+3" : qsTranslate("ArcadePane","Crashes")))
+                    verify(!visualChild(picture,"fruitPoints")?.visible)
+                } else {
+                    const fruit=visualChild(picture,"fruitPoints")
+                    verify(fruit?.visible,"Teach the five-point fruit where fruit gives points")
+                    if(data.mode==="loops")verify(fruit.mapToItem(picture,fruit.width/2,0).x<picture.width/2,"Show a fruit enclosed by the loop")
+                }
             }
             if (presets) {
-                const index=["word","draw"].includes(data.game) ? 1 : data.game==="trail" && pane.game.mode ? 3 : 2
+                const index=["word","draw"].includes(data.game) ? 1 : 2
                 const stamp=visualChild(picture.parent,"gameRuleMark_"+index)
                 compare(stamp.text,Math.floor(selected/60)+":"+String(selected%60).padStart(2,"0"))
             }
@@ -9670,6 +9685,14 @@ TestCase {
             verify(score && score.visible,"The active scoring rule is visible throughout the match")
             const timer=visualChild(field,"roundClock")
             verify(timer?.visible && /^\d+:\d\d$/.test(timer.text),"The countdown is readable without a symbol font")
+            const arena=visualChild(field,"trailArena")
+            const head=visualChild(field,"snakeName_0").parent.parent
+            const bounds=arena.mapToItem(field,Qt.rect(0,0,arena.width,arena.height))
+            verify(bounds.x>=head.width/2-1 && bounds.x+bounds.width+head.width/2<=field.width+1,
+                   "Keep the whole avatar visible when wrapping at either side")
+            verify(bounds.y>=head.height/2-1,"The portrait must still fit when the snake wraps at the top")
+            const hud=timer.parent.mapToItem(field,0,0)
+            verify(bounds.y+bounds.height+head.height/2<=hud.y+1,"The bottom edge must not place heads on top of scores")
             for(const [name,column] of [["trailLength",0],["trailCrashes",2]]) {
                 const stat=visualChild(field,name)
                 verify(stat?.visible && stat.text.startsWith(String(pane.game.data.stats[0][column])))

@@ -10,6 +10,7 @@ ArcadeBoard {
     readonly property int arenaW:d.w||900
     readonly property int arenaH:d.h||510
     property var pickups: []
+    readonly property var marks: d.traces || d.debris || []
     property var old: []
     property var current: []
     property double stepStart:0
@@ -145,12 +146,18 @@ ArcadeBoard {
     }
     Item {
         id: field
+        objectName:"trailArena"
         readonly property real hudHeight:root.mode==="shed" ? 50 : 36
         readonly property real pickupScale: Math.max(.41,Math.min(.9,width/root.arenaW))
-        width: Math.min(root.tall?root.height-hudHeight:root.width,(root.tall?root.width:root.height-hudHeight)*root.arenaW/root.arenaH)
+        // The snake's centre can reach any edge. Reserve the portrait once,
+        // outside the arena, including after rotating the board for a phone.
+        readonly property real available:Math.max(1,root.height-hudHeight-5)
+        readonly property real span:root.tall ? available : root.width
+        readonly property real depth:root.tall ? root.width : available
+        readonly property real headSize:Math.max(21,Math.min(39,42*span/root.arenaW,42*depth/root.arenaH))
+        width:Math.max(1,Math.min(span-headSize,(depth-headSize)*root.arenaW/root.arenaH))
         height: width*root.arenaH/root.arenaW; rotation: root.tall?90:0
         anchors.centerIn: parent; anchors.verticalCenterOffset: (5-hudHeight)/2
-        readonly property real headSize: Math.max(21,Math.min(39,width*42/root.arenaW))
         readonly property real tagLimit: Math.max(52,Math.min(96,(root.tall?height:width)/4))
         // Reserve the swept area of each name once per snapshot. Interpolated
         // positions are only used when drawing, never for a new layout pass.
@@ -196,6 +203,10 @@ ArcadeBoard {
             for(const {from,to} of root.pickups)if(to[2]>=3) {
                 const pad=field.pickupScale*21
                 obstacles.push(sweep(project(from[0],from[1]),project(to[0],to[1]),pad,pad))
+            }
+            for(const m of root.marks)if(m[2]!==root.seat) {
+                const p=project(m[0],m[1])
+                obstacles.push(sweep(p,p,6,6))
             }
             const options=slots
             const prior=labelSide
@@ -345,11 +356,10 @@ ArcadeBoard {
                 }
                 return pairs
             }
-            visible:!!links.length || root.d.token?.[2]<0 || !!root.d.debris?.length
-                    || !!root.d.traces?.length || (root.fruitScores && !!root.d.gold?.length)
+            visible:!!links.length || root.d.token?.[2]<0 || (root.fruitScores && !!root.d.gold?.length)
             // Only fields actually drawn here may invalidate this texture.
             readonly property string snapshot:visible ? [links.join(";"),root.d.token?.[2]<0?root.d.token.join(","):"",
-                (root.d.debris||[]).join(";"),(root.d.traces||[]).join(";"),(root.d.gold||[]).join(",")].join("|") : ""
+                (root.d.gold||[]).join(",")].join("|") : ""
             onSnapshotChanged:if(visible)requestPaint()
             onPaint: {
                 if(!visible) return
@@ -359,19 +369,27 @@ ArcadeBoard {
                     terrain.dot(c,t[0],t[1],22,"#805c35"); terrain.dot(c,t[0],t[1],13,"#ffe384")
                     Info.mark(c,"baton",t[0],t[1],19,"#543a1c")
                 }
-                for(const t of (root.d.debris||[])) {
-                    c.globalAlpha=Math.min(1,t[3]/22)
-                    terrain.dot(c,t[0],t[1],9,Info.playerColor(t[2])); terrain.dot(c,t[0],t[1],4,"#343949")
-                    c.globalAlpha=1
-                }
-                for(const t of (root.d.traces||[])) {
-                    c.globalAlpha=Math.min(1,t[3]/22)
-                    terrain.dot(c,t[0],t[1],10,"#805c35"); terrain.dot(c,t[0],t[1],6,"#ffe384"); c.globalAlpha=1
-                }
                 for(const [x,y,xx,yy] of terrain.links) {
                     c.strokeStyle="#b9f4dc";c.lineWidth=5;c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.stroke()
                 }
                 if(root.fruitScores && root.d.gold?.length)terrain.dot(c,root.d.gold[0],root.d.gold[1],95,"#4cb89720")
+            }
+        }
+        // A fading marker should not repaint the whole field.
+        Repeater {
+            model:root.marks.length
+            ArcadeToken.TrailMark {
+                required property int index
+                readonly property var point:root.marks[index] || []
+                prize:root.mode==="bounty"
+                own:point[2]===root.seat
+                ink:Info.playerColor(point[2])
+                width:Math.max(prize?14:10,(prize?34:22)*field.pickupScale)
+                height:width
+                x:(point[0]||0)*field.width/root.arenaW-width/2
+                y:(point[1]||0)*field.height/root.arenaH-height/2
+                opacity:(point[3]||0)/22*(own ? .64 : 1)
+                Accessible.description:root.game.players?.[point[2]]?.name||""
             }
         }
         // Five reusable silhouettes. The glow belongs to the two power-ups only.
@@ -651,7 +669,7 @@ ArcadeBoard {
                 text:root.delta; font.bold:true; font.pixelSize:16
                 style:Text.Outline; styleColor:"#160c25"; color:"#ffe275"
                 opacity:Math.min(1,(1-root.feedbackPhase)*2)
-                y:-height-(Theme.reducedMotion ? 0 : 13*root.feedbackPhase)
+                y:-height-(Theme.reducedMotion ? 0 : 5*root.feedbackPhase)
             }
             Text { id:totalWidth; visible:false; font:points.font; text:points.total }
             Text { id:implicitText; visible:false; font:points.font; text:points.title+" "+points.total }
@@ -699,10 +717,17 @@ ArcadeBoard {
             color:"#ffab8b"
         }
         ActionButton {
+            id:shed
             visible:root.mode==="shed"
             objectName:"trailShed"
             Layout.preferredWidth:60;Layout.preferredHeight:44
-            padding:3;primary:true;hints:false
+            padding:3;primary:enabled;hints:false
+            opacity:1
+            background:ArcadeKey {
+                control:shed
+                ink:shed.palette.highlight; surface:shed.palette.button
+                filled:shed.enabled
+            }
             enabled:root.ability[0]===0 && (root.stats[0]||0)>=6
             glyph:"arcade-shed";iconOnly:enabled
             text:root.ability[0] ? root.ability[0]+"s" : enabled ? "" : "≥6"
