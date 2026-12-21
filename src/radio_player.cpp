@@ -153,8 +153,10 @@ public:
 private:
     struct Decoder final : QObject {
         squad::VoiceMixer encoder{2};
-        QAudioBufferOutput output{streamFormat()};
+        // Qt 6.12.1 calls back into the player when destroying a detached output.
+        // Members are destroyed in reverse order, so the player must come first.
         QMediaPlayer player;
+        QAudioBufferOutput output{streamFormat()};
         QTimer tick;
         QElapsedTimer received;
         std::deque<QByteArray> packets;

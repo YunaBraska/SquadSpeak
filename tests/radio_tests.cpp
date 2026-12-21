@@ -4,6 +4,7 @@
 #include "local_channel.hpp"
 #include "event_wait.hpp"
 #include "voice_join.hpp"
+#include <QElapsedTimer>
 #include <QTemporaryDir>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -552,17 +553,25 @@ private slots:
         }
         // A single slow UI frame still fits in the normal output buffer.
         // Keep adjacent 20 ms frames intact, never replay a long backlog.
-        // The real decoder delivers bursts. Sample consecutive windows to
-        // distinguish that jitter from dropping every second UI-frame packet.
+        // Measure the stall. If the scheduler suspends this thread for 60 ms
+        // or more, the stream is supposed to drop the backlog (tested below).
         qsizetype shortDeliveries = 0;
-        for (int window = 0; window < 5; ++window) {
+        int windows = 0;
+        for (int sample = 0; sample < 15 && windows < 5; ++sample) {
             QVERIFY(packets.wait(2000));
             const auto before = packets.size();
-            QTest::qSleep(54);
+            QElapsedTimer stall;
+            stall.start();
+            QTest::qSleep(48);
+            const auto elapsed = stall.elapsed();
             QCoreApplication::sendPostedEvents();
-            shortDeliveries += packets.size() - before;
+            if (elapsed < 60) {
+                ++windows;
+                shortDeliveries += packets.size() - before;
+            }
         }
-        QVERIFY2(shortDeliveries > 5, "A slow display must not cap the radio at its frame rate");
+        QCOMPARE(windows, 5);
+        QVERIFY2(shortDeliveries > windows, "A slow display must not cap the radio at its frame rate");
         const auto count = packets.size();
         qsizetype ahead = 0;
         QMetaObject::invokeMethod(this, [&] { ahead = packets.size() - count; }, Qt::QueuedConnection);
