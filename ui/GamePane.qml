@@ -19,7 +19,6 @@ Pane {
     property string actionError: ""
     property var pendingDeparture: null
     property var cancelledDeparture: null
-    property bool departureHasOpponent: false
     property bool dismissOnFinish: false
     property string pendingResultId: ""
     property var gameMembers: ({})
@@ -170,7 +169,11 @@ Pane {
         if (!["waiting", "preparing", "playing", "duel"].includes(target.phase)
             || !participants.some(p => p.id === player)) { action(); return }
         if (cancelledDeparture) cancelledDeparture()
-        departureHasOpponent = participants.length > 1
+        // A voice switch may concern a different match than the one in this pane.
+        // Set the prompt once, while closed, instead of relaying every board resize.
+        departure.contentItem.text = target.arcade ? "" : participants.length>1 ?
+            qsTranslate("GamePane", "Leaving gives the other player the win.") :
+            qsTranslate("GamePane", "Cancel this invitation?")
         pendingDeparture = action
         cancelledDeparture = cancelled || null
         activated(); if (!departure.opened) departure.open()
@@ -274,8 +277,7 @@ Pane {
                 const d=root.game.data || {}
                 switch (root.game.game) {
                 case "elements": return root.players.findIndex(p=>p.id===root.game.turn)
-                case "loot": return d.stage!=="open" || d.busy ? -1 :
-                    d.ghost!==undefined && d.whisper===undefined ? d.ghost : d.turn
+                case "loot": return Info.lootActor(d)
                 case "forest": {
                     const offer=d.offers?.[root.me.team]
                     return d.phase==="build" && offer?.[3]<0 ? offer[0] : -1
@@ -516,7 +518,7 @@ Pane {
         contentWidth: width - leftPadding - rightPadding
         title: qsTranslate("GamePane", "Leave game?")
         standardButtons: Dialog.Ok | Dialog.Cancel
-        contentItem: Label { visible: !root.game.arcade; text: root.departureHasOpponent ? qsTranslate("GamePane", "Leaving gives the other player the win.") : qsTranslate("GamePane", "Cancel this invitation?"); color: Theme.text; wrapMode: Text.Wrap }
+        contentItem: Label { visible: text.length>0; color: Theme.text; wrapMode: Text.Wrap }
         onAccepted: { const action = root.pendingDeparture; root.pendingDeparture = null; root.cancelledDeparture = null; if (action) action() }
         onRejected: { const action = root.cancelledDeparture; root.pendingDeparture = null; root.cancelledDeparture = null; if (action) action() }
     }

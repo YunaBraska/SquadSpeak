@@ -239,11 +239,11 @@ Item {
                     c.beginPath();c.moveTo(4,4);c.lineTo(10,6);c.lineTo(10,14);c.closePath()
                     c.fillStyle="#fff6b8";c.fill()
                 }
-                SequentialAnimation on scale {
-                    running:!Theme.reducedMotion
-                    loops:2
-                    NumberAnimation{to:1.26;duration:540;easing.type:Easing.InOutSine}
-                    NumberAnimation{to:1;duration:540;easing.type:Easing.InOutSine}
+                // Settle with the portrait handover. The static pennant stays visible
+                // for the turn without redrawing the whole board during thinking time.
+                NumberAnimation on scale {
+                    running: !Theme.reducedMotion
+                    from: 1.26; to: 1; duration: 320; easing.type: Easing.OutCubic
                 }
             }
         }

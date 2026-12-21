@@ -3422,6 +3422,106 @@ private slots:
         QCOMPARE(m.view()["data"].toObject()["wave"].toInt(), 2);
     }
 
+    void lootReplacementPlacesTrapsWithoutReadingOtherPlayersChoices() {
+        int hidden=0;
+        for(int attempt=0;attempt<2;++attempt) {
+            Match m(73);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","loot"},{"capacity",2},{"teams",2}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(1,"join").accepted);
+            QVERIFY(m.act(0,"launch").accepted);
+            for (int i=0;i<2;++i)
+                QVERIFY(m.act(i,"play",{{"op","draft"},{"picks",QJsonArray{0,1,2}}},
+                              m.view(i?guest:owner)["round"].toInt()).accepted);
+            QVERIFY(m.act(0,"play",{{"op","place"},{"box",hidden}}).accepted);
+            QVERIFY(m.game.end("disconnected",guest));
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            QVERIFY(m.game.resume(guest));
+            const auto view=m.view(guest);
+            QVERIFY(ChannelGame::validView(view));
+            const auto known=view["data"].toObject()["boxes"].toArray().toVariantList();
+            QCOMPARE(known.count(2),1);
+            // Replay the same deal, changing only a placement the bot cannot see.
+            if (attempt) QCOMPARE(known.indexOf(2),hidden);
+            hidden=known.indexOf(2);
+        }
+    }
+
+    void lootRestockedTableDrawsOnlyFromLivingSeats() {
+        int starts=0;
+        constexpr int rounds=384;
+        for(int seed=1;seed<=rounds;++seed) {
+            Arcade a;
+            a.game="loot";
+            QVERIFY(a.arrangeSeats(3,3));
+            a.launch(3,seed);
+            const auto play=[&](int seat,const QJsonObject& input) {
+                if(!a.act(seat,input))return false;
+                for(int tick=0;tick<64 && a.pending();++tick)a.tick();
+                return !a.pending();
+            };
+            for(int first:{0,1}) {
+                for(int i=first;i<3;++i)
+                    QVERIFY(play(i,{{"op","draft"},{"picks",QJsonArray{0,1,2}}}));
+                for(int i=first;i<3;++i)QVERIFY(play(i,{{"op","place"},{"box",i}}));
+                if(first) break;
+                // Two traps knock out seat zero. Clear the last safe chest to refill.
+                for(int box:{0,3,4,1,5,6,7,8,9,10,11})
+                    QVERIFY(play(a.view(1)["turn"].toInt(),{{"op","open"},{"box",box}}));
+                QCOMPARE(a.view(1)["life"].toArray(),QJsonArray({0,2,2}));
+            }
+            const int turn=a.view(1)["turn"].toInt();
+            QVERIFY(turn==1 || turn==2);
+            if(turn==1)++starts;
+        }
+        // A draw among all three followed by a walk to the next survivor gives seat one 2/3.
+        QVERIFY2(starts>rounds*4/10 && starts<rounds*6/10,qPrintable(QString::number(starts)));
+    }
+
+    void lootSecondOpeningUsesRemainingTraps_data() {
+        QTest::addColumn<int>("kind");
+        QTest::newRow("compass") << int(Arcade::Loot::Compass);
+        QTest::newRow("lantern") << int(Arcade::Loot::Lantern);
+    }
+
+    void lootSecondOpeningUsesRemainingTraps() {
+        QFETCH(int,kind);
+        for (int seed=1;seed<=256;++seed) {
+            Arcade a;
+            a.game="loot";
+            QVERIFY(a.arrangeSeats(2,2));
+            a.launch(2,seed);
+            const int doubleCard=a.view(0)["offer"].toArray().toVariantList().indexOf(int(Arcade::Loot::Double));
+            const int clue=a.view(1)["offer"].toArray().toVariantList().indexOf(kind);
+            if (doubleCard<0 || clue<0) continue;
+            const auto play=[&](int seat,const QJsonObject& input) {
+                if (!a.act(seat,input)) return false;
+                for (int tick=0;tick<64 && a.pending();++tick) a.tick();
+                return !a.pending();
+            };
+            for (int seat:{0,1}) {
+                const int pick=seat ? clue : doubleCard;
+                QVERIFY(play(seat,{{"op","draft"},{"picks",QJsonArray{pick,(pick+1)%6,(pick+2)%6}}}));
+            }
+            QVERIFY(play(0,{{"op","place"},{"box",0}}));
+            QVERIFY(play(1,{{"op","place"},{"box",9}}));
+            QVERIFY(play(0,{{"op","card"},{"index",0}}));
+            QVERIFY(play(0,{{"op","open"},{"box",8}}));
+            QVERIFY(play(1,{{"op","card"},{"index",0},{"box",1}}));
+            for (int opened:{0,1}) {
+                if (opened) QVERIFY(play(1,{{"op","open"},{"box",0}}));
+                QCOMPARE(a.view(1)["left"].toInt(),2-opened);
+                QVERIFY(!a.view(0).contains("lantern") && !a.view(0).contains("compass"));
+                if (kind==Arcade::Loot::Lantern)
+                    QCOMPARE(a.view(1)["lantern"].toArray(),QJsonArray({1,1-opened}));
+                else
+                    QCOMPARE(a.view(1)["compass"].toInt(),2-opened);
+            }
+            return;
+        }
+        QFAIL("No matching offers");
+    }
+
     void lootSubstituteUsesThePlayersSafeLanternClue() {
         for(int seed=1;seed<=64;++seed) {
             Arcade a;

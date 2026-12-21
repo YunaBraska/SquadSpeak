@@ -167,7 +167,10 @@ struct Arcade final {
         };
         QVector<Hand> hands;
         QVector<int> boxes, seals, flags;
-        int direction = 0, lantern = -1, neighbours = 0;
+        int lantern = -1;
+        bool compass = false;
+        int compassDirection() const;
+        int lanternCount() const;
         int merchant = -1, briber = -1, ghost = -1, whisper = -1;
         QString stage, effect;
         int following(int seat) const;

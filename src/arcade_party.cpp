@@ -16,6 +16,20 @@ template <typename T> QJsonArray numbers(const T& values) {
 }
 } // namespace
 
+// During a double opening the first chest can change both private clues.
+int Arcade::Loot::compassDirection() const {
+    if (!compass) return 0;
+    int balance = 0;
+    for (int i = 0; i < boxes.size(); ++i)
+        if (boxes[i] >= 0) balance += i < boxes.size()/2 ? 1 : -1;
+    return balance == 0 ? 2 : balance > 0 ? -1 : 1;
+}
+
+int Arcade::Loot::lanternCount() const {
+    return int(boxes[(lantern + boxes.size() - 1) % boxes.size()] >= 0)
+         + int(boxes[(lantern + 1) % boxes.size()] >= 0);
+}
+
 void Arcade::Loot::deal(Arcade& a) {
     if (hands.isEmpty()) {
         hands.resize(a.capacity);
@@ -27,7 +41,8 @@ void Arcade::Loot::deal(Arcade& a) {
     seals.fill(0, boxes.size());
     stage = "draft";
     effect.clear();
-    delay = direction = 0;
+    delay = 0;
+    compass = false;
     target = victim = merchant = briber = ghost = whisper = lantern = -1;
     left = next = 1;
     used = reverse = false;
@@ -171,13 +186,7 @@ bool Arcade::Loot::act(Arcade& a, int s, const QJsonObject& in) {
         case Skip: left = 0; break;
         case Double: next = 2; break;
         case Reverse: reverse = !reverse; break;
-        case Compass: {
-            int balance = 0;
-            for (int i = 0; i < boxes.size(); ++i)
-                if (boxes[i] >= 0) balance += i < boxes.size()/2 ? 1 : -1;
-            direction = balance == 0 ? 2 : balance > 0 ? -1 : 1;
-            break;
-        }
+        case Compass: compass = true; break;
         case Bluff:
             if (flags[box]) return false;
             flags[box] = s + 1;
@@ -186,11 +195,7 @@ bool Arcade::Loot::act(Arcade& a, int s, const QJsonObject& in) {
             if (h.cards.size() < 2 || hands[following(s)].cards.isEmpty()) return false;
             merchant = s;
             break;
-        case Lantern:
-            lantern = box;
-            neighbours = int(boxes[(box + boxes.size() - 1) % boxes.size()] >= 0)
-                       + int(boxes[(box + 1) % boxes.size()] >= 0);
-            break;
+        case Lantern: lantern = box; break;
         case Seal: {
             int available = 0;
             for (int i = 0; i < boxes.size(); ++i)
@@ -268,15 +273,18 @@ bool Arcade::Loot::tick(Arcade& a) {
             if (!a.bot(i) && !hands[i].placed) return true;
         for (int i = 0; i < hands.size(); ++i)
             if (a.bot(i) && hands[i].life && !hands[i].placed) {
-                int k = a.roll(boxes.size());
-                while (boxes[k] >= 0) k = (k + 1) % boxes.size();
+                // Placements are secret. Two players can choose the same chest.
+                const int k = a.roll(boxes.size());
                 hands[i].own.insert(k);
                 boxes[k] = i;
                 hands[i].placed = true;
             }
         stage = "open";
-        turn = round == 1 ? 0 : a.roll(a.capacity);
-        while (!hands[turn].life) turn = (turn + 1) % a.capacity;
+        turn = 0;
+        if (round > 1) {
+            int draw = a.roll(alive);
+            while (!hands[turn].life || draw-- > 0) ++turn;
+        }
     } else if (stage == "open" && resolving) {
         if (alive == 1) {
             a.finished = true;
@@ -298,7 +306,7 @@ bool Arcade::Loot::tick(Arcade& a) {
             left = next;
             next = 1;
             used = false;
-            direction = 0;
+            compass = false;
             lantern = ghost = whisper = -1;
         }
         if (turn != before)
@@ -325,6 +333,7 @@ bool Arcade::Loot::tick(Arcade& a) {
     const bool onlyRisks = unknown.isEmpty();
     if (onlyRisks) unknown = closed;
     int k = unknown[a.roll(unknown.size())];
+    const int direction = compassDirection();
     if (direction == 1 || direction == -1)
         for (int i : unknown) if ((i < boxes.size()/2) == (direction == 1)) k = i;
     if (unknown.contains(whisper)) k = whisper;
@@ -334,6 +343,7 @@ bool Arcade::Loot::tick(Arcade& a) {
         for (int i : unknown)
             if (flags[i] && flags[i]!=turn+1 && hands[flags[i]-1].credibility<0) { k=i; break; }
     if (lantern >= 0) {
+        const int neighbours = lanternCount();
         const int n = int(boxes.size());
         const int left = (lantern + n - 1) % n, right = (lantern + 1) % n;
         // The lantern counts both neighbours. An open chest cannot be a trap.
@@ -387,8 +397,8 @@ QJsonObject Arcade::Loot::view(const Arcade&, int seat) const {
     if (flags.count(0) < flags.size()) data.insert("flags",numbers(flags));
     if (seals.count(0) < seals.size()) data.insert("seals",numbers(seals));
     if (stage == "open") {
-        if (turn == seat && direction) data.insert("compass",direction);
-        if (turn == seat && lantern >= 0) data.insert("lantern",QJsonArray{lantern,neighbours});
+        if (turn == seat && compass) data.insert("compass",compassDirection());
+        if (turn == seat && lantern >= 0) data.insert("lantern",QJsonArray{lantern,lanternCount()});
         if (turn == seat && merchant >= 0 && merchant != seat) data.insert("merchant",merchant);
         if (briber >= 0) data.insert("briber",briber);
         if (ghost == seat || turn == seat) {

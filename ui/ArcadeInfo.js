@@ -109,6 +109,11 @@ function echoAnswer(system) {
             "✚   "+qsTranslate("EchoBoard","Supply the lab"),"⇉   "+qsTranslate("EchoBoard","Start the train")][system] || ""
 }
 
+// Busy includes the bot's thinking time. Only an action in flight hides the turn.
+function lootActor(d) {
+    if (d.stage!=="open" || d.effect) return -1
+    return d.ghost!==undefined && d.whisper===undefined ? d.ghost : d.turn
+}
 function lootLabels() {
     return [qsTranslate("LootBoard","Peek"),
             qsTranslate("LootBoard","Trap"),

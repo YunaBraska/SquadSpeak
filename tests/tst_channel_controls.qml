@@ -6527,7 +6527,7 @@ TestCase {
         mouseClick(visualChild(host.contentItem,"chest_0"))
         mouseClick(visualChild(guest.contentItem,"chest_1"))
         tryVerify(()=>host.game.data.stage==="open" && !host.game.data.busy && !!host.contentItem)
-        resizeGameWindow(562,688)
+        if (Qt.platform.os!=="android" && Qt.platform.os!=="ios") resizeGameWindow(562,688)
         checkTreasureSeats(host)
         const turnMarker=visualChild(host.contentItem,"arcadeAvatar_0")
         verify(turnMarker && turnMarker.turnMarker,"The playable seat has a turn marker")
@@ -6561,6 +6561,8 @@ TestCase {
                 verify(fixtures.saveWindow(view,imageDirectory+"/loot-dragon-flight.png"))
             }
             tryVerify(()=>heart.displayLife===life-1,1600,"The impact removes the visible heart")
+            const rect=item=>item.mapToItem(heart.parent,Qt.rect(0,0,item.width,item.height))
+            verify(separateTargets(rect(turnMarker),rect(heart)),"Keep the victim recognisable on impact")
             verify(gameFeedback.signalArguments.filter(args=>args[0]==="game-trap").length===1,
                    "Impact feedback: "+JSON.stringify(gameFeedback.signalArguments))
             if(imageDirectory.length) {
@@ -6571,6 +6573,64 @@ TestCase {
             if(guest.playing) verify(guest.act("leave"))
             host.finishClose(); guest.finishClose()
         } finally { gameFeedback.target=null }
+    }
+
+    function test_lootCompassGuidesTheTableAndShowsTheNextSeat() {
+        if (Qt.platform.os==="android" || Qt.platform.os==="ios") orientChat(false)
+        else resizeGameWindow(390,760)
+        verify(fixtures.startHost())
+        verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        const pane=findChild(view,"gamePane")
+        let compass=-1
+        for(let attempt=0;attempt<24;++attempt) {
+            verify(channel.gameAction("start",{id:"",round:0,game:"loot",capacity:10,teams:10}))
+            tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+            verify(pane.act("launch"))
+            tryVerify(()=>pane.game.data?.offer?.length===6)
+            compass=Array.from(pane.game.data.offer).indexOf(5)
+            if(compass>=0) break
+            verify(pane.act("leave"))
+            tryVerify(()=>!pane.playing)
+            pane.finishClose()
+        }
+        verify(compass>=0)
+        tryVerify(()=>!!pane.contentItem && visualChild(pane.contentItem,"lootDraft")?.visible)
+        const draft=visualChild(pane.contentItem,"lootDraft")
+        for (const i of [compass,(compass+1)%6,(compass+2)%6])
+            verify(fixtures.pressAccessible(visualChild(draft,"lootCard_"+i)))
+        tryVerify(()=>pane.game.data.stage==="place")
+        mouseClick(visualChild(pane.contentItem,"chest_0"))
+        tryVerify(()=>pane.game.data.stage==="open" && !pane.game.data.busy)
+        verify(waitForPolish(view))
+        const held=visualChild(pane.contentItem,"lootCard_0")
+        mousePress(held)
+        wait(Qt.styleHints.mousePressAndHoldInterval+150)
+        const hint=visualChild(pane.contentItem,"lootHandHint")
+        verify(hint.visible && hint.text===held.Accessible.description)
+        mouseRelease(held)
+        wait(180)
+        verify(!pane.game.data.used && pane.game.data.hand.length===3,"Reading a card must not play it")
+        mouseClick(held)
+        tryVerify(()=>!!pane.game.data.compass && !pane.game.data.busy)
+        const direction=pane.game.data.compass
+        const arrow=visualChild(pane.contentItem,"lootCompass")
+        verify(!!arrow && arrow.visible)
+        compare(arrow.text,direction===2 ? "↔" : direction===1 ? "↑" : "↓")
+        if(imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/loot-compass.png"))
+        }
+        mouseClick(visualChild(pane.contentItem,"chest_0"))
+        tryVerify(()=>pane.game.data.turn===1 && !pane.game.data.effect)
+        verify(!arrow.visible)
+        const next=visualChild(visualChild(pane.contentItem,"lootTable"),"arcadeAvatar_1")
+        verify(next.visible && next.turnMarker,"See the bot's seat while it considers a move")
+        const actor=visualChild(pane.contentItem,"arcadeTurnAvatar")
+        verify(actor.visible && actor.seat===1,"The header names the same active player as the table")
+        verify(pane.act("leave"))
+        pane.finishClose()
     }
 
     function test_lootTradeByMerchantAvatar() {
@@ -6628,13 +6688,26 @@ TestCase {
         }
         const tradeIndex=Array.from(actor.game.data.hand).indexOf(7)
         verify(tradeIndex>=0)
+        verify(waitForPolish(merchant===0 ? view : controllerView))
         const tradeCard=visualChild(actor.contentItem,"lootCard_"+tradeIndex)
         verify(tradeCard?.enabled)
         mouseClick(tradeCard)
         tryVerify(()=>actor.game.data.used,3000,"Trade takes effect on the first tap")
         verify(!visualChild(actor.contentItem,"lootConfirm"))
         tryVerify(()=>!actor.game.data.busy && actor.game.data.used)
-        mouseClick(visualChild(actor.contentItem,"chest_"+(merchant===0 ? 2 : 3)))
+        const scoreBefore=actor.game.players[merchant].score || 0
+        gameFeedback.target=actor; gameFeedback.clear()
+        try {
+            mouseClick(visualChild(actor.contentItem,"chest_"+(merchant===0 ? 2 : 3)))
+            tryVerify(()=>actor.game.data.effect==="gold")
+            const score=visualChild(actor.contentItem,"lootScore_"+merchant)
+            verify(!!score && score.visible)
+            compare(Number(score.text),scoreBefore,"The treasure is still in flight")
+            const coins=()=>gameFeedback.signalArguments.filter(args=>args[0]==="piece-core").length
+            compare(coins(),0)
+            tryVerify(()=>Number(score.text)===scoreBefore+1)
+            compare(coins(),1)
+        } finally { gameFeedback.target=null }
         tryVerify(()=>receiver.game.data.turn===1-merchant && receiver.game.data.merchant===merchant && !receiver.game.data.busy)
         verify(visualChild(receiver.contentItem,"lootOffer_"+merchant)?.visible,
                "The receiver can see which portrait accepts a trade")
@@ -6647,6 +6720,7 @@ TestCase {
         tryVerify(()=>receiver.game.data.effect==="card7" && receiver.game.data.merchant===undefined)
         for(const pane of panes) {
             tryVerify(()=>!!visualChild(pane.contentItem,"lootExchange")?.visible)
+            verify(!visualChild(pane.contentItem,"playedCardFace")?.visible,"Accepting a trade only moves two card backs")
             compare(pane.game.data.target,merchant)
             compare(pane.game.data.victim,1-merchant)
         }
@@ -8824,6 +8898,7 @@ TestCase {
              {tag:"forest-eight",game:"forest",narrow:false,groups:4}])
     }
     function test_arcadeLobbyAndPlay(data) {
+        failOnWarning(/GamePane.qml:.*Dialog: Binding loop detected/)
         if(data.game==="word" || data.game==="draw")failOnWarning(/PartyBoard.qml:.*TypeError/)
         compare(Theme.reducedMotion,false)
         if (data.narrow) verify(session.setLanguage("de"))
@@ -10170,8 +10245,16 @@ TestCase {
             mouseClick(visualChild(pane.contentItem,"chest_0"))
             tryVerify(()=>pane.game.data.stage==="open")
             compare(pane.game.data.hand.length,3)
+            const mobile=Qt.platform.os==="android" || Qt.platform.os==="ios"
             if (data.targetCapacity || data.fullTable) {
-                for (const [w,h] of [[640,360],[562,688],[390,760]]) {
+                // A fixed QWindow size can clip the underlying Android surface.
+                if (mobile) {
+                    for (const landscape of [true,false]) {
+                        orientChat(landscape)
+                        verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
+                        checkTreasureSeats(pane)
+                    }
+                } else for (const [w,h] of [[640,360],[562,688],[390,760]]) {
                     resizeGameWindow(w,h)
                     checkTreasureSeats(pane)
                 }
@@ -10179,7 +10262,7 @@ TestCase {
             const chest=visualChild(pane.contentItem,"chest_0")
             const choice=pane.game.data.hand.findIndex(code=>[0,1,6,8,9].includes(code))
             if(choice>=0) {
-                if (data.fullTable) resizeGameWindow(320,680)
+                if (data.fullTable && !mobile) resizeGameWindow(320,680)
                 const held=visualChild(pane.contentItem,"lootCard_"+choice)
                 verify(waitForPolish(view))
                 const before=chest.mapToItem(view.contentItem,0,0)
@@ -10202,7 +10285,7 @@ TestCase {
                 }
                 press(held)
                 tryVerify(()=>!held.Accessible.checked)
-                if (data.fullTable) resizeGameWindow(390,760)
+                if (data.fullTable && !mobile) resizeGameWindow(390,760)
             }
             if(imageDirectory.length) {
                 verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))

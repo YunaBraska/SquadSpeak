@@ -371,14 +371,19 @@ lost building cell (`lost`) for this update. It does not expose an unseen
 attacker. A sale or loss of vision never raises an attack alert. Accepted
 player orders clear the previous volley so it cannot play a second time.
 
-In Schatzschlaf, tap a card to use it immediately. For a targeted card,
+In Schatzschlaf, hold a card to read it and release without playing it.
+A tap plays it immediately. For a targeted card,
 choose a highlighted chest to complete the action or tap the card again
 to deselect it. Cards are optional. An opened chest stays visible and cannot be opened
 again. Once every remaining chest is trapped or open, the table clears
 with an animation. The next deal starts with six chests plus two per
-survivor. Compass privately points to the half with fewer traps. Lantern
-counts traps in the two adjacent chests. Bluff puts a public marker on a
-closed chest without revealing its contents. Seal locks a chest until
+survivor. Players and bots place traps independently, so their choices
+may overlap. After a refill each survivor has the same chance to start.
+Compass points to the half with fewer traps and highlights its unknown
+chests. Lantern counts traps in the two neighbouring positions. Both
+clues remain private and update after the first opening of a double turn.
+Bluff puts a public marker on a closed chest without revealing its
+contents. Seal locks a chest until
 your next turn. Trade offers the next player a blind card swap. Bribe
 costs one treasure and makes the next player open a chest before you.
 Ghost Whisper enters the draft only after an elimination. The last
