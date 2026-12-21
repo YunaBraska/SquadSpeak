@@ -557,12 +557,16 @@ private slots:
         // or more, the stream is supposed to drop the backlog (tested below).
         qsizetype shortDeliveries = 0;
         int windows = 0;
-        for (int sample = 0; sample < 15 && windows < 5; ++sample) {
+        // Allow for coalesced wakeups on busy runners. Collect five measured
+        // short stalls within a fixed budget, independent of the number of oversleeps.
+        QElapsedTimer sampling;
+        sampling.start();
+        while (windows < 5 && sampling.elapsed() < 5000) {
             QVERIFY(packets.wait(2000));
             const auto before = packets.size();
             QElapsedTimer stall;
             stall.start();
-            QTest::qSleep(48);
+            QTest::qSleep(42); // Two 20 ms frames, with headroom below the 60 ms cutoff.
             const auto elapsed = stall.elapsed();
             QCoreApplication::sendPostedEvents();
             if (elapsed < 60) {

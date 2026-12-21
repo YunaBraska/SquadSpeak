@@ -5330,7 +5330,9 @@ TestCase {
         const pet=child("studioPet_0"), body=pet.children.find(item=>item.painted && item.width===72)
         verify(!!body)
         compare(pet.cell,room*1200+160+start)
-        verify(waitForFrame(view.contentItem))
+        // The scene can render while this new canvas is still awaiting its first paint.
+        tryVerify(()=>body.available)
+        verify(waitForFrame(body))
         let paints=0, hopped=false, shot=false
         const painted=()=>paints++
         body.painted.connect(painted)
@@ -5445,12 +5447,15 @@ TestCase {
         if (!supporterLicense.directDistribution) skip("Requires a supporter host")
         view.width=1280
         view.height=840
-        const studio=openFreshOffice(), host=channel.ownId
+        openFreshOffice()
+        const host=channel.ownId
         const guests=fixtures.officeGuests(7)
         compare(guests.length,7)
         try {
             for (let i=1;i<32;++i) verify(channel.addOwnedChannel("Atrium "+i).length>0)
-            tryVerify(()=>studio.rooms.length===32,9000)
+            // Creating rooms can recreate the selected office in the loader.
+            tryVerify(()=>visualChild(view.contentItem,"studio")?.rooms?.length===32,9000)
+            const studio=activeOffice(0)
             for (const guest of guests) {
                 verify(channel.decide(guest.ownId,true))
                 verify(guest.join(host,"127.0.0.1",channel.servicePort))
@@ -6921,14 +6926,16 @@ TestCase {
         verify(guest.act("play",{input:{op:"ready"}}))
         tryVerify(()=>host.game.data.wave===1 && guest.game.data.wave===1)
         const cell=guest.game.data.fleets[1][0][1]
+        verify(waitForFrame(guest.contentItem))
         verify(guest.act("play",{input:{op:"order",kind:2,target:1,cell:cell,wave:1}}))
         verify(host.act("play",{input:{op:"order",kind:0,target:1,cell:cell,wave:1}}))
         tryVerify(()=>guest.game.data.volley?.some(v=>v[3]===3))
         verify(!visualChild(guest.contentItem,"convoyMuzzle")?.visible,
                "Incoming fire must not illuminate a hidden launch site")
+        tryVerify(()=>visualChild(guest.contentItem,"convoyIntercept_0")?.visible,
+                  5000,"The escort launches during the incoming flight")
         const shot=visualChild(guest.contentItem,"convoyShot_0")
         const intercept=visualChild(guest.contentItem,"convoyIntercept_0")
-        tryVerify(()=>intercept && intercept.visible)
         verify(visualChild(guest.contentItem,"convoyEscortWindow_0")?.visible,
                "The active single-use shield shows the remaining interception window")
         verify(shot && shot.flight<=shot.meet,"The escort stops the shot outside the hull")
@@ -7163,19 +7170,23 @@ TestCase {
         fuzzyCompare(source.x,flight.from.x,.1)
         fuzzyCompare(source.y,flight.from.y,.1)
         const ship=child("convoyHull_"+shooter+"_"+slot)
-        const rest=ship.parent.mapToItem(gun.parent,ship.parent.width/2,ship.parent.height/2)
-        function recoil() {
-            const center=ship.mapToItem(gun.parent,ship.width/2,ship.height/2)
-            return (center.x-rest.x)*flight.dx+(center.y-rest.y)*flight.dy
-        }
-        tryVerify(()=>recoil()<-.1,400,"The firing hull moves away from its target")
+        // A single hull is reused between launches. Measure displacement
+        // inside its berth, which can move to another ship between frames.
+        const displacement=()=>ship.mapToItem(ship.parent,ship.width/2,ship.height/2)
+        tryVerify(()=>{
+            const delta=displacement()
+            return delta.x*flight.dx+delta.y*flight.dy<-.1
+        },400,"The firing hull moves away from its target")
         shot("launch")
         tryVerify(()=>child("convoySmoke")?.visible && child("convoySmoke").opacity>0)
         tryVerify(()=>child("convoyShot_0")?.f>.43)
         if (pane.game.data.volley.length>1)
             verify(!child("convoyFlight_1")?.visible,"The second ship waits for the first shot to arrive")
         shot("flight")
-        tryVerify(()=>Math.abs(recoil())<.1,900,"The ship returns to its berth")
+        tryVerify(()=>{
+            const delta=displacement()
+            return Math.hypot(delta.x,delta.y)<.1
+        },900,"The ship returns to its berth")
         if (row.size===12) {
             const last=pane.game.data.volley.length-1
             if(last>=3) {
@@ -7201,6 +7212,7 @@ TestCase {
         tryVerify(()=>host.visible && host.game.phase==="waiting")
         verify(host.act("launch"))
         tryVerify(()=>host.game.phase==="playing")
+        tryVerify(()=>visualChild(host.contentItem,"funkenBoard")?.visible && host.game.data.board?.length>0)
         const field=visualChild(host.contentItem,"funkenBoard")
         const first=host.game.data.board[0]
         const cell=first[1]*field.n+first[0]
