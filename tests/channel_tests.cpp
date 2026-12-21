@@ -9992,6 +9992,9 @@ private slots:
             const int column = 5 - i % 2;
             QVERIFY(move(column));
             QTRY_COMPARE(x(), column);
+            // A local status change is not a new roster. Rejecting an unknown
+            // room must leave the live connection (and its baseline) intact.
+            if (i == 4) QVERIFY(!target.channel.joinSaved("unknown"));
         }
         const auto bytesPerMove = (link.receivedBytes - before) / 10;
         QCOMPARE(people(), target.channel.office().value("people").toMap());

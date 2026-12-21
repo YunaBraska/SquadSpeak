@@ -1,5 +1,6 @@
 #include "local_channel.hpp"
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSslSocket>
@@ -424,8 +425,8 @@ void LocalChannel::sendRemoteView(QSslSocket* socket, bool gameOnly, bool office
             scene = joinedHostId_.isEmpty() ? QJsonObject{} : QJsonObject::fromVariantMap(office());
             scene->remove("city");
         }
-        if (officeOnly) {
-            if (*scene==peer.lastOffice) continue;
+        const auto sendOfficeChanges = [&] {
+            if (*scene==peer.lastOffice) return true;
             // Host switches require a complete, matching chat/identity snapshot.
             if (scene->value("host")==peer.lastOffice.value("host") && !scene->isEmpty()) {
                 // Keep one baseline per acknowledged stream. A move changes a single
@@ -443,13 +444,14 @@ void LocalChannel::sendRemoteView(QSslSocket* socket, bool gameOnly, bool office
                     patch.insert("people", changes(peer.lastOffice.value("people").toObject(),
                                                    scene->value("people").toObject()));
                 auto bytes=QJsonDocument(QJsonObject{{"officePatch",patch},{"host",chatHostId_},{"time",officeNow()}}).toJson(QJsonDocument::Compact);
-                if (bytes.size()>maximumSnapshot) { peerSocket->abort(); continue; }
+                if (bytes.size()>maximumSnapshot) { peerSocket->abort(); return true; }
                 peer.lastOffice=*scene;
                 sendSnapshot(peerSocket,bytes);
-                continue;
+                return true;
             }
-        }
-        peer.lastOffice=*scene;
+            return false;
+        };
+        if (officeOnly && sendOfficeChanges()) continue;
         if (baseView.isEmpty()) {
             QStringList recipients;
             for (const auto& member:chatMembers()) {
@@ -463,7 +465,7 @@ void LocalChannel::sendRemoteView(QSslSocket* socket, bool gameOnly, bool office
                 if (!rights.isEmpty()) management.insert(chatHostId_,rights);
             }
             const QVariantMap view{{"channels", savedChannels()},{"management",management},
-                {"office",*scene},{"time",officeNow()},{"supporter",session_.supporterEnabled()},
+                {"supporter",session_.supporterEnabled()},
                 {"scopedMessages",scopedMessages()},{"recipients",recipients}, {"participants", participants()},
                 {"privateChats", privateChats()}, {"privateChat", privateChat()}, {"externalChat", externalChat()},
                 {"privateBlocked", privateBlocked()}, {"privateBlockedByMe", privateBlockedByMe()},
@@ -490,7 +492,6 @@ void LocalChannel::sendRemoteView(QSslSocket* socket, bool gameOnly, bool office
             filtered.insert("currentGame", QJsonObject{});
             filtered.insert("gameId", "");
         }
-        peer.lastGameView = filtered.value("currentGame").toObject();
         if (!peer.capabilities.contains("extended-retention")) {
             QJsonArray records;
             const auto* client = chatClient();
@@ -502,8 +503,20 @@ void LocalChannel::sendRemoteView(QSslSocket* socket, bool gameOnly, bool office
             filtered.insert("messages", records);
             filtered.insert("chatLifetimeDays", std::min(filtered.value("chatLifetimeDays").toInt(), 30));
         }
+        // Local status changes can coincide with a move. Compare only what
+        // this controller receives, without retaining a second chat history.
+        const auto game = filtered.take("currentGame").toObject();
+        const auto digest = QCryptographicHash::hash(QJsonDocument(filtered).toJson(QJsonDocument::Compact),
+                                                     QCryptographicHash::Sha256);
+        if (peer.remoteMetadataDigest == digest && peer.lastGameView == game && sendOfficeChanges()) continue;
+        filtered.insert("office", *scene);
+        filtered.insert("currentGame", game);
+        filtered.insert("time", officeNow());
         const auto snapshot = QJsonDocument(filtered).toJson(QJsonDocument::Compact);
         if (snapshot.size() > maximumSnapshot) { peerSocket->abort(); continue; }
+        peer.remoteMetadataDigest = digest;
+        peer.lastOffice = *scene;
+        peer.lastGameView = game;
         sendSnapshot(peerSocket, snapshot);
     }
 }

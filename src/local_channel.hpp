@@ -606,6 +606,7 @@ private:
         QSet<QString> gameInvitations;
         QJsonObject lastGameView;
         QJsonObject lastOffice;
+        QByteArray remoteMetadataDigest;
         bool officeDirty = false;
         QString pendingGame;
         bool pendingPositions = false;

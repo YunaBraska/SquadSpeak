@@ -414,6 +414,9 @@ Rectangle {
         if(crossing.frame)uncover.restart()
         else cue("door")
         doorWalk=null
+        // Clearing the passage starts the final step in destination coordinates.
+        // The room-change callback may already have run on the previous frame.
+        scene.centerOnArrival()
         settleView.restart()
     }
     // Both rooms have their own origin. Rebase before the first destination
