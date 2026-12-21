@@ -27,10 +27,11 @@ Button {
         implicitWidth: root.iconOnly ? 18 : label.implicitWidth + (root.glyph.length > 0 ? 24 : 0)
         implicitHeight: root.iconOnly ? 20 : Math.max(20, label.implicitHeight)
         Glyph {
+            id: buttonGlyph
             visible: root.glyph.length > 0
             symbol: root.glyph
             readonly property real inset: root.iconOnly ? (parent.width-width)/2
-                : root.horizontalAlignment===Text.AlignHCenter ? Math.max(0,(parent.width-parent.implicitWidth)/2) : 0
+                : root.horizontalAlignment===Text.AlignHCenter ? Math.max(0,Math.floor((parent.width-parent.implicitWidth)/2)) : 0
             x: root.mirrored ? parent.width - width - inset : inset
             anchors.verticalCenter: parent.verticalCenter
             color: root.primary ? root.palette.highlightedText : root.destructive ? root.dangerInk : root.palette.windowText
@@ -39,7 +40,9 @@ Button {
             id: label
             visible: !root.iconOnly
             anchors.fill: parent
-            anchors.leftMargin: root.glyph.length > 0 ? 24 : 0
+            readonly property bool withIcon: !root.iconOnly && root.glyph.length>0
+            anchors.leftMargin: withIcon ? 24 + buttonGlyph.inset : 0
+            anchors.rightMargin: withIcon ? buttonGlyph.inset : 0
             text: root.text
             textFormat: Text.PlainText
             font: root.font
