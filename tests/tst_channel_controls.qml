@@ -10696,6 +10696,12 @@ TestCase {
                     verify(pos.x>=0 && pos.y>=0 && pos.x+cell.width<=map.width+1 && pos.y+cell.height<=map.height+1,
                            "Focus the player's pieces on zoom")
                 }
+                const fighter=visualChild(board,"gamePiece_"+(own+1))
+                tryCompare(fighter,"status",Image.Ready,3000,fighter.source.toString())
+                verify(fighter.visible && fighter.width>0 && fighter.height>0)
+                verify(waitForFrame(view.contentItem))
+                const cloak=fixtures.renderedColor(fighter,fighter.width*.5,fighter.height*.45)
+                verify(cloak.a>.9 && cloak.g<.35,"The dark scout must be visible over its cyan starting tile, got "+cloak+" for "+fighter.source)
                 for(const i of [own,own+1]) {
                     const cell=visualChild(board,"gameCell_"+i)
                     mouseClick(cell)

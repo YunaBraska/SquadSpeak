@@ -50,6 +50,12 @@ Item {
     LayoutMirroring.enabled: false; LayoutMirroring.childrenInherit: true
     function tile(cell) { return flipped ? cellCount - 1 - cell : cell }
     function point(cell) { const t = tile(cell); return Qt.point(t % columnsCount * tileSize, Math.floor(t / columnsCount) * tileSize) }
+    component PieceArt: Image {
+        sourceSize: Qt.size(256,256)
+        fillMode: Image.PreserveAspectFit
+        // Scaled, mipmapped portraits can render as transparent on Android GLES.
+        mipmap: Qt.platform.os !== "android"
+    }
     function art(kind) { return Qt.resolvedUrl("games/elements/" + (["fire", "water", "ice", "core", "trap"].includes(kind) ? kind : "hidden") + ".png") }
     function label(kind) {
         return kind === "fire" ? qsTranslate("GamePane", "Fire") : kind === "water" ? qsTranslate("GamePane", "Water")
@@ -228,7 +234,7 @@ Item {
                         z:1; width:Math.max(4,parent.width*.19); height:width; rotation:45
                         color:"white"; border.color:"#142138"; border.width:1
                     }
-                    Image {
+                    PieceArt {
                         objectName: "gamePiece_" + cellButton.cell
                         anchors.fill: parent; anchors.bottomMargin: root.inArcade ? parent.height*.1 : 0
                         source: cellButton.kind ? root.art(cellButton.kind) : ""
@@ -239,7 +245,6 @@ Item {
                             return dir*(dx===0 ? (duelPath.to.y>duelPath.from.y?1:-1) : Math.sign(dx))*12
                         }
                         Behavior on rotation { NumberAnimation {duration: Theme.reducedMotion ? 0 : 195} }
-                        sourceSize: Qt.size(256, 256); fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
                         scale: root.selected===cellButton.cell ? 1.32 : cellButton.candidate && cellButton.hovered ? 1.12 : 1
                         Behavior on scale { NumberAnimation { duration: Theme.reducedMotion ? 0 : 100 } }
                     }
@@ -352,10 +357,9 @@ Item {
                 width:actor.width*.82; elevation:actor.lift
                 anchors.horizontalCenter:parent.horizontalCenter; y:actor.height*.77
             }
-            Image {
+            PieceArt {
                 width:actor.width; height:width; y:-actor.lift
                 source:visible ? root.art(actor.attacking ? root.motion.attack : root.motion.defence) : ""
-                sourceSize:Qt.size(256,256); fillMode:Image.PreserveAspectFit; smooth:true; mipmap:true
                 scale:1+.1*encounter.emphasis-.15*encounter.strike-(actor.falls && !Theme.reducedMotion ? .32*encounter.fall : 0)
                 rotation:Theme.reducedMotion ? 0 : actor.lean*(actor.attacking ? 1 : -1)*
                     (13*encounter.strike-10*encounter.brace+(actor.falls ? -34*encounter.fall : 6*Math.sin(Math.PI*encounter.advance)))
@@ -441,7 +445,7 @@ Item {
                     opacity: root.game.choice && root.game.choice !== modelData ? 0.35 : 1
                     onClicked: { root.pieceHeard(modelData); root.elementPicked(modelData) }
                     background: Rectangle { radius: 24; color: choiceButton.hovered || choiceButton.activeFocus || root.game.choice === choiceButton.modelData ? Theme.raised : "transparent"; border.color: choiceButton.activeFocus ? Theme.accent : "transparent" }
-                    contentItem: Image { source: root.art(choiceButton.modelData); sourceSize: Qt.size(128,128); fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true }
+                    contentItem: PieceArt { source: root.art(choiceButton.modelData); sourceSize: Qt.size(128,128) }
                 }
             }
         }
