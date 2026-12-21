@@ -61,6 +61,7 @@ ArcadeBoard {
     readonly property real elapsed:time*duration
     readonly property int arrived:effectRunning ? Math.min(shots,Math.max(0,1+Math.floor((elapsed-travel)/spacing))) : shots
     readonly property int activeShot:effectRunning ? Math.min(shots-1,Math.floor(elapsed/spacing)) : -1
+    readonly property var launch:d.volley?.[activeShot] || []
     readonly property var contact:d.volley?.[arrived-1] || []
     readonly property bool ownHit:effectRunning && contact[0]===seat && [1,2].includes(contact[3])
     onArrivedChanged: if(effectRunning && d.resolving && arrived>0 && arrived<=d.volley.length) {
@@ -259,6 +260,33 @@ ArcadeBoard {
                           sectors,root.sideways,sky.seed,sky.season)
             }
         }
+        // A single movable hull sits under the chart's damage marks. All other
+        // vessels remain baked into their own sector, including during a volley.
+        Item {
+            id: battery
+            visible:salvo.slot>=0
+            readonly property var hull:visible ? root.d.fleets?.[salvo.captain]?.[salvo.slot] : null
+            readonly property bool vertical:hull?.[2]===9
+            readonly property real offset:hull?.[0]===0 ? 0 : root.u/2
+            x:salvo.x-(vertical?0:offset)
+            y:salvo.y-(vertical?offset:0)
+            SceneCanvas {
+                objectName:"convoyHull_"+salvo.captain+"_"+salvo.slot
+                readonly property int kind:battery.hull?.[0]??0
+                readonly property string tint:root.ink(salvo.captain)
+                width:120;height:44;scale:root.u/40
+                x:-width/2-salvo.kick*salvo.dx
+                y:-height/2-salvo.kick*salvo.dy
+                rotation:battery.vertical?90:0
+                onKindChanged:requestPaint()
+                onTintChanged:requestPaint()
+                onVisibleChanged:if(visible)requestPaint()
+                onPaint: {
+                    const c=getContext("2d");c.reset()
+                    Art.ship(c,width/2,height/2,40,kind,false,tint)
+                }
+            }
+        }
         Repeater {
             model: root.setup ? 1 : root.count
             Item {
@@ -282,7 +310,8 @@ ArcadeBoard {
                     readonly property var plans: (root.d.orders||[]).filter(o=>o[2]===zone.who)
                     readonly property var guards: root.arrived===root.shots ? (root.d.buoys||[]).filter(b=>b[2]===zone.who) : []
                     readonly property var echoes: root.arrived===root.shots ? (root.d.echoes||[]).filter(e=>e[1]===zone.who) : []
-                    readonly property string key: JSON.stringify([zone.hulls,zone.trail,zone.tint,
+                    readonly property int firing:zone.who===salvo.captain ? salvo.slot : -1
+                    readonly property string key: JSON.stringify([zone.hulls,zone.trail,zone.tint,firing,
                             root.setup ? root.slot : -1,plans,guards,echoes])
                     onKeyChanged:requestPaint()
                     onPaint: {
@@ -298,6 +327,7 @@ ArcadeBoard {
                             c.strokeStyle=ink;c.lineWidth=1.6;c.strokeRect(x+1,y+1,38,38)
                         }
                         for (let j=0;j<zone.hulls.length;++j) {
+                            if(j===chart.firing)continue
                             const [k,p,step]=zone.hulls[j],v=step===9,offset=k===0?40:20
                             let alive=false
                             for(let t=0;t<(k===0?3:2);t++){
@@ -524,6 +554,58 @@ ArcadeBoard {
                 }
             }
         }
+        // A single broadside fits between launches. Hidden attacks carry no firing
+        // cell, so no hull motion, flash or smoke can identify an enemy.
+        Item {
+            id: salvo
+            readonly property int captain:root.launch[0] ?? -1
+            readonly property int slot:captain>=0 && root.d.fleets?.[captain] ? root.hull(captain,root.launch[4]) : -1
+            readonly property real age:slot>=0 ? root.elapsed-root.spacing*root.activeShot : root.spacing
+            visible:age>=0 && age<root.spacing
+            readonly property point start:slot>=0 ? root.point(captain,root.launch[4]) : Qt.point(0,0)
+            readonly property point target:slot>=0 ? root.point(root.launch[1],root.launch[2]) : start
+            readonly property real bearing:Math.atan2(target.y-start.y,target.x-start.x)
+            readonly property real dx:Math.cos(bearing)
+            readonly property real dy:Math.sin(bearing)
+            readonly property real unit:Math.max(14,Math.min(34,root.u))
+            readonly property real kick:Theme.reducedMotion || age>=360 ? 0 :
+                unit*.24*Math.min(1,age/64)*Math.pow(1-Math.max(0,age-64)/296,2)
+            x:start.x;y:start.y
+            SceneCanvas {
+                objectName:"convoyMuzzle"
+                width:90;height:56;x:0;y:-height/2;transformOrigin:Item.Left
+                visible:salvo.age<270
+                rotation:salvo.bearing*180/Math.PI
+                opacity:visible ? Math.min(1,(270-salvo.age)/155) : 0
+                scale:salvo.unit/40*(Theme.reducedMotion ? .8 : 1.2-.45*salvo.age/270)
+                onPaint: {
+                    const c=getContext("2d");c.reset()
+                    Art.oval(c,"rgba(255,156,42,.35)",23,28,30,25)
+                    Art.poly(c,"#ff9637",[0,28,21,19,17,3,41,20,81,12,53,27,86,33,40,36,23,53,24,36])
+                    Art.poly(c,"#fff4af",[0,28,35,21,60,27,36,34])
+                    Art.oval(c,"#fffdf2",14,28,13,6)
+                }
+            }
+            Item {
+                id: plume
+                objectName:"convoySmoke"
+                visible:salvo.age>60 && !Theme.reducedMotion
+                readonly property real t:Math.max(0,(salvo.age-60)/(root.spacing-60))
+                opacity:Math.min(1,t*5)*(1-t)
+                Repeater {
+                    model:4
+                    Rectangle {
+                        required property int index
+                        readonly property real size:salvo.unit
+                        width:size*(.3+plume.t*.6-index*.035);height:width*.87;radius:height/2
+                        x:size*(salvo.dx*(.28+index*.17)+plume.t*(.15+index*.12))-width/2
+                        y:size*(salvo.dy*(.28+index*.17)-plume.t*(.68+index*.21))-height/2
+                        color:index%2 ? "#d0e7e5" : "#6f8796"
+                        border.color:"#7dffedc9"
+                    }
+                }
+            }
+        }
         Repeater {
             // Reuse a flight only after its wake has faded. An entire team volley
             // needs at most three sets of trails, shadows and impact particles.
@@ -735,7 +817,7 @@ ArcadeBoard {
     // Only the crew receives the spotter seat. Keep the two portraits clear of the impact.
     Loader {
         id: assist
-        readonly property var shot: root.d.volley?.[root.activeShot] || []
+        readonly property var shot: root.launch
         active: shot.length===6 && root.activeShot>=root.arrived
         anchors.horizontalCenter: parent.horizontalCenter; y: status.height+4
         z: 7
@@ -802,7 +884,7 @@ ArcadeBoard {
             font.pixelSize:13; font.bold:true;fontSizeMode:Text.Fit;minimumPixelSize:9;elide:Text.ElideRight
             color:"#def6f1"
             textFormat:Text.PlainText
-            readonly property var shot:root.d.volley?.[root.activeShot] || []
+            readonly property var shot:root.launch
             readonly property string origin:shot[0]===-1 ? "?" : root.pane.players[shot[0]]?.name || ""
             readonly property string target:root.pane.players[shot[1]]?.name || ""
             text:root.locked ? (root.d.resolving ? root.ownHit ? "★ +"+(root.contact[3]===2?3:2) :

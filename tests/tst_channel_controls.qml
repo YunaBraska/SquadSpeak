@@ -6909,6 +6909,8 @@ TestCase {
         verify(guest.act("play",{input:{op:"order",kind:2,target:1,cell:cell,wave:1}}))
         verify(host.act("play",{input:{op:"order",kind:0,target:1,cell:cell,wave:1}}))
         tryVerify(()=>guest.game.data.volley?.some(v=>v[3]===3))
+        verify(!visualChild(guest.contentItem,"convoyMuzzle")?.visible,
+               "Incoming fire must not illuminate a hidden launch site")
         const shot=visualChild(guest.contentItem,"convoyShot_0")
         const intercept=visualChild(guest.contentItem,"convoyIntercept_0")
         tryVerify(()=>intercept && intercept.visible)
@@ -7134,10 +7136,31 @@ TestCase {
         tryVerify(()=>!!child("convoyShot_0"))
         verify(!!child("convoyFlight_0"),"A volley has a separately visible flight")
         verify(pane.game.data.volley.some(v=>v[0]===0 && v[1]===far))
+        const first=pane.game.data.volley[0]
+        const shooter=first[0], cell=first[4]
+        verify(shooter>=0)
+        const slot=pane.game.data.fleets[shooter].findIndex(s=>s[1]+s[2]===cell)
+        verify(slot>=0)
+        const gun=child("convoyMuzzle")
+        tryVerify(()=>gun?.visible && gun.opacity>0,400,"A friendly shot lights up the firing ship")
+        const flight=child("convoyShot_0")
+        const source=gun.mapToItem(flight.parent,0,gun.height/2)
+        fuzzyCompare(source.x,flight.from.x,.1)
+        fuzzyCompare(source.y,flight.from.y,.1)
+        const ship=child("convoyHull_"+shooter+"_"+slot)
+        const rest=ship.parent.mapToItem(gun.parent,ship.parent.width/2,ship.parent.height/2)
+        function recoil() {
+            const center=ship.mapToItem(gun.parent,ship.width/2,ship.height/2)
+            return (center.x-rest.x)*flight.dx+(center.y-rest.y)*flight.dy
+        }
+        tryVerify(()=>recoil()<-.1,400,"The firing hull moves away from its target")
+        shot("launch")
+        tryVerify(()=>child("convoySmoke")?.visible && child("convoySmoke").opacity>0)
         tryVerify(()=>child("convoyShot_0")?.f>.43)
         if (pane.game.data.volley.length>1)
             verify(!child("convoyFlight_1")?.visible,"The second ship waits for the first shot to arrive")
         shot("flight")
+        tryVerify(()=>Math.abs(recoil())<.1,900,"The ship returns to its berth")
         if (row.size===12) {
             const last=pane.game.data.volley.length-1
             if(last>=3) {
