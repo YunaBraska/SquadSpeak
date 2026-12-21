@@ -1123,6 +1123,7 @@ bool Frontier::tick(Arcade& a) {
                 const int structural=u.kind==Catapult ?
                     damage+(expert && target && (target->kind==Wall || target->kind==Tower)?siegeBonus:0) : std::max(1,damage/(target && target->kind==Castle?4:2));
                 if(target && (target->hp-=structural)<=0) {
+                    shots.last().lostBy=target->owner;
                     kill(u.owner,target->kind==Castle?10:3);
                     if(target->kind==Castle) towns[target->owner].alive=false;
                 }
@@ -1248,15 +1249,21 @@ QJsonObject Frontier::view(const Arcade& a,int s) const {
                                 u.owner==s?u.target():-1});
     }
     QJsonArray visibleShots;
-    for(const auto& shot:shots)
+    int lost=-1;
+    for(const auto& shot:shots) {
+        // Losing the last lookout removes sight. The owner still knows which
+        // building fell, never who fired from outside the remaining vision.
+        if(shot.lostBy==s && lost!=t.home) lost=shot.to;
         if(mask[shot.from].isUpper() && mask[shot.to].isUpper())
             visibleShots.append(QJsonArray{shot.from,shot.to,shot.kind});
+    }
     // A settled flag already expresses full control. Only send intermediate progress.
     const int progress=std::abs(claim)==capturePoints ? 0 : claim;
     QJsonObject data{{"landscape",landscape},{"monument",QJsonArray{monument,holder,progress}},{"shots",visibleShots},
                      {"w",width},{"map",map},{"home",t.home},{"homes",homes},{"alive",alive},
                      {"sites",shown},{"units",units},{"gold",t.gold},{"wood",t.wood},{"workers",t.workers},
                      {"miners",t.miners},{"cap",limit(s)},{"pop",population(s)},{"tech",t.tech}};
+    if(lost>=0) data.insert("lost",lost);
     if(pressure[0] && pressure[1] && mask[monument].isUpper())
         data.insert("pressure",std::clamp((100*pressure[0])/(pressure[0]+pressure[1]),1,99));
     // Publish only the type of the next return trip, not a worker clock.
@@ -1292,6 +1299,7 @@ bool Frontier::valid(const QJsonObject& d,int n,bool finished) {
        !number(d["tech"],0,(1<<Keep)-1) || d["homes"].toArray().size()!=n ||
        d["alive"].toArray().size()!=n || !d["sites"].isArray() || !d["units"].isArray() ||
        d["sites"].toArray().size()>n*maxSites || d["units"].toArray().size()>n*(maxPopulation-4)) return false;
+    if(d.contains("lost") && !number(d["lost"],0,cells-1)) return false;
     const auto haul=d["haul"].toArray();
     if(haul.size()!=4 || (d.contains("blocked") && !number(d["blocked"],1,3))) return false;
     for(int k=0;k<4;++k) if(!number(haul[k],-(k%2),cells-1)) return false;

@@ -131,6 +131,7 @@ ArcadeBoard {
             const edge=approaches[m.path]?.get(m.cell)
             if (edge?.next!==m.next) continue
             const laneTeam=Math.floor(m.path/2)
+            if (!defenseState.lives[laneTeam]) continue
             dangerMask |= 1<<laneTeam
             const left=edge.steps*10-m.part
             if (laneTeam===team && left<distance) { distance=left; lead=m.id }
@@ -155,9 +156,20 @@ ArcadeBoard {
             }
         }
         previousGold=money
-        towerModel.reconcile(new Map((defenseState.towers || []).map(t=>[t.id,t])), t=>({
-            owner:t.owner, cell:t.cell, towerKind:t.kind, level:t.level, range:t.range, hp:t.hp, maxHp:t.maxHp
-        }))
+        // A single pass indexes the visible structures for both silhouettes and shots.
+        const byId=new Map(), byCell=new Map(), stride=side
+        for(const t of defenseState.towers || []) {
+            byId.set(t.id,t)
+            byCell.set(t.cell,t)
+        }
+        towerModel.reconcile(byId,t=>{
+            const c=t.cell, x=c%stride
+            const packed=byCell.has(c-stride) || byCell.has(c+stride) ||
+                (x>0 && (byCell.has(c-1) || byCell.has(c-1-stride) || byCell.has(c-1+stride))) ||
+                (x+1<stride && (byCell.has(c+1) || byCell.has(c+1-stride) || byCell.has(c+1+stride)))
+            return {owner:t.owner, cell:c, towerKind:t.kind, level:t.level, range:t.range,
+                    hp:t.hp, maxHp:t.maxHp, packed}
+        })
         // A skill can append to the current tick. Never play its earlier hits twice.
         const events = defenseState.events || []
         const incoming = events.slice(effectTick === defenseState.tick ? seenEvents : 0)
@@ -204,7 +216,6 @@ ArcadeBoard {
                 // several towers hit this target together.
                 hit.loss = current ? Math.max(0,previous.hp-current.hp) : 0
             }
-            const byCell=new Map(towers.map(t=>[t.cell,t]))
             for (const e of batch) {
                 if (!e.cast) continue
                 const tower = byCell.get(e.from) || {}
@@ -248,7 +259,12 @@ ArcadeBoard {
                     if(now-hit.born>=root.hitDuration)continue
                     const group=due.get(hit.team)
                     if(group) group.damage+=hit.damage
-                    else due.set(hit.team,hit)
+                    else {
+                        // One total per visible burst, shared by the impact and the team bar.
+                        const previous=root.impacts.find(e=>e.team===hit.team)
+                        if(previous && hit.born-previous.born<root.hitDuration)hit.damage+=previous.damage
+                        due.set(hit.team,hit)
+                    }
                 }
                 root.arriving=root.arriving.filter(e=>e.born>now)
                 root.impacts=root.impacts.filter(e=>!due.has(e.team)).concat(Array.from(due.values()))
@@ -276,7 +292,7 @@ ArcadeBoard {
     function cellAt(x,y) { return rotate ? x * side + side - 1 - y : y * side + x }
     function mobX(m) { return cellX(m.cell)+(cellX(m.next)-cellX(m.cell))*m.part/10 }
     function mobY(m) { return cellY(m.cell)+(cellY(m.next)-cellY(m.cell))*m.part/10 }
-    function towerAt(cell) { return towers.find(t => t.cell === cell) || ({}) }
+    function towerAt(cell) { return cell<0 ? ({}) : towers.find(t => t.cell === cell) || ({}) }
     function buildable(cell) {
         if(roads[cell] || cell<0 || cell>=roads.length) return false
         if(teams===1) return true
@@ -457,7 +473,10 @@ ArcadeBoard {
                     objectName: "forestTeam_"+index
                     readonly property int count: Math.ceil(((root.game.capacity||0)-index)/root.teams)
                     readonly property color tint: Info.color(index)
-                    readonly property bool alive: root.lives[index] > 0
+                    // The host has already subtracted impacts still in flight on this client.
+                    readonly property int life: root.arriving.reduce((hp,e)=>e.team===side.index ? hp+e.damage : hp,
+                                                                    root.lives[index] ?? 0)
+                    readonly property bool alive: life>0
                     readonly property var hit: root.impacts.find(e=>e.team===index)
                     Layout.fillWidth: true; Layout.preferredWidth: 1
                     implicitHeight: 34
@@ -499,22 +518,22 @@ ArcadeBoard {
                                 Layout.alignment: Qt.AlignHCenter
                                 spacing: 4
                                 Text {
-                                    visible: !loss.active || lifeColumn.width>=62
-                                    text: side.alive ? "♥ "+root.lives[side.index] : "×"
+                                    visible: !side.hit || lifeColumn.width>=62
+                                    text: side.alive ? "♥ "+side.life : "×"
                                     color: side.hit ? "#ffb2a1" : side.tint
                                     font.bold: true; font.pixelSize: 11
                                 }
-                                SceneMotion.Change {
-                                    id:loss
+                                Text {
                                     objectName: "forestLoss_"+side.index
-                                    value: root.lives[side.index] ?? -1
-                                    font.pixelSize: 12
+                                    visible: !!side.hit
+                                    text: side.hit ? "−"+side.hit.damage : ""
+                                    color: "#ffb2a1"; font.bold: true; font.pixelSize: 12
                                 }
                             }
                             CrystalHealth {
                                 objectName: "crystalHealth_"+side.index
                                 Layout.fillWidth: true; Layout.minimumWidth: 16; Layout.preferredWidth: 1
-                                value: root.lives[side.index] ?? 0
+                                value: side.life
                                 Accessible.name: Info.teamName(root.game.id || "",side.index)+" · "+qsTranslate("CrystalHealth","Crystal")
                             }
                         }
@@ -524,23 +543,36 @@ ArcadeBoard {
         }
         Item {
             id: mapFrame
+            // One target per edge. A runner about to hit our crystal takes
+            // precedence over a larger group on the same side of the screen.
             readonly property var outside: {
-                const counts=[0,0,0,0]
-                if(!visible || !root.fighting || !viewport.enlarged || !viewport.width || !viewport.height)return counts
+                const groups=[null,null,null,null]
+                if(!visible || !root.fighting || !viewport.enlarged || !viewport.width || !viewport.height)return groups
                 const tile=viewport.mapWidth/root.side
                 for(const m of root.d.mobs||[]) {
-                    const edge=viewport.outsideEdge((root.mobX(m)+.5)*tile,(root.mobY(m)+.5)*tile)
-                    if(edge>=0)++counts[edge]
+                    const x=(root.mobX(m)+.5)*tile,y=(root.mobY(m)+.5)*tile
+                    const edge=viewport.outsideEdge(x,y)
+                    if(edge<0)continue
+                    const group=groups[edge], urgent=m.id===root.vanguard
+                    if(!group || urgent)groups[edge]={count:(group?.count||0)+1,x,y,urgent}
+                    else group.count++
                 }
-                return counts
+                return groups
             }
             Repeater {
                 model: 4
                 ArcadeViewport.Contact {
                     required property int index
                     objectName:"forestContact_"+index
-                    edge:index
-                    label:mapFrame.outside[index] ? String(mapFrame.outside[index]) : ""
+                    readonly property var group: mapFrame.outside[index]
+                    camera: viewport
+                    edge: index
+                    count: group?.count ?? 0
+                    urgent: !!group?.urgent
+                    aim: Qt.point(group?.x ?? 0,group?.y ?? 0)
+                    destination: urgent ? Qt.point(viewport.mapWidth/2,viewport.mapHeight/2) : aim
+                    Accessible.name: (urgent ? qsTranslate("CrystalHealth","Crystal")+" ! · " : "")
+                        +qsTranslate("GameExample","Enemy")+" × "+count
                 }
             }
             Layout.fillWidth: true; Layout.fillHeight: true
@@ -981,9 +1013,10 @@ ArcadeBoard {
                         required property int hp
                         required property int maxHp
                         required property int range
-                        width: board.tile*1.35; height: width
+                        required property bool packed
+                        width: board.tile*(packed ? .96 : 1.35); height: width
                         x: Math.max(0,Math.min(board.width-width,(root.cellX(cell)+.5)*board.tile-width/2))
-                        y: Math.max(0,Math.min(board.height-height,(root.cellY(cell)+.5)*board.tile-height*.60))
+                        y: Math.max(0,Math.min(board.height-height,(root.cellY(cell)+.5)*board.tile-height*(packed ? .5 : .6)))
                         z: 3
                         Rectangle {
                             objectName: "forestOwner_"+tower.cell
@@ -997,7 +1030,7 @@ ArcadeBoard {
                             objectName:"forestOwnMark_"+tower.cell
                             visible:tower.owner===root.seat
                             anchors.left:parent.left;anchors.bottom:parent.bottom
-                            width:Math.max(5,board.tile*.32);height:width;rotation:45;radius:1
+                            width:Math.max(5,tower.width*.24);height:width;rotation:45;radius:1
                             color:"#fff4b7";border.color:"#392b26";border.width:1;z:2
                         }
                         // The light texture is static. A single shared phase gently
@@ -1019,7 +1052,7 @@ ArcadeBoard {
                         Rectangle {
                             visible: tower.level===4
                             anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
-                            width: parent.width*1.14; height: width*.39; radius: height/2
+                            width: parent.width*(tower.packed ? 1 : 1.14); height: width*.39; radius: height/2
                             color: "#29ffe789"; border.color: "#ffe789"; border.width: Math.max(1.5,board.tile*.085)
                             opacity: root.lightBreath
                             Rectangle {

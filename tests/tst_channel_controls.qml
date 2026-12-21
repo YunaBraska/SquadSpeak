@@ -2212,6 +2212,150 @@ TestCase {
         for (const route of state.paths) for (const cell of route) roads[cell]=true
         return roads
     }
+    function test_forestWarningReturnsToTheCriticalApproachWithoutCasting() {
+        resizeGameWindow(390,760)
+        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:1,teams:1}))
+        const pane=findChild(view,"gamePane")
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        verify(pane.act("launch"))
+        const child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>child("forestCard_0")?.visible)
+        verify(fixtures.pressAccessible(child("forestCard_0")))
+        const camera=child("arcadeViewport_forest"),star=child("forestStar")
+        tryVerify(()=>pane.game.data.phase==="fight")
+        if(camera.enlarged) verify(fixtures.pressAccessible(child("arcadeZoom")))
+        tryVerify(()=>!camera.enlarged)
+        for(let i=0;i<5;++i) mouseWheel(camera,18,18,0,360)
+        const onScreen=()=>{
+            const p=star.mapToItem(camera,star.width/2,star.height/2)
+            return p.x>0 && p.x<camera.width && p.y>0 && p.y<camera.height
+        }
+        tryVerify(()=>!onScreen())
+        const contacts=()=>[0,1,2,3].map(i=>child("forestContact_"+i)).filter(item=>item?.visible)
+        tryVerify(()=>contacts().length>0)
+        const warning=()=>contacts().find(c=>c.text?.includes("!"))
+        tryVerify(()=>!!warning(),16000,"An urgent approach needs more than a count at the edge")
+        const notice=warning(),zoom=camera.zoom
+        verify(notice.width>=44 && notice.height>=44 && notice.Accessible.name.length>0)
+        if(imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/forest-alert.png"))
+        }
+        mouseClick(notice)
+        tryVerify(()=>{
+            const p=star.mapToItem(camera,star.width/2,star.height/2)
+            return Math.abs(p.x-camera.width/2)<2 && Math.abs(p.y-camera.height/2)<2
+        },1200)
+        fuzzyCompare(camera.zoom,zoom,.001)
+        compare(pane.game.data.skill[0],0)
+        if(imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/forest-return.png"))
+        }
+    }
+
+    function test_frontierSellingTheBarracksDoesNotReportAnAttack() {
+        resizeGameWindow(840,740)
+        const {host}=joinArcadeFromChat({game:"frontier",capacity:2,teams:2})
+        verify(host.act("launch"))
+        const child=name=>visualChild(host.contentItem,name)
+        tryVerify(()=>!!child("frontierOverview")?.visible)
+        const d=host.game.data, cell=d.home+2
+        verify(host.act("play",{input:{op:"build",kind:1,cell}}))
+        tryVerify(()=>host.game.data.sites.some(b=>b[0]===cell && !b[4]),12000)
+        mouseClick(child("frontier_site_"+cell))
+        tryVerify(()=>child("frontier_sell")?.enabled)
+        verify(fixtures.pressAccessible(child("frontier_sell")))
+        tryVerify(()=>!host.game.data.sites.some(b=>b[0]===cell))
+        const alert=child("frontierMapAlert")
+        verify(!!alert)
+        verify(!alert.visible,"Selling an idle building during peace must not display an attack")
+    }
+
+    function test_frontierUnderAttackCanBeLocatedWithoutOrderingTheArmy() {
+        resizeGameWindow(390,760)
+        const {host,guest}=joinArcadeFromChat({game:"frontier",capacity:2,teams:2})
+        verify(host.act("launch"))
+        const child=name=>visualChild(host.contentItem,name)
+        tryVerify(()=>!!child("frontierOverview")?.visible && guest.game.phase==="playing")
+        const d=host.game.data, camera=child("arcadeViewport_frontier")
+        const home=d.home
+        const world=child("frontierWorld")
+        const mini=child("frontierOverview")
+        // Move the defenders six cells behind the castle so the two armies
+        // cannot intercept each other before the first siege impact.
+        const dx=home%d.w-Math.floor(d.w/2),dy=Math.floor(home/d.w)-Math.floor(d.w/2)
+        const refuge=home+6*(Math.abs(dx)>=Math.abs(dy)?(dx>0?1:-1):(dy>0?d.w:-d.w))
+        const homeVisible=()=>{
+            const pos=world.mapToItem(camera,(home%d.w+.5)*world.width/d.w,
+                                              (Math.floor(home/d.w)+.5)*world.height/d.map.length)
+            return pos.x>0 && pos.x<camera.width && pos.y>0 && pos.y<camera.height
+        }
+        const move=(pane,cell)=>pane.act("play",{input:{op:"move",kind:0,id:0,cell}})
+        verify(move(host,refuge))
+        tryVerify(()=>host.game.data.units.some(u=>u[1]===0 && u[6]===refuge))
+        mouseClick(mini,mini.width/2,mini.height/2)
+        tryVerify(()=>!homeVisible())
+        const zoom=camera.zoom
+        verify(fixtures.pressAccessible(child("frontier_army")))
+        tryVerify(()=>!!child("frontier_group_0")?.visible)
+        verify(fixtures.pressAccessible(child("frontier_group_0")))
+        tryVerify(()=>!!child("frontier_guard")?.visible)
+        verify(move(guest,home))
+        tryVerify(()=>child("frontierAlert")?.visible,33000)
+        const alert=child("frontierAlert")
+        verify(alert.Accessible.name.length>0 && alert.width>=44 && alert.height>=44)
+        if(imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/frontier-alert.png"))
+        }
+        mouseClick(alert)
+        tryVerify(homeVisible,1100)
+        fuzzyCompare(camera.zoom,zoom,.001)
+        verify(!alert.visible)
+        verify(child("frontier_guard")?.visible,"Camera navigation keeps the pending order")
+    }
+
+    function test_forestNeighbouringTowersKeepSeparateFootprintsUntilSold() {
+        resizeGameWindow(390,760)
+        verify(fixtures.startHost())
+        verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:1,teams:1}))
+        const pane=findChild(view,"gamePane")
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        verify(pane.act("launch"))
+        const child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>child("forestCard_0")?.visible)
+        const state=pane.game.data, n=state.width, road=roadCells(state)
+        const camera=child("arcadeViewport_forest"), map=child("forestMap")
+        const tile=map.width/n
+        const first=road.findIndex((blocked,i)=>{
+            if(blocked || i%n>=n-1 || road[i+1])return false
+            const pt=map.mapToItem(camera,(Math.floor(i/n)+.5)*tile,(n-i%n-1)*tile)
+            return pt.x>tile && pt.y>tile && pt.x<camera.width-tile && pt.y<camera.height-tile
+        })
+        verify(first>=0)
+        const build=cell=>pane.act("play",{input:{op:"build",kind:"frost",cell}})
+        const tower=cell=>child("forestTower_"+cell)
+        verify(build(first))
+        tryVerify(()=>tower(first)?.visible)
+        const solo=tower(first).width
+        verify(build(first+1))
+        tryVerify(()=>tower(first+1)?.visible)
+        verify(waitForFrame(view.contentItem))
+        const a=tower(first), b=tower(first+1)
+        verify(a.y+a.height<=b.y || b.y+b.height<=a.y,"Adjacent silhouettes must not cover the next tower")
+        const next=pane.game.data.towers.find(t=>t.cell===first+1)
+        verify(pane.act("play",{input:{op:"sell",id:next.id}}))
+        tryVerify(()=>!tower(first+1))
+        fuzzyCompare(a.width,solo,.1)
+    }
+
     function test_forestUsesSpareHudSpaceBeforeTakingMapHeight() {
         resizeGameWindow(640,360)
         verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
@@ -2468,7 +2612,6 @@ TestCase {
         const fill=visualChild(bar,"crystalFill")
         compare(bar.value,12)
         verify(fill.width>0)
-        const full=fill.width
         const air=visualChild(host.contentItem,"forestAirPreview")
         verify(air && !air.visible)
         verify(fixtures.pressAccessible(visualChild(host.contentItem,"forestCard_0")))
@@ -2477,6 +2620,7 @@ TestCase {
         const danger=()=>visualChild(host.contentItem,"forestDanger_0")
         tryVerify(()=>danger()?.visible,16000)
         compare(host.game.data.lives[0],12)
+        const full=fill.width
         tryVerify(()=>host.game.data.lives[0]<12,16000)
         const impact=()=>visualChild(host.contentItem,"crystalHit_0")
         tryVerify(()=>impact()?.visible)
@@ -2493,6 +2637,12 @@ TestCase {
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/crystal-hit.png"))
         }
+        // The next two attackers arrive less than a second apart.
+        // Both views must show one running total for the whole burst.
+        tryVerify(()=>host.game.data.lives[0]<=10 && bar.value===10,4000)
+        tryVerify(()=>impact()?.visible && impact().text==="−2",1100)
+        compare(loss.text,impact().text)
+        compare(bar.value,10)
         let peak=0
         const world=impact().parent.parent.parent
         tryVerify(()=>{
@@ -2500,7 +2650,8 @@ TestCase {
             return host.game.data.phase==="build"
         },9000)
         compare(peak,1,"Only one damage number per team may occupy the crystal")
-        compare(bar.value,5)
+        compare(host.game.data.lives[0],5)
+        tryCompare(bar,"value",5,1200)
         tryVerify(()=>!impact(),2200)
         tryVerify(()=>!loss.visible,1800)
         verify(air.visible)
@@ -2511,10 +2662,17 @@ TestCase {
         }
         systemAppearance.reducedMotion=true
         verify(fixtures.pressAccessible(visualChild(host.contentItem,"forestCard_0")))
+        // The faster air unit arrives on its own. Its burst ends before the
+        // four remaining hits, including when motion is reduced.
+        tryCompare(bar,"value",4,16000)
+        tryVerify(()=>impact()?.visible && impact().text==="−1")
+        tryVerify(()=>!impact(),2300)
         tryVerify(()=>host.game.phase==="finished",16000)
-        tryVerify(()=>impact()?.visible,500)
-        compare(impact().text,"−1")
-        compare(bar.value,0)
+        compare(host.game.data.lives[0],0)
+        tryCompare(bar,"value",0,1200)
+        verify(impact()?.visible)
+        compare(impact().text,"−4")
+        compare(loss.text,impact().text)
         compare(fill.width,0)
         tryVerify(()=>!!visualChild(host.contentItem,"arcadeResults"),2500)
         verify(!impact())
@@ -7074,6 +7232,43 @@ TestCase {
         id: matchSummary
         GamePane { anchors.fill:parent; network:channel; voice:session }
     }
+    function test_switchingFromForestToFrontierOpensAtTheNewCastleWithoutResizing() {
+        resizeGameWindow(390,760)
+        verify(fixtures.startHost())
+        verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        const pane=findChild(view,"gamePane")
+        function launch(game) {
+            verify(channel.gameAction("start",{id:"",round:0,game,capacity:12,teams:2}))
+            tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+            verify(pane.act("launch"))
+            tryVerify(()=>pane.game.phase==="playing")
+            return pane.game
+        }
+        const forest=launch("forest")
+        verify(pane.act("leave"))
+        tryVerify(()=>!pane.playing)
+        pane.finishClose()
+        tryVerify(()=>!pane.visible)
+        const frontier=launch("frontier")
+        // Deliver both real playing snapshots to the same viewport, as when
+        // switching between ongoing matches with no intervening lobby.
+        const board=createTemporaryObject(matchSummary,view.contentItem,{game:forest,identity:forest.owner})
+        const child=name=>visualChild(board.contentItem,name)
+        tryVerify(()=>!!child("forestMap")?.visible)
+        verify(waitForFrame(view.contentItem))
+        failOnWarning(/FrontierBoard.qml.*Unable to assign/)
+        board.game=frontier
+        tryVerify(()=>!!child("frontierWorld")?.visible)
+        verify(waitForFrame(view.contentItem))
+        const camera=child("arcadeViewport_frontier")
+        const castle=child("frontier_site_"+frontier.data.home)
+        verify(castle && castle.visible)
+        const p=castle.mapToItem(camera,castle.width/2,castle.height/2)
+        verify(camera.contains(p),"The castle should be on screen on the first frame")
+        verify(pane.game.data.sites.length>0)
+    }
     function test_stormResultsShowTheSameTeamPointsAsTheLastTick() {
         resizeGameWindow(390,760)
         const game=fixtures.stormResult()
@@ -9042,8 +9237,10 @@ TestCase {
             function cellY(i) { return ((rotated ? side-1-i%side : Math.floor(i/side))+.5)*map.height/side }
             const entryPoint=map.mapToItem(viewport,cellX(entrance),cellY(entrance))
             verify(viewport.contains(entryPoint),"The opening camera shows the first enemy approach on the player's side")
-            if(!data.narrow && viewport.height/side>=16)
+            if(viewport.width>=640 && Math.min(viewport.width,viewport.height)/side>=16)
                 verify(!viewport.enlarged,"At desktop size the opening view should include the outer bends")
+            if(viewport.width<640)
+                verify(viewport.enlarged,"Mobile starts close enough to aim at the opening gate")
             const star=visualChild(pane.contentItem,"forestStar")
             verify(star && star.visible)
             for(const path of state.paths) compare(path[path.length-1], Math.floor(side*side/2))

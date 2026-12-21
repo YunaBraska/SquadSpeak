@@ -41,21 +41,47 @@ Flickable {
         if(Math.max(Math.abs(dx),Math.abs(dy))<=.5)return -1
         return Math.abs(dx)>Math.abs(dy) ? (dx>0?0:2) : (dy>0?1:3)
     }
-    component Contact: Rectangle {
+    // The marker is fixed to the viewport, never a command on the map.
+    component Contact: Button {
+        id: contact
+        required property ArcadeViewport camera
         required property int edge
-        required property string label
-        visible:edge>=0 && label.length>0
-        width:38; height:23; radius:12; z:7
-        color:"#ed391e30";border.color:"#ffb683"
-        x:edge===0 ? parent.width-width-5 : edge===2 ? 5 : (parent.width-width)/2
-        y:edge===1 ? parent.height-height-5 : edge===3 ? 5 : (parent.height-height)/2
-        Text {
-            x:4; anchors.verticalCenter:parent.verticalCenter
-            rotation:parent.edge*90; text:"➤";color:"#ffb683";font.pixelSize:12
+        required property point destination
+        property int count: 0
+        property bool urgent: false
+        property point aim: destination
+        readonly property real dx: aim.x-camera.area.x-camera.area.width/2
+        readonly property real dy: aim.y-camera.area.y-camera.area.height/2
+        readonly property color ink: urgent ? "#ffdf9a" : "#b7e9ff"
+        visible: edge>=0 && (urgent || count>0)
+        enabled: visible
+        width: Math.max(44,caption.implicitWidth+29); height: 44; z: 7
+        padding: 0; topInset: 7; bottomInset: 7
+        x: edge===0 ? parent.width-width-3 : edge===2 ? 3 : (parent.width-width)/2
+        y: edge===1 ? parent.height-height-2 : edge===3 ? 2 : (parent.height-height)/2
+        text: (urgent ? (count>0 ? "!  " : "!") : "") + (count>0 ? count : "")
+        onClicked: camera.reveal(destination)
+        background: Rectangle {
+            radius: height/2
+            color: contact.down ? "#584973" : contact.urgent ? "#932f35" : "#ed14263b"
+            border.color: contact.visualFocus ? "white" : contact.ink
+            border.width: contact.visualFocus ? 3 : contact.urgent ? 2 : 1
         }
-        Text {
-            x:17;width:18;horizontalAlignment:Text.AlignHCenter;anchors.verticalCenter:parent.verticalCenter
-            text:parent.label; color:"white";font.bold:true;font.pixelSize:13
+        contentItem: Row {
+            layoutDirection: contact.edge===0 ? Qt.RightToLeft : Qt.LeftToRight
+            leftPadding: (width-15-caption.implicitWidth-3)/2
+            spacing: 3
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 15; horizontalAlignment: Text.AlignHCenter
+                rotation: Math.atan2(contact.dy,contact.dx)*180/Math.PI
+                text: "➤"; color: contact.ink; font.pixelSize: 15
+            }
+            Text {
+                id: caption
+                anchors.verticalCenter: parent.verticalCenter
+                text: contact.text; color: "white"; font.bold: true; font.pixelSize: 14
+            }
         }
     }
     // Keep the backing store bounded while zooming. Transform the whole
@@ -81,10 +107,29 @@ Flickable {
         }
     }
 
-    function positionAt(x,y) {
-        contentX=Math.max(0,Math.min(contentWidth-width,x))
-        contentY=Math.max(0,Math.min(contentHeight-height,y))
+    function positionAt(x,y,animate=false) {
+        travel.stop()
+        const left=Math.max(0,Math.min(contentWidth-width,x))
+        const top=Math.max(0,Math.min(contentHeight-height,y))
+        if (animate && !Theme.reducedMotion) {
+            across.to=left; down.to=top
+            travel.start()
+        } else {
+            contentX=left
+            contentY=top
+        }
     }
+    function reveal(point) {
+        manualView=true
+        cancelFlick()
+        positionAt(insetX+point.x*zoom-width/2, insetY+point.y*zoom-height/2,true)
+    }
+    ParallelAnimation {
+        id: travel
+        NumberAnimation { id: across; target:view; property:"contentX"; duration:245; easing.type:Easing.OutCubic }
+        NumberAnimation { id: down; target:view; property:"contentY"; duration:245; easing.type:Easing.OutCubic }
+    }
+    onVisibleChanged: if(!visible) travel.stop()
     function centerAt(point) {
         positionAt(insetX+point.x*mapWidth*zoom-width/2,insetY+point.y*mapHeight*zoom-height/2)
     }
@@ -96,7 +141,7 @@ Flickable {
     // A row of choices can appear or disappear between waves. Keep a manual
     // view through height-only changes instead of jumping back to the home tile.
     property bool manualView: false
-    onDraggingChanged: if (dragging) manualView=true
+    onDraggingChanged: if (dragging) { travel.stop(); manualView=true }
     function toggle() { manualView=true; frame(!enlarged) }
     Component.onCompleted: frame(startClose)
     onWidthChanged: if (width>0 && height>0) { manualView=false; frame(startClose) }

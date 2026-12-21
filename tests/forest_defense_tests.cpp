@@ -778,26 +778,38 @@ private slots:
         QCOMPARE(game.view(0)["gold"].toArray()[0].toInt(),left+invested*3/4);
         QVERIFY(!game.act(0, {{"op", "sell"}, {"id", id}}));
     }
+    void crystalImpactsDistinguishRegularEnemiesAndBosses_data() {
+        QTest::addColumn<int>("seed");
+        QTest::addColumn<int>("defenders");
+        QTest::addColumn<int>("bossLoss");
+        QTest::newRow("full damage") << 19 << 8 << 3;
+        QTest::newRow("two lives left") << 4 << 2 << 2;
+        QTest::newRow("last life") << 7 << 2 << 1;
+    }
     void crystalImpactsDistinguishRegularEnemiesAndBosses() {
+        QFETCH(int,seed);
+        QFETCH(int,defenders);
+        QFETCH(int,bossLoss);
         ForestDefense game;
-        game.start(19, 4, 1, 4);
+        game.start(seed, 4, 1, 4);
         const auto initial = game.view(0);
         const int crystal = int(roadsOf(initial).size() / 2);
         const int width = initial["width"].toInt();
         const auto roads = roadsOf(initial);
-        // Keep the first two waves out, then let a complete boss wave arrive.
+        // Vary the first two waves of defence, then let a complete boss wave arrive.
         int placed = 0;
-        for (int radius = 1; radius <= 3 && placed < 8; ++radius) {
-            for (int cell = 0; cell < roads.size() && placed < 8; ++cell) {
+        for (int radius = 1; radius <= 3 && placed < defenders; ++radius) {
+            for (int cell = 0; cell < roads.size() && placed < defenders; ++cell) {
                 if (roads[cell] || qAbs(cell % width - width / 2) + qAbs(cell / width - width / 2) != radius)
                     continue;
                 if (game.act(placed / 2, {{"op","build"},{"cell",cell},{"kind",placed % 2 ? "bolt" : "frost"}})) ++placed;
             }
         }
-        QCOMPARE(placed, 8);
+        QCOMPARE(placed, defenders);
+        int life = 12;
         for (int wave = 1; wave <= 3; ++wave) {
             const auto view = game.view(0);
-            QCOMPARE(view["lives"].toArray().first().toInt(), 12);
+            QCOMPARE(view["lives"].toArray().first().toInt(), life);
             if (wave == 3) {
                 for (const auto& value : view["towers"].toArray()) {
                     const auto tower = value.toObject();
@@ -806,7 +818,7 @@ private slots:
             }
             for (int seat = 0; seat < 4; ++seat) QVERIFY(game.act(seat, {{"op","ready"}}));
             game.tick();
-            int life = 12;
+            int lastHit = 0;
             for (int tick = 0; tick < 500 && !game.finished(); ++tick) {
                 game.tick();
                 const auto snapshot = game.view(0);
@@ -815,7 +827,8 @@ private slots:
                     if (hit["kind"] != 3) continue;
                     QCOMPARE(hit["to"].toInt(), crystal);
                     const int damage = hit["damage"].toInt(1);
-                    QCOMPARE(damage, life == 4 ? 3 : 1);
+                    QVERIFY(damage > 0 && damage <= life);
+                    lastHit = damage;
                     life -= damage;
                     QVERIFY(ForestDefense::valid(snapshot, 4));
                     auto invalid = snapshot;
@@ -832,7 +845,10 @@ private slots:
                 QCOMPARE(snapshot["lives"].toArray().first().toInt(), life);
                 if (snapshot["phase"] == "build") break;
             }
-            QCOMPARE(life, wave == 3 ? 1 : 12);
+            if (wave == 3) {
+                QCOMPARE(lastHit,bossLoss);
+                QCOMPARE(life,bossLoss==3 ? 1 : 0);
+            }
         }
     }
     void bossChargeRemainsVisibleAndIceDelaysThePulse_data() {

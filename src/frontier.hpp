@@ -47,7 +47,7 @@ struct Frontier final {
     mutable QJsonArray knownTerrain[2];
     std::array<int,6> disciplines{Soldier,Knight,Archer,Mage,Healer,Catapult};
     int monument=-1, holder=-1, claim=0;
-    struct Shot { int from, to, kind; };
+    struct Shot { int from, to, kind, lostBy=-1; };
     QVector<Shot> shots;
 
     void setup(Arcade&);

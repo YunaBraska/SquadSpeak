@@ -7,7 +7,9 @@ Item {
     readonly property var pane: arcade.pane
     readonly property var game: arcade.game
     readonly property int seat: arcade.seat
-    readonly property var d: arcade.dataState
+    // A newly loaded board must read its own match even while the previous
+    // board's bindings are being detached in this same event.
+    readonly property var d: game.data || ({})
     // Use the playable area, after chat, window and voice controls have taken their share.
     readonly property bool lowLandscape: height<335 && width>=height*1.35
     // Selection belongs to this board. Never send or store a spectator highlight.

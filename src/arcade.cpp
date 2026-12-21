@@ -112,8 +112,14 @@ bool Arcade::act(int seat, const QJsonObject& input) {
             if constexpr (std::is_same_v<T, std::monostate>) return false;
             else if constexpr (std::is_same_v<T, ForestDefense>)
                 return b.act(seat, input);
-            else
-                return b.act(*this, seat, input);
+            else {
+                const bool accepted = b.act(*this, seat, input);
+                // A player order is published immediately, between combat ticks.
+                // Rejected input must leave even the transient view unchanged.
+                if constexpr (std::is_same_v<T, Frontier>)
+                    if (accepted) b.shots.clear();
+                return accepted;
+            }
         },
         board);
 }

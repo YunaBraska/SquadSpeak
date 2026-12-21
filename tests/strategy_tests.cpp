@@ -150,6 +150,13 @@ private slots:
         for(int i=0;i<500 && m.data()["home"]==home;++i) QVERIFY(m.tick(1));
         QVERIFY(m.game.active());
         QCOMPARE(m.data()["home"].toInt(),refuge);
+        QCOMPARE(m.data()["lost"].toInt(-1),home);
+        QVERIFY(!m.view(guest)["data"].toObject().contains("lost"));
+        auto invalid=m.view();
+        auto data=m.data();
+        data["lost"]=w*w;
+        invalid["data"]=data;
+        QVERIFY(!ChannelGame::validView(invalid));
         QCOMPARE(m.data()["cap"].toInt(),9);
         QVERIFY(m.play(host,{{"op","train"},{"cell",refuge},{"kind",0}}));
         QVERIFY(ChannelGame::validView(m.view()));
@@ -545,6 +552,23 @@ private slots:
         }
     }
 
+    void frontierOrdersDoNotReplayAResolvedVolley() {
+        Match m(96);
+        QVERIFY(m.start("frontier"));
+        const int enemy=m.data()["homes"].toArray()[1].toInt();
+        QVERIFY(m.play(host,{{"op","move"},{"id",0},{"kind",0},{"cell",enemy}}));
+        for (int i=0;i<350 && m.data()["shots"].toArray().isEmpty();++i) QVERIFY(m.tick(1));
+        QVERIFY(!m.data()["shots"].toArray().isEmpty());
+        const auto before=m.data();
+        QVERIFY(!m.play(host,{{"op","assign"},{"miners",-1}}));
+        QCOMPARE(m.data(),before);
+        QVERIFY(m.play(host,{{"op","assign"},{"miners",0}}));
+        QVERIFY(m.data()["shots"].toArray().isEmpty());
+        QVERIFY(m.view(guest)["data"].toObject()["shots"].toArray().isEmpty());
+        for (int i=0;i<40 && m.data()["shots"].toArray().isEmpty();++i) QVERIFY(m.tick(1));
+        QVERIFY(!m.data()["shots"].toArray().isEmpty());
+    }
+
     void frontierSubstituteStartsCastleRepairsUnderSiege() {
         Match m(96);
         QVERIFY(m.start("frontier"));
@@ -895,6 +919,7 @@ private slots:
         QVERIFY(!m.play(guest,sell));
         const auto before=m.data();
         QVERIFY(m.play(host,sell));
+        QVERIFY(!m.data().contains("lost"));
         QCOMPARE(m.data()["gold"].toInt(),before["gold"].toInt()+22);
         QCOMPARE(m.data()["wood"].toInt(),before["wood"].toInt()+26);
         QVERIFY(!m.play(host,sell));

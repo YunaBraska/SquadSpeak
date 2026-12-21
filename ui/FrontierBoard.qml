@@ -224,7 +224,9 @@ ArcadeBoard {
         const current=new Map(rows.map(b=>[b[0],b]))
         for(let i=0;i<siteModel.count;++i) {
             const b=siteModel.get(i), at=b.unitId, next=current.get(at)
-            if(!next && d.map[Math.floor(at/cols)]?.[at%cols]!=="G") continue
+            // A sale or a retreat into fog is not a hit. Only the owner
+            // knows a lookout fell once its line of sight has disappeared.
+            if(!next && (b.owner===seat ? d.lost!==at : !d.shots?.some(s=>s[1]===at))) continue
             if(!next || next[3]<b.hp) {
                 // Keep an attack on our castle visible even during a simultaneous skirmish.
                 if(b.owner===seat && (!alarm.running || threatened!==home || at===home)) {
@@ -296,9 +298,13 @@ ArcadeBoard {
         startClose:true
         home: Qt.point((root.home%root.cols+.5+root.direction*.27)/root.cols,(Math.floor(root.home/root.cols)+.5)/root.rows)
         ArcadeViewport.Contact {
+            objectName:"frontierAlert"
             parent: viewport
-            edge: alarm.running ? viewport.outsideEdge(root.px(root.threatened),root.py(root.threatened)) : -1
-            label: "!"
+            camera: viewport
+            urgent: true
+            destination: Qt.point(root.px(root.threatened),root.py(root.threatened))
+            edge: alarm.running ? viewport.outsideEdge(destination.x,destination.y) : -1
+            Accessible.name: (root.threatened===root.home ? root.buildings[0] : qsTranslate("ArcadePane","Damage"))+" !"
         }
         ArcadeViewport.Surface {
             id: field
@@ -1087,6 +1093,7 @@ ArcadeBoard {
             }
         }
         Rectangle {
+            objectName: "frontierMapAlert"
             visible: alarm.running
             z: 2
             x:3+(root.threatened%root.cols+.5)*overview.displayWidth/root.cols-width/2
@@ -1160,7 +1167,7 @@ ArcadeBoard {
                         Layout.fillWidth:true;Layout.minimumWidth:0
                         fontSizeMode:Text.HorizontalFit;minimumPixelSize:9
                         font.features: {"tnum":1}
-                        text:[root.d.gold,root.d.wood,root.d.pop+"/"+root.d.cap][resource.index]
+                        text:resource.index===0 ? root.d.gold : resource.index===1 ? root.d.wood : root.d.pop+"/"+root.d.cap
                         font.bold:true;font.pixelSize:root.width<360?13:16
                         color:["#ffdb77","#ffd5a1","#d7efcd"][resource.index]
                     }

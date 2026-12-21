@@ -754,8 +754,8 @@ void ForestDefense::resolveCombat() {
             }
             const int target = mob.path / 2;
             if (lives_[target] > 0) {
-                const int loss = mob.type == boss ? bossDamage : 1;
-                lives_[target] = std::max(0, lives_[target] - loss);
+                const int loss = std::min(lives_[target], mob.type == boss ? bossDamage : 1);
+                lives_[target] -= loss;
                 // Keep crystal impacts even when tower shots have filled the visual budget.
                 if (events_.size() == eventLimit) {
                     const auto shot = std::find_if(events_.begin(), events_.end(), [](const Event& e) { return e.kind != 3; });
@@ -1153,7 +1153,7 @@ bool ForestDefense::valid(const QJsonObject& state, int seats) {
         if (!number(e.value("from"), 0, cells - 1) || !number(e.value("to"), 0, cells - 1) ||
             !number(e.value("kind"), 0, 13) ||
             (e["kind"] == 3 && (e["to"] != center || !number(e["team"], 0, teams - 1))) ||
-            (e.contains("damage") && (e["kind"] != 3 || e["damage"] != bossDamage)))
+            (e.contains("damage") && (e["kind"] != 3 || !number(e["damage"], 2, bossDamage))))
             return false;
     }
     return true;

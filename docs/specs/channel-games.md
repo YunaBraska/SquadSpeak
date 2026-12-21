@@ -350,6 +350,10 @@ The location, owner and capture progress of the statue are public.
 Only teams with sight of the contested statue get the strength ratio. Hits
 carry the two visible cells and attack type. The client draws trajectories,
 weapon effects, figures, light and weather locally.
+When an owned building falls, that player's view can also include one
+lost building cell (`lost`) for this update. It does not expose an unseen
+attacker. A sale or loss of vision never raises an attack alert. Accepted
+player orders clear the previous volley so it cannot play a second time.
 
 In Schatzschlaf, tap a card to use it immediately. For a targeted card,
 choose a highlighted chest to complete the action or tap the card again
@@ -557,7 +561,16 @@ In Dämmerwald, Wolkenwacht, Sturmbrücke, Inselreiche, Grenzlande, Schatzschlaf
 wheel to zoom at the pointer. Drag the enlarged board to pan. The magnifier
 in the header switches to a close view and the frame fits the whole board.
 In Inselreiche, dragging from an owned island still sets a route. Pan from
-open water instead. These camera changes stay on the device.
+open water instead. These camera changes stay on the device. When switching between matches,
+the new board reads its first frame and camera target directly from the
+incoming match, even if the screen dimensions stay unchanged.
+
+In Dämmerwald the arrows at each screen edge count enemies beyond it.
+Tap an arrow to see the group. A red exclamation mark warns that a unit
+is about to reach your crystal. Tap it to centre the crystal. In Grenzlande
+a similar warning locates an attack on your village, prioritising the
+castle. Both actions keep the zoom and the current order. With reduced
+motion on, the camera moves immediately.
 On compact Elements boards, setup starts at your camp. Use the frame to
 see the full board. A dot on the chat icon marks unread messages while you play.
 
@@ -578,7 +591,10 @@ three teams one compass direction stays empty. A free cell off the road belongs 
 Cells equally close to multiple gates are shared. Defeated teams release
 their land. Build on allied or shared cells between waves. During combat,
 existing towers can still be managed. Tap a tower to inspect its owner,
-base stats and applied bonuses. New towers start at full
+base stats and applied bonuses. Towers next to each other, even diagonally,
+draw within their individual tiles. Selling a neighbour restores the larger
+silhouette of an isolated tower. The target cell, level and attack radius
+stay the same. New towers start at full
 health. The health bar appears after damage.
 
 Human teammates take turns choosing one card per wave from two seeded
@@ -634,7 +650,11 @@ The host sends the two approaches per team once, in clockwise team order.
 The client derives blocked build cells from those paths once per map.
 A moving enemy uses either direction on one approach. The host resolves
 the turn at the gate and skips fallen teams at the star. Star impacts
-identify the affected team and carry a damage value only for bosses.
+identify the affected team and report the lives actually lost. A loss of
+one is implicit. A boss can take two or three when enough lives remain.
+The client updates the visible health bar on impact. The star and the
+team bar show the same loss total during a burst of consecutive hits.
+Once the number fades, the next hit starts a new total.
 
 Word Rescue and Quick Sketch use one seat per team for two or three players,
 two teams for four to eight, three for nine to twelve, and four thereafter.
