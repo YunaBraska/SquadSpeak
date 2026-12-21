@@ -1157,6 +1157,10 @@ private slots:
             QTest::addRow("duel-%d", seed) << 2 << seed;
         for (int seed : {382, 673, 707, 766, 772, 794, 905, 986})
             QTest::addRow("four-%d", seed) << 4 << seed;
+        // The central harbour is in range of many lighthouses. Squads must
+        // change targets rather than trading this one island indefinitely.
+        for (int seed : {6,8,23,26,93})
+            QTest::addRow("eight-%d", seed) << 8 << seed;
     }
 
     void islandsBotsResolveContestedFronts() {

@@ -259,14 +259,15 @@ void Arcade::Islands::setup(Arcade& a) {
             const double t = i * std::numbers::pi / n + rotation - (j ? .65 / n : 0);
             const int owner = j == 0 && i % 2 == 0 ? i / 2 : -1;
             const int type = owner >= 0 ? 0 : types[j == 0 ? 0 : 1 + (i % n) % (types.size() - 1)];
-            ports.append(Port{int(500 - (j ? 230 : 412) * std::cos(t)),
-                              int(290 - (j ? 118 : 222) * std::sin(t)),
+            // Sailing distances belong to the circular sea, not the screen projection.
+            const double radius = j ? 174. : 317.;
+            ports.append(Port{QPointF(-radius * std::cos(t), -radius * std::sin(t)),
                               owner, owner >= 0 ? 24 : j ? inland : coast, 0, {}, type, type == 0 ? 3 : 0,
                               owner >= 0 ? 2 : 0});
             if (owner >= 0) a.scores[owner] = 1;
         }
     const int type = types.last();
-    ports.append(Port{500, 290, -1, 10, 0, {}, type, type == 0 ? 3 : 0});
+    ports.append(Port{{}, -1, 10, 0, {}, type, type == 0 ? 3 : 0});
     captures.fill(0, n);
     refreshRoutes(n);
 }
@@ -307,7 +308,7 @@ bool Arcade::Islands::tick(Arcade& a) {
         pulse -= 1000;
         QVector<int> trade(ports.size()), incoming(ports.size());
         for (const auto& ship:std::as_const(ships))
-            if (ship.owner!=ports[ship.to].owner) ++incoming[ship.to];
+            if (ship.time>=0 && ship.owner!=ports[ship.to].owner) ++incoming[ship.to];
         for (int i = 0; i < ports.size(); ++i) {
             const auto& p = ports[i];
             if (p.owner < 0 || p.type != 4) continue;
@@ -327,7 +328,10 @@ bool Arcade::Islands::tick(Arcade& a) {
                     for (int i = 0; i < ports.size(); ++i)
                         if (ports[i].owner == s && linked(i, j, a.capacity)) ++sources;
                     if (!sources) continue;
-                    const int cost = ports[j].stock + 2 * ports[j].armor - 4 * sources;
+                    // A weak harbour under fire from several fleets is expensive
+                    // to hold. Prefer a quieter flank over endless reconquests.
+                    const int cost = ports[j].stock + 2 * ports[j].armor - 4 * sources
+                                   + (2 + a.profile(s).skill) * incoming[j];
                     if (cost < best) { best = cost; focus[s] = j; }
                 }
             }
@@ -373,8 +377,20 @@ bool Arcade::Islands::tick(Arcade& a) {
                                        - (preferred ? 5 : 0);
                         if (cost < best) { best = cost; target = j; }
                     }
-                    if (target >= 0 && p.routes.size() < 3)
-                        act(a, p.owner, {{"op","route"},{"from",i},{"to",target}});
+                    if (target >= 0) {
+                        // A captured port turns its attack route into a supply line.
+                        // Reuse a spare line before abandoning a contested front.
+                        if (p.routes.size() == 3) {
+                            int spare = -1;
+                            for (int j : p.routes) {
+                                if (ports[j].owner != p.owner || incoming[j]) continue;
+                                if (spare < 0 || ports[j].stock > ports[spare].stock) spare = j;
+                            }
+                            if (spare >= 0) p.routes.removeOne(spare);
+                        }
+                        if (p.routes.size() < 3)
+                            act(a, p.owner, {{"op","route"},{"from",i},{"to",target}});
+                    }
                 }
             }
             if (p.type == 0) p.armor = std::min(3, p.armor + 1);
@@ -390,18 +406,28 @@ bool Arcade::Islands::tick(Arcade& a) {
             const int amount = std::min(p.stock - reserve, 1 + p.stock / 9 + (p.type == 2 ? 1 : 0));
             for (int k = 0; k < amount && ships.size() < 512; ++k) {
                 const int to = active[p.cursor++ % active.size()];
-                const int distance = int(std::hypot(ports[to].x - p.x, ports[to].y - p.y));
+                const auto leg = ports[to].position - p.position;
+                const int distance = qRound(std::hypot(leg.x(), leg.y()));
                 // Reefs slow ships, currents help in one direction, and a whirlpool
                 // near the center changes with the tide.
                 int factor = 100;
-                if ((i * 3 + to + tide) % 5 == 0) factor += 35;
-                factor += ((to > i) == (tide % 2 == 0)) ? -15 : 15;
+                // Equivalent legs have the same reefs and current, including
+                // the one crossing from the last harbour back to the first.
+                const bool coastal = i / ring == to / ring;
+                const bool forward = coastal ? (to - i + ring) % ring <= ring / 2 : to > i;
+                if ((i % 2 + 2 * (i / ring) + int(forward) + tide) % 5 == 0) factor += 35;
+                factor += forward == (tide % 2 == 0) ? -15 : 15;
                 if (i == int(ports.size()) - 1 || to == int(ports.size()) - 1) factor += tide % 2 ? 30 : -25;
                 const int speed = 13 + p.stock / 4 + (p.type == 1 ? 8 : 0);
                 ships.append({i, to, p.owner, -k * 75, std::max(1, distance * factor / speed)});
                 --p.stock;
             }
         }
+        // Every ship advances by the same amount. Only departures change
+        // arrival order. Keep the published order and the combat order identical.
+        std::stable_sort(ships.begin(), ships.end(), [](const Ship& x, const Ship& y) {
+            return x.length - x.time < y.length - y.time;
+        });
     }
     for (auto& ship : ships) {
         if ((ship.time += pace) < ship.length) continue;
@@ -428,18 +454,9 @@ bool Arcade::Islands::tick(Arcade& a) {
             a.winner = s;
             a.finished = true;
         }
-    // Every seat sees the same convoy. Build its public order once per tick.
-    // Route length incorporates currents and launch speed. Percent progress
-    // alone cannot tell a defender which colours will land first.
-    QVector<const Ship*> underway;
-    underway.reserve(ships.size());
-    for (const auto& ship : ships) if (ship.time>=0) underway.append(&ship);
-    std::stable_sort(underway.begin(), underway.end(), [](const Ship* x, const Ship* y) {
-        return x->length - x->time < y->length - y->time;
-    });
     fleet = {};
-    for (const auto* f : underway)
-        fleet.append(QJsonArray{f->from, f->to, f->owner, 100 * f->time / f->length});
+    for (const auto& f : std::as_const(ships))
+        if (f.time >= 0) fleet.append(QJsonArray{f.from, f.to, f.owner, 100 * f.time / f.length});
     return true;
 }
 
@@ -447,7 +464,8 @@ QJsonObject Arcade::Islands::view(const Arcade& a, int) const {
     QJsonArray islands;
     for (int i = 0; i < ports.size(); ++i) {
         const auto& p = ports[i];
-        islands.append(QJsonArray{p.x, p.y, p.owner, p.stock, values(p.routes), targets[i], p.type, p.armor, p.level});
+        islands.append(QJsonArray{qRound(500 + 1.30 * p.position.x()), qRound(290 + .70 * p.position.y()),
+                                  p.owner, p.stock, values(p.routes), targets[i], p.type, p.armor, p.level});
     }
     return {{"ports", islands}, {"ships", fleet}, {"captures", values(captures)}, {"started", sailing},
             {"tide", tide}, {"nextTide", nextTide}, {"tideSeconds", 15 - a.clock % 150 / 10}};

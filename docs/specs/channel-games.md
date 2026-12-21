@@ -437,6 +437,9 @@ supports connected friendly ports. Volcanoes stop producing at high tide.
 Reefs, currents and the center whirlpool change travel time. A closed
 route resumes automatically when the tide reopens it. Opposite inner ports
 match in type and defenders. All neutral coastal ports start equally defended.
+Travel times use a circular map. The shape of the screen does not affect
+the cost of a crossing. Bots account for incoming fleets when choosing a
+target and can redirect supplies from a safe port to a contested front.
 The thin route arrow indicates the direction of the current.
 
 Sturmbrücke starts with the first deployment. Each player spends their own
@@ -568,8 +571,10 @@ uncapped activity counts, highlights column leaders and shares tied ranks.
 In Dämmerwald, Wolkenwacht, Sturmbrücke, Inselreiche, Grenzlande, Schatzschlaf, Reliktjagd, Funkenhain, Nebelkonvoi and Elements, pinch or use the mouse
 wheel to zoom at the pointer. Drag the enlarged board to pan. The magnifier
 in the header switches to a close view and the frame fits the whole board.
-In Inselreiche, dragging from an owned island still sets a route. Pan from
-open water instead. These camera changes stay on the device. When switching between matches,
+In Inselreiche, tap a home port and a marked destination or drag from the
+port. The destination lights up before release. Drop on open water to
+cancel. Tap the route or select its source and tap the destination marked
+× to remove it. Start a pan on open water. These camera changes stay on the device. When switching between matches,
 the new board reads its first frame and camera target directly from the
 incoming match, even if the screen dimensions stay unchanged.
 
@@ -879,7 +884,8 @@ road in `duels`. A negative entry means no duel. The other entries encode
 winning side × 9 + winning unit type × 3 + defeated unit type. Skilled
 bots can counter one observed winner without seeing the next formation.
 Stormbridge publishes the next crossing mask as `nextLinks`. Island Realms
-orders visible ships by remaining journey time once per tick. Frontier
+orders ships by remaining journey time when ships launch. Simultaneous
+arrivals resolve in the same order shown to the defender. Frontier
 Realms sends `nextLoad` (0 for gold, 1 for wood) to describe the next
 delivery without sending worker positions.
 A volley checks its firing cells and unit types once per visible fighter.

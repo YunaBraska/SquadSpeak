@@ -14,8 +14,16 @@ ArcadeBoard {
     // for the two axes fills wide and portrait boards with the same navigable map.
     property var coastline: []
     readonly property var chart: {
+        // Spread the tight ends of an ellipse. This only changes display
+        // positions. Fleets, hit targets and paths use this same chart.
         const w=width,h=height,vertical=tall
-        return coastline.map(p=>Qt.point((vertical?p.y:p.x)*w,(vertical?p.x:p.y)*h))
+        const stretch=.5*(w-h)/Math.max(1,w+h)
+        return coastline.map(p=>{
+            const x=(vertical?p.y:p.x)-.5,y=(vertical?p.x:p.y)-.5
+            const angle=stretch*Math.sin(2*Math.atan2(y,x))
+            const c=Math.cos(angle),s=Math.sin(angle)
+            return Qt.point((.5+x*c-y*s)*w,(.5+y*c+x*s)*h)
+        })
     }
     // The tightest pair should only constrain its two harbours. Compute the
     // disjoint areas once per layout, independent of the passing fleet.
@@ -34,7 +42,7 @@ ArcadeBoard {
     readonly property real size: Math.max(1,Math.min(124,...spans))
     readonly property var inks: Array.from({length:pane.players.length},(_,i)=>Info.playerColor(i))
     readonly property bool tall: height>width
-    readonly property bool compactChart: game.capacity>=8 && Math.min(width,height)<460
+    readonly property bool compactChart: size<44 && chart.length>0
     readonly property bool effectRunning: effects.running || wake.running
     Timer { id: effects; interval: 750 }
     property int oldTide: -1
@@ -55,7 +63,7 @@ ArcadeBoard {
         return first
     }
     onChartChanged: {
-        if(routes) routes.requestPaint()
+        if(routes && routes.visible) routes.requestPaint()
         if(fleet && ships.length) updateFleet()
         if(compactChart && visible && chart.length)reframe.restart()
     }
@@ -111,18 +119,29 @@ ArcadeBoard {
     }
     onNetworkKeyChanged:updateTargets()
     onSelectedChanged: { if(ports)updateTargets(); if(fleet && ships.length)updateFleet() }
-    function route(from,to) {
-        if (from===selected && targets.includes(to)) {
-            if(play({op:"route",from:from,to:to})) {
-                selected=-1
-                cue("game-move")
-                wake.startPort=from
-                wake.goalPort=to
-                wake.launch()
-                bearingTime.restart()
-            }
-        } else if (to===from) selected=-1
-        else if (ports[to]?.[2]===seat) selected=to
+    function removeRoute(from,to) {
+        if(ports[from]?.[2]!==seat || !ports[from][4].includes(to))return
+        if(!play({op:"route",from:from,to:to}))return
+        removed.startPort=from
+        removed.goalPort=to
+        if(from===wake.startPort && to===wake.goalPort)bearingTime.stop()
+        removed.launch()
+        selected=-1
+        cue("game-choose")
+    }
+    function choose(to) {
+        const from=selected
+        if(to===from)selected=-1
+        else if(origin?.[4].includes(to))removeRoute(from,to)
+        else if(targets.includes(to)) {
+            if(!play({op:"route",from:from,to:to}))return
+            selected=-1
+            cue("game-move")
+            wake.startPort=from
+            wake.goalPort=to
+            wake.launch()
+            bearingTime.restart()
+        } else if(ports[to]?.[2]===seat)selected=to
     }
     function routeAt(x,y) {
         let best=13/ocean.zoom, result=null
@@ -131,9 +150,11 @@ ArcadeBoard {
             for(const j of ports[i][4]) {
                 const dx=px(j)-px(i),dy=py(j)-py(i),len=dx*dx+dy*dy
                 if(!len) continue
-                const t=((x-px(i))*dx+(y-py(i))*dy)/len
+                const shift=fleet.laneShift(Qt.point(dx,dy))
+                const ax=x-px(i)-shift.x,ay=y-py(i)-shift.y
+                const t=(ax*dx+ay*dy)/len
                 if(t<.18 || t>.82) continue
-                const d=Math.hypot(x-px(i)-t*dx,y-py(i)-t*dy)
+                const d=Math.hypot(ax-t*dx,ay-t*dy)
                 if(d<best) {best=d;result=[i,j]}
             }
         }
@@ -151,7 +172,7 @@ ArcadeBoard {
         // neighborhood of our own harbour on compact screens; the overview
         // remains a single tap away and the full chart is unchanged.
         startClose:root.compactChart
-        detailZoom:root.compactChart ? Math.max(1.35,Math.min(2.2,38/root.size)) : Math.max(2,Math.min(3.6,64/root.size))
+        detailZoom:root.compactChart ? Math.max(1.2,Math.min(3,44.5/root.size)) : Math.max(2,Math.min(3.6,64/root.size))
         anchors.fill: parent
         home: root.origin ? Qt.point(root.px(root.selected)/Math.max(1,width),root.py(root.selected)/Math.max(1,height)) : Qt.point(.5,.5)
         Accessible.description: qsTr("Tap + for a route or drag between islands.") + " " +
@@ -165,8 +186,7 @@ ArcadeBoard {
             id: routes
             anchors.fill: parent
             // Garrison changes do not change the route drawing.
-            readonly property string plan: JSON.stringify([root.selected,root.d.tide,
-                root.ports.map(p=>[p[0],p[1],p[2],p[4],p[5]])])
+            readonly property string plan:root.selected+"/"+root.networkKey
             onPlanChanged: if(visible)requestPaint()
             onVisibleChanged: if(visible)requestPaint()
             onWidthChanged: requestPaint()
@@ -175,16 +195,7 @@ ArcadeBoard {
                 anchors.fill: parent
                 property var route: null
                 onPressed: mouse=>{route=root.routeAt(mouse.x,mouse.y);mouse.accepted=!!route}
-                onClicked: if(route) {
-                    if(root.play({op:"route",from:route[0],to:route[1]})) {
-                        removed.startPort=route[0]
-                        removed.goalPort=route[1]
-                        if(route[0]===wake.startPort && route[1]===wake.goalPort)bearingTime.stop()
-                        removed.launch()
-                        root.selected=-1
-                        root.cue("game-choose")
-                    }
-                }
+                onClicked: if(route)root.removeRoute(route[0],route[1])
             }
             onPaint: {
                 const c=getContext("2d"); c.reset()
@@ -192,7 +203,9 @@ ArcadeBoard {
                     const p=root.ports[i], active=i===root.selected
                     const shown=active ? p[4].concat(root.targets) : p[4]
                     for(const j of shown) {
-                        const x=root.px(i),y=root.py(i),dx=root.px(j)-x,dy=root.py(j)-y, c1=p[4].includes(j)
+                        const dx=root.px(j)-root.px(i),dy=root.py(j)-root.py(i), c1=p[4].includes(j)
+                        const shift=fleet.laneShift(Qt.point(dx,dy))
+                        const x=root.px(i)+shift.x,y=root.py(i)+shift.y
                         const open=p[5].includes(j)
                         c.globalAlpha=root.selected<0 || active || j===root.selected ? 1 : .24
                         c.strokeStyle=!open?"#95a9c2":active?"#ffdc62":Info.playerColor(p[2]); c.lineWidth=c1?3.5:2.4
@@ -216,13 +229,39 @@ ArcadeBoard {
                 }
             }
         }
+        // A gesture is only a local preview. The host sees one order on release.
+        Rectangle {
+            id:dragLine;objectName:"islandDragLine"
+            property int source:-1
+            property point pointer
+            readonly property int candidate:source<0 ? -1 : root.closest(pointer.x,pointer.y)
+            readonly property int destination:candidate>=0 && root.canRoute(source,candidate) ? candidate : -1
+            readonly property point end:destination>=0 ? root.chart[destination] : pointer
+            visible:source>=0
+            x:root.px(source);y:root.py(source)-height/2
+            width:Math.hypot(end.x-x,end.y-root.py(source))
+            height:5/ocean.zoom;radius:height/2
+            transformOrigin:Item.Left
+            rotation:Math.atan2(end.y-root.py(source),end.x-x)*180/Math.PI
+            color:destination>=0?"#8ffff4":"#ffe68f"
+            border.width:1/ocean.zoom;border.color:"#163856"
+        }
+        Rectangle {
+            readonly property int port:dragLine.destination
+            objectName:"islandDrop_"+port
+            visible:port>=0
+            width:1.04*(root.spans[port]||0);height:width;radius:width/2
+            x:root.px(port)-width/2;y:root.py(port)-height/2
+            color:"#4063ffe3";border.width:3/ocean.zoom;border.color:"#adfff2"
+        }
         // The midpoint stays tappable to cancel a route. The marker is only a bearing.
         SceneMotion.Trace {
             id:removed
             property int startPort:0
             property int goalPort:0
-            from:Qt.point(root.px(goalPort),root.py(goalPort))
-            to:Qt.point(root.px(startPort),root.py(startPort))
+            readonly property point shift:fleet.laneShift(Qt.point(root.px(goalPort)-root.px(startPort),root.py(goalPort)-root.py(startPort)))
+            from:Qt.point(root.px(goalPort)+shift.x,root.py(goalPort)+shift.y)
+            to:Qt.point(root.px(startPort)+shift.x,root.py(startPort)+shift.y)
             ink:"#ffac91";duration:820;z:3
         }
         Timer { id: bearingTime; interval: 2350 }
@@ -241,8 +280,9 @@ ArcadeBoard {
             objectName: "islandRouteWake"
             property int startPort: 0
             property int goalPort: 0
-            from: Qt.point(root.px(startPort),root.py(startPort))
-            to: Qt.point(root.px(goalPort),root.py(goalPort))
+            readonly property point shift:fleet.laneShift(Qt.point(root.px(goalPort)-root.px(startPort),root.py(goalPort)-root.py(startPort)))
+            from: Qt.point(root.px(startPort)+shift.x,root.py(startPort)+shift.y)
+            to: Qt.point(root.px(goalPort)+shift.x,root.py(goalPort)+shift.y)
             lift: 0; duration: 950; z: 4
             rotation: Math.atan2(to.y-from.y,to.x-from.x)*180/Math.PI
             width: 36; height: 28
@@ -356,29 +396,28 @@ ArcadeBoard {
                     x: -width*.13; y: 0; width: Math.min(port.width*.4,Math.max(14,port.width*.30)); height: width
                     sourceComponent: ArcadeAvatar { focusBoard:root; pane: root.pane; seat: port.owner }
                 }
-                Row {
-                    anchors.horizontalCenter:parent.horizontalCenter
-                    y: parent.height*.71
-                    spacing:2
-                    z:7
-                    Repeater {
-                        model:port.chosen?root.arrivals:[]
-                        Rectangle {
-                            required property int modelData
-                            required property int index
-                            objectName:"arrival_"+index
-                            width:Math.max(14,Math.min(21,port.width*.27));height:width;radius:width/2
-                            color:Info.playerColor(modelData);border.color:"#152339";border.width:1.5
-                            Text { anchors.centerIn:parent;text:index+1;color:"#101826";font.bold:true;font.pixelSize:parent.width*.7 }
-                        }
+                // Flank the harbour instead of covering its garrison count.
+                Repeater {
+                    model:port.chosen?root.arrivals:[]
+                    Rectangle {
+                        required property int modelData
+                        required property int index
+                        objectName:"arrival_"+index
+                        width:Math.min(21,port.width*.29);height:width;radius:width/2
+                        x:index ? port.width-width*.86 : -width*.14
+                        y:port.height*.45-height/2
+                        z:7
+                        color:Info.playerColor(modelData);border.color:"#152339";border.width:1.5
+                        Text { anchors.centerIn:parent;text:index+1;color:"#101826";font.bold:true;font.pixelSize:parent.width*.7 }
                     }
                 }
                 Rectangle {
+                    objectName:"islandStock_"+port.index
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
                     width: Math.min(port.width,Math.max(19,port.width*.44)); height: Math.max(14,port.height*.25); radius:height/2
                     color:"#f0101c38"; border.color: port.chosen?"#ffed82":port.owner>=0 ? port.ink : "#7397a3"
                     Text {
-                        anchors.centerIn:parent; visible:!flag.running; text:port.row[3] || 0; color:"#fff7d9"
+                        anchors.centerIn:parent; text:port.row[3] || 0; color:"#fff7d9"
                         font.bold:true; font.pixelSize:Math.min(18,parent.height*.79)
                     }
                 }
@@ -392,22 +431,50 @@ ArcadeBoard {
                         font.bold:true; font.pixelSize:Math.min(20,parent.height*.9)
                     }
                 }
+                readonly property bool actionable:target || connected || owner===root.seat
+                activeFocusOnTab:actionable
+                Accessible.role:Accessible.Button
+                Accessible.ignored:!actionable
+                Accessible.name:qsTranslate("ArcadePane","Islands")+" "+(index+1)
+                    +" · "+(owner>=0?(root.game.players?.[owner]?.name||"")+" · ":"")+(row[3]||0)
+                    +(connected?" · "+qsTranslate("Channels","Remove"):target?" · "+qsTranslate("Channels","Add"):"")
+                Accessible.selected:chosen
+                Accessible.onPressAction:if(actionable)root.choose(index)
+                Keys.onSpacePressed:if(actionable)root.choose(index)
+                Keys.onReturnPressed:if(actionable)root.choose(index)
+                onActiveFocusChanged:if(activeFocus && ocean.enlarged && !ocean.inView(root.px(index),root.py(index)))
+                    ocean.reveal(root.chart[index])
+                Rectangle {
+                    anchors.fill:parent;radius:width/2;color:"transparent";visible:port.activeFocus
+                    border.color:"#fffbc9";border.width:2
+                }
                 MouseArea {
                     anchors.fill: parent
-                    preventStealing: port.owner===root.seat
-                    property int start: -1
+                    enabled:port.actionable
+                    preventStealing:port.owner===root.seat
+                    property point down
                     onPressed: mouse=>{
-                        const p=mapToItem(sea,mouse.x,mouse.y)
-                        mouse.accepted=root.closest(p.x,p.y)===port.index
-                        if(mouse.accepted)start=root.selected
+                        down=mapToItem(sea,mouse.x,mouse.y)
+                        mouse.accepted=root.closest(down.x,down.y)===port.index
                     }
+                    onPositionChanged: mouse=>{
+                        if(!pressed || port.owner!==root.seat)return
+                        const pos=mapToItem(sea,mouse.x,mouse.y)
+                        if(!dragLine.visible && Math.hypot(pos.x-down.x,pos.y-down.y)*ocean.zoom<6)return
+                        dragLine.source=port.index
+                        dragLine.pointer=pos
+                    }
+                    onCanceled:dragLine.source=-1
                     onReleased: mouse=>{
                         const pos=mapToItem(sea,mouse.x,mouse.y)
                         const goal=root.closest(pos.x,pos.y)
-                        if(goal<0) return
-                        if(goal!==port.index && port.owner===root.seat) {root.selected=port.index; root.route(port.index,goal)}
-                        else if(goal===start) root.selected=-1
-                        else root.route(start,goal)
+                        const dragged=dragLine.visible
+                        dragLine.source=-1
+                        if(goal===port.index && !dragged)root.choose(goal)
+                        else if(goal>=0 && root.canRoute(port.index,goal)) {
+                            root.selected=port.index
+                            root.choose(goal)
+                        }
                     }
                 }
             }

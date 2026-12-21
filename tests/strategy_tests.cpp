@@ -2419,6 +2419,73 @@ private slots:
         QCOMPARE(m.data()["supply"].toInt(),0);
         QVERIFY(ChannelGame::validView(m.view()));
     }
+    void islandSymmetricOpeningsHaveEqualTravelTimes() {
+        for (int n : {2,3,4,5,6,7,8}) {
+            Arcade game;
+            game.game = "islands";
+            QVERIFY(game.arrangeSeats(n, n));
+            game.launch(n, 42);
+            for (int seat = 0; seat < n; ++seat)
+                QVERIFY(game.act(seat, {{"op","route"},{"from",2*seat},{"to",2*seat+1}}));
+            for (int t = 0; t < 45; ++t) game.tick();
+            const auto ships = game.view(0)["ships"].toArray();
+            QVector<QList<int>> progress(n);
+            for (const auto& value : ships) {
+                const auto row = value.toArray();
+                progress[row[2].toInt()].append(row[3].toInt());
+            }
+            QVERIFY(!progress[0].isEmpty());
+            for (int seat = 1; seat < n; ++seat) QCOMPARE(progress[seat], progress[0]);
+        }
+    }
+
+    void islandFirstCaptureMatchesTheAnnouncedArrivalOrder() {
+        for (int seed : {163,166,181,246}) {
+            Arcade game;
+            game.game = "islands";
+            QVERIFY(game.arrangeSeats(4,4));
+            game.launch(4,seed);
+            // Rival captains attack the same neutral port. A later departure
+            // can overtake an earlier ship, even within a single host tick.
+            for (int seat : {0,1})
+                QVERIFY(game.act(seat, {{"op","route"},{"from",2*seat},{"to",1}}));
+            auto view = game.view(0);
+            for (int t = 0; t < 240; ++t) {
+                const auto previous = view["ports"].toArray()[1].toArray();
+                const auto arrivals = view["ships"].toArray();
+                game.tick();
+                view = game.view(0);
+                const auto port = view["ports"].toArray()[1].toArray();
+                if (port[2].toInt() < 0) continue;
+                const int defenders = previous[3].toInt() + previous[7].toInt();
+                QVERIFY(arrivals.size() > defenders);
+                QCOMPARE(port[2], arrivals[defenders].toArray()[2]);
+                break;
+            }
+            QVERIFY(view["ports"].toArray()[1].toArray()[2].toInt() >= 0);
+        }
+    }
+
+    void islandSubstituteRepurposesRedundantSupplyLines() {
+        Arcade game;
+        game.game = "islands";
+        QVERIFY(game.arrangeSeats(4,4));
+        game.launch(4,1);
+        const auto port = [&](int i) { return game.view(0)["ports"].toArray()[i].toArray(); };
+        const auto links = port(0)[5].toArray();
+        QCOMPARE(links.size(), 4);
+        for (int i = 0; i < 3; ++i)
+            QVERIFY(game.act(0, {{"op","route"},{"from",0},{"to",links[i]}}));
+        // Let the player take three ports, then disconnect with a full route list.
+        for (int t = 0; t < 300; ++t) game.tick();
+        for (int i = 0; i < 3; ++i) QCOMPARE(port(links[i].toInt())[2].toInt(), 0);
+        QVERIFY(port(0)[5].toArray().contains(links[3]));
+        game.substitutes.insert(0,QString{});
+        for (int t = 0; t < 50; ++t) game.tick();
+        QVERIFY(port(0)[4].toArray().contains(links[3]));
+        QCOMPARE(port(0)[4].toArray().size(), 3);
+    }
+
     void islandPairsHaveMatchingResourcesAndDistinctInnerPorts() {
         for (int n : {2,3,4}) for (int seed=1;seed<=32;++seed) {
             Match m(seed);

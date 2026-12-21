@@ -590,6 +590,11 @@ class SceneFleet : public SceneStamps {
     }
 public:
     SceneFleet() : SceneStamps(24. * cell / sprite) {}
+    // Starboard traffic. The chart and pointer picking use the same offset as
+    // the batch, so ships need no extra per-frame state or network coordinates.
+    Q_INVOKABLE QPointF laneShift(QPointF leg) const {
+        return QPointF(-leg.y(), leg.x()) * (8. / std::max(80., std::hypot(leg.x(), leg.y())));
+    }
     Q_INVOKABLE void snapshot(const QVariantList& ships, const QList<QPointF>& ports, const QStringList& colors, int selected = -1) {
         if (colors != palette) {
             palette = colors;
@@ -612,7 +617,7 @@ public:
             constexpr int phases[]{1, 2, 1, 0};
             const int beat = phases[(from + owner + row[3].toInt() / 5) & 3];
             stamps.append({QRectF((heading + beat * headings) * sprite, tile * sprite, sprite, sprite),
-                           ports[from] + route * start, route * (end - start)});
+                           ports[from] + laneShift(route) + route * start, route * (end - start)});
         }
         update();
     }

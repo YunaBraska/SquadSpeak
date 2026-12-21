@@ -135,7 +135,8 @@ struct Arcade final {
     };
     struct Islands {
         struct Port {
-            int x, y, owner, stock, cursor = 0;
+            QPointF position;
+            int owner, stock, cursor = 0;
             QVector<int> routes;
             int type = 0, armor = 0, level = 0;
         };

@@ -6174,16 +6174,83 @@ TestCase {
         tryVerify(()=>channel.currentGame.id===id && channel.currentGame.players.length===2)
     }
 
-    function test_islandTapCreatesAndRemovesRoute() {
-        verify(session.setLanguage("de"))
-        view.width=390; view.height=760
+    function openIslands(n, width, height) {
+        resizeGameWindow(width,height)
         verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
         tryVerify(()=>channel.joined && channel.chatReady)
         view.chatExpanded=true
-        verify(channel.gameAction("start",{id:"",round:0,game:"islands",capacity:4,teams:4}))
+        verify(channel.gameAction("start",{id:"",round:0,game:"islands",capacity:n,teams:n}))
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
         verify(pane.act("launch"))
+        tryVerify(()=>!!visualChild(pane.contentItem,"port_0")?.visible)
+        verify(waitForFrame(view.contentItem))
+        return pane
+    }
+
+    function test_islandMarkedDestinationRemovesOnlyItsRoute() {
+        const pane=openIslands(4,390,760)
+        const port=i=>visualChild(pane.contentItem,"port_"+i)
+        const routes=()=>pane.game.data.ports[0][4]
+        mouseClick(port(1))
+        tryVerify(()=>routes().includes(1))
+        mouseClick(port(0))
+        mouseClick(port(7))
+        tryVerify(()=>routes().includes(7))
+        mouseClick(port(0))
+        const goal=port(1)
+        mouseClick(goal,goal.width*.83,goal.height*.16)
+        tryVerify(()=>!routes().includes(1),1000,"The cross at the destination must remove that line")
+        verify(routes().includes(7))
+        verify(visualChild(pane.contentItem,"islandEndpoint_1").visible)
+    }
+
+    function test_islandDragShowsTheDestinationAndCanBeAbandoned() {
+        const pane=openIslands(4,390,760)
+        const child=name=>visualChild(pane.contentItem,name)
+        const map=child("arcadeViewport_islands")
+        const center=i=>{const p=child("port_"+i);return p.mapToItem(map,p.width/2,p.height/2)}
+        const a=center(0),b=center(1)
+        mousePress(map,a.x,a.y,Qt.LeftButton)
+        try {
+            mouseMove(map,b.x,b.y,40,Qt.LeftButton)
+            tryVerify(()=>!!child("islandDrop_1")?.visible,750,"The receiving island must light up before the drop")
+            verify(!pane.game.data.started)
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/island-aim.png"))
+            mouseMove(map,map.width*.05,map.height*.46,40,Qt.LeftButton)
+            tryVerify(()=>!child("islandDrop_1")?.visible)
+        } finally {mouseRelease(map,map.width*.05,map.height*.46,Qt.LeftButton)}
+        verify(!pane.game.data.started)
+        verify(!child("islandDragLine")?.visible)
+        mouseDrag(map,a.x,a.y,b.x-a.x,b.y-a.y,Qt.LeftButton)
+        tryVerify(()=>pane.game.data.ports[0][4].includes(1))
+        verify(!child("islandDragLine")?.visible)
+    }
+
+    function test_islandOpeningFitsDirectTouchAndAccessibleActions_data() {
+        return [{tag:"small",seats:8,w:320,h:640},{tag:"phone",seats:8,w:390,h:760},
+                {tag:"six",seats:6,w:390,h:760},{tag:"duel",seats:2,w:1120,h:760}]
+    }
+
+    function test_islandOpeningFitsDirectTouchAndAccessibleActions(data) {
+        const pane=openIslands(data.seats,data.w,data.h)
+        const child=name=>visualChild(pane.contentItem,name)
+        const map=child("arcadeViewport_islands")
+        const goal=child("port_1")
+        tryVerify(()=>pane.game.data.ports.every((_,i)=>child("port_"+i).width*map.zoom>=43.9),1000,
+                  "All ports must be separate, usable targets at starting scale")
+        const point=goal.mapToItem(map,goal.width/2,goal.height/2)
+        verify(point.x>0 && point.x<map.width && point.y>0 && point.y<map.height)
+        verify(fixtures.pressAccessible(goal))
+        tryVerify(()=>pane.game.data.ports[0][4].includes(1))
+        verify(fixtures.pressAccessible(child("port_0")))
+        verify(fixtures.pressAccessible(goal))
+        tryVerify(()=>!pane.game.data.ports[0][4].includes(1))
+    }
+
+    function test_islandTapCreatesAndRemovesRoute() {
+        verify(session.setLanguage("de"))
+        const pane=openIslands(4,390,760)
         const child=name=>visualChild(pane.contentItem,name)
         tryVerify(()=>child("port_0")?.visible)
         const ports=pane.game.data.ports
@@ -7985,9 +8052,13 @@ TestCase {
         const surface=createTemporaryObject(fleetSurface,view.contentItem)
         const ships=surface.ships, colors=["#ff0000","#00ff00"]
         const ports=[Qt.point(30,40),Qt.point(230,40)]
-        // The hull is timber. Team colours are on the forward sail, mirrored on return.
-        const sail=(x,dir=1)=>fixtures.renderedColor(surface,x+dir,40-3*dir)
+        // Counterflow must remain visible in two distinct lanes, including
+        // when the boats pass the same point at exactly the same instant.
+        const sail=(x,dir=1)=>fixtures.renderedColor(surface,x+dir,40+dir*(8-3))
         verify(waitForFrame(surface))
+        ships.snapshot([[0,1,0,50,50],[1,0,1,50,50]],ports,colors)
+        verify(waitForFrame(surface))
+        verify(sail(130).r>.8 && sail(130,-1).g>.8,"Both sails must remain visible at the crossing")
         ships.snapshot([[0,1,0,10,10]],ports,colors)
         verify(waitForFrame(surface))
         ships.snapshot([[0,1,0,50,10],[1,0,1,20,20]],ports,colors)
