@@ -26,25 +26,8 @@ class PublicationTests(unittest.TestCase):
         (self.root / "cmake").symlink_to(self.repo / "cmake", target_is_directory=True)
         (self.root / "bin").mkdir()
         gh = self.root / "bin/gh"
-        gh.write_text("#!" + sys.executable + "\n" + '''import json, os, pathlib, sys
-args = sys.argv[1:]
-with open(os.environ["TRACE"], "a", encoding="utf-8") as trace:
-    trace.write(json.dumps(args) + "\\n")
-mode = os.environ.get("SCENARIO", "")
-if args[0] == "api":
-    if mode == "network": sys.exit(4)
-    if "matching-refs" in " ".join(args):
-        if mode == "tag": print("refs/tags/" + os.environ.get("COLLISION_VERSION", "2026.10.4"))
-    elif mode == "release": print(os.environ.get("COLLISION_VERSION", "2026.10.4"))
-elif args[:2] == ["release", "create"]:
-    if mode == "upload-failure": sys.exit(5)
-    pathlib.Path("uploaded").write_text("complete", encoding="utf-8")
-elif args[:2] == ["release", "edit"]:
-    if not pathlib.Path("uploaded").exists(): sys.exit(6)
-    if mode == "promotion-failure": sys.exit(8)
-    pathlib.Path("public").write_text("complete", encoding="utf-8")
-else: sys.exit(7)
-''', encoding="utf-8")
+        # Publication belongs to the shared workflow. No local step may call GitHub.
+        gh.write_text('#!/bin/sh\necho called >> "$TRACE"\nexit 1\n')
         gh.chmod(0o700)
 
     def run_step(self, name, workflow="delivery.yml", **values):
@@ -63,20 +46,18 @@ else: sys.exit(7)
             script.append(line[10:])
         env = dict(os.environ, PATH=str(self.root / "bin") + os.pathsep + os.environ["PATH"],
                    TRACE=str(self.root / "trace.jsonl"), RUNNER_TEMP=str(self.root),
-                   GITHUB_OUTPUT=str(self.root / "output"), SOURCE_DATE_EPOCH="1791072000",
-                   GH_REPO="owner/project", GH_TOKEN="test-token", SOURCE_REF="refs/heads/main",
-                   RELEASE_VERSION="2026.10.4", SOURCE_REVISION="a" * 40,
+                   GITHUB_OUTPUT=str(self.root / "output"), GITHUB_REF="refs/heads/main",
+                   GITHUB_SHA=self.git("rev-parse", "HEAD") if (self.root / ".git").exists() else "",
+                   GITHUB_STEP_SUMMARY=str(self.root / "summary"), RELEASE_VERSION="2026.10.4",
                    REQUEST_MODE="release", FORCE="false", PLANNED_VERSION="", DEFAULT_BRANCH="main",
-                   RELEASE_MODE="release", SNAPSHOT_VERSION="2026.10.4-SNAPSHOT", GITHUB_RUN_ID="17",
-                   SIGN_MACOS="true", TRIGGER="workflow_dispatch")
+                   GITHUB_EVENT_NAME="workflow_dispatch")
         env.update(values)
         return subprocess.run(["sh", "-eu", "-c", "\n".join(script)], cwd=self.root, env=env,
                               encoding="utf-8", capture_output=True)
 
-    def git(self, *args, date="2026-10-03T12:00:00Z"):
+    def git(self, *args):
         return subprocess.check_output(["git", *args], cwd=self.root, text=True,
-            env=dict(os.environ, GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date,
-                     GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")).strip()
+            env=dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")).strip()
 
     def repository(self):
         self.git("init", "--quiet", "--initial-branch=main")
@@ -98,10 +79,10 @@ else: sys.exit(7)
 
     def test_build_pr_and_feature_runs_never_publish(self):
         self.repository()
-        for values in ({"REQUEST_MODE": "build"}, {"SOURCE_REF": "refs/heads/feature/test"},
-                       {"SOURCE_REF": "refs/heads/feature/test", "FORCE": "true"},
-                       {"SOURCE_REF": "refs/heads/feature/test", "REQUEST_MODE": "build"},
-                       {"SOURCE_REF": "refs/pull/1/merge", "FORCE": "true"}):
+        for values in ({"REQUEST_MODE": "build"}, {"GITHUB_REF": "refs/heads/feature/test"},
+                       {"GITHUB_REF": "refs/heads/feature/test", "FORCE": "true"},
+                       {"GITHUB_REF": "refs/heads/feature/test", "REQUEST_MODE": "build"},
+                       {"GITHUB_REF": "refs/pull/1/merge", "FORCE": "true"}):
             with self.subTest(values=values):
                 mode = self.mode(**values)
                 self.assertEqual(mode["release_mode"], "build")
@@ -148,13 +129,20 @@ else: sys.exit(7)
     def test_signed_preflight_uses_default_branch_without_reserving_a_release(self):
         self.repository()
         self.git("tag", "2026.10.3")
-        mode = self.mode(REQUEST_MODE="preflight", TRIGGER="workflow_dispatch", SCENARIO="tag")
+        mode = self.mode(REQUEST_MODE="preflight", GITHUB_EVENT_NAME="workflow_dispatch")
         self.assertEqual(mode["release_mode"], "preflight")
         self.assertEqual(mode["sign_macos"], "true")
         self.assertFalse((self.root / "trace.jsonl").exists())
-        result = self.run_step("Resolve build version", "verify.yml", RELEASE_MODE="preflight")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.outputs()["version"], "2026.10.4")
+        self.assertEqual(mode["version"], "2026.10.4")
+
+    def test_signed_builds_reject_a_different_checkout(self):
+        self.repository()
+        for request in ("release", "preflight"):
+            result = self.run_step("Read build mode", "verify.yml", REQUEST_MODE=request,
+                                   PLANNED_VERSION="2026.10.4", GITHUB_SHA="0" * 40)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Unexpected signing revision", result.stderr)
+            self.assertFalse((self.root / "output").exists())
 
     def test_signed_preflight_rejects_non_manual_and_non_default_refs(self):
         self.repository()
@@ -162,7 +150,7 @@ else: sys.exit(7)
                              ("workflow_dispatch", "refs/heads/feature/test")):
             with self.subTest(trigger=trigger, ref=ref):
                 result = self.run_step("Read build mode", "verify.yml", REQUEST_MODE="preflight",
-                                       TRIGGER=trigger, SOURCE_REF=ref)
+                                       GITHUB_EVENT_NAME=trigger, GITHUB_REF=ref)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("Preflight requires a manual run on the default branch", result.stderr)
                 self.assertFalse((self.root / "output").exists())
@@ -184,78 +172,39 @@ else: sys.exit(7)
         self.assertEqual(self.mode(PLANNED_VERSION="2026.10.4")["release_mode"], "release")
         self.assertEqual(self.mode(PLANNED_VERSION="", FORCE="true")["release_mode"], "build")
         self.assertEqual(self.mode(PLANNED_VERSION="2026.10.4", REQUEST_MODE="build")["release_mode"], "build")
-        self.assertEqual(self.mode(PLANNED_VERSION="2026.10.4", SOURCE_REF="refs/heads/topic")["release_mode"], "build")
-        self.assertEqual(self.mode(PLANNED_VERSION="2026.10.4", SOURCE_REF="refs/heads/trunk", DEFAULT_BRANCH="trunk")["release_mode"], "release")
+        self.assertEqual(self.mode(PLANNED_VERSION="2026.10.4", GITHUB_REF="refs/heads/topic")["release_mode"], "build")
+        self.assertEqual(self.mode(PLANNED_VERSION="2026.10.4", GITHUB_REF="refs/heads/trunk", DEFAULT_BRANCH="trunk")["release_mode"], "release")
 
     def test_snapshot_version_is_reused_across_workflow_runs(self):
+        self.repository()
         for run_id in ("17", "18"):
-            with self.subTest(run_id=run_id):
-                result = self.run_step("Resolve build version", "verify.yml", RELEASE_MODE="build",
-                                       GITHUB_RUN_ID=run_id)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(self.outputs()["version"], "2026.10.4-SNAPSHOT")
+            self.assertEqual(self.mode(REQUEST_MODE="build", GITHUB_RUN_ID=run_id)["version"], "2026.10.4-SNAPSHOT")
+        self.assertFalse((self.root / "trace.jsonl").exists())
 
     def test_git_failure_stops_resolution(self):
         result = self.run_step("Read build mode", "verify.yml")
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.root / "output").exists())
 
-    def test_snapshot_uses_action_version_without_github_mutations(self):
-        result = self.run_step("Resolve build version", "verify.yml", RELEASE_MODE="build")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.outputs()["version"], "2026.10.4-SNAPSHOT")
-        self.assertFalse((self.root / "trace.jsonl").exists())
-        for invalid in ("", "invalid", "2026.10.4", "1.2.3-SNAPSHOT;bad"):
-            (self.root / "output").unlink(missing_ok=True)
-            result = self.run_step("Resolve build version", "verify.yml", RELEASE_MODE="build",
-                                   SNAPSHOT_VERSION=invalid)
+    def test_snapshot_rejects_malformed_dates(self):
+        self.repository()
+        for invalid in ("", "invalid", "2026.10.4-SNAPSHOT", "1.2.3-SNAPSHOT;bad"):
+            result = self.run_step("Read build mode", "verify.yml", REQUEST_MODE="build", RELEASE_VERSION=invalid)
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse((self.root / "output").exists())
 
     def test_release_uses_the_action_date_even_after_midnight(self):
-        result = self.run_step("Resolve build version", "verify.yml", RELEASE_VERSION="2026.10.3")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.outputs()["version"], "2026.10.3")
-
-    def test_new_version_can_proceed(self):
-        result = self.run_step("Resolve build version", "verify.yml")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.outputs()["version"], "2026.10.4")
-
-    def test_snapshot_resolution_accepts_replacement_without_api_calls(self):
-        result = self.run_step("Resolve build version", "verify.yml", RELEASE_MODE="build",
-                               SCENARIO="release", COLLISION_VERSION="2026.10.4-SNAPSHOT")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.outputs()["version"], "2026.10.4-SNAPSHOT")
-        self.assertFalse((self.root / "trace.jsonl").exists())
+        self.repository()
+        for version in ("2026.10.3", "2026.10.4"):
+            self.assertEqual(self.mode(PLANNED_VERSION=version, RELEASE_VERSION=version)["version"], version)
 
     def test_update_keys_fail_before_native_builds(self):
-        import base64
-        seed = bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
-        public = bytes.fromhex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")
-        private_key = base64.b64encode(seed).decode()
-        public_key = base64.b64encode(public).decode()
-        result = self.run_step("Validate update signing", "verify.yml", SIGN_MACOS="false",
-                               UPDATE_PRIVATE_KEY="", UPDATE_PUBLIC_KEY="")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        for configured in ("", "false"):
-            with self.subTest(apple_distribution=configured):
-                result = self.run_step("Validate update signing", "verify.yml",
-                                       MACOS_DISTRIBUTION_READY=configured,
-                                       UPDATE_PRIVATE_KEY=private_key, UPDATE_PUBLIC_KEY=public_key)
-                self.assertNotEqual(result.returncode, 0, "A stable release needs Apple signing and notarization")
-                self.assertIn("Apple signing and notarization", result.stderr)
-                self.assertFalse((self.root / "update-key.der").exists())
-        for private, pub, succeeds in (("", "", False), (private_key, "", False),
-                ("invalid", public_key, False), (private_key, base64.b64encode(bytes(32)).decode(), False),
-                (private_key, public_key, True), (private_key + "\n", public_key, True)):
-            with self.subTest(valid=succeeds):
-                result = self.run_step("Validate update signing", "verify.yml",
-                                       MACOS_DISTRIBUTION_READY="true",
-                                       UPDATE_PRIVATE_KEY=private, UPDATE_PUBLIC_KEY=pub)
-                self.assertEqual(result.returncode == 0, succeeds, result.stderr)
-                self.assertNotIn(private_key, result.stdout + result.stderr)
-                self.assertFalse((self.root / "update-key.der").exists())
+        workflow = (self.repo / ".github/workflows/verify.yml").read_text()
+        prepare = workflow.split("\n  prepare:\n", 1)[1].split("\n  linux:", 1)[0]
+        self.assertRegex(prepare, r"if: steps.mode.outputs.sign_macos == 'true'\n +uses: "
+                                  r"YunaBraska/YunaBraska/\.github/actions/apple-signing/check-updates@[0-9a-f]{40}")
+        self.assertIn("UPDATE_PRIVATE_KEY: ${{ secrets.SQUADSPEAK_UPDATE_PRIVATE_KEY }}", prepare)
+        self.assertIn("UPDATE_PUBLIC_KEY: ${{ vars.SQUADSPEAK_UPDATE_PUBLIC_KEY }}", prepare)
 
     def test_macos_ci_requests_delivery_paced_audio(self):
         workflow = (self.repo / ".github/workflows/verify.yml").read_text()
@@ -624,6 +573,7 @@ with open(os.environ["TRACE"], "a") as output:
         payload = plistlib.loads(pathlib.Path(args[args.index("--entitlements") + 1]).read_bytes())
         output.write(json.dumps(["entitlements", payload]) + "\\n")
 scenario = os.environ["SCENARIO"]
+if os.environ.get("UPDATE_PRIVATE_KEY"): sys.exit("Signing key leaked to a packaging tool")
 if name == "uname": print("arm64")
 elif name == "cmake":
     app = pathlib.Path(args[args.index("--prefix") + 1]) / "squadspeak.app"
@@ -669,7 +619,8 @@ elif name == "xcrun" and args[:2] == ["notarytool", "log"]:
                         TRACE=str(trace), SCENARIO=scenario, TMPDIR=str(self.root), RUNNER_TEMP=str(self.root),
                         MACOS_SIGNING_KEYCHAIN=str(self.root / "job signing.keychain-db"),
                         MACOS_SIGNING_IDENTITY="-" if scenario == "Adhoc" else "Release Test",
-                        MACOS_NOTARY_PROFILE="" if scenario == "Adhoc" else "test-profile", SIGN_UPDATES="false"))
+                        MACOS_NOTARY_PROFILE="" if scenario == "Adhoc" else "test-profile",
+                        SIGN_UPDATES="false", UPDATE_PRIVATE_KEY="unexpected"))
                 calls = [json.loads(line) for line in trace.read_text().splitlines()]
                 stapling = [call[1:3] for call in calls if call[0] == "xcrun" and call[1] == "stapler"]
                 if scenario in ("Accepted", "Adhoc"):
