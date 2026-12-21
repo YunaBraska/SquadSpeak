@@ -63,7 +63,7 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
       - id: date
-        uses: YunaBraska/YunaBraska/.github/actions/app-version@762e6c1f4381fbb41988bfdfbfd05a8ff1718019
+        uses: YunaBraska/YunaBraska/.github/actions/app-version@4630c3966b04b4b09c8ced836dae03101aef46d6
         with:
           version: ${{ inputs.planned_version }}
       - name: "🧾 Read build mode"
@@ -107,7 +107,7 @@ jobs:
           printf 'Version: %s\n\nCommit: %s\n\nMode: %s\n' "$version" "$commit_sha" "$release_mode" >> "$GITHUB_STEP_SUMMARY"
       - name: "🔐 Validate update signing"
         if: steps.mode.outputs.sign_macos == 'true'
-        uses: YunaBraska/YunaBraska/.github/actions/apple-signing/check-updates@762e6c1f4381fbb41988bfdfbfd05a8ff1718019
+        uses: YunaBraska/YunaBraska/.github/actions/apple-signing/check-updates@4630c3966b04b4b09c8ced836dae03101aef46d6
         env:
           MACOS_DISTRIBUTION_READY: ${{ secrets.MACOS_SIGNING_CERTIFICATE != '' && secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD != '' && secrets.MACOS_NOTARY_KEY != '' && secrets.MACOS_NOTARY_KEY_ID != '' && secrets.MACOS_NOTARY_ISSUER_ID != '' }}
           UPDATE_PUBLIC_KEY: ${{ vars.SQUADSPEAK_UPDATE_PUBLIC_KEY }}
@@ -170,7 +170,7 @@ jobs:
             mode: store
           - runner: ubuntu-24.04
             mode: sanitizers
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@762e6c1f4381fbb41988bfdfbfd05a8ff1718019
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@4630c3966b04b4b09c8ced836dae03101aef46d6
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -232,7 +232,7 @@ jobs:
   macos:
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@762e6c1f4381fbb41988bfdfbfd05a8ff1718019
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@4630c3966b04b4b09c8ced836dae03101aef46d6
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -292,7 +292,7 @@ jobs:
   windows:
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.release_mode != 'preflight' }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@762e6c1f4381fbb41988bfdfbfd05a8ff1718019
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@4630c3966b04b4b09c8ced836dae03101aef46d6
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ inputs.windows_store_version || needs.prepare.outputs.version }}
