@@ -35,8 +35,8 @@ bool OutputMonitor::retryNeeded() const {
 
 void OutputMonitor::append(std::span<const float> samples, int rate, bool discontinuity) {
     if (rate < 8000 || rate > 192000 || rate % 100) { fail(QStringLiteral("Unsupported output monitor sample rate")); return; }
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
-    // PulseAudio is drained by our worker, not a real-time device callback.
+#if defined(Q_OS_WIN) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
+    // Our worker drains WASAPI and PulseAudio outside device callbacks.
     // A concurrent take() or status read must not discard the next packet.
     std::lock_guard lock(mutex_);
 #else
