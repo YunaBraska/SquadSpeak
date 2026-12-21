@@ -8173,21 +8173,35 @@ TestCase {
         verify(fixtures.pressAccessible(choice()))
         tryVerify(()=>guest.game.data.phase===1 && visualChild(guest.contentItem,"drawingPaper")?.visible)
         const paper=visualChild(guest.contentItem,"drawingPaper")
-        verify(host.act("play",{input:{op:"ink",points:[-1,200]}}))
-        tryVerify(()=>guest.game.data.strokes.length===2)
-        verify(fixtures.pressAccessible(visualChild(host.contentItem,"swapSketchFrame")))
-        tryVerify(()=>guest.game.data.other.length===2)
-        verify(host.act("play",{input:{op:"ink",points:[-5,400]}}))
-        tryVerify(()=>guest.game.data.strokes.length===2)
+        const artist=()=>visualChild(host.contentItem,"drawingPaper")
+        const flip=()=>visualChild(host.contentItem,"swapSketchFrame")
+        // The guest can receive the choice before the artist. Draw on the real
+        // surface and wait for every point to be acknowledged before switching.
+        function line(y) {
+            tryVerify(()=>artist()?.visible && artist().width>80 && artist().height>70 && flip()?.enabled)
+            const surface=artist()
+            mouseDrag(surface,15,y,50,12,Qt.LeftButton)
+            tryVerify(()=>host.game.data.strokes.length>1 && flip().enabled,5000,"The artist sees the complete stroke")
+            const points=host.game.data.strokes.slice()
+            tryVerify(()=>guest.game.data.strokes.length===points.length,5000,"The guest sees every point")
+            compare(guest.game.data.strokes,points)
+            return points
+        }
+        const first=line(15)
+        verify(fixtures.pressAccessible(flip()))
+        tryVerify(()=>!host.game.data.strokes.length && !guest.game.data.strokes.length)
+        compare(guest.game.data.other,first)
+        const second=line(50)
+        verify(first[0]!==second[0])
         systemAppearance.reducedMotion=true
-        tryVerify(()=>paper.points[1]===400)
+        tryCompare(paper,"points",second)
         const step=visualChild(guest.contentItem,"previewSketchFrame")
         verify(step && step.visible,"Both flipbook frames must be available without animation")
         verify(fixtures.pressAccessible(step))
-        tryVerify(()=>paper.points[1]===200)
-        compare(guest.game.data.strokes[1],400)
+        tryCompare(paper,"points",first)
+        compare(guest.game.data.strokes,second)
         verify(fixtures.pressAccessible(step))
-        tryVerify(()=>paper.points[1]===400)
+        tryCompare(paper,"points",second)
         systemAppearance.reducedMotion=false
         verify(guest.act("leave"))
         tryVerify(()=>host.game.players[1].computer)
@@ -10200,8 +10214,13 @@ TestCase {
             tapCell(march)
             tryVerify(()=>pane.game.data.units.some(u=>u[1]===0 && u[2]===2 && u[6]===march))
             const expand=!data.narrow || data.seats===8
+            // A bend can also cover the south-west mill site. Select visible land
+            // away from the marching knight, the rally point and the wall test.
+            const stable=[cell-2-2*w,cell-1-2*w,cell-2-w].find(c=>ground[c]==="G" && c!==march)
+            const mill=[cell-2+w,cell+2+w,cell-1+w,cell+1+w].find(c=>ground[c]==="G" && c!==march)
             if(expand) {
-                for(const [target,kind] of [[cell-2-2*w,2],[cell-2+w,3]]) {
+                verify(stable!==undefined && mill!==undefined,"The starting village needs two open building sites")
+                for(const [target,kind] of [[stable,2],[mill,3]]) {
                     tapCell(target)
                     if(data.narrow && kind===3) press(visualChild(pane.contentItem,"frontier_more"))
                     press(visualChild(pane.contentItem,"frontier_build_"+kind))
@@ -10222,7 +10241,7 @@ TestCase {
             tryVerify(()=>pane.game.data.specialists===(1<<choices[0]) && !pane.game.data.offer)
             if(expand) {
                 tryVerify(()=>pane.game.data.cap===13)
-                tryVerify(()=>pane.game.data.sites.some(b=>b[0]===cell-2-2*w && b[4]===0))
+                tryVerify(()=>pane.game.data.sites.some(b=>b[0]===stable && b[4]===0))
             }
             if(imageDirectory.length) wait(660)
             tapCell(cell+2)
