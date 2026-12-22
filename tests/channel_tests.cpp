@@ -3137,9 +3137,10 @@ private slots:
         QVERIFY(host.listenWithUdp());
         const auto id=host.channel.ownId();
         QVERIFY(host.channel.decide(guest.channel.ownId(),true));
-        QVERIFY(host.join(host.channel));
-        QVERIFY(guest.join(host.channel));
-        QTRY_VERIFY(!guest.channel.office().isEmpty());
+        for(auto* d:{&guest,&host}) {
+            QVERIFY(d->join(host.channel));
+            QTRY_VERIFY(!d->channel.office().isEmpty());
+        }
         QVERIFY(host.channel.officeAction(id,{{"op","place"},{"room",0},{"item",QVariantList{3,0,51,3,0,1}}}));
         const auto room=[&]{return guest.channel.office()["rooms"].toList().value(0).toMap();};
         QTRY_VERIFY(!room()["items"].toList().isEmpty() && room()["items"].toList().contains(QVariantList{3,0,51,3,0,1}));
