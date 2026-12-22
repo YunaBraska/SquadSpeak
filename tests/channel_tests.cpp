@@ -1420,7 +1420,8 @@ private slots:
         QVERIFY(host.listenWithUdp());
         QVERIFY(host.channel.decide(guest.channel.ownId(), true));
         QVERIFY(host.channel.decide(later.channel.ownId(), true));
-        QVERIFY(host.join(host.channel));
+        DelayedLink hostLink(host.channel.port());
+        QVERIFY(host.channel.join(host.channel.ownId(), "127.0.0.1", hostLink.port()));
         QTRY_VERIFY(host.channel.chatReady());
         QVERIFY(guest.join(host.channel));
         QTRY_VERIFY(guest.channel.chatReady());
@@ -1447,9 +1448,13 @@ private slots:
         QVERIFY(send(later, "leave"));
         QTRY_COMPARE(host.channel.currentGame().value("players").toList().size(), 2);
         QTRY_VERIFY(later.channel.canStartGame());
+        // Let the guest see the launch before the host receives its own playing round.
+        hostLink.holdReliable = true;
         QVERIFY(send(host, "launch"));
         QTRY_COMPARE(guest.channel.currentGame().value("phase").toString(), "playing");
         QTRY_VERIFY(later.channel.games().isEmpty());
+        hostLink.holdReliable = false;
+        QTRY_COMPARE(host.channel.currentGame().value("phase").toString(), "playing");
         const auto players = guest.channel.currentGame().value("players").toList();
         QCOMPARE(players.size(), 6);
         QCOMPARE(players[1].toMap().value("id").toString(), guest.channel.ownId());
@@ -1913,13 +1918,17 @@ private slots:
         Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Guest");
         QVERIFY(host.listenWithUdp());
         QVERIFY(host.join(host.channel));
-        QTRY_VERIFY(!host.channel.office().isEmpty());
+        QVERIFY(waitForEvents(&host.channel, &LocalChannel::officeChanged, [&] { return !host.channel.office().isEmpty(); }));
         DelayedLink link(host.channel.port());
         link.delay=180; // one-way impairment, so the midpoint can only compensate half
         QVERIFY(host.channel.decide(guest.channel.ownId(),true));
+        QSignalSpy synced(&guest.channel, &LocalChannel::officeClockChanged);
         QVERIFY(guest.channel.join(host.channel.ownId(),"127.0.0.1",link.port()));
-        QTRY_VERIFY(!guest.channel.office().isEmpty());
-        QTRY_VERIFY_WITH_TIMEOUT(std::abs(host.channel.officeNow()-guest.channel.officeNow())<link.delay*3/4,4000);
+        QVERIFY(waitForEvents(&guest.channel, &LocalChannel::officeChanged, [&] { return !guest.channel.office().isEmpty(); }));
+        // The initial room snapshot precedes the round-trip correction.
+        QVERIFY(!synced.isEmpty() || synced.wait(4000));
+        const auto skew = std::abs(host.channel.officeNow() - guest.channel.officeNow());
+        QVERIFY2(skew < link.delay * 3 / 4, qPrintable(QString("Clock skew after sync: %1 ms").arg(skew)));
     }
 
     void officeHostEnforcesThreeRoomsEvenForAnExtendedEditor() {
@@ -3137,9 +3146,10 @@ private slots:
         QVERIFY(host.listenWithUdp());
         const auto id=host.channel.ownId();
         QVERIFY(host.channel.decide(guest.channel.ownId(),true));
-        QVERIFY(host.join(host.channel));
-        QVERIFY(guest.join(host.channel));
-        QTRY_VERIFY(!guest.channel.office().isEmpty());
+        for(auto* d:{&guest,&host}) {
+            QVERIFY(d->join(host.channel));
+            QTRY_VERIFY(!d->channel.office().isEmpty());
+        }
         QVERIFY(host.channel.officeAction(id,{{"op","place"},{"room",0},{"item",QVariantList{3,0,51,3,0,1}}}));
         const auto room=[&]{return guest.channel.office()["rooms"].toList().value(0).toMap();};
         QTRY_VERIFY(!room()["items"].toList().isEmpty() && room()["items"].toList().contains(QVariantList{3,0,51,3,0,1}));
@@ -4547,6 +4557,18 @@ private slots:
             [&] { return child.state() == QProcess::NotRunning; }));
         QCOMPARE(child.exitStatus(), QProcess::NormalExit);
         QCOMPARE(child.exitCode(), 0);
+    }
+    void completedSignalSurvivesNestedEventProcessing() {
+        QObject source;
+        QTimer::singleShot(0, &source, [&] {
+            source.setObjectName("ready");
+            // A later UI callback can pump events before the outer wait returns.
+            QEventLoop nested;
+            QTimer::singleShot(50, &nested, &QEventLoop::quit);
+            nested.exec();
+        });
+        QVERIFY(waitForEvents(&source, &QObject::objectNameChanged,
+            [&] { return source.objectName() == "ready"; }, 20));
     }
     void failedTestStillDrainsCleanupEvents() {
         if (qEnvironmentVariableIsSet("SQUAD_TEST_CLEANUP_FAILURE")) {
@@ -9987,6 +10009,12 @@ private slots:
         QVERIFY(move(4));
         QTRY_COMPARE(x(), 4);
         QTRY_COMPARE(people(), target.channel.office().value("people").toMap());
+        // Positions and the voice roster arrive independently. Finish a late profile
+        // update on both ends before measuring movement alone.
+        QVERIFY(guests.back()->session.setUserName("Last guest"));
+        QTRY_COMPARE(participant(target.channel, guests.back()->channel.ownId()).value("name").toString(), QString("Last guest"));
+        QTRY_COMPARE(target.channel.participants().size(), 12);
+        QTRY_COMPARE(phone.channel.remoteView().value("participants").toList(), target.channel.participants());
         const auto before = link.receivedBytes;
         for (int i = 0; i < 10; ++i) {
             const int column = 5 - i % 2;
