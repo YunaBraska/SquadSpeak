@@ -40,6 +40,22 @@ class ReleaseVersionTests(unittest.TestCase):
         self.assertIn('("CFBundleIdentifier", "app.squadspeak.desktop")', appcast)
 
     @unittest.skipUnless(sys.platform == "darwin", "requires the Apple SDK tools")
+    def test_macos_build_rejects_missing_toolchain_before_checking_cached_dependencies(self):
+        source = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp)
+            prefix = build / "dependencies/prefix"
+            prefix.mkdir(parents=True)
+            (prefix / ".build-inputs").write_text("stale\n")
+            result = subprocess.run(
+                ["sh", "tests/macos-ci.sh", tmp, tmp, "build"], cwd=source,
+                env=dict(os.environ, DEVELOPER_DIR=str(build / "missing-xcode")),
+                text=True, capture_output=True, timeout=15)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("missing-xcode", result.stderr)
+            self.assertNotIn("Dependency cache inputs do not match", result.stderr)
+
+    @unittest.skipUnless(sys.platform == "darwin", "requires the Apple SDK tools")
     def test_ios_audio_processing_links_with_a_named_sdk(self):
         cmake = Path(__file__).resolve().parents[1] / "cmake/AudioProcessing.cmake"
         with tempfile.TemporaryDirectory() as directory:
@@ -51,7 +67,7 @@ class ReleaseVersionTests(unittest.TestCase):
                 '# The Xcode generator can retain the SDK name in the CMake cache.\n'
                 'set(CMAKE_OSX_SYSROOT iphoneos)\n'
                 'set(CMAKE_OSX_ARCHITECTURES arm64)\n'
-                'set(CMAKE_OSX_DEPLOYMENT_TARGET 17.0)\n'
+                'set(CMAKE_OSX_DEPLOYMENT_TARGET 18.0)\n'
                 f'include("{cmake.as_posix()}")\n'
             )
             build = root / "out"
@@ -79,13 +95,13 @@ class ReleaseVersionTests(unittest.TestCase):
                 header.touch()
             sdk = subprocess.check_output(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"], text=True).strip()
             (prefix / ".squadspeak-ios-device-dependencies").write_text(
-                f"sdk=iphoneos\narchitecture=arm64\ndeployment_target=17.0\nconfig_revision=1\nsysroot={sdk}\n"
+                f"sdk=iphoneos\narchitecture=arm64\ndeployment_target=18.0\nconfig_revision=3\nsysroot={sdk}\n"
             )
             lib = prefix / "lib"
             lib.mkdir()
             device, simulator = root / "device.o", root / "simulator.o"
-            for sdk_name, target, obj in (("iphoneos", "arm64-apple-ios17.0", device),
-                                          ("iphonesimulator", "arm64-apple-ios17.0-simulator", simulator)):
+            for sdk_name, target, obj in (("iphoneos", "arm64-apple-ios18.0", device),
+                                          ("iphonesimulator", "arm64-apple-ios18.0-simulator", simulator)):
                 subprocess.run(["xcrun", "--sdk", sdk_name, "clang", "-target", target,
                                 "-c", "-x", "c", "/dev/null", "-o", obj], check=True)
             base = lib / "libcrypto.a"
@@ -94,7 +110,7 @@ class ReleaseVersionTests(unittest.TestCase):
             subprocess.run(["ar", "-rcs", bad, device], check=True)
             for name in ("ssl", "opus", "avcodec", "avutil", "swscale", "avformat", "swresample"):
                 (lib / f"lib{name}.a").symlink_to(base)
-            command = ["sh", script, "ios-device", prefix, root / "build", "17.0"]
+            command = ["sh", script, "ios-device", prefix, root / "build", "18.0"]
             env = dict(os.environ, IOS_SDK="iphoneos", IOS_ARCH="arm64")
             valid = subprocess.run(command, env=env, text=True, capture_output=True)
             self.assertEqual(valid.returncode, 0, valid.stdout + valid.stderr)
@@ -108,6 +124,12 @@ class ReleaseVersionTests(unittest.TestCase):
         script = (Path(__file__).resolve().parents[1] / "scripts/package-ios-app-store.sh").read_text(encoding="utf-8")
         for required in (
             'Expected marketing version and build number.',
+            'ios_qt="$qt_root/$qt_version/ios_device"',
+            'install-qt mac ios "$qt_version" ios_device',
+            'ios_minimum=18.0',
+            'dependency-build" "$ios_minimum"',
+            'CMAKE_OSX_DEPLOYMENT_TARGET="$ios_minimum"',
+            'check_bundle_value MinimumOSVersion "$ios_minimum"',
             'SQUADSPEAK_VERSION="$1"',
             'SQUADSPEAK_APPLE_BUILD_NUMBER="$2"',
             'rustup_home=$(rustup show home)',

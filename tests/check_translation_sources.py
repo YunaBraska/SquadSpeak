@@ -70,7 +70,7 @@ def main():
             try:
                 entries = dict((key, json.loads(value)) for key, value in re.findall(
                     r'^"([A-Za-z]+)"\s*=\s*("(?:[^"\\]|\\.)*");$', permissions.read_text(encoding="utf-8"), re.MULTILINE))
-                for key in ("NSMicrophoneUsageDescription", "NSLocalNetworkUsageDescription", "NSAudioCaptureUsageDescription"):
+                for key in ("NSMicrophoneUsageDescription", "NSLocalNetworkUsageDescription", "NSAudioCaptureUsageDescription", "NSMotionUsageDescription"):
                     if not entries.get(key, "").strip():
                         failures.append(f"{permissions}: missing {key}")
             except (ValueError, UnicodeError) as error:

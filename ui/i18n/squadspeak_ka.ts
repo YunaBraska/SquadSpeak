@@ -160,12 +160,8 @@
             <translation>გამომავალი მოცულობა უნდა იყოს 0-დან 1-მდე</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>მონაწილის გაძლიერება უნდა იყოს 0-დან 2-მდე</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>მონაწილეთა მოცულობა უნდა იყოს 0-დან 2-მდე</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>მონაწილეთა მოცულობა უნდა იყოს 0-დან 5-მდე</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>დადასტურება</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>მასპინძლები</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>ბოლო</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>მიღებული ხმა</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>არხების ძებნა</translation>
+            <source>Search rooms</source>
+            <translation>ოთახების ძებნა</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>გააზიარეთ DNS სახელი, როგორიცაა my-channel.duckdns.org:%1. თქვენი როუტერი ან DDNS პროვაიდერი განაახლებს მის IP მისამართს; SquadSpeak ხელახლა წყვეტს სახელს ხელახლა დაკავშირებისას.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>ჰოსტის როუტერზე გადააგზავნეთ %2 %1 პორტი ჰოსტში და დაუშვით მას Firewall-ში. დააყენეთ არხის პაროლი.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>ჰოსტის როუტერზე გადააგზავნეთ %2 %1 პორტი ჰოსტში და დაუშვით მას Firewall-ში. დააყენეთ ოთახის პაროლი.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>დაბალი</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 დ</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 სთ</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>ოკეანე</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>რჩეულებში დამატება</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>რჩეულებიდან ამოშლა</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>რადიო</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>თემა</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>შენახული არხი</translation>
+            <source>Saved room</source>
+            <translation>შენახული ოთახი</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>არხი მიუწვდომელია</translation>
+            <source>Room unavailable</source>
+            <translation>ოთახი მიუწვდომელია</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>დისტანციური მართვის დაშვება</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>მოძრაობის შემცირება</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>პორტრეტების ანიმაცია</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
+            <source>No nearby rooms yet.</source>
             <translation>ახლომდებარე არხები ჯერ არ არის.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>ახალი არხის პაროლი</translation>
+            <source>New room password</source>
+            <translation>ახალი ოთახის პაროლი</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>თქვენი არხის პაროლი</translation>
+            <source>Your room password</source>
+            <translation>თქვენი ოთახის პაროლი</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>ამოღება</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>არხის ამოღება</translation>
+            <source>Remove room</source>
+            <translation>ოთახის ამოღება</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>ხელახლა სცადეთ %1 წამში</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>დაამატეთ არხი</translation>
+            <source>Add room</source>
+            <translation>დაამატეთ ოთახი</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>არხი</translation>
+            <source>Room</source>
+            <translation>ოთახი</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>მართეთ მოწყობილობა</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>არხის პაროლი</translation>
+            <source>Room password</source>
+            <translation>ოთახის პაროლი</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,19 +910,19 @@
             <translation>რედაქტირების სადგური</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>არხის ვარიანტები</translation>
+            <source>Room options</source>
+            <translation>ოთახის ვარიანტები</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>შემდეგი შეერთებისას გამოიყენება ახალი პაროლი. დაკავშირებული წევრები რჩებიან.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>დაამატეთ არხი</translation>
+            <source>Add a room</source>
+            <translation>დაამატეთ ოთახი</translation>
         </message>
         <message>
-            <source>No channels yet</source>
+            <source>No rooms yet</source>
             <translation>არხები ჯერ არ არის</translation>
         </message>
         <message>
@@ -922,7 +930,7 @@
             <translation>წვდომა დამტკიცებულია</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
+            <source>Waiting for your room</source>
             <translation>ველოდები თქვენს არხს</translation>
         </message>
         <message>
@@ -938,12 +946,12 @@
             <translation>დაკავშირებულია ხმასთან</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>არხის ინფორმაცია</translation>
+            <source>Room info</source>
+            <translation>ოთახის ინფორმაცია</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>არხის სახელი</translation>
+            <source>Room name</source>
+            <translation>ოთახის სახელი</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>სისტემის ბოტის სახელი</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>ახლომდებარე არხების ძიება...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>ახლომდებარე ოთახების ძიება...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1-ს სურს შეუერთდეს %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>არხის ID</translation>
+            <source>Room ID</source>
+            <translation>ოთახის ID</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>შექმნა</translation>
         </message>
         <message>
-            <source>Host a channel</source>
+            <source>Host a room</source>
             <translation>მასპინძლობს არხს</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>წაშალოთ საკუთარი არხი?</translation>
+            <source>Remove own room?</source>
+            <translation>წაშალოთ საკუთარი ოთახი?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>ეს წაშლის ამ არხის ისტორიას, სურათებს, ნებართვებს და რადიოს პარამეტრებს.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>ეს წაშლის ამ ოთახის ისტორიას, სურათებს, ნებართვებს და რადიოს პარამეტრებს.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,11 +1202,11 @@
             <translation>ჩამოტვირთვა</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT-ის, ჩატისა და არხების მართვა. გამოიყენება მართვადი მოწყობილობის მიკროფონი.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT-ის, ჩატისა და ოთახების მართვა. გამოიყენება მართვადი მოწყობილობის მიკროფონი.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
             <translation>დააკავშირე სხვა მოწყობილობა შენს ერთ-ერთ არხთან და შემდეგ აქ მიეცი ნებართვა.</translation>
         </message>
         <message>
@@ -1246,8 +1254,8 @@
             <translation>ჩატი</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>თამაში</translation>
+            <source>Pin to side</source>
+            <translation>გვერდზე მიმაგრება</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>შემდეგი სადგური</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>მხოლოდ გუნდი</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>მთელი ოთახი</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>ოფისი</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>მოწვევის ბმულის კოპირება</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>მხოლოდ ლოკალური ქსელი</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>ინტერნეტიდან წვდომა არ შემოწმებულა</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>მოწვევა</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>საჯარო</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>მისამართის ჩვენება</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me ხედავს თქვენს IP-ს. მოწვევის კოდის გაშიფვრა შესაძლებელია.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>ახალი ოთახი</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>გადაადგილება</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 გაძევებულია.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 აიკრძალა არხიდან.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 აიკრძალა ოთახიდან.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>გაგზავნა</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>არხი შეიცვალა. შეამოწმეთ მონახაზი გაგზავნამდე.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>ოთახი შეიცვალა. შეამოწმეთ მონახაზი გაგზავნამდე.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>პარამეტრების საქაღალდის შექმნა ვერ მოხერხდა.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>სერვერის ორივე ნაგულისხმევი პროფილი არსებობს. საწყისი პროფილი აირჩიეთ --settings-file პარამეტრით.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>SquadSpeak-ის ეს პროფილი უკვე გაშვებულია ან მისი ჩაკეტვა შეუძლებელია.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>დისტანციური მართვა შეწყდა. "საუბრისთვის დაჭერის" ღილაკის ბოლო მდგომარეობა შენარჩუნებულია.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>ჩატი გაუქმდა, რადგან არხი შეიცვალა.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>ჩატი გაუქმდა, რადგან ოთახი შეიცვალა.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>ხელახლა დაკავშირება საკონტროლო სამიზნეზე. ბოლო საკვანძო მდგომარეობა შენარჩუნებულია.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>მზადაა ადგილობრივი არხებისთვის.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>მზადაა ადგილობრივი ოთახებისთვის.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>დატოვეთ დისტანციური რეჟიმი არხის გახსნამდე.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>დატოვეთ დისტანციური რეჟიმი ოთახის გახსნამდე.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>არხის მისამართი ან მოწყობილობის იდენტიფიკაცია არასწორია.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>ოთახის მისამართი ან მოწყობილობის იდენტიფიკაცია არასწორია.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>ადგილობრივი ნებართვის მაღაზია სავსეა.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>არხის ნებართვების შენახვა ვერ მოხერხდა: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>ოთახის ნებართვების შენახვა ვერ მოხერხდა: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>პაროლი შეიძლება შეიცავდეს მაქსიმუმ 1024 UTF-8 ბაიტს და არა საკონტროლო სიმბოლოებს.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>არხის პაროლი ამოღებულია. მოწყობილობის ნებართვები რჩება.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>ოთახის პაროლი ამოღებულია. მოწყობილობის ნებართვები რჩება.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>პაროლის დადასტურება დაკავებულია. გთხოვთ დაელოდოთ მოკლედ.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>არხის პაროლის შენახვა.</translation>
+            <source>Saving room password.</source>
+            <translation>ოთახის პაროლის შენახვა.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>პაროლის შემოწმება.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>დაკავშირებულია, მაგრამ არხის პაროლის შენახვა ვერ მოხერხდა.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>დაკავშირებულია, მაგრამ ოთახის პაროლის შენახვა ვერ მოხერხდა.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>მოწყობილობის იდენტიფიკაცია ჯერ არ არის მზად.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>ადგილობრივი არხის აღმოჩენა მიუწვდომელია: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>ადგილობრივი ოთახის აღმოჩენა მიუწვდომელია: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>მოწყობილობაზე წვდომა %1 პორტზე მიუწვდომელია: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>გაიხსნა საკუთარი არხი.</translation>
+            <source>Own room opened.</source>
+            <translation>გაიხსნა საკუთარი ოთახი.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>საკუთარი არხი დაიხურა.</translation>
+            <source>Own room closed.</source>
+            <translation>საკუთარი ოთახი დაიხურა.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>არხი</translation>
+            <source>Room</source>
+            <translation>ოთახი</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>დაამატეთ ეს არხი ავტომატური შეერთების ჩართვამდე.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>დაამატეთ ეს ოთახი ავტომატური შეერთების ჩართვამდე.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>ეს არხი არ არის შენახული.</translation>
+            <source>This room is not saved.</source>
+            <translation>ეს ოთახი არ არის შენახული.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>მოწყობილობის იდენტიფიკაცია არასწორია.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>უთავო რეჟიმს არ აქვს პირადი არხის მონაწილეობა.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>უთავო რეჟიმს არ აქვს პირადი ოთახის მონაწილეობა.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>კონტროლირებადი მოწყობილობა არ არის დაკავშირებული. შენარჩუნებულია ღილაკის ბოლო დასაჭერი მდგომარეობა.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>ნახული არხი შეიცვალა. სცადეთ ხელახლა.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>ნახული ოთახი შეიცვალა. სცადეთ ხელახლა.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>თანატოლმა არ მოახსენა მოწყობილობაზე სწორი წვდომა.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>მოწყობილობა ხელმისაწვდომია, მაგრამ არხი არ გაუხსნია.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>მოწყობილობა ხელმისაწვდომია, მაგრამ ოთახი არ გაუხსნია.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 ნებადართულია თქვენი არხისთვის.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 ნებადართულია თქვენი ოთახისთვის.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>მოწყობილობის იდენტურობის შემოწმება %1-ზე.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>არხის იდენტურობა ვერ დადასტურდა.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>ოთახის იდენტურობა ვერ დადასტურდა.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>არხის იდენტობა არ ემთხვევა.</translation>
+            <source>The room identity does not match.</source>
+            <translation>ოთახის იდენტობა არ ემთხვევა.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,7 +2368,7 @@
             <translation>დაშიფრული კავშირის დამყარება.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
+            <source>Not joined to a voice room.</source>
             <translation>არ შეუერთდა ხმოვან არხს.</translation>
         </message>
         <message>
@@ -2320,8 +2380,8 @@
             <translation>პაროლი არ მიიღება. შეამოწმეთ და ისევ შეიყვანეთ.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>ეს არხი საჭიროებს პაროლს.</translation>
+            <source>This room requires a password.</source>
+            <translation>ამ ოთახს პაროლი სჭირდება.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>მასპინძლის დამტკიცების მოლოდინში.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>თქვენ წაშალეთ ამ არხიდან. შეგიძლიათ კვლავ შეუერთდეთ.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>თქვენ წაშალეთ ამ ოთახიდან. შეგიძლიათ კვლავ შეუერთდეთ.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>თქვენ დაბლოკილი ხართ ამ არხიდან.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>თქვენ დაბლოკილი ხართ ამ ოთახიდან.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>ეს მოწყობილობა არხშია უფრო ახალი კავშირის საშუალებით.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>ეს მოწყობილობა ოთახშია უფრო ახალი კავშირის საშუალებით.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>შეტყობინების გაგზავნა ვერ მოხერხდა.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>ადგილობრივი არხი ან შეტყობინება მზად არ არის.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>ადგილობრივი ოთახი ან შეტყობინება მზად არ არის.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>არხის მოვლენის შენახვა ვერ მოხერხდა: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>ოთახის მოვლენის შენახვა ვერ მოხერხდა: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>ჰოსტი დაკავებულია. ცოტა ხანში ხელახლა სცადე.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>ყველა საკუთარი არხი იყენებს მოწყობილობის საზიარო პორტს.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>ყველა საკუთარი ოთახი იყენებს მოწყობილობის საზიარო პორტს.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>აქტიური Supporter საშვი იძლევა ათამდე საკუთარ არხს.</translation>
+            <source>Room limit reached.</source>
+            <translation>ოთახების ლიმიტი ამოიწურა.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>საკუთრებაში არსებული არხის პარამეტრები აკლია.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>საკუთრებაში არსებული ოთახის პარამეტრები აკლია.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>არხის მონაცემები ვერ მომზადდა წასაშლელად.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>ოთახის მონაცემები ვერ მომზადდა წასაშლელად.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>არხის საცავი ვერ შეიქმნა.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>ოთახის საცავი ვერ შეიქმნა.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>არხი მიუწვდომელია</translation>
+            <source>Room unavailable</source>
+            <translation>ოთახი მიუწვდომელია</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>აირჩიეთ არხი ამ მასპინძლიდან.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>აირჩიეთ ოთახი ამ მასპინძლიდან.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>საკუთრებაში არსებული არხის არასწორი იდენტიფიკაცია.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>საკუთრებაში არსებული ოთახის არასწორი იდენტიფიკაცია.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>წაშლილი არხის მონაცემები ვერ წაიშალა.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>წაშლილი ოთახის მონაცემები ვერ წაიშალა.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>თანატოლმა მოახსენა არხების არასწორი სია.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>თანატოლმა მოახსენა ოთახების არასწორი სია.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>არხის ნებართვების წაკითხვა ვერ მოხერხდა.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>ოთახის ნებართვების წაკითხვა ვერ მოხერხდა.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,23 +2632,23 @@
             <translation>შეტყობინების არასწორი ვადა.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>საკუთარი არხების არასწორი სია.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>საკუთარი ოთახების არასწორი სია.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>მოთხოვნის არასწორი დაყოვნება.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>შენახული არხების არასწორი სია.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>შენახული ოთახების არასწორი სია.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>შენახული არხი არასწორია.</translation>
+            <source>Invalid saved room.</source>
+            <translation>შენახული ოთახი არასწორია.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>შენახული დაბლოკილი მოწყობილობების ბლოკები არასწორია.</translation>
         </message>
         <message>
@@ -2608,12 +2668,12 @@
             <translation>შენახული მისამართების არასწორი მიბმები.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>შენახული არხის არასწორი პაროლი.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>შენახული ოთახის არასწორი პაროლი.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>შენახული არხის არასწორი ნებართვები.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>შენახული ოთახის არასწორი ნებართვები.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>მხარდაუჭერელი აუდიოკოდეკი</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>ამ არხში საუბარი დაუშვებელია.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>ამ ოთახში საუბარი დაუშვებელია.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>პარამეტრები</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>არხები</translation>
+            <source>Rooms</source>
+            <translation>ოთახები</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>გადიდება</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>ეკრანზე მორგება</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>ჯერ მიმდინარე თამაში დაასრულე.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>შეტყობინებების ნებართვის შემოწმება ვერ მოხერხდა.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>მაგნიტი</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>რაუნდის დრო</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>თამაშის დრო</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>დაწყებისას თავისუფალ ადგილებს ბოტები შეავსებენ.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>დაკავებული</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>უჯრები</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>სკივრები</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>შეჯახებები</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>ზიანი</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>დამარცხებული</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>ფრე</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>დუელები</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>ოქრო</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>ცდები</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>მოხვედრა</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>კუნძულები</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>მოსაცდელი</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>უგრძესი</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>თავისუფალი</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>ქულები</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>იმპულსები</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>რელიკვიები</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>გადარჩენა</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>ამოცნობილი</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>თამაშის დაწყება</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>ხელახლა თამაში</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>ყველა ყველას წინააღმდეგ</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>გუნდები</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>გუნდი</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>დაიცავი გზა %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>მელა</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>გოლიათი</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>გზა %1, ადგილი %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>წაშლა</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>ყლორტი</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>ქარი</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>ჰაერი</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>მიწა</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>ჰაერი და მიწა</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>მშენებლობა</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>კრისტალი %1 · ოქრო %2 · ქულა %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>ცეცხლი</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>ტყის რუკა</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>ყინვა</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>დონე %1 · სიცოცხლე %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>ელვა</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>მზადაა</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>გაყიდვა</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>ტალღის დაწყება</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>ქარიშხალი</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>გაუმჯობესება · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>ტალღა %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>კოშკის აშენება</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>ყინულის ქარიშხალი</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>სიჩქარე</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>მანძილი</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>გაბრუება</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>შხამი</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>სიცოცხლე</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>შეეხე + ან გადაათრიე კუნძულებს შორის.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>სკივრი %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>აირჩიე სამი ბარათი</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>ორმაგი</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>დამალე ხაფანგი სკივრში.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>ჩუმად შეამოწმე სკივრი.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>შემდეგი მოთამაშე ორ სკივრს ხსნის.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>გახსენი სკივრი ან ჯერ ბარათი ითამაშე.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>შეჭყეტა</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>დააგე ხაფანგი</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>შებრუნება</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>შეცვალე სვლის მიმართულება.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>გამოტოვება</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>გამოტოვე შენი სვლა.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>ხაფანგი</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>უსაფრთხოა</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>კომპასი</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>ბლეფი</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>გაცვლა</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>ფარანი</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>ბეჭედი</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>ქრთამი</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>ჩურჩული</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>აჩვენებს ნახევარს ნაკლები ხაფანგით. ↔ თანაბარია.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>ნებისმიერი სკივრი ყველასთვის ხილული კითხვის ნიშნით მონიშნე.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>შემდეგ მოთამაშეს დახურული ბარათების გაცვლა შესთავაზე.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>დათვალე ხაფანგები უშუალოდ მარცხნივ და მარჯვნივ.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>ჩაკეტე სკივრი შენს შემდეგ სვლამდე.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>გადაიხადე ერთი განძი. შემდეგი მოთამაშე პირველი გახსნის.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>გავარდნილ მოთამაშეს შეუძლია სკივრი გირჩიოს.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>როცა მხოლოდ ხაფანგები დარჩება, ახალი სკივრები გამოჩნდება.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>აირჩიე საიდუმლო სიტყვა</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>გასუფთავება</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>გამოიცანი ნახატი</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>ასო ან სიტყვა</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>მოიტანე ორი რელიკვია</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>განალაგე გემები</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>სონარი</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>ფარი</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>სატყუარა</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>თითო ბრძანება ყოველ რაუნდში</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>ჩაძირე მოწინააღმდეგის ფლოტი</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>გემი მეზობელ უჯრაშია</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>სონარი თანაგუნდელის ერთ გასროლას მიმართავს</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>გემების დაუზიანებელი ნაწილები და სატყუარები</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>ბადრაგი ნისლში</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>შეინარჩუნე ბირთვი</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>გაცილება</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>საკონტროლო წერტილი</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>გუნდის მინიშნებები</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>ხატვის ესტაფეტა</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>მოძრავი ნახატები</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>რადიოკოდი</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>ქარიშხლის ხიდი</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>ექო</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>თამაშები</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>ღრუბლების მცველი</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>ბინდის ტყე</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>კუნძულთა სამეფოები</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>მძინარე განძი</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>დახლართული კვალი</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>ნეონის დაჭერობანა</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>რელიკვიების ძიება</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>გადაარჩინე სიტყვა</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>სწრაფი ჩანახატი</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>მარყუჟით ნადირობა</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>ტერიტორია</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>კანის ცვლა</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>ესტაფეტა</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>ჯილდო</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>სიმბიოზი</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>ნაპერწკლების კორომი</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>გადაიტანე ფიგურა ხიდზე</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>მცველი</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>სკაუტი</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>მედიკოსი</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>ტექნიკოსი</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>არქივი</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>მარაგები</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>დაისვენე</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>ფილტრები სუფთაა</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>მაღალი მაჩვენებლები შიგნით</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>გაფრთხილებები ჩვენი გადამცემისგან</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>გუშინდელი ბორანის ბილეთი</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>ახალი თოკები ხიდის ქვეშ</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>სირენა არის დოკ სიგნალი</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>მცენარეები ემთხვევა ლაბორატორიულ ნიმუშებს</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>ყვავილები შეიცავს ანტიდოტს</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>პირველმა ყვავილმა გახსნა საჰაერო საკეტი</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>ბუნკერი</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>სექტორი % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>რაში გამოვიყენოთ დარჩენილი ენერგია?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>ჰაერის ნაკადის შებრუნება</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>სიგნალზე პასუხი</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>ლაბორატორიის მომარაგება</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>დაძარი მატარებელი</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>რელსები ჯერ კიდევ თბილია</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>ხმები მე-3 ბაქანზე</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>ბოლო მატარებელი არ გასულა</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>ორი მინიშნება ემთხვევა</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>ჩართე არქივის დენი</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>გადარჩენა</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>ბაღი</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>კლინიკა</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>ანტენა</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>ზურგჩანთა</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>აფთიაქი</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>ვიზორი</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>ხელთათმანი</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>ძაღლი · პირველ ვიზიტზე 2-ით ნაკლები ზიანი</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>დრონი · იცავს გამოტოვებულ ადგილებს</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>გიდი · ერთი რელეთი ნაკლებია საჭირო</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>დახმარება</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>გაარიდე გადარჩენილები</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>იპოვე წამალი</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>აღადგინე წყალმომარაგება</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>თავიდან ააშენე ბუნკერი</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>გადაარჩინე ჯგუფი SOS პუნქტთან</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>ეწვიე ბანაკს ექიმის როლში</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>მიიტანე მარაგი ბუნკერში</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>ააშენე ოთახი ბუნკერში</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>მინიშნების მისაღებად შეეხე არქივს</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>სამი მინიშნება სახლში მიიტანე</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>დაატრიალე კაბელები ორივე ბოლოს შესაერთებლად</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>დაამთხვიე სიგნალის პიკები</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>მოერიდე წითელ ზონებს</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>საფრთხე ბუნკერის შიგნით იყო</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>ბორანი ჩვენს წასაყვანად დაბრუნდა</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>ყვავილებში წამალია</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>ბოლო მატარებელი ჯერ კიდევ აქაა</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>ყველა სახლში დაბრუნდა</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>თავშესაფარი უძლებს</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>მინიშნებები</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>რელეები</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>შეკეთებები</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>საკვები ილევა. რა გველის გარეთ?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>გაიმეორე სინათლის ციმციმი</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>აანთე ყველა ნათურა. ყოველი ჩამრთველი ცვლის თავის და მეზობელი ნათურების მდგომარეობას.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>დააბალანსე ორივე მხარე</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>მელა · ბანაკში ორ ულუფას პოულობს</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>არქივარიუსი · მინიშნებები ადგილს არ იკავებს</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>მექანიკოსი · რელეებთან ზიანი არ არის</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>მობრუნება</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>ოთხი რაზმი ორ ხაზზე განალაგე</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>ბრძოლები ავტომატურად მიმდინარეობს</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>მტრის ციხე გაანადგურე</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>გემები შენს მარშრუტებს ავტომატურად მიჰყვებიან</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>ყველა კუნძული შეინარჩუნე და ბოლო ფლოტი დაამარცხე</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>ბილიკის გვერდით ააშენე</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>ტალღა იწყება, როცა ყველა მზადაა</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>ერთი ვარსკვლავი, თითოეულ გუნდს ცალკე სიცოცხლე აქვს</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>გადარჩენილები საათის ისრის მიმართულებით შემდეგ გუნდთან მიდიან</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>მეტოქეთა კოშკები ერთმანეთს უტევენ</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>ბოლო გადარჩენილი იმარჯვებს</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>გადაადგილებით ან ისრებით მართე</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>ხილი შეაგროვე და კუდებს მოერიდე</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>ყველაზე მეტი ქულის მქონე იგებს</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>იმოძრავე, დაუმიზნე და მეტოქის მოსანიშნად შეეხე</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>ენერგია შეაგროვე და მოკავშირეები განკურნე</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>დამატებითი ნაბიჯები და ელემენტის შეცვლა მანას ხარჯავს</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>მეტოქისთვის სიტყვა აირჩიე</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>ნაკლები შეცდომა მეტ ქულას იძლევა</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>ხატე, სანამ სხვები გამოიცნობენ</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>ადრე გამოცნობა მეტ ქულას გაძლევს</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>უმაღლესი საშუალო ქულის გუნდი იგებს</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>ქულებისთვის ხიდები დაიკავე</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>ოქროს ხიდი ორმაგად ითვლება</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>მისია შეასრულე და თავსატეხი ამოხსენი</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>ორი მინიშნება პასუხს ამხელს</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>ბოლო გუნდი ან გადარჩენილთა შორის ყველაზე ქულიანები იგებენ</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>რიგრიგობით აირჩიეთ კოშკის ბონუსები. ისინი ჯამდება. გამოტოვებისას თამაში აირჩევს.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>შეაერთე შესაბამისი გასასვლელები. დაასრულე გზები ან შემოსაზღვრე მიწა მცველების დასაბრუნებლად.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>მ_ლა</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>მტერი</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>ბოსი</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>კრისტალი</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>შეკრების ადგილი</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>სასაზღვრო მიწები</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>ციხე</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>ყაზარმა</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>თავლა</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>წისქვილი</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>კოშკი</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>მუშა</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>ჯარისკაცი</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>რაინდი</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>ჯარი</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>ხე</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>ასაშენებლად შეეხეთ თავისუფალ უჯრას</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>წვრთნა ან კვლევა</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>აირჩიეთ ჯარი და შეეხეთ დანიშნულების ადგილს</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>სახერხი</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>სამჭედლო</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>მაგების კოშკი</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>სახელოსნო</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>მშვილდოსანი</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>მაგი</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>მკურნალი</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>კატაპულტა</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>ქანდაკება</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>მეტი</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 წმ მტრის გარეშე</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>დატოვე ერთი მებრძოლი წრეში</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>კალამი</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>ხაზი</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>მართკუთხედი</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>ელიფსი</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>ტექსტი</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>საშლელი</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>მუქი ლურჯი</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>ლურჯი</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>წითელი</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>მწვანე</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>იისფერი</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>ნარინჯისფერი</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>გაუქმება</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>შინაური ცხოველები</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>უკან</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>გავუზიაროთ ეს მისამართი ამ ოთახის ყველა წევრს?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>რეაქციები</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>ნივთები</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>ოთახები</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>მშენებლები</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>შეამოწმეთ ოთახის ზომა, მდებარეობა და უფლებები</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>მქრქალი</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>გლუვი</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>ხორკლიანი</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>პრიალა</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>წინა სურათი</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>შემდეგი სურათი</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>შემთხვევითი სურათი</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>გამეორება</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>აირჩიეთ ადგილი</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>იატაკი</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>კედელი</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>ზემოდან</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>ხალიჩა</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>მონიშნე არე</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>მფლობელობა</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>უჯრა</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>არე</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>მცველის შენახვა</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>მცველის განთავსება</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>თავისუფალია</translation>
         </message>
     </context>
 </TS>

@@ -18,6 +18,7 @@ def check_notices(directory, modules=()):
         text = record.read_text(encoding="utf-8")
         covered.update(re.findall(r"^FileName: \./lib/Qt([^/.]+)\.framework/", text, re.MULTILINE))
         covered.update(re.findall(r"^FileName: \./bin/Qt6([^/.]+)\.dll$", text, re.MULTILINE))
+        covered.update(re.findall(r"^FileName: \./lib/libQt6([^/.]+)\.so\.\d+\.\d+\.\d+$", text, re.MULTILINE))
         for reference in set(re.findall(r"LicenseRef-[A-Za-z0-9.+-]+", text)):
             if not re.search(r"^LicenseID: " + re.escape(reference) + r"\nExtractedText: <text>\S", text, re.MULTILINE):
                 errors.append(f"Missing embedded license text in {record.name}: {reference}")

@@ -19,7 +19,7 @@ on:
 
 permissions:
   actions: read
-  contents: write
+  contents: read
 
 concurrency:
   group: app-delivery
@@ -27,6 +27,7 @@ concurrency:
 
 jobs:
   delivery:
+    name: "🏷️ Release"
     if: inputs.macos_preflight || inputs.chocolatey_version == ''
     uses: ./.github/workflows/delivery.yml
     with:
@@ -35,6 +36,7 @@ jobs:
     secrets: inherit
 
   windows_store:
+    name: "🪟 Microsoft Store"
     needs: delivery
     if: "!inputs.macos_preflight && needs.delivery.outputs.version != ''"
     permissions:
@@ -44,18 +46,18 @@ jobs:
       version: ${{ needs.delivery.outputs.version }}
 
   chocolatey:
+    name: "🍫 Chocolatey"
     needs: delivery
     if: >-
       !cancelled() && !inputs.macos_preflight &&
       (inputs.chocolatey_version != '' || (needs.delivery.result == 'success' && needs.delivery.outputs.version != ''))
     permissions:
       contents: read
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_chocolatey_publish.yml@c8f909cc0d89594f240a8e05208490d5417f9e70
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_chocolatey_publish.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:
       package_id: squadspeak
       display_name: SquadSpeak
       version: ${{ inputs.chocolatey_version || needs.delivery.outputs.version }}
-      release_tag: ${{ inputs.chocolatey_version || needs.delivery.outputs.version }}
       asset_name: squadspeak-windows-x86_64.zip
       executable_path: bin/squadspeak.exe
       project_url: https://yunabraska.github.io/SquadSpeak/

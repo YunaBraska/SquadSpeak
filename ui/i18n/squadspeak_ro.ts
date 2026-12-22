@@ -160,12 +160,8 @@
             <translation>Volumul de ieșire trebuie să fie între 0 și 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Amplificarea participantului trebuie să fie între 0 și 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Volumul participanților trebuie să fie între 0 și 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Volumul participanților trebuie să fie între 0 și 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Confirmă</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Gazde</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Recente</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Sunet primit</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Caută canale</translation>
+            <source>Search rooms</source>
+            <translation>Caută camere</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>Partajați un nume DNS, cum ar fi my-channel.duckdns.org:%1. Routerul sau furnizorul DDNS își păstrează adresa IP actualizată; SquadSpeak rezolvă numele din nou la reconectare.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Pe routerul gazdei, redirecționați portul %2 %1 către gazdă și permiteți-l să treacă prin firewall. Setați o parolă pentru canal.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Pe routerul gazdei, redirecționați portul %2 %1 către gazdă și permiteți-l să treacă prin firewall. Setați o parolă pentru cameră.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Scăzut</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Ocean</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Adaugă la favorite</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Elimină din favorite</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radio</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Tema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Canal salvat</translation>
+            <source>Saved room</source>
+            <translation>Cameră salvat</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Canal indisponibil</translation>
+            <source>Room unavailable</source>
+            <translation>Cameră indisponibil</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Permite controlul de la distanță</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Redu mișcarea</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Animați portrete</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>încă nu există canale în apropiere.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>încă nu există camere în apropiere.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Parola canal nou</translation>
+            <source>New room password</source>
+            <translation>Parola cameră nou</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Parola canalului dvs</translation>
+            <source>Your room password</source>
+            <translation>Parola camerăului dvs</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Îndepărtați</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Eliminați canalul</translation>
+            <source>Remove room</source>
+            <translation>Eliminați camerăul</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>Încercați din nou în %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Adăugați canal</translation>
+            <source>Add room</source>
+            <translation>Adăugați o cameră</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Canal</translation>
+            <source>Room</source>
+            <translation>Cameră</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Controlați un dispozitiv</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Parola canal</translation>
+            <source>Room password</source>
+            <translation>Parola cameră</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>Editați postul</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Opțiuni canal</translation>
+            <source>Room options</source>
+            <translation>Opțiuni cameră</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>O nouă parolă se aplică la următoarea conectare. Membrii conectați rămân.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Adăugați un canal</translation>
+            <source>Add a room</source>
+            <translation>Adăugați o cameră</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Încă nu există canale</translation>
+            <source>No rooms yet</source>
+            <translation>Încă nu există camere</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Accesul aprobat</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Vă aștept canalul</translation>
+            <source>Waiting for your room</source>
+            <translation>Vă aștept camerăul</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>Conectat la voce</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Informații canal</translation>
+            <source>Room info</source>
+            <translation>Informații cameră</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Numele canalului</translation>
+            <source>Room name</source>
+            <translation>Numele camerăului</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>Nume bot de sistem</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Se caută canale din apropiere...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Se caută camere din apropiere...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1 vrea să se alăture %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>ID canal</translation>
+            <source>Room ID</source>
+            <translation>ID cameră</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Creați</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Găzduiește un canal</translation>
+            <source>Host a room</source>
+            <translation>Găzduiește o cameră</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Eliminați propriul canal?</translation>
+            <source>Remove own room?</source>
+            <translation>Eliminați propriul cameră?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Aceasta șterge istoricul acestui canal, imaginile, permisiunile și setările radio.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Aceasta șterge istoricul acestui cameră, imaginile, permisiunile și setările radio.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>Descarcă</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Comenzi PTT, chat și canale. Se folosește microfonul dispozitivului controlat.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Comenzi PTT, chat și camere. Se folosește microfonul dispozitivului controlat.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Conectează celălalt dispozitiv la unul dintre canalele tale, apoi permite-l aici.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Conectează celălalt dispozitiv la unul dintre camerele tale, apoi permite-l aici.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Chat</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Joc</translation>
+            <source>Pin to side</source>
+            <translation>Fixează în lateral</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Postul următor</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Doar echipa</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Întregul cameră</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Birou</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Copiază linkul de invitație</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Doar rețeaua locală</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Acces din internet neverificat</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Invitație</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Public</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Arată adresa</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me vede adresa ta IP. Invitațiile pot fi decodate.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Cameră nouă</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Mută</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 a fost dat afară.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 a fost interzis de pe canal.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 a fost interzis de pe cameră.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Trimite</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Canalul schimbat. Verificați schița înainte de a trimite.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Camerăul schimbat. Verificați schița înainte de a trimite.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Directorul setărilor nu a putut fi creat.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Există ambele profiluri implicite ale serverului. Alege profilul inițial cu --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Acest profil SquadSpeak rulează deja sau nu poate fi blocat.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Telecomanda întreruptă. Ultima stare cheie este reținută.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Chat anulat deoarece canalul s-a schimbat.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Chat anulat deoarece camerăul s-a schimbat.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Reconectare la ținta de control. Ultima stare cheie este reținută.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Pregătit pentru canalele locale.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Pregătit pentru camerele locale.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Părăsiți modul la distanță înainte de a deschide un canal.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Părăsiți modul la distanță înainte de a deschide o cameră.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Adresa canalului sau identitatea dispozitivului este nevalidă.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Adresa camerăului sau identitatea dispozitivului este nevalidă.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>Magazinul local de permisiuni este plin.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Permisiunile canalului nu au putut fi salvate: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Permisiunile camerăului nu au putut fi salvate: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Parola poate conține cel mult 1024 de octeți UTF-8 și nici un caracter de control.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Parola canalului a fost eliminată. Permisiunile dispozitivului rămân.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Parola camerăului a fost eliminată. Permisiunile dispozitivului rămân.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>Verificarea parolei este ocupată. Vă rugăm să așteptați pentru scurt timp.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Se salvează parola canalului.</translation>
+            <source>Saving room password.</source>
+            <translation>Se salvează parola camerăului.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Verificarea parolei.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Conectat, dar parola canalului nu a putut fi salvată.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Conectat, dar parola camerăului nu a putut fi salvată.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>Identitatea dispozitivului nu este încă pregătită.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Descoperirea canalului local nu este disponibilă: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Descoperirea camerăului local nu este disponibilă: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>Accesul dispozitivului pe portul %1 este indisponibil: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Canalul propriu deschis.</translation>
+            <source>Own room opened.</source>
+            <translation>Camerăul propriu deschis.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Canal propriu închis.</translation>
+            <source>Own room closed.</source>
+            <translation>Cameră propriu închis.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Canal</translation>
+            <source>Room</source>
+            <translation>Cameră</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Adăugați acest canal înainte de a activa alăturarea automată.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Adăugați această cameră înainte de a activa alăturarea automată.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Acest canal nu este salvat.</translation>
+            <source>This room is not saved.</source>
+            <translation>Această cameră nu este salvat.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Identitate dispozitiv nevalidă.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Modul fără cap nu are participare personală la canal.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Modul fără cap nu are participare personală la cameră.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>Dispozitivul controlat nu este conectat. Ultima stare de buton de apăsare și vorbire este păstrată.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Canalul vizualizat sa schimbat. Încearcă din nou.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Camerăul vizualizat sa schimbat. Încearcă din nou.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>Peer-ul nu a raportat accesul valid la dispozitiv.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Dispozitivul este accesibil, dar nu a deschis un canal.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Dispozitivul este accesibil, dar nu a deschis o cameră.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 este permis pentru canalul dvs.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 este permis pentru camerăul dvs.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>Se verifică identitatea dispozitivului la %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Identitatea canalului nu a putut fi confirmată.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Identitatea camerăului nu a putut fi confirmată.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Identitatea canalului nu se potrivește.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Identitatea camerăului nu se potrivește.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>Stabilirea conexiunii criptate.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Nu este conectat la un canal vocal.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Nu este conectat la o cameră vocal.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Parola nu este acceptată. Verificați-o și introduceți-o din nou.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Acest canal necesită o parolă.</translation>
+            <source>This room requires a password.</source>
+            <translation>Această cameră necesită o parolă.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>Se așteaptă aprobarea gazdei.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Ai fost eliminat de pe acest canal. Te poți alătura din nou.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Ai fost eliminat de pe această cameră. Te poți alătura din nou.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Accesul la acest canal v-a fost blocat.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Accesul la această cameră v-a fost blocat.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Acest dispozitiv este în canal printr-o conexiune mai nouă.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Acest dispozitiv este în cameră printr-o conexiune mai nouă.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>Mesajul nu a putut fi trimis.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Canalul local sau mesajul nu este gata.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Camerăul local sau mesajul nu este gata.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Evenimentul canalului nu a putut fi salvat: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Evenimentul camerăului nu a putut fi salvat: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>Gazda este ocupată. Încearcă din nou în scurt timp.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Toate canalele proprii folosesc portul partajat al dispozitivului.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Toate camerele proprii folosesc portul partajat al dispozitivului.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Un permis Supporter activ permite până la zece canale proprii.</translation>
+            <source>Room limit reached.</source>
+            <translation>A fost atinsă limita de camere.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>setările unui canal deținut lipsesc.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>setările unui cameră deținut lipsesc.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Datele canalului nu au putut fi pregătite pentru eliminare.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Datele camerăului nu au putut fi pregătite pentru eliminare.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Stocarea canalului nu a putut fi creată.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Stocarea camerăului nu a putut fi creată.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Canal indisponibil</translation>
+            <source>Room unavailable</source>
+            <translation>Cameră indisponibil</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Alegeți un canal de la această gazdă.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Alegeți o cameră de la această gazdă.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Identitate de canal deținută nevalidă.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Identitate de cameră deținută nevalidă.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Datele canalului eliminate nu au putut fi șterse.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Datele camerăului eliminate nu au putut fi șterse.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Peer-ul a raportat o listă de canale nevalidă.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Peer-ul a raportat o listă de camere nevalidă.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Permisiunile canalului nu au putut fi citite.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Permisiunile camerăului nu au putut fi citite.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,24 +2632,24 @@
             <translation>Durată de valabilitate a mesajului nevalidă.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Listă nevalidă a canalelor proprii.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Listă nevalidă a camerelor proprii.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Interval de așteptare nevalid pentru cereri.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Listă de canale salvată nevalidă.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Listă de camere salvată nevalidă.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Canal salvat nevalid.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Cameră salvat nevalid.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Blocări de canale salvate nevalide.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Blocări de camere salvate nevalide.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2608,12 +2668,12 @@
             <translation>Asocierile adreselor salvate sunt nevalide.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Parola canalului salvată este nevalidă.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Parola camerăului salvată este nevalidă.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Permisiunile canalului salvate sunt nevalide.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Permisiunile camerăului salvate sunt nevalide.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>Codec audio neacceptat</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Nu poți vorbi pe acest canal.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Nu poți vorbi pe această cameră.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>Setări</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Canale</translation>
+            <source>Rooms</source>
+            <translation>Camere</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Mărește</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Potrivește pe ecran</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Termină mai întâi jocul curent.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Permisiunea pentru notificări nu a putut fi verificată.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Magnet</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Timp pe rundă</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Durata jocului</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Boții ocupă locurile libere la început.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Capturi</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Celule</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Cufere</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Ciocniri</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Daune</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Învinși</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Egalitate</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Dueluri</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Aur</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Încercări</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Lovituri</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Insule</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Sală</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Lungime</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Liber</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Puncte</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Pulsuri</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relicve</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Salvări</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Ghicite</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Începe jocul</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Joacă din nou</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Fiecare pentru sine</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Echipe</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>echipe</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Apără ruta %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Vulpe</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Uriaș</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Rută %1, loc %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Elimină</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Lăstar</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Vânt</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Aer</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Sol</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Aer și sol</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Construcție</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Cristal %1 · Aur %2 · Scor %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Foc</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Harta pădurii</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Ger</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Nivel %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Fulger</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Gata</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vinde</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Pornește valul</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Furtună</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Îmbunătățește · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Valul %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Construiește un turn</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Furtună de gheață</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Viteză</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Rază</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Amețire</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Otravă</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Viață</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Apasă + sau trage între insule.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Cufăr %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Alege trei cărți</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dublu</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Ascunde o capcană într-un cufăr.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Verifică un cufăr în secret.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Următorul jucător deschide două cufere.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Deschide un cufăr sau joacă întâi o carte.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Privește</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Pune o capcană</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Inversare</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Inversează ordinea jocului.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Sari</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Sari peste tură.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Capcană</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Sigur</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Busolă</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Cacealma</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Schimb</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Felinar</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Sigiliu</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Mită</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Șoaptă</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Arată jumătatea cu mai puține capcane. ↔ înseamnă egal.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Marchează un cufăr cu un ? vizibil tuturor.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Propune următorului jucător un schimb de cărți pe nevăzute.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Numără capcanele imediat la stânga și la dreapta.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Încuie un cufăr până la următoarea ta tură.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Plătește o comoară. Următorul deschide primul.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Un jucător eliminat poate sugera un cufăr.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Când rămân doar capcane apar cufere noi.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Alege cuvântul secret</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Șterge</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Ghicește desenul</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Literă sau cuvânt</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Adu acasă două relicve</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Plasează navele</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Scut</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Momeală</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Un ordin pe rundă</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Scufundă flota inamică</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Navă pe o căsuță alăturată</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonarul ghidează o lovitură a unui coechipier</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Secțiuni intacte de nave și momeli</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Convoi în ceață</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Păstrează nucleul</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Escortă</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Punct de control</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Indicii de la echipă</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Ștafetă de desene</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Carte animată</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Cod radio</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Podul furtunii</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Ecou</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Jocuri</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Straja norilor</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Pădurea înserării</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Regate insulare</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Comoara adormită</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Urmă încâlcită</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Leapșa neon</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Vânătoare de relicve</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Salvează cuvântul</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Schiță rapidă</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Vânătoare în buclă</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Teritoriu</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Năpârlire</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Ștafetă</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Recompensă</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Simbioză</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Dumbrava scânteilor</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Trage o piesă pe un pod</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>gardian</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Cercetaș</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medic</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Tehnician</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arhiva</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Rechizite</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Odihnește-te</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filtrele sunt curate</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Citiri ridicate în interior</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Avertismente de la emițătorul nostru</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Biletul de feribot de ieri</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Funii proaspete sub pod</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sirena este un semnal de andocare</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Plantele se potrivesc cu mostrele de laborator</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Florile conțin un antidot</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Prima înflorire a deschis ecluza</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Buncăr</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sector %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Cum folosim energia rămasă?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Inversează fluxul de aer</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Răspunde la semnal</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Aprovizionează laboratorul</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Pornește trenul</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Șinele sunt încă calde</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Voci pe peronul 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Ultimul tren nu a mai plecat</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Două indicii se potrivesc</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Alimentează arhiva cu energie</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Salvare</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Grădină</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Clinică</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenă</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Rucsac</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Trusă</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Vizieră</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Mănuși</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Câine · cu 2 daune mai puțin la prima vizită</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dronă · protejează locurile omise</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Ghid · e nevoie de un releu mai puțin</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Ajută</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evacuează supraviețuitorii</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Găsește un remediu</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Restabilește alimentarea cu apă</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Reconstruiește buncărul</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Salvează un grup la SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Vizitează tabăra ca medic</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Adu provizii în buncăr</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Construiește o cameră în buncăr</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Atinge arhiva pentru a lua un indiciu</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Adu trei indicii acasă</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Rotește cablurile pentru a conecta ambele capete</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Potrivește vârfurile semnalului</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Evită zonele roșii</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Pericolul era în buncăr</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Feribotul s-a întors după noi</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Florile conțin leacul</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Ultimul tren este încă aici</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Toți au ajuns acasă</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Adăpostul rezistă</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Indicii</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relee</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Reparații</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Mâncarea e pe terminate. Ce ne așteaptă afară?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Repetă licăririle</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Aprinde toate lămpile. Fiecare întrerupător schimbă lampa sa și pe cele vecine.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Echilibrează ambele părți</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Vulpe · găsește două rații în tabără</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arhivist · indiciile nu ocupă spațiu</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mecanic · fără daune la relee</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Rotește</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Așază patru unități pe două linii</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Luptele se desfășoară automat</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Distruge castelul inamic</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Corăbiile urmează automat rutele tale</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Păstrează toate insulele și învinge ultima flotă</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Construiește lângă drum</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Valul începe când toți sunt gata</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>O stea, vieți separate pentru fiecare echipă</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Supraviețuitorii merg în sens orar la următoarea echipă</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Turnurile rivale se atacă între ele</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Ultimul supraviețuitor câștigă</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Condu prin tragere sau cu săgețile</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Adună fructe și evită cozile</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Câștigă cel cu cele mai multe puncte</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Mișcă-te, țintește și atinge pentru a marca adversarul</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Adună energie și vindecă aliații</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Pașii suplimentari și schimbarea elementului costă mană</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Alege un cuvânt pentru adversar</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Mai puține greșeli aduc mai multe puncte</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Desenează în timp ce ceilalți ghicesc</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Dacă ghicești devreme, primești mai multe puncte</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Câștigă echipa cu media cea mai mare</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Ține podurile pentru puncte</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Podul de aur valorează dublu</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Termină misiunea și rezolvă puzzle-ul</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Două indicii dezvăluie răspunsul</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Câștigă ultima echipă sau supraviețuitorii cu cele mai multe puncte</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Alegeți pe rând bonusurile turnurilor. Se cumulează. Dacă sari peste alegere, decide jocul.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Potrivește ieșirile. Încheie traseele sau înconjoară terenurile pentru a recupera paznicii.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>V_lpe</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Inamic</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Șef</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Cristal</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Punct de adunare</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Ținuturi de graniță</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Castel</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Cazarmă</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Grajd</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Moară</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Turn</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Muncitor</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Soldat</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Cavaler</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Armată</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Lemn</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Atinge un teren liber pentru a construi</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Instruire sau cercetare</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Alege trupele și atinge destinația</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Gater</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Fierărie</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Turnul magilor</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Atelier</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Arcaș</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Mag</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Vindecător</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Catapultă</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Statuie</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Mai mult</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s fără inamici</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Ține o unitate în cerc</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Creion</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Linie</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Dreptunghi</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Elipsă</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Text</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Radieră</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Bleumarin</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Albastru</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Roșu</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Verde</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Violet</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Portocaliu</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Anulează</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Animale de companie</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Înapoi</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Distribuiți această adresă tuturor persoanelor din această cameră?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reacții</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Obiecte</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Camere</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Constructori</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Verifică dimensiunea camerei, poziția și permisiunile</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Mat</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Neted</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Aspru</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Lucios</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Imaginea anterioară</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Imaginea următoare</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Imagine aleatorie</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Refă</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Alege un loc</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Podea</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Perete</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Pe obiect</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Covor</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Selectează zona</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Proprietari</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Pătrat</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Regiune</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Păstrează paznicul</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Plasează un paznic</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Liber</translation>
         </message>
     </context>
 </TS>

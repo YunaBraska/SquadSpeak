@@ -1,4 +1,10 @@
 #include "local_channel.hpp"
+#include "channel_wire.hpp"
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#include <QCoreApplication>
+#endif
+#include <QRandomGenerator>
 #include "external_voice.hpp"
 #include "teamspeak_bridge/teamspeak_bridge.h"
 #include "chat_content.hpp"
@@ -34,17 +40,24 @@ constexpr std::array<int, 6> audioBitrates{128, 64, 32, 20, 12, 8};
 // Keep reliable audio bounded below the general write limit while RTP
 // bindings are established.
 constexpr qint64 maximumQueuedAudio = 128 * 1024;
-const QSet<QString> protocolCapabilities{
-    QStringLiteral("udp-audio"), QStringLiteral("udp-screen"), QStringLiteral("adaptive-audio"), QStringLiteral("audio-64"), QStringLiteral("audio-stereo"), QStringLiteral("screen-share"), QStringLiteral("screen-audio"),
-    QStringLiteral("remote-control"), QStringLiteral("extended-retention"), QStringLiteral("private-chat"), QStringLiteral("channel-games")};
+constexpr qsizetype primaryCapabilities = 32;
+const QStringList protocolCapabilities = [] {
+    QStringList capabilities{
+    QStringLiteral("room-management"), QStringLiteral("udp-audio"), QStringLiteral("udp-screen"), QStringLiteral("adaptive-audio"), QStringLiteral("audio-64"), QStringLiteral("audio-stereo"), QStringLiteral("screen-share"), QStringLiteral("screen-audio"),
+    QStringLiteral("binary-chat"), QStringLiteral("office"), QStringLiteral("office-pets"), QStringLiteral("remote-control"), QStringLiteral("extended-retention"), QStringLiteral("private-chat"), QStringLiteral("channel-games")};
+    capabilities.append("office-plan-parts");
+    for (const auto& title : Arcade::titles()) capabilities.append(Arcade::protocols().value(title.id));
+    return capabilities;
+}();
 const QSet<QString> knownMessageTypes{
+    QStringLiteral("roomManagement"),
     QStringLiteral("media"), QStringLiteral("audio"), QStringLiteral("audioAck"), QStringLiteral("audioProbe"), QStringLiteral("audioQuality"),
-    QStringLiteral("privateChat"), QStringLiteral("chat"), QStringLiteral("chatKey"), QStringLiteral("control"), QStringLiteral("controlAck"),
+    QStringLiteral("office"), QStringLiteral("privateChat"), QStringLiteral("chat"), QStringLiteral("chatKey"), QStringLiteral("control"), QStringLiteral("controlAck"),
     QStringLiteral("controlHello"), QStringLiteral("controlPing"), QStringLiteral("controlWait"), QStringLiteral("discover"),
     QStringLiteral("hello"), QStringLiteral("identify"), QStringLiteral("join"), QStringLiteral("password"),
     QStringLiteral("ping"), QStringLiteral("pong"), QStringLiteral("presence"), QStringLiteral("pttState"),
     QStringLiteral("remoteAction"), QStringLiteral("remoteActionResult"), QStringLiteral("remoteImage"),
-    QStringLiteral("remoteImageGet"), QStringLiteral("remoteLevels"), QStringLiteral("remoteOffer"),
+    QStringLiteral("remoteGame"), QStringLiteral("remoteImageGet"), QStringLiteral("remoteLevels"), QStringLiteral("remoteOffer"),
     QStringLiteral("remoteViewAck"), QStringLiteral("remoteViewChunk"), QStringLiteral("remoteViewEnd"),
     QStringLiteral("remoteViewStart"), QStringLiteral("roster"), QStringLiteral("rosterStart"),
     QStringLiteral("rosterChunk"), QStringLiteral("rosterAck"), QStringLiteral("rosterEnd"), QStringLiteral("screenChunk"),
@@ -110,21 +123,27 @@ bool LocalChannel::displayName(const QJsonValue& value) {
 }
 
 bool LocalChannel::parseCapabilities(const QJsonObject& message, QSet<QString>* negotiated) {
-    if (!message.contains("capabilities")) {
-        if (negotiated) negotiated->clear();
-        return true;
-    }
-    const auto value = message.value("capabilities");
-    if (!value.isArray() || value.toArray().size() > 32) return false;
+    if (message.contains("moreCapabilities") && !message.contains("capabilities")) return false;
     static const QRegularExpression name(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9._-]*$"));
     QSet<QString> offered;
-    for (const auto& item : value.toArray()) {
-        if (!item.isString() || item.toString().size() < 1 || item.toString().size() > 64
-            || !name.match(item.toString()).hasMatch())
-            return false;
-        offered.insert(item.toString());
+    if (message.value("capabilities").toArray().size() > primaryCapabilities) return false;
+    for (const auto key : {"capabilities", "moreCapabilities"}) {
+        const auto value = message.value(key);
+        if (value.isUndefined()) continue;
+        if (!value.isArray()) return false;
+        for (const auto& item : value.toArray()) {
+            const auto token = item.toString();
+            if (token.isEmpty() || token.size() > 64 || !name.match(token).hasMatch()) return false;
+            if (protocolCapabilities.contains(token)) offered.insert(token);
+        }
     }
-    if (negotiated) *negotiated = offered & protocolCapabilities;
+    if (negotiated) {
+        *negotiated = std::move(offered);
+        // The released channel-games protocol stands on its own. Arcade
+        // requires both the game's exact rules and the compact transport.
+        if (!negotiated->contains("binary-chat"))
+            for (const auto& game : Arcade::protocols()) negotiated->remove(game);
+    }
     return true;
 }
 
@@ -157,10 +176,13 @@ bool LocalChannel::addressConnectionFailure(QAbstractSocket::SocketError error, 
             || error == QAbstractSocket::NetworkError);
 }
 
-QJsonArray LocalChannel::capabilityAdvertisement() {
-    QJsonArray result;
-    for (const auto& capability : protocolCapabilities) result.append(capability);
-    return result;
+QJsonObject LocalChannel::withCapabilities(QJsonObject message) {
+    // Older readers limit the original array. The optional tail shares the same frame budget.
+    message.insert("capabilities", QJsonArray::fromStringList(protocolCapabilities.first(
+        std::min(primaryCapabilities, protocolCapabilities.size()))));
+    if (protocolCapabilities.size() > primaryCapabilities)
+        message.insert("moreCapabilities", QJsonArray::fromStringList(protocolCapabilities.sliced(primaryCapabilities)));
+    return message;
 }
 
 QString LocalChannel::canonicalEndpointHost(const QString& value) {
@@ -198,13 +220,19 @@ bool LocalChannel::validPresenceDetails(const QJsonObject& message) {
 bool LocalChannel::unknownMessageType(const QString& type) { return !knownMessageTypes.contains(type); }
 
 LocalChannel::LocalChannel(VoiceSession& session, QString storageFile,
-                           std::optional<TlsIdentity> identity, std::function<qint64()> clock, QObject* parent)
-    : LocalChannel(session, std::move(storageFile), std::move(identity), std::move(clock), parent, nullptr, {}) {}
+                           std::optional<TlsIdentity> identity, std::function<qint64()> clock, QObject* parent, bool hostOnly)
+    : LocalChannel(session, std::move(storageFile), std::move(identity), std::move(clock), parent, nullptr, {}, hostOnly) {}
 
 LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::optional<TlsIdentity> identity,
-                           std::function<qint64()> clock, QObject* parent, LocalChannel* service, QString channelId)
+                           std::function<qint64()> clock, QObject* parent, LocalChannel* service, QString channelId, bool hostOnly)
     : QObject(parent), service_(service), channelId_(std::move(channelId)), session_(session), storageFile_(std::move(storageFile)),
       identity_(std::move(identity)), clock_(std::move(clock)) {
+    hostOnly_ = hostOnly;
+    connect(this,&LocalChannel::chatChanged,this,[this] {
+        if (officeHost_ == chatHostId_) return;
+        officeHost_=chatHostId_;
+        emit officeChanged();
+    });
     if (!ready()) status_ = tr("Device identity is not ready yet.");
     bool migrateName = !service_ && !session_.legacyChannelName().isEmpty();
     if (migrateName) channelName_ = session_.legacyChannelName();
@@ -212,7 +240,7 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
     const bool newChannel = !service_ && !storageFile_.isEmpty() && !file.exists();
     if (file.exists()) {
         if (!file.open(QIODevice::ReadOnly) || file.size() > maximumPermissionBytes)
-            throw std::runtime_error(tr("Channel permissions could not be read.").toStdString());
+            throw std::runtime_error(tr("Room permissions could not be read.").toStdString());
         QJsonParseError error;
         const auto document = QJsonDocument::fromJson(file.readAll(), &error);
         file.close();
@@ -224,7 +252,7 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
         if (error.error != QJsonParseError::NoError || !document.isObject()
             || object.value("version").toInt() != 1 || !object.value("approved").isArray()
             || !object.value("attempts").isObject() || !object.value("requestsAllowed").isBool())
-            throw std::runtime_error(tr("Saved channel permissions are invalid.").toStdString());
+            throw std::runtime_error(tr("Saved room permissions are invalid.").toStdString());
         for (const auto value : object.value("approved").toArray()) {
             if (!value.isString() || !validId(value.toString())) throw std::runtime_error(tr("Invalid device permission.").toStdString());
             approved_.insert(value.toString());
@@ -242,12 +270,12 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
         }
         requestsAllowed_ = object.value("requestsAllowed").toBool();
         if (object.contains("ownedChannels")) {
-            if (service_ || !object.value("ownedChannels").isArray() || object.value("ownedChannels").toArray().size() > 9)
-                throw std::runtime_error(tr("Invalid owned channel list.").toStdString());
+            if (service_ || !object.value("ownedChannels").isArray() || object.value("ownedChannels").toArray().size() >= supporterOwnedChannelLimit)
+                throw std::runtime_error(tr("Invalid owned room list.").toStdString());
             for (const auto& value : object.value("ownedChannels").toArray()) {
                 const auto id = value.toString();
                 if (!validId(id) || ownedIds_.contains(id) || id == ownId())
-                    throw std::runtime_error(tr("Invalid owned channel identity.").toStdString());
+                    throw std::runtime_error(tr("Invalid owned room identity.").toStdString());
                 ownedIds_.append(id);
             }
         }
@@ -265,7 +293,7 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
             || (object.contains("messageLifetimeDays") && object.value("messageLifetimeDays").toDouble() != messageLifetimeDays_))
             throw std::runtime_error(tr("Invalid host port or message lifetime.").toStdString());
         if (object.contains("channels") && !object.value("channels").isObject())
-            throw std::runtime_error(tr("Invalid saved channel list.").toStdString());
+            throw std::runtime_error(tr("Invalid saved room list.").toStdString());
         savedChannels_ = object.value("channels").toObject();
         for (auto it = savedChannels_.begin(); it != savedChannels_.end(); ++it) {
             auto entry = it.value().toObject();
@@ -282,7 +310,7 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
                 || port < 1 || port > 65535 || !entry.value("autoJoin").isBool()
                 || (entry.contains("remoteControl") && !entry.value("remoteControl").isBool())
                 || joined < 0 || joined > 9007199254740991LL || entry.value("lastJoined").toDouble(-1) != double(joined))
-                throw std::runtime_error(tr("Invalid saved channel.").toStdString());
+                throw std::runtime_error(tr("Invalid saved room.").toStdString());
         }
         if (object.contains("endpointPins") && !object.value("endpointPins").isObject())
             throw std::runtime_error(tr("Saved address bindings are invalid.").toStdString());
@@ -302,12 +330,12 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
             for (auto it = saved.begin(); it != saved.end(); ++it) {
                 const auto value = QByteArray::fromBase64Encoding(it.value().toString().toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
                 if (!validId(it.key()) || !it.value().isString() || !value || value.decoded.size() < 29 || value.decoded.size() > 1052)
-                    throw std::runtime_error(tr("Saved channel password is invalid.").toStdString());
+                    throw std::runtime_error(tr("Saved room password is invalid.").toStdString());
             }
             if (!validPrivateState(security)) throw std::runtime_error(tr("Invalid chat history.").toStdString());
             security_ = security;
             if (security.contains("blocked") && !security.value("blocked").isObject())
-                throw std::runtime_error(tr("Invalid stored channel blocks.").toStdString());
+                throw std::runtime_error(tr("Invalid stored room blocks.").toStdString());
             const auto blocked = security.value("blocked").toObject();
             for (auto it = blocked.begin(); it != blocked.end(); ++it)
                 if (!validId(it.key()) || !displayName(it.value()))
@@ -349,8 +377,12 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
     maintenanceTimer_.setInterval(1000);
     connect(&maintenanceTimer_, &QTimer::timeout, this, [this] {
         maintainContacts();
+        if (officeLocalEpoch_) syncOfficeClock();
+        if (officeLocalEpoch_ || tvVisible_ || !visibleFrames_.isEmpty() || weatherJob_ || photoJob_ ||
+            std::any_of(owned_.cbegin(),owned_.cend(),[](const auto& channel){ return channel->officeLocalEpoch_ != 0; }))
+            refreshOfficeMedia();
         const auto elapsed = controlClock_.elapsed();
-        if (auto* c = chatClient(); c && c->passwordRequired && c->passwordRetryAt > 0) {
+        if (auto* c = passwordClient(); c && c->passwordRequired && c->passwordRetryAt > 0) {
             if (c->passwordRetryAt <= elapsed) c->passwordRetryAt = 0;
             emit stateChanged();
         }
@@ -405,7 +437,13 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
                 if (c.voice && automaticAttempt_) advanceAutoJoin(false);
                 else { closeClient(c); setClientStatus(c, tr("Host is not responding. Reconnecting."), false); }
             } else if (c.socket->isEncrypted() && elapsed - c.probe >= 2000) {
-                c.probe = elapsed; writeMessage(c.socket, {{"type", "ping"}});
+                c.probe = elapsed;
+                QJsonObject ping{{"type","ping"}};
+                if(c.measureOfficeDelay && !c.officeRooms.isEmpty()) {
+                    ping.insert("office",elapsed);
+                    c.measureOfficeDelay=false;
+                }
+                writeMessage(c.socket,ping);
             }
             if (c.accepted && c.screenAvailable && c.screenWanted && !c.screenSocket) connectScreen(c);
             if (c.passwordAutoRetry && c.passwordRequired && c.passwordRetryAt <= elapsed)
@@ -415,6 +453,7 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
             if (!botSleeping_ && clock_() - botLastActive_ >= 3600000) { botSleeping_ = true; broadcastRoster(); }
             try {
                 if (!service_) maintainPrivate();
+                if (history_->expireBoard(clock_())) refreshBoard();
                 if (history_->expire(clock_())) {
                     for (auto* socket : peers_.keys())
                         if (peers_.value(socket).joined && !peers_.value(socket).controller)
@@ -447,11 +486,22 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
         if (removedImage) { ++imageRevision_; emit imagesChanged(); }
     });
     maintenanceTimer_.start();
+    connect(this,&LocalChannel::hostPasswordSaved,this,&LocalChannel::roomAccessChanged);
     const auto observeContacts = [this] { maintainContacts(true); };
+    connect(this, &LocalChannel::hostParticipantsChanged, this, &LocalChannel::roomAccessChanged);
+    connect(this, &LocalChannel::requestsChanged, this, &LocalChannel::roomAccessChanged);
+    connect(this, &LocalChannel::roomAccessChanged, this, [this] {
+        if (managementQueued_ || peers_.isEmpty()) return;
+        managementQueued_=true;
+        QTimer::singleShot(0,this,[this]{managementQueued_=false;publishManagement();});
+    });
     connect(this, &LocalChannel::hostParticipantsChanged, this, observeContacts);
     connect(this, &LocalChannel::participantsChanged, this, observeContacts);
     connect(this, &LocalChannel::controlChanged, this, observeContacts);
     connect(&externalTimer_, &QTimer::timeout, this, &LocalChannel::pollExternal);
+    snapshotTimer_.setSingleShot(true);
+    snapshotTimer_.setInterval(40);
+    connect(&snapshotTimer_, &QTimer::timeout, this, &LocalChannel::flushMotion);
     controlClock_.start();
     computerTimer_.setSingleShot(true);
     connect(&computerTimer_, &QTimer::timeout, this, &LocalChannel::playComputers);
@@ -478,11 +528,11 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
         if (!remoteChatSocket_) return;
         const auto pending = clients_.value(remotePendingHost_);
         if (pending && !pending->pending.isEmpty()) return;
-        writeMessage(remoteChatSocket_, {{"type", "remoteActionResult"}, {"action", "chat"}, {"ok", false}, {"error", chatError().isEmpty() ? tr("Chat canceled because the channel changed.") : chatError()}});
+        writeMessage(remoteChatSocket_, {{"type", "remoteActionResult"}, {"action", "chat"}, {"ok", false}, {"error", chatError().isEmpty() ? tr("Chat canceled because the room changed.") : chatError()}});
         remoteChatSocket_ = nullptr; remotePendingChat_.clear(); remotePendingHost_.clear();
     });
     const auto changedView = [this] {
-        if (remoteViewPending_) return;
+        if (service_ || hostOnly_ || remoteMode() || remoteViewPending_ || control_.value("controllers").toObject().isEmpty()) return;
         remoteViewPending_ = true;
         QTimer::singleShot(0, this, [this] { remoteViewPending_ = false; sendRemoteView(); });
     };
@@ -490,6 +540,16 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
     connect(this, &LocalChannel::hostsChanged, this, changedView);
     connect(this, &LocalChannel::participantsChanged, this, changedView);
     connect(this, &LocalChannel::chatChanged, this, changedView);
+    connect(this, &LocalChannel::roomAccessChanged, this, changedView);
+    if (!service_ && !hostOnly_) connect(this, &LocalChannel::officeChanged, this, &LocalChannel::updateBedRest);
+    connect(this, &LocalChannel::officeChanged, this, [this] {
+        if (service_ || hostOnly_ || remoteMode() || officeUpdateQueued_ || control_.value("controllers").toObject().isEmpty()) return;
+        officeUpdateQueued_ = true;
+        QTimer::singleShot(0,this,[this] {
+            officeUpdateQueued_=false;
+            sendRemoteView(nullptr,false,true);
+        });
+    });
     const auto imageReady = [this] { for (auto* socket : peers_.keys()) sendRemoteImage(socket); };
     connect(this, &LocalChannel::imagesChanged, this, imageReady);
     connect(this, &LocalChannel::chatChanged, this, imageReady);
@@ -497,27 +557,29 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
     connect(&session_, &VoiceSession::preferencesChanged, this, [this, previousSupporter = session_.supporterEnabled()]() mutable {
         if (previousSupporter != session_.supporterEnabled()) {
             previousSupporter = session_.supporterEnabled();
+            if(officeLocalEpoch_)publishOffice({{"extended",previousSupporter}});
             for (auto* socket : peers_.keys()) sendChatKey(socket);
             if (!service_) publishPrivateContacts();
             emit stateChanged();
         }
         if (!service_ && ready() && hosting()) syncOwnedChannels();
     });
-    if (service_) { controlTimer_.stop(); autoJoinTimer_.stop(); }
     updateControlIntent();
     const auto target = control_.value("target").toObject();
     if (remoteMode() && !target.isEmpty()) controlStatus_ = target.value("blocked").toBool()
         ? tr("Remote control stopped. Request pairing again or return to your own device.")
         : tr("Reconnecting to the control target. The last key state is retained.");
-    QTimer::singleShot(0, this, &LocalChannel::connectControl);
+    if (!hostOnly_ && !service_) QTimer::singleShot(0, this, &LocalChannel::connectControl);
     autoJoinTimer_.setInterval(15000);
     connect(&autoJoinTimer_, &QTimer::timeout, this, [this] {
         if (!joinedHostId_.isEmpty()) return;
         triedAutoJoin_.clear(); tryAutoJoin();
     });
-    if (!service_) autoJoinTimer_.start();
-    QTimer::singleShot(0, this, &LocalChannel::tryAutoJoin);
-    if (ready()) status_ = tr("Ready for local channels.");
+    if (!service_ && !hostOnly_) {
+        autoJoinTimer_.start();
+        QTimer::singleShot(0, this, &LocalChannel::tryAutoJoin);
+    }
+    if (ready()) status_ = tr("Ready for local rooms.");
     if (migrateName && !persist(approved_, attempts_, requestsAllowed_, endpointPins_, control_, security_))
         throw std::runtime_error(status_.toStdString());
     if (newChannel && !migrateName) channelName_ = VoiceSession::suggestedName(true);
@@ -544,6 +606,15 @@ LocalChannel::~LocalChannel() {
 
 LocalChannel::Client* LocalChannel::chatClient() const {
     return clients_.value(chatHostId_).get();
+}
+
+LocalChannel::Client* LocalChannel::passwordClient() const {
+    return pendingDoor_.isEmpty() ? chatClient() : clients_.value(pendingDoor_).get();
+}
+
+QString LocalChannel::status() const {
+    const auto pending=clients_.value(pendingDoor_);
+    return pending ? pending->status : status_;
 }
 
 void LocalChannel::observeMembers(Client& c, const QVariantList& members, bool announce, const QJsonObject& departures) {
@@ -620,21 +691,30 @@ bool LocalChannel::chatPresenceKnown() const {
     const auto* c = chatClient(); return c && c->accepted && (!c->external() || chatReady()) && c->presenceKnown;
 }
 
-bool LocalChannel::passwordRequired() const { const auto* c = chatClient(); return c && c->passwordRequired; }
-bool LocalChannel::passwordSaved() const { return security_.value("saved").toObject().contains(chatHostId_); }
+bool LocalChannel::passwordRequired() const {
+    const auto* c = passwordClient();
+    return c && c->passwordRequired;
+}
+bool LocalChannel::passwordSaved() const {
+    const auto* c = passwordClient();
+    return c && security_.value("saved").toObject().contains(c->id);
+}
 
 bool LocalChannel::submitPassword(const QString& password, bool remember) {
-    auto* c = chatClient(); return c && submitPassword(*c, password, remember);
+    auto* c = passwordClient();
+    return c && submitPassword(*c, password, remember);
 }
 
 bool LocalChannel::setClientStatus(Client& c, QString text, bool result) {
     c.status = std::move(text);
+    if(c.id==pendingDoor_)emit officeChanged();
     if (c.id == chatHostId_ || (chatHostId_.isEmpty() && c.id == joinedHostId_)) status_ = c.status;
     emit stateChanged(); emit hostsChanged(); return result;
 }
 
 void LocalChannel::selectChat(const QString& id) {
     if (chatHostId_ == id) return;
+    if (id != pendingDoor_) cancelDoor();
     if (auto* previous = chatClient(); previous && !previous->external()) {
         previous->messages = {}; previous->historyRequest.clear(); previous->hasOlder = false; previous->hasNewer = false;
         previous->privateImages.clear();
@@ -649,16 +729,38 @@ void LocalChannel::selectChat(const QString& id) {
     emit chatChanged(); emit screenChanged(); emit participantsChanged(); emit stateChanged();
 }
 
-bool LocalChannel::openConnection(const QString& id, const QString& address, int port, bool voice, bool automatic) {
+void LocalChannel::cancelDoor() {
+    if (pendingDoor_.isEmpty()) return;
+    pendingJourney_ = {};
+    if (auto c = clients_.value(std::exchange(pendingDoor_, {}))) {
+        c->reconnectWanted = false;
+        c->passwordRequired = false;
+        c->access = "offline";
+        closeClient(*c);
+    }
+}
+
+bool LocalChannel::openConnection(const QString& id, const QString& address, int port, bool voice, bool automatic,
+                                  const QString& doorOwner, const QString& meeting) {
     if (!ready()) return false;
-    if (hostOnly_ || service_) return setStatus(tr("Headless mode has no personal channel participation."), false);
-    if (remoteMode()) return setStatus(tr("Leave remote mode before opening a channel."), false);
+    if (hostOnly_ || service_) return setStatus(tr("Headless mode has no personal room participation."), false);
+    if (remoteMode()) return setStatus(tr("Leave remote mode before opening a room."), false);
     const auto canonicalAddress = canonicalEndpointHost(address);
     if (!validId(id) || canonicalAddress.isEmpty() || port < 1 || port > 65535)
-        return setStatus(tr("The channel address or device identity is invalid."), false);
+        return setStatus(tr("The room address or device identity is invalid."), false);
     pendingExternalJoin_.clear();
-    if (!voice) {
+    cancelDoor();
+    const bool door = !doorOwner.isEmpty();
+    if (door) {
+        const auto old = clients_.value(id);
+        const auto saved = savedChannels_.value(id).toObject();
+        if (voice || !officeClient() || id == chatHostId_ || (ownChannel(id) && doorOwner != ownId()) ||
+            (old && (old->deviceId != doorOwner || old->external() || !old->privatePeer.isEmpty())) ||
+            (!saved.isEmpty() && (saved.value("deviceId").toString(id) != doorOwner ||
+                                 externalVoiceProvider(saved["protocol"].toString())))) return false;
+    } else if (!voice) {
         if (auto c = clients_.value(id); c && c->socket && (c->accepted || c->access == "pending" || c->passwordRequired)) {
+            c->openedByDoor=false;
             selectChat(id); return true;
         }
     } else {
@@ -676,11 +778,15 @@ bool LocalChannel::openConnection(const QString& id, const QString& address, int
         joinedHostId_ = id;
     }
     auto c = clients_.value(id);
+    const bool doorOnly=door && (!c || c->openedByDoor || (!c->accepted && !c->socket));
     if (c) { c->reconnectWanted = false; closeClient(*c); }
     else {
         c = std::make_shared<Client>(); c->id = id; clients_.insert(id, c);
     }
     c->deviceId = ownChannel(id) ? ownId() : savedChannels_.value(id).toObject().value("deviceId").toString();
+    c->meeting=meeting;
+    c->openedByDoor=doorOnly;
+    if (door) c->deviceId = doorOwner;
     if (c->deviceId.isEmpty()) c->deviceId = discovery_.hosts.value(id).deviceId;
     if (c->deviceId.isEmpty()) c->deviceId = id;
     c->name = discovery_.hosts.contains(id) ? discovery_.hosts.value(id).name
@@ -696,8 +802,9 @@ bool LocalChannel::openConnection(const QString& id, const QString& address, int
                 identity_->deriveKey(context, "channel password"), context));
         }
     } catch (const std::exception& error) { c->access = "error"; return setClientStatus(*c, tr(error.what()), false); }
-    selectChat(id);
-    c->reconnectWanted = true;
+    if (door) pendingDoor_ = id;
+    else selectChat(id);
+    c->reconnectWanted = !door;
     connectClient(*c);
     return true;
 }
@@ -750,6 +857,10 @@ void LocalChannel::closeClients() {
     selectChat({}); clients_.clear(); detachedGame_.clear();
 }
 
+int LocalChannel::ownedChannelLimit() const {
+    return session_.supporterEnabled() ? supporterOwnedChannelLimit : standardOwnedChannelLimit;
+}
+
 QVariantList LocalChannel::ownedChannels() const {
     if (service_) return service_->ownedChannels();
     QVariantList result{{QVariantMap{{"id", channelId()}, {"name", channelName_}, {"hosting", hosting()}}}};
@@ -766,24 +877,25 @@ LocalChannel* LocalChannel::ownChannel(const QString& id) const {
 bool LocalChannel::syncOwnedChannels() {
     if (service_ || !ready()) return false;
     for (const auto& id : ownedIds_) {
-        if (id == ownId()) return setStatus(tr("Invalid owned channel identity."), false);
+        if (id == ownId()) return setStatus(tr("Invalid owned room identity."), false);
         auto child = owned_.value(id);
         if (!child) {
             const auto directory = storageFile_ + ".hosts/" + id;
             if (!QFile::exists(directory) && QFile::exists(directory + ".deleted"))
                 QDir().rename(directory + ".deleted", directory);
-            if (!QFile::exists(directory + "/channel.json")) return setStatus(tr("An owned channel's settings are missing."), false);
-            try { child.reset(new LocalChannel(session_, directory + "/channel.json", identity_, clock_, this, this, id)); }
+            if (!QFile::exists(directory + "/channel.json")) return setStatus(tr("An owned room's settings are missing."), false);
+            try { child.reset(new LocalChannel(session_, directory + "/channel.json", identity_, clock_, this, this, id, hostOnly_)); }
             catch (const std::exception& error) { return setStatus(tr(error.what()), false); }
             owned_.insert(id, child);
             connect(child.get(), &LocalChannel::stateChanged, this, [this] { emit ownedChannelsChanged(); emit hostsChanged(); });
             connect(child.get(), &LocalChannel::requestsChanged, this, &LocalChannel::requestsChanged);
+            connect(child.get(), &LocalChannel::roomAccessChanged, this, &LocalChannel::roomAccessChanged);
             connect(child.get(), &LocalChannel::channelEvent, this, &LocalChannel::channelEvent);
             connect(child.get(), &LocalChannel::hostParticipantsChanged, this, [this] { maintainContacts(true); });
             connect(child.get(), &LocalChannel::screenChanged, this, &LocalChannel::screenChanged);
         }
         child->hostOnly_ = hostOnly_;
-        if (hosting() && session_.supporterEnabled()) {
+        if (hosting()) {
             if (!child->listen(server_.serverAddress(), port())) return setStatus(child->status(), false);
         } else if (child->hosting()) child->stopHost();
     }
@@ -791,30 +903,45 @@ bool LocalChannel::syncOwnedChannels() {
     for (const auto& name : directory.entryList({"*.deleted"}, QDir::Dirs | QDir::NoDotAndDotDot)) {
         const auto id = name.chopped(8);
         if (validId(id) && !ownedIds_.contains(id) && !QDir(directory.filePath(name)).removeRecursively())
-            return setStatus(tr("Removed channel data could not be deleted."), false);
+            return setStatus(tr("Removed room data could not be deleted."), false);
     }
     emit ownedChannelsChanged(); emit hostsChanged(); return true;
 }
 
 QString LocalChannel::addOwnedChannel(const QString& name) {
-    if (service_ || !ready() || !hosting() || !session_.supporterEnabled() || ownedIds_.size() >= 9) {
-        setStatus(tr("An active Supporter pass allows up to ten own channels."), false); return {};
+    return createOwnedChannel(name,{});
+}
+
+QString LocalChannel::createOwnedChannel(const QString& name,const QJsonObject& layout) {
+    if (service_ || !ready() || !hosting()) {
+        setStatus(tr("Room unavailable"), false); return {};
+    }
+    if (ownedIds_.size() + 1 >= ownedChannelLimit()) {
+        setStatus(tr("Room limit reached."), false); return {};
     }
     QString validated;
     try { validated = VoiceSession::validatedName(name); }
     catch (const std::invalid_argument& error) { setStatus(tr(error.what()), false); return {}; }
     const auto id = QString::fromLatin1(TlsIdentity::newKey().toHex());
     const auto directory = storageFile_ + ".hosts/" + id;
-    if (!QDir().mkpath(directory)) { setStatus(tr("Channel storage could not be created."), false); return {}; }
+    if (!QDir().mkpath(directory)) { setStatus(tr("Room storage could not be created."), false); return {}; }
     {
-        LocalChannel child(session_, directory + "/channel.json", identity_, clock_, nullptr, this, id);
+        LocalChannel child(session_, directory + "/channel.json", identity_, clock_, nullptr, this, id, hostOnly_);
         if (!child.setChannelName(validated)) { setStatus(child.status(), false); QDir(directory).removeRecursively(); return {}; }
+    }
+    const auto previousLayouts=extensions_.value("channelLayouts");
+    if(!layout.isEmpty()) {
+        auto layouts=previousLayouts.toObject();
+        layouts.insert(id,layout);
+        extensions_.insert("channelLayouts",layouts);
     }
     ownedIds_.append(id);
     if (!persist(approved_, attempts_, requestsAllowed_, endpointPins_, control_, security_)) {
+        extensions_.insert("channelLayouts",previousLayouts);
         ownedIds_.removeAll(id); QDir(directory).removeRecursively(); return {};
     }
     if (!syncOwnedChannels()) return {};
+    rebuildPlan();
     discovery_.announce(); return id;
 }
 
@@ -834,22 +961,52 @@ bool LocalChannel::removeOwnedChannel(const QString& id) {
     };
     if (!QDir().rename(directory, directory + ".deleted")) {
         if (!reopen()) return false;
-        return setStatus(tr("Channel data could not be prepared for removal."), false);
+        return setStatus(tr("Room data could not be prepared for removal."), false);
     }
     const auto previous = ownedIds_; ownedIds_.removeAll(id);
+    const auto previousLayouts=extensions_.value("channelLayouts");
+    auto layouts=previousLayouts.toObject();
+    layouts.remove(id);
+    for(auto it=layouts.begin();it!=layouts.end();++it) {
+        auto layout=it.value().toObject();
+        bool changed=false;
+        if(layout["parent"]==id) {
+            layout.remove("parent");layout.remove("side");layout.remove("door");layout.remove("back");
+            changed=true;
+        }
+        auto items=layout["items"].toArray();
+        for(int i=int(items.size())-1;i>=0;--i) {
+            const auto pad=items.at(i).toArray();
+            if(pad.at(2)==106 && pad.at(7)==id)items.removeAt(i);
+        }
+        if(items.size()!=layout["items"].toArray().size()) {
+            layout.insert("items",items);
+            changed=true;
+        }
+        auto doors=layout["doors"].toArray();
+        for(int i=int(doors.size())-1;i>=0;--i)if(doors[i].toArray().at(1)==id) {doors.removeAt(i);changed=true;}
+        if(changed) {
+            if(doors.isEmpty())layout.remove("doors");else layout.insert("doors",doors);
+            it.value()=layout;
+        }
+    }
+    extensions_.insert("channelLayouts",layouts);
     auto saved = savedChannels_; saved.remove(id);
     if (!persist(approved_, attempts_, requestsAllowed_, endpointPins_, control_, security_, &saved)) {
         ownedIds_ = previous;
+        extensions_.insert("channelLayouts",previousLayouts);
         if (QDir().rename(directory + ".deleted", directory)) reopen();
         else child->stopHost(); // Startup recovers the retained deletion directory.
         return false;
     }
+    if(joinedHostId_==id)leaveChannel(true);
     closeChat(id); child->stopHost(); owned_.remove(id);
+    rebuildPlan(true);
     // The channel is offline before deleting its private directory. A leftover
     // deletion directory is retried at startup, without restoring access.
     const bool removed = QDir(directory + ".deleted").removeRecursively();
     emit ownedChannelsChanged(); discovery_.announce();
-    return removed || setStatus(tr("Removed channel data could not be deleted."), false);
+    return removed || setStatus(tr("Removed room data could not be deleted."), false);
 }
 
 QJsonArray LocalChannel::channelDirectory() const {
@@ -860,12 +1017,34 @@ QJsonArray LocalChannel::channelDirectory() const {
     return result;
 }
 
+// Keep the first ten entries readable by older clients. Additional entries
+// share the same verified endpoint and are validated with the original list.
+QJsonObject LocalChannel::directoryAdvertisement() const {
+    const auto all = channelDirectory();
+    QJsonArray channels, more;
+    for (qsizetype i = 0; i < all.size(); ++i)
+        (i < 10 ? channels : more).append(all.at(i));
+    QJsonObject result{{"channels", channels}};
+    if (!more.isEmpty()) result.insert("moreChannels", more);
+    return result;
+}
+
+QJsonArray LocalChannel::readChannelDirectory(const QJsonObject& message) {
+    if (!message.value("channels").isArray() ||
+        (message.contains("moreChannels") && !message.value("moreChannels").isArray())) return {};
+    auto channels = message.value("channels").toArray();
+    const auto more = message.value("moreChannels").toArray();
+    if (channels.size() > 10 || more.size() > 22 || (channels.isEmpty() && !more.isEmpty())) return {};
+    for (const auto& entry : more) channels.append(entry);
+    return channels;
+}
+
 bool LocalChannel::receiveDirectory(const QString& device, const QJsonObject& message, const QString& address,
                                     quint16 port, bool direct, bool scanned) {
-    const auto directory = message.contains("channels") ? message.value("channels").toArray()
+    const auto directory = message.contains("channels") ? readChannelDirectory(message)
+        : message.contains("moreChannels") ? QJsonArray{}
         : QJsonArray{QJsonObject{{"id", device}, {"name", message.value("channel")}}};
-    if (!validId(device) || directory.isEmpty() || directory.size() > 10
-        || (message.contains("channels") && !message.value("channels").isArray())) return false;
+    if (!validId(device) || directory.isEmpty()) return false;
     QSet<QString> ids;
     for (const auto& entry : directory) {
         const auto value = entry.toObject(); const auto id = value.value("id").toString();
@@ -935,6 +1114,31 @@ bool LocalChannel::setStatus(QString text, bool result) {
     return result;
 }
 
+bool LocalChannel::nearbyWifi() const {
+#ifdef Q_OS_ANDROID
+    // Older versions require precise location permission for this feature.
+    return QNativeInterface::QAndroidApplication::sdkVersion()>=33;
+#else
+    return false;
+#endif
+}
+
+bool LocalChannel::openNearbyWifi() {
+#ifdef Q_OS_ANDROID
+    if (!nearbyWifi() || hostOnly_ || remoteMode()) return false;
+    const auto context=QNativeInterface::QAndroidApplication::context();
+    QJniEnvironment env;
+    const auto activity=env.findClass("app/squadspeak/Activity");
+    if (!context.isValid() || !activity || !env->IsInstanceOf(context.object(),activity)) return false;
+    context.callMethod<void>("nearbyNetwork",
+        QJniObject::fromString(QCoreApplication::translate("Channels","Local network only")).object<jstring>(),
+        QJniObject::fromString(QCoreApplication::translate("Channels","Stop")).object<jstring>());
+    return true;
+#else
+    return false;
+#endif
+}
+
 bool LocalChannel::initialize(bool hostOnly) {
     hostOnly_ = hostOnly_ || hostOnly;
     if (hostOnly_) {
@@ -962,8 +1166,8 @@ bool LocalChannel::initialize(bool hostOnly) {
         initializing_ = false;
         if (!identity) { setStatus(error, false); return; }
         identity_ = std::move(identity);
-        setStatus(tr("Ready for local channels."));
-        initialize(hostOnly_);
+        setStatus(tr("Ready for local rooms."));
+        initialize();
     });
 }
 
@@ -1139,6 +1343,14 @@ bool LocalChannel::persist(const QSet<QString>& approved, const QHash<QString, A
     if (!service_) object.insert("ownedChannels", QJsonArray::fromStringList(ownedIds_));
     if (!hostName_.isEmpty()) object.insert("hostName", hostName_);
     auto nextSecurity = security;
+    // Removing access also removes any grants. Re-approval starts at defaults.
+    if (approved!=approved_ && nextSecurity.contains("roomRights")) {
+        auto grants=nextSecurity.value("roomRights").toObject();
+        for (auto it=grants.begin();it!=grants.end();) {
+            if (!approved.contains(it.key())) it=grants.erase(it); else ++it;
+        }
+        if (grants.isEmpty()) nextSecurity.remove("roomRights"); else nextSecurity.insert("roomRights",grants);
+    }
     auto lastSeen = security.value("lastSeen").toObject();
     const auto ids = storedContacts(object);
     for (const auto& id : ids) if (!lastSeen.contains(id)) lastSeen.insert(id, clock_());
@@ -1150,7 +1362,9 @@ bool LocalChannel::persist(const QSet<QString>& approved, const QHash<QString, A
         return setStatus(tr("The local permission store is full."), false);
     QSaveFile file(storageFile_);
     if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit())
-        return setStatus(tr("Channel permissions could not be saved: %1").arg(file.errorString()), false);
+        return setStatus(tr("Room permissions could not be saved: %1").arg(file.errorString()), false);
+    const bool accessChanged=approved_!=approved || security_.value("blocked")!=nextSecurity.value("blocked")
+        || security_.value("verifier")!=nextSecurity.value("verifier");
     approved_ = approved;
     attempts_ = attempts;
     requestsAllowed_ = allowed;
@@ -1159,6 +1373,11 @@ bool LocalChannel::persist(const QSet<QString>& approved, const QHash<QString, A
     control_ = control;
     security_ = nextSecurity;
     savedChannels_ = saved;
+    if (accessChanged) {
+        lastVisits_.removeIf([&](auto it) { return !approved_.contains(it.key()); });
+        emit roomAccessChanged();
+    }
+    if(accessChanged && hosting())refreshOfficeAccess();
     updateControlIntent();
     if (wasRemote != remoteMode()) publishRemoteAvailability();
     emit stateChanged();
@@ -1167,7 +1386,7 @@ bool LocalChannel::persist(const QSet<QString>& approved, const QHash<QString, A
 }
 
 int LocalChannel::passwordRetrySeconds() const {
-    const auto* c = chatClient();
+    const auto* c = passwordClient();
     return c ? int(std::max<qint64>(0, c->passwordRetryAt - controlClock_.elapsed() + 999) / 1000) : 0;
 }
 
@@ -1207,6 +1426,10 @@ bool LocalChannel::validHostPassword(const QString& password) {
 }
 
 bool LocalChannel::setHostPassword(const QString& password) {
+    return changePassword(password,{});
+}
+
+bool LocalChannel::changePassword(const QString& password,const QString& actor) {
     if (passwordBusy_) return false;
     if (!validHostPassword(password))
         return setStatus(tr("The password may contain at most 1024 UTF-8 bytes and no control characters."), false);
@@ -1216,7 +1439,7 @@ bool LocalChannel::setHostPassword(const QString& password) {
         for (auto* socket : peers_.keys())
             if (!peers_.value(socket).controller && !peers_.value(socket).joined && !peers_.value(socket).pending
                 && !peers_.value(socket).name.isEmpty()) admitPeer(socket);
-        setStatus(tr("Channel password removed. Device permissions remain."));
+        setStatus(tr("Room password removed. Device permissions remain."));
         emit hostPasswordSaved(true);
         return true;
     }
@@ -1224,8 +1447,9 @@ bool LocalChannel::setHostPassword(const QString& password) {
     try { salt = TlsIdentity::newKey(); }
     catch (const std::exception& error) { return setStatus(tr(error.what()), false); }
     passwordBusy_ = true;
-    if (!hashPassword(password.toUtf8(), salt, [this, salt](QByteArray hash, QString error) {
+    if (!hashPassword(password.toUtf8(), salt, [this, salt, actor](QByteArray hash, QString error) {
         passwordBusy_ = false;
+        if (!actor.isEmpty() && !roomPermission(actor,"configure")) { emit hostPasswordSaved(false); return; }
         if (!error.isEmpty()) { setStatus(error, false); emit hostPasswordSaved(false); return; }
         auto next = security_; next.insert("verifier", QString::fromLatin1((salt + hash).toBase64()));
         if (!persist(approved_, attempts_, requestsAllowed_, endpointPins_, control_, next)) { emit hostPasswordSaved(false); return; }
@@ -1238,7 +1462,7 @@ bool LocalChannel::setHostPassword(const QString& password) {
         passwordBusy_ = false;
         return setStatus(tr("Password verification is busy. Please wait briefly."), false);
     }
-    return setStatus(tr("Saving channel password."));
+    return setStatus(tr("Saving room password."));
 }
 
 void LocalChannel::requirePassword(QSslSocket* socket, qint64 retryMs, bool busy) {
@@ -1314,7 +1538,7 @@ bool LocalChannel::savePassword(Client& c, const QString& password, bool remembe
     } catch (const std::exception& error) { return setClientStatus(c, tr(error.what()), false); }
     auto next = security_; next.insert("saved", saved);
     if (!persist(approved_, attempts_, requestsAllowed_, endpointPins_, control_, next))
-        return setClientStatus(c, tr("Connected, but the channel password could not be saved."), false);
+        return setClientStatus(c, tr("Connected, but the room password could not be saved."), false);
     return true;
 }
 
@@ -1389,7 +1613,7 @@ bool LocalChannel::configureHost(const QJsonObject& configuration) {
         }
     }
     security.insert("blocked", blocked);
-    if (service_ && configuration.contains("port")) return setStatus(tr("All own channels use the device's shared port."), false);
+    if (service_ && configuration.contains("port")) return setStatus(tr("All own rooms use the device's shared port."), false);
     const auto previousHostName = hostName_;
     const auto previousName = channelName_;
     const auto previousBotName = botName_;
@@ -1404,6 +1628,7 @@ bool LocalChannel::configureHost(const QJsonObject& configuration) {
     for (const auto& entry : configuration.value("blockedClients").toArray()) disconnectMember(entry.toString(), "blocked");
     for (const auto& entry : configuration.value("approvedClients").toArray())
         if (!blocked.contains(entry.toString())) applyDecision(entry.toString(), true);
+    if(name!=previousName && hosting()) (service_?service_:this)->rebuildPlan();
     if (days != previousDays) for (auto* socket : peers_.keys()) sendChatKey(socket);
     if (hosting()) { discovery_.announce(); broadcastRoster(); }
     if (hostName_ != previousHostName) {
@@ -1452,15 +1677,19 @@ bool LocalChannel::listen(const QHostAddress& address, quint16 port) {
         hostChatEpoch_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
     } catch (const std::exception& error) { return setStatus(tr(error.what()), false); }
     hosting_ = true;
+    // The host knows its interfaces. A delegated admin only sees the address
+    // of their own connection. Never probe interfaces on every roster update.
+    if (!service_) invitationRoutes_=channelAddresses(channelId());
     botLastActive_ = clock_(); botSleeping_ = false;
     if (!service_ && !syncOwnedChannels()) { stopHost(); return false; }
     discovery_.hosts.insert(channelId(), {channelName_, "127.0.0.1", this->port(), clock_(), false, false, ownId()});
     discovery_.announce();
     emit hostsChanged();
-    return setStatus(tr("Own channel opened."));
+    return setStatus(tr("Own room opened."));
 }
 
 bool LocalChannel::stopHost() {
+    if (clients_.isEmpty()) snapshotTimer_.stop();
     computerTimer_.stop(); computerDue_.clear();
     for (const auto& id : hostGames_.keys()) {
         auto game = hostGames_.find(id);
@@ -1473,13 +1702,16 @@ bool LocalChannel::stopHost() {
     const auto sockets = peers_.keys();
     for (auto* socket : sockets) if (!peers_.value(socket).controller) socket->abort();
     hostGames_.clear();
+    emit pausedGamesChanged();
     computerTimer_.stop(); computerDue_.clear();
+    lastVisits_.clear();
+    emit roomAccessChanged();
     history_.reset(); hostChatKey_.fill(0); hostChatKey_.clear(); hostChatEpoch_.clear();
     discovery_.hosts.remove(channelId());
     if (service_) { service_->discovery_.hosts.remove(channelId()); emit service_->hostsChanged(); }
     emit ownedChannelsChanged();
     emit hostsChanged();
-    return setStatus(tr("Own channel closed."));
+    return setStatus(tr("Own room closed."));
 }
 
 QVariantList LocalChannel::hosts() const {
@@ -1577,7 +1809,7 @@ QVariantList LocalChannel::savedChannels() const {
     for (const auto& c : clients_) {
         if (!c->privatePeer.isEmpty() || entries.contains(c->id) || c->access == "blocked") continue;
         const auto name = discovery_.hosts.contains(c->id) ? discovery_.hosts.value(c->id).name : c->name;
-        entries.insert(c->id, QJsonObject{{"name", name.isEmpty() ? tr("Channel") : name},
+        entries.insert(c->id, QJsonObject{{"name", name.isEmpty() ? tr("Room") : name},
             {"address", c->address}, {"port", c->port}, {"deviceId", c->deviceId}, {"autoJoin", false}, {"lastJoined", 0}});
     }
     QVariantList result;
@@ -1641,7 +1873,7 @@ bool LocalChannel::rememberChannel(Client& c, const QJsonObject& roster) {
 }
 
 bool LocalChannel::setAutoJoin(const QString& id, bool enabled) {
-    if (!savedChannels_.contains(id)) return setStatus(tr("Add this channel before enabling auto-join."), false);
+    if (!savedChannels_.contains(id)) return setStatus(tr("Add this room before enabling auto-join."), false);
     auto next = savedChannels_; auto entry = next.value(id).toObject(); entry.insert("autoJoin", enabled); next.insert(id, entry);
     if (!persist(approved_, attempts_, requestsAllowed_, endpointPins_, control_, security_, &next)) return false;
     if (enabled) { pausedAutoJoin_.remove(id); triedAutoJoin_.remove(id); }
@@ -1649,13 +1881,24 @@ bool LocalChannel::setAutoJoin(const QString& id, bool enabled) {
 }
 
 bool LocalChannel::removeChannel(const QString& id) {
+    // The host's permanent room can be left, but never forgotten as a saved host.
+    if (id == ownId()) return false;
     if (externalVoiceProvider(savedChannels_.value(id).toObject().value("protocol").toString())) {
         const auto device = savedChannels_.value(id).toObject().value("deviceId").toString();
         auto next = savedChannels_;
         for (auto it = next.begin(); it != next.end();)
             if (it.value().toObject().value("deviceId") == device) it = next.erase(it);
             else ++it;
-        if (!persist(approved_, attempts_, requestsAllowed_, endpointPins_, control_, security_, &next)) return false;
+        const auto previous=extensions_.value("phoneNames");
+        auto names=previous.toObject();
+        if (names.contains(device)) {
+            names.remove(device);
+            extensions_.insert("phoneNames",names);
+        }
+        if (!persist(approved_, attempts_, requestsAllowed_, endpointPins_, control_, security_, &next)) {
+            extensions_.insert("phoneNames",previous);
+            return false;
+        }
         if (external_ && external_->id == device) leave();
         for (const auto& key : clients_.keys()) if (clients_.value(key)->deviceId == device) {
             if (chatHostId_ == key) selectChat({});
@@ -1676,11 +1919,11 @@ bool LocalChannel::joinSaved(const QString& id) {
     if (externalVoiceProvider(savedChannels_.value(id).toObject().value("protocol").toString())) return joinExternal(id);
     if (auto c = clients_.value(id); c && !c->privatePeer.isEmpty()) return openSavedChat(id);
     if (const auto* owner = ownChannel(id))
-        return owner->hosting() ? join(id, "127.0.0.1", port()) : setStatus(tr("Channel unavailable"), false);
+        return owner->hosting() ? join(id, "127.0.0.1", port()) : setStatus(tr("Room unavailable"), false);
     if (!savedChannels_.contains(id)) {
         if (auto c = clients_.value(id)) return join(id, c->address, c->port);
     }
-    if (!savedChannels_.contains(id)) return setStatus(tr("This channel is not saved."), false);
+    if (!savedChannels_.contains(id)) return setStatus(tr("This room is not saved."), false);
     const auto [address, port] = channelEndpoint(id);
     return join(id, address, port);
 }
@@ -1709,6 +1952,21 @@ void LocalChannel::advanceAutoJoin(bool pause) {
 
 QVariantList LocalChannel::requests() const {
     QVariantList result;
+    const auto appendPending=[&](const QString& id,const QString& name,const QVariantMap& rights) {
+        for (const auto& entry:rights.value("members").toList()) {
+            auto row=entry.toMap();
+            if (!row.value("pending").toBool()) continue;
+            row.insert("hostId",id);
+            row.insert("hostName",name);
+            result.append(row);
+        }
+    };
+    if (remoteMode()) {
+        const auto room=remoteView_.value("chatHostId").toString();
+        const auto rights=roomManagement(room);
+        appendPending(room,rights.value("name").toString(),rights);
+        return result;
+    }
     QSet<QString> seen;
     for (const auto& peer : peers_) {
         if (!peer.pending || peer.controller || seen.contains(peer.id)) continue;
@@ -1718,6 +1976,8 @@ QVariantList LocalChannel::requests() const {
             {"hostId", channelId()}, {"hostName", channelName_}});
     }
     if (!service_) for (const auto& child : owned_) result.append(child->requests());
+    for (const auto& c:clients_)
+        if (c->accepted && !c->management.isEmpty()) appendPending(c->id,c->name,c->management);
     return result;
 }
 
@@ -1731,32 +1991,72 @@ bool LocalChannel::acceptableCertificateErrors(const QList<QSslError>& errors) {
     });
 }
 
+// Only replaceable movement yields to reliable commands, receipts and chat.
+// Keep one intent per stream, never a queue of already encrypted packets.
+bool LocalChannel::deferMotion(const QSslSocket* socket) {
+    if (!socket || queuedBytes(socket) < 16 * 1024) return false;
+    if (!snapshotTimer_.isActive()) snapshotTimer_.start();
+    return true;
+}
+
+void LocalChannel::flushMotion() {
+    for (const auto& client : std::as_const(clients_)) {
+        auto& c = *client;
+        if (c.pendingMotion.isEmpty() || deferMotion(c.socket)) continue;
+        const auto input = std::exchange(c.pendingMotion, {});
+        if (c.accepted && c.voice && input["id"] == c.gameId) sendChatCommand(c, input);
+    }
+    if (!hosting_) return;
+    sendOfficePositions();
+    for (auto* socket : peers_.keys()) {
+        auto peer = peers_.find(socket);
+        if (peer == peers_.end() || peer->closing ||
+            (!peer->pendingPositions && peer->pendingGame.isEmpty()) || deferMotion(socket)) continue;
+        const auto game = std::exchange(peer->pendingGame, {});
+        const bool positions = std::exchange(peer->pendingPositions, false);
+        if (!game.isEmpty()) publishGame(game, nullptr, {}, socket);
+        if (positions) sendOfficePositions(socket);
+    }
+}
+
 bool LocalChannel::writeMessage(QSslSocket* socket, const QJsonObject& object) {
     return writeEncodedMessage(socket, QJsonDocument(object).toJson(QJsonDocument::Compact));
 }
 
 bool LocalChannel::writeEncodedMessage(QSslSocket* socket, const QByteArray& data) {
     if (!socket || !socket->isEncrypted()) return false;
-    if (data.size() > maximumFrame || queuedBytes(socket) > 4 * maximumFrame) { socket->abort(); return false; }
+    if (data.isEmpty() || data.size() > maximumFrame || queuedBytes(socket) > 4 * maximumFrame) { socket->abort(); return false; }
     QByteArray frame(4, '\0');
     qToBigEndian<quint32>(quint32(data.size()), frame.data());
     frame.append(data);
-    return socket->write(frame) == frame.size();
+    if (socket->write(frame) == frame.size()) return true;
+    // A partial frame would corrupt the length prefix of every subsequent one.
+    socket->abort();
+    return false;
 }
 
 bool LocalChannel::readMessages(QSslSocket* socket, QByteArray& buffer,
-                                const std::function<void(const QJsonObject&)>& receive) {
+                                const std::function<void(const QJsonObject&)>& receive,
+                                const std::function<void(const QByteArray&)>& binary) {
     buffer.append(socket->readAll());
     while (buffer.size() >= 4) {
         const auto size = qFromBigEndian<quint32>(buffer.constData());
         if (!size || size > maximumFrame) { socket->abort(); return false; }
         if (buffer.size() < size + 4) break;
-        QJsonParseError error;
-        const auto message = QJsonDocument::fromJson(buffer.mid(4, size), &error);
+        const auto body = buffer.mid(4, size);
         buffer.remove(0, size + 4);
-        if (error.error != QJsonParseError::NoError || !message.isObject()
-            || !validMessageType(message.object().value("type").toString())) { socket->abort(); return false; }
-        receive(message.object());
+        if (quint8(body.front()) >= 0x80) {
+            if (!binary) { socket->abort(); return false; }
+            binary(body);
+        } else {
+            const auto message = QJsonDocument::fromJson(body).object();
+            const auto type = message.value("type").toString();
+            if (!validMessageType(type) || (type == "office" &&
+                (message.contains("moves") || message["action"].toObject()["op"] == "move"))) {
+                socket->abort(); return false;
+            }
+            receive(message);
+        }
         // Remote EOF leaves readable data open; abort() and a local close stop parsing.
         if (!socket->isOpen() || socket->state() == QAbstractSocket::ClosingState) return false;
     }
@@ -1829,6 +2129,12 @@ void LocalChannel::readPeer(QSslSocket* socket) {
         if (!owner) { socket->abort(); return; }
         if (owner->viewers_.contains(socket)) owner->viewerMessage(socket, message);
         else owner->dispatchMessage(socket, message);
+    }, [socket](const QByteArray& body) {
+        auto* owner = qobject_cast<LocalChannel*>(socket->parent());
+        if (!owner || !owner->peers_.contains(socket)) { socket->abort(); return; }
+        const auto packet = ChannelWire::decode(body, false);
+        if (packet.message.isEmpty()) { socket->abort(); return; }
+        owner->hostMessage(socket, packet.message, packet.sealed);
     });
     auto* owner = qobject_cast<LocalChannel*>(socket->parent());
     if (!owner) return;
@@ -1843,7 +2149,9 @@ void LocalChannel::acceptPeer(QSslSocket* socket) {
     if (!controller && security_.value("blocked").toObject().contains(id)) {
         disconnectMember(id, "blocked"); return;
     }
-    if (!controller && !peers_[socket].joined && id != ownId() && passwordProtected()
+    const auto& meeting=peers_[socket].meeting;
+    if (!meeting.isEmpty() && meeting!=meetingToken()) { finishPeer(socket); return; }
+    if (!controller && !peers_[socket].joined && !managesRooms(id) && meeting.isEmpty() && passwordProtected()
         && peers_[socket].passwordVerified != QByteArray::fromBase64(security_.value("verifier").toString().toLatin1())) {
         requirePassword(socket); return;
     }
@@ -1855,7 +2163,7 @@ void LocalChannel::acceptPeer(QSslSocket* socket) {
     const bool replacingVoice = std::any_of(peers_.cbegin(), peers_.cend(), [&id](const auto& peer) {
         return peer.id == id && peer.joined && !peer.controller && !peer.observer;
     });
-    if (!controller && ((rosterPeers + 2) * 2048 + maximumFrame > maximumSnapshot
+    if (!controller && (rosterPeers >= maximumRosterPeers
             || (!peers_[socket].observer && !replacingVoice && mediaOverloaded()))) {
         const bool wasPending = std::exchange(peers_[socket].pending, false);
         writeMessage(socket, {{"type", "join"}, {"result", "busy"}});
@@ -1865,7 +2173,10 @@ void LocalChannel::acceptPeer(QSslSocket* socket) {
     }
     // One logical device occupies one participant slot even after a fast reconnect.
     for (auto* other : peers_.keys()) {
-        if (other == socket || peers_.value(other).id != id || peers_.value(other).controller != controller) continue;
+        // Until hello routes this connection, it can still belong to any sibling channel.
+        const auto candidate = peers_.constFind(other);
+        if (other == socket || candidate == peers_.cend() || candidate->name.isEmpty() ||
+            candidate->id != id || candidate->controller != controller) continue;
         if (peers_.value(other).joined && !peers_.value(other).controller && !peers_.value(other).observer)
             endGames(id, "disconnected");
         peers_[other].joined = false;
@@ -1879,20 +2190,23 @@ void LocalChannel::acceptPeer(QSslSocket* socket) {
         try { history_->updateProfile(id, peers_[socket].name, peers_[socket].avatar); }
         catch (const std::exception& error) { setStatus(tr(error.what()), false); socket->abort(); return; }
     }
+    if (!controller) lastVisits_.remove(id);
     peers_[socket].joined = true;
     peers_[socket].pending = false;
     peers_[socket].lastSpoke = clock_();
     if (controller) {
         const auto allowed = control_.value("controllers").toObject().value(peers_[socket].id).toObject().value("remote").toBool()
             && (!peers_[socket].capabilitiesAdvertised || peers_[socket].capabilities.contains("remote-control"));
-        writeMessage(socket, {{"type", "control"}, {"result", "accepted"}, {"name", session_.userName()},
-            {"remoteAllowed", allowed}, {"capabilities", capabilityAdvertisement()}});
+        writeMessage(socket, withCapabilities({{"type", "control"}, {"result", "accepted"}, {"name", session_.userName()},
+            {"remoteAllowed", allowed}}));
         if (allowed) sendRemoteView(socket);
-    } else writeMessage(socket, {{"type", "join"}, {"result", "accepted"}, {"adaptiveAudio", peers_[socket].adaptiveAudio}, {"capabilities", capabilityAdvertisement()}});
+    } else writeMessage(socket, withCapabilities({{"type", "join"}, {"result", "accepted"}, {"adaptiveAudio", peers_[socket].adaptiveAudio}}));
     if (wasPending) emit requestsChanged();
     if (!controller) {
         rememberPrivatePeer(socket, true);
         sendChatKey(socket); sendGames(socket); broadcastRoster(); startMedia(socket);
+        if (peers_.contains(socket)) openOffice(socket);
+        if (managesRooms(id) && id!=ownId()) emit roomAccessChanged();
         const auto* device = service_ ? service_ : this;
         if (peers_.value(socket).remoteOffers) writeMessage(socket, {{"type", "remoteOffer"},
             {"allowed", device->control_.value("controllers").toObject().value(id).toObject().value("remote").toBool()
@@ -1901,7 +2215,7 @@ void LocalChannel::acceptPeer(QSslSocket* socket) {
     }
 }
 
-void LocalChannel::hostMessage(QSslSocket* socket, const QJsonObject& message) {
+void LocalChannel::hostMessage(QSslSocket* socket, const QJsonObject& message, const QByteArray& sealed) {
     if (!peers_.contains(socket) || peers_.value(socket).closing) return;
     peers_[socket].lastActivity = controlClock_.elapsed();
     const auto type = message.value("type").toString();
@@ -1917,14 +2231,21 @@ void LocalChannel::hostMessage(QSslSocket* socket, const QJsonObject& message) {
     }
     const auto id = peers_[socket].id;
     if (type == "identify" && peers_[socket].name.isEmpty() && message.value("version").toInt() == 1) {
-        writeMessage(socket, {{"type", "identity"}, {"version", 1}, {"name", channelName_},
-            {"channel", channelName_}, {"hosting", hosting()}, {"channels", channelDirectory()}});
+        QJsonObject response{{"type", "identity"}, {"version", 1}, {"name", channelName_},
+            {"channel", channelName_}, {"hosting", hosting()}};
+        const auto directory = directoryAdvertisement();
+        for (auto it = directory.begin(); it != directory.end(); ++it) response.insert(it.key(), it.value());
+        writeMessage(socket, response);
         finishPeer(socket);
         return;
     }
     if (type == "discover" && peers_[socket].name.isEmpty() && message.value("version").toInt() == 1) {
         QJsonObject response{{"type", "discovery"}, {"version", 1}, {"hosting", hosting()}};
-        if (hosting()) { response.insert("channel", channelName_); response.insert("channels", channelDirectory()); }
+        if (hosting()) {
+            response.insert("channel", channelName_);
+            const auto directory = directoryAdvertisement();
+            for (auto it = directory.begin(); it != directory.end(); ++it) response.insert(it.key(), it.value());
+        }
         writeMessage(socket, response);
         finishPeer(socket);
         return;
@@ -2013,7 +2334,12 @@ void LocalChannel::hostMessage(QSslSocket* socket, const QJsonObject& message) {
         acknowledgeSnapshot(socket, message); return;
     }
     if (type == "ping" && !peers_[socket].name.isEmpty()) {
-        writeMessage(socket, {{"type", "pong"}}); return;
+        QJsonObject reply{{"type","pong"}};
+        if(message["office"].toInteger(-1)>=0 && officeLocalEpoch_ && !peers_[socket].office.isEmpty()) {
+            reply.insert("office",message["office"]);
+            reply.insert("time",officeLocalEpoch_+controlClock_.elapsed());
+        }
+        writeMessage(socket,reply); return;
     }
     if (type == "hello") {
         if (peers_[socket].joined || !peers_[socket].name.isEmpty() || message.value("version").toInt() != 1
@@ -2025,6 +2351,21 @@ void LocalChannel::hostMessage(QSslSocket* socket, const QJsonObject& message) {
             || !parseCapabilities(message, &peers_[socket].capabilities)) { socket->abort(); return; }
         peers_[socket].capabilitiesAdvertised = message.contains("capabilities");
         peers_[socket].audioTier = peers_[socket].bestAudioTier();
+        if(peers_[socket].capabilities.contains("office")) {
+            if(message["doorTarget"].isString() && validId(message["doorTarget"].toString()))
+                peers_[socket].office.insert("doorTarget",message["doorTarget"]);
+            const auto arrival=message["arrivalDoor"].toString();
+            if(arrival.size()<=70 && !arrival.isEmpty())peers_[socket].office.insert("arrivalDoor",arrival);
+            if(message["landing"].toArray().size()==2)
+                peers_[socket].office.insert("landing",message["landing"]);
+            const auto advertised=message["catalog"].toArray(), local=officeLimits();
+            const auto shared=std::min(advertised.size(),local.size());
+            if(shared>=4 && std::all_of(advertised.cbegin(),advertised.cbegin()+shared,
+                    [](const QJsonValue& value){return value.toInt(-1)>=0;})) {
+                for(int i=0;i<shared;++i)
+                    peers_[socket].officeLimits.append(std::min(advertised[i].toInt(-1),local[i].toInt()));
+            }
+        }
         peers_[socket].adaptiveAudio = message.value("adaptiveAudio").toBool()
             && (!peers_[socket].capabilitiesAdvertised || peers_[socket].capabilities.contains("adaptive-audio"));
         const auto advertisedChannel = message.value("channel");
@@ -2045,6 +2386,14 @@ void LocalChannel::hostMessage(QSslSocket* socket, const QJsonObject& message) {
         peers_[socket].address = socket->peerAddress().toString();
         peers_[socket].channel = advertisedChannel.toString();
         peers_[socket].servicePort = quint16(advertisedPort.toInt());
+        if (message.contains("meeting")) {
+            const auto token=message.value("meeting").toString();
+            if (!validId(token) || token!=meetingToken()) {
+                writeMessage(socket,{{"type","join"},{"result","rejected"}});
+                finishPeer(socket); return;
+            }
+            peers_[socket].meeting=token;
+        }
         admitPeer(socket);
         return;
     }
@@ -2052,6 +2401,15 @@ void LocalChannel::hostMessage(QSslSocket* socket, const QJsonObject& message) {
         checkPassword(socket, message); return;
     }
     if (!peers_[socket].joined) { socket->abort(); return; }
+    if (type=="roomManagement") {
+        const auto actor=peers_.value(socket).id;
+        if (!peers_[socket].controller && peers_[socket].capabilities.contains("room-management") &&
+            message.size()==3 && message["action"].isString() && message["value"].isString() &&
+            message["value"].toString().toUtf8().size()<=1024 &&
+            applyManagement(actor,message["action"].toString(),message["value"].toString())) return;
+        writeMessage(socket,{{"type","roomManagement"},{"denied",true}});
+        return;
+    }
     if (type == "media") {
         const auto media = peers_[socket].media;
         if (!media || (message.value("kind") == "source" && message.value("id") != id) || !media->receive(message)) socket->abort();
@@ -2060,6 +2418,19 @@ void LocalChannel::hostMessage(QSslSocket* socket, const QJsonObject& message) {
         auto peer = peers_.find(socket);
         if (peer == peers_.end()) return;
         peer->observer = true; peer->muted = true; peer->relay.reset();
+        if (!peer->office.isEmpty()) {
+            // The local owner keeps their private view and seat while leaving
+            // voice. Everyone else receives the ordinary departure.
+            if(service_ || id!=ownId() || !socket->peerAddress().isLoopback()) {
+                peer->office={};
+                peer->officeHandle=0;
+            }
+            peer->officeMoved=false;
+            peer->pendingPositions=false;
+            publishOffice({{"id",id}});
+            peer=peers_.find(socket);
+            if(peer==peers_.end()) return;
+        }
         const auto invitations = std::exchange(peer->gameInvitations, {});
         for (const auto& invitation : invitations)
             writeChat(socket, {{"kind", "game"}, {"now", std::max(history_->time(), clock_())},
@@ -2092,10 +2463,13 @@ void LocalChannel::hostMessage(QSslSocket* socket, const QJsonObject& message) {
         peers_[socket].avatar = message.value("avatarId").toString(message.value("avatar").toString("mossling"));
         rememberPrivatePeer(socket);
         broadcastRoster();
+    } else if (type == "office" && peers_[socket].capabilities.contains("office")) {
+        if(!editOffice(socket,message.value("action").toObject()) && peers_.contains(socket))
+            writeMessage(socket,{{"type","office"},{"denied",true}});
     } else if (type == "privateChat" && peers_[socket].capabilities.contains("private-chat")) {
         hostPrivate(socket, message.value("payload").toObject());
     } else if (type == "chat") {
-        hostChat(socket, message);
+        hostChat(socket, message, sealed);
     } else if (type == "audio") {
         const auto encoded = message.value("data").toString().toLatin1();
         const auto packet = QByteArray::fromBase64Encoding(encoded, QByteArray::AbortOnBase64DecodingErrors);
@@ -2180,18 +2554,25 @@ void LocalChannel::sampleAudioLink(QSslSocket* socket, int condition) {
 }
 
 void LocalChannel::relayAudio(QSslSocket* socket, const QByteArray& packet, bool screenAudio, int missing) {
-    const auto eligible = [this, screenAudio](const Peer& peer) {
-        return peer.joined && !peer.controller && (screenAudio ? receivesScreenAudio(peer) : !peer.observer);
-    };
-    std::array<bool, audioBitrates.size()> needed{};
-    const auto receivers = peers_.keys();
-    for (auto* other : receivers) {
+    const auto senderId = socket ? peers_[socket].id : musicId();
+    auto receivers = peers_.keys();
+    receivers.removeIf([&](auto* other) {
         const auto& peer = peers_[other];
-        if (other != socket && eligible(peer)) needed[size_t(peer.audioTier)] = true;
+        return other == socket || !peer.joined || peer.controller || (screenAudio ? !receivesScreenAudio(peer) : peer.observer);
+    });
+    // Only microphones belong to teams. Two outsiders share the public channel
+    // unless a different match separates them. Never trust a client-supplied team.
+    if (socket) for (const auto& game : std::as_const(hostGames_)) {
+        if (!game.teamVoice()) continue;
+        const int team = game.teamOf(senderId);
+        receivers.removeIf([&](auto* other) { return game.teamOf(peers_[other].id) != team; });
+        if (team >= 0) break;
     }
+    // The native channel already scopes microphone, music and screen recipients.
+    std::array<bool, audioBitrates.size()> needed{};
+    for (auto* other : receivers) needed[size_t(peers_[other].audioTier)] = true;
     std::array<QByteArray, audioBitrates.size()> packets; packets[0] = packet;
     auto& relay = socket ? peers_[socket].relay : musicRelay_;
-    const auto senderId = socket ? peers_[socket].id : musicId();
     if (std::any_of(needed.begin() + 1, needed.end(), [](bool lower) { return lower; })) {
         try {
             if (!relay) relay = std::make_shared<Relay>();
@@ -2204,7 +2585,6 @@ void LocalChannel::relayAudio(QSslSocket* socket, const QByteArray& packet, bool
     for (auto* other : receivers) {
         if (!peers_.contains(other)) continue;
         const auto& peer = peers_[other];
-        if (other == socket || !eligible(peer)) continue;
         if (screenAudio && peer.capabilities.contains("udp-screen")) startMedia(other);
         if (peer.media) {
             const auto transport = peer.media;
@@ -2228,11 +2608,11 @@ void LocalChannel::admitPeer(QSslSocket* socket) {
         disconnectMember(id, "blocked"); return;
     }
     const auto verifier = QByteArray::fromBase64(security_.value("verifier").toString().toLatin1());
-    if (id != ownId() && !verifier.isEmpty() && peers_[socket].passwordVerified != verifier) {
+    const bool invited=!peers_[socket].meeting.isEmpty();
+    if (!managesRooms(id) && !invited && !verifier.isEmpty() && peers_[socket].passwordVerified != verifier) {
         requirePassword(socket); return;
     }
-    if (hostOnly_) { acceptPeer(socket); return; }
-    if (id == ownId() || approved_.contains(id)) { acceptPeer(socket); return; }
+    if (managesRooms(id) || approved_.contains(id)) { acceptPeer(socket); return; }
     const auto now = clock_();
     for (auto it = requestWindows_.begin(); it != requestWindows_.end();) {
         if (now - it->first >= 30000) it = requestWindows_.erase(it);
@@ -2255,7 +2635,7 @@ void LocalChannel::admitPeer(QSslSocket* socket) {
     const auto count = std::min(previous.count + 1, 6);
     attempts.insert(id, {count, now + std::min<qint64>(600000, 30000LL << (count - 1))});
     if (!persist(approved_, attempts, requestsAllowed_, endpointPins_, control_, security_)) { socket->abort(); return; }
-    if (!requestsAllowed_ || now < previous.next) {
+    if (!requestsAllowed() || now < previous.next) {
         writeMessage(socket, {{"type", "join"}, {"result", "rejected"}, {"retryMs", attempts_[id].next - now}});
         finishPeer(socket);
         return;
@@ -2271,6 +2651,13 @@ bool LocalChannel::decide(const QString& id, bool allow) {
     if (!validId(id)) return setStatus(tr("Invalid device identity."), false);
     if (allow && security_.value("blocked").toObject().contains(id))
         return setStatus(tr("Unblock this member before allowing access."), false);
+    if (allow) for (auto* socket:peers_.keys()) {
+        const auto peer=peers_.value(socket);
+        if (peer.id==id && peer.pending && !peer.meeting.isEmpty() && peer.meeting!=meetingToken()) {
+            finishPeer(socket);
+            return setStatus(tr("Room unavailable"),false);
+        }
+    }
     auto approvals = approved_;
     if (allow) approvals.insert(id); else approvals.remove(id);
     if (!persist(approvals, attempts_, requestsAllowed_, endpointPins_, control_, security_)) return false;
@@ -2294,6 +2681,8 @@ void LocalChannel::applyDecision(const QString& id, bool allow) {
 void LocalChannel::endMembership(const Peer& peer) {
     if (peer.pending) emit requestsChanged();
     if (peer.joined && !peer.controller) {
+        if (hosting() && approved_.contains(peer.id)) lastVisits_.insert(peer.id, {peer.name});
+        if(!peer.observer && !peer.office.isEmpty()) publishOffice({{"id",peer.id}});
         endGames(peer.id, "disconnected");
         closeViewers(peer.id);
         publishPrivateContacts(peer.id);
@@ -2323,6 +2712,8 @@ bool LocalChannel::disconnectMember(const QString& id, const QString& reason) {
     QString voiceName;
     for (auto* socket : peers_.keys()) {
         if (peers_.value(socket).id != id || peers_.value(socket).controller) continue;
+        if (peers_[socket].joined && approved_.contains(id))
+            lastVisits_.insert(id, {peers_[socket].name, reason=="kicked"});
         found = true; member |= peers_[socket].joined;
         if (peers_[socket].joined && !peers_[socket].observer) voiceName = peers_[socket].name;
         peers_[socket].joined = false; peers_[socket].pending = false;
@@ -2360,6 +2751,273 @@ bool LocalChannel::setBlocked(const QString& id, bool blocked) {
     if (!persist(approved_, attempts_, requestsAllowed_, endpointPins_, control_, next)) return false;
     if (blocked) disconnectMember(id, "blocked");
     return true;
+}
+
+bool LocalChannel::setHeadlessOwner(const QString& id) {
+    if (service_ || !hostOnly_ || !validId(id) || id==ownId() || !headlessOwner_.isEmpty() ||
+        security_["blocked"].toObject().contains(id)) return false;
+    headlessOwner_=id;
+    return true;
+}
+
+bool LocalChannel::ownsRooms(const QString& id) const {
+    const auto* root=service_?service_:this;
+    return !id.isEmpty() && (id==ownId() || id==root->headlessOwner_);
+}
+
+bool LocalChannel::managesRooms(const QString& id) const {
+    const auto* root=service_?service_:this;
+    return ownsRooms(id) || (!id.isEmpty() && root->extensions_["roomAdmins"].toArray().contains(id)
+        && !root->security_["blocked"].toObject().contains(id) && !security_["blocked"].toObject().contains(id));
+}
+
+QString LocalChannel::meetingToken() const {
+    const auto nonce=extensions_["meeting"].toString();
+    if (!identity_ || nonce.isEmpty()) return {};
+    try {
+        return QString::fromLatin1(identity_->deriveKey(channelId().toLatin1()+nonce.toLatin1(),
+                                   "SquadSpeak/meeting").toHex());
+    } catch (const std::exception&) { return {}; }
+}
+
+namespace {
+// Only non-default member choices are stored. Room admission always comes first.
+const QStringList roomPermissions{"build","radio","games","moderate","configure"};
+
+}
+
+bool LocalChannel::permitsManagement(const QVariantMap& rights,const QString& action,bool remote) {
+    if (action=="admin" || action=="demote" || action=="delete" || action=="dyndns")
+        return !remote && rights.value("owner").toBool();
+    if (rights.value("admin").toBool()) return true;
+    if (action=="radio" || action=="station") return rights.value("radio").toBool();
+    if (action=="rename" || action=="password" || action=="lifetime" || action=="requests" || action=="bot")
+        return rights.value("configure").toBool();
+    if (action=="kick" || action=="ban" || action=="unban" || action=="approve" || action=="deny")
+        return rights.value("moderate").toBool();
+    return false;
+}
+
+bool LocalChannel::roomPermission(const QString& actor,const QString& permission) const {
+    if (managesRooms(actor)) return true;
+    if (!approved_.contains(actor) || security_.value("blocked").toObject().contains(actor)) return false;
+    return security_.value("roomRights").toObject().value(actor).toObject().value(permission).toBool(permission=="games");
+}
+
+QVariantMap LocalChannel::managementFor(const QString& actor) const {
+    QVariantMap rights;
+    const auto* host=service_?service_:this;
+    const bool admin=managesRooms(actor);
+    if (admin) {
+        rights={{"owner",ownsRooms(actor)},{"admin",true},{"token",meetingToken()},
+                {"dyndns",host->extensions_["dyndns"].toString()}};
+    } else if (approved_.contains(actor) && !security_.value("roomRights").toObject().contains(actor)) {
+        return rights;
+    }
+    for (const auto& permission:roomPermissions) {
+        const bool allowed=admin || roomPermission(actor,permission);
+        if (allowed!=(permission=="games")) rights.insert(permission,allowed);
+    }
+    if (rights.value("configure").toBool() || rights.value("moderate").toBool())
+        rights.insert("name",channelName());
+    if (rights.value("configure").toBool()) {
+        rights.insert("supporter",host->session_.supporterEnabled());
+        rights.insert("protected",passwordProtected());
+        rights.insert("requests",requestsAllowed());
+        rights.insert("lifetime",messageLifetimeDays_);
+        rights.insert("bot",botName_);
+    }
+    return rights;
+}
+
+QVariantMap LocalChannel::roomManagement(const QString& room) const {
+    if (remoteMode()) return remoteView_.value("management").toMap().value(room).toMap();
+    if (const auto* local=ownChannel(room)) return local->managementFor(ownId());
+    const auto c=clients_.value(room);
+    return c && c->accepted ? c->management : QVariantMap{};
+}
+
+// Use the roster's bounded, acknowledged transfer for large access lists.
+// A pending roster supersedes older snapshots, including their permissions.
+void LocalChannel::publishManagement() {
+    if (rosterPending_) return;
+    for (auto* socket:peers_.keys()) {
+        auto it=peers_.find(socket);
+        if (it==peers_.end() || !it->joined || it->closing || it->controller || it->id==ownId() ||
+            !it->capabilities.contains("room-management")) continue;
+        if (!managesRooms(it->id) && !security_.value("roomRights").toObject().contains(it->id) &&
+            !it->lastRoster.contains("management") && !it->snapshotRoster.contains("management")) continue;
+        auto roster=it->pendingRoster.isEmpty() ? (it->snapshotWaiting ? it->snapshotRoster : it->lastRoster) : it->pendingRoster;
+        if (!roster.isEmpty()) sendRoster(socket,roster);
+    }
+}
+
+bool LocalChannel::manageRoom(const QString& room,const QString& action,const QString& value) {
+    if (!validId(room) || action.isEmpty() || action.size()>32 || value.toUtf8().size()>1024) return false;
+    if (remoteMode()) {
+        if (room!=remoteView_.value("chatHostId") || !permitsManagement(roomManagement(room),action,true)) return false;
+        return remoteAction("manage",{{"hostId",room},{"command",action},{"value",value}});
+    }
+    // An owner can administer a room even without an active chat socket.
+    // Local commands and authenticated socket commands enter the same dispatcher.
+    if (auto* local=ownChannel(room)) return local->applyManagement(ownId(),action,value);
+    const auto c=clients_.value(room);
+    if (!c || !c->socket || !c->accepted || !permitsManagement(c->management,action)) return false;
+    if ((action=="kick" || action=="ban" || action=="unban") && (value==ownId() || value==c->deviceId)) return false;
+    return writeMessage(c->socket,{{"type","roomManagement"},{"action",action},{"value",value}});
+}
+
+bool LocalChannel::applyManagement(const QString& actor,const QString& action,const QString& value) {
+    if (!hosting() || !permitsManagement(managementFor(actor),action)) return false;
+    auto* root=service_?service_:this;
+    if (action=="rename") return setChannelName(value);
+    if (action=="password") return changePassword(value,actor);
+    if (action=="bot") return setBotName(value);
+    if (action=="lifetime") return setMessageLifetimeDays(value.toInt());
+    if (action=="requests") return (value=="1" || value=="0") && setRequestsAllowed(value=="1");
+    if (action=="stopGame") return stopPausedGame(value);
+    if (action.startsWith("grant:") || action.startsWith("deny:")) {
+        const auto key=action.section(':',1);
+        const bool enable=action.startsWith("grant:");
+        if (!roomPermissions.contains(key) || !validId(value) || managesRooms(value) ||
+            !approved_.contains(value) || security_.value("blocked").toObject().contains(value)) return false;
+        auto next=security_;
+        auto entries=next.value("roomRights").toObject();
+        auto overrides=entries.value(value).toObject();
+        if (enable==(key=="games")) overrides.remove(key); else overrides.insert(key,enable);
+        if (overrides.isEmpty()) entries.remove(value); else entries.insert(value,overrides);
+        if (entries.isEmpty()) next.remove("roomRights"); else next.insert("roomRights",entries);
+        if (next==security_) return true;
+        if (!persist(approved_,attempts_,requestsAllowed_,endpointPins_,control_,next)) return false;
+        if (key=="build") for (auto& peer:peers_) {
+            if (peer.id!=value || !peer.joined || peer.observer || peer.controller || peer.office.isEmpty() || peer.officeLimits.isEmpty()) continue;
+            peer.office.insert("edit",enable);
+            publishOffice({{"id",value},{"person",peer.office}});
+            break;
+        }
+        emit roomAccessChanged();
+        return true;
+    }
+    if (action=="dyndns") {
+        if (!ownsRooms(actor)) return false;
+        QString host;
+        int port;
+        bool explicitPort;
+        if (!value.isEmpty()) {
+            if (!parseEndpoint(value,host,port,explicitPort).isEmpty() || !QHostAddress(host).isNull()
+                || !host.contains('.') || host.endsWith(".local") || host.endsWith(".localhost")) return false;
+            if (explicitPort) host+=':'+QString::number(port);
+        }
+        if (!root->saveExtension("dyndns",host.isEmpty()?QJsonValue(QJsonValue::Undefined):QJsonValue(host))) return false;
+        emit root->roomAccessChanged();
+        for (const auto& child:root->owned_) emit child->roomAccessChanged();
+        return true;
+    }
+    if (action=="meeting" || action=="revoke") {
+        if (!value.isEmpty()) return false;
+        if (action=="meeting" && !meetingToken().isEmpty()) return true;
+        if (action=="meeting" && actor!=ownId())
+            root->invitationRoutes_=root->channelAddresses(root->channelId());
+        const QJsonValue nonce=action=="meeting" ? QJsonValue(QUuid::createUuid().toString()) : QJsonValue(QJsonValue::Undefined);
+        if (!saveExtension("meeting",nonce)) return false;
+        for (auto* socket:peers_.keys()) {
+            const auto peer=peers_.value(socket);
+            if (!peer.joined && !peer.meeting.isEmpty()) finishPeer(socket);
+        }
+        emit roomAccessChanged();
+        return true;
+    }
+    if (action=="station" && !value.isEmpty() && value.size()<=128 && !value.contains(':')) {
+        emit roomRadioRequested(0,value);
+        return true;
+    }
+    if (action=="radio" && (value=="1" || value=="-1" || value=="0")) {
+        emit roomRadioRequested(value.toInt(),{});
+        return true;
+    }
+    if (action=="create") return !value.trimmed().isEmpty() && !root->addOwnedChannel(value).isEmpty();
+    if (action=="delete") {
+        if (!ownsRooms(actor) || value!=channelId() || !service_) return false;
+        // Removal closes the requesting socket. Finish processing its frame first.
+        QTimer::singleShot(0,this,[this,actor]{
+            if (service_ && ownsRooms(actor)) service_->removeOwnedChannel(channelId());
+        });
+        return true;
+    }
+    if (!validId(value) || ownsRooms(value) || value==actor) return false;
+    if (action=="admin" || action=="demote") {
+        if (!ownsRooms(actor)) return false;
+        auto admins=root->extensions_["roomAdmins"].toArray();
+        if (action=="admin") {
+            if (admins.contains(value) || admins.size()>=64 ||
+                root->security_["blocked"].toObject().contains(value) ||
+                !std::any_of(peers_.cbegin(),peers_.cend(),[&](const Peer& p){
+                    return p.id==value && p.joined && !p.closing && !p.controller && p.capabilities.contains("room-management");
+                })) return false;
+            admins.append(value);
+        } else {
+            const int index=admins.toVariantList().indexOf(value);
+            if (index<0) return false;
+            admins.removeAt(index);
+        }
+        if (!root->saveExtension("roomAdmins",admins)) return false;
+        auto ids=root->ownedIds_;ids.prepend(root->ownId());
+        for (const auto& id:ids) if (auto* target=root->ownChannel(id)) {
+            if (action=="demote") target->disconnectMember(value,"kicked");
+            else for (auto& p:target->peers_) if (p.joined && p.id==value && !p.office.isEmpty() && !p.officeLimits.isEmpty()) {
+                p.office.insert("edit",true);
+                target->publishOffice({{"id",value},{"person",p.office}});
+                break;
+            }
+            emit target->roomAccessChanged();
+        }
+        root->refreshOfficeAccess();
+        return true;
+    }
+    if (managesRooms(value) || (!managesRooms(actor) && roomPermission(value,"moderate"))) return false;
+    if (action=="kick") return kick(value);
+    if (action=="ban" || action=="unban") return setBlocked(value,action=="ban");
+    if (action=="withdraw") return approved_.contains(value) && decide(value,false);
+    if (action=="approve" || action=="deny") {
+        for (const auto& peer:std::as_const(peers_))
+            if (peer.id==value && peer.pending && !peer.controller) return decide(value,action=="approve");
+    }
+    return false;
+}
+
+QVariantList LocalChannel::roomAccess() const {
+    // Host UI only. Never include these roles in the shared participant roster.
+    const auto blocked=security_.value("blocked").toObject();
+    QHash<QString, const Peer*> online;
+    auto ids=approved_;
+    const auto* root=service_?service_:this;
+    for (const auto id:root->extensions_["roomAdmins"].toArray()) ids.insert(id.toString());
+    for (auto it=blocked.constBegin();it!=blocked.constEnd();++it) ids.insert(it.key());
+    for (const auto& peer:peers_) {
+        if (peer.controller || (!peer.pending && !peer.joined)) continue;
+        online.insert(peer.id,&peer);
+        ids.insert(peer.id);
+    }
+    ids.remove(ownId());
+    QVariantList result;
+    result.reserve(ids.size());
+    for (const auto& id:ids) {
+        const auto* peer=online.value(id);
+        const auto last=lastVisits_.value(id);
+        const bool banned=blocked.contains(id);
+        const bool present=peer && peer->joined;
+        const bool canBuild=present && !peer->observer && !peer->office.isEmpty() && !peer->officeLimits.isEmpty();
+        const auto name=peer ? peer->name : banned ? blocked.value(id).toString() : last.name;
+        result.append(QVariantMap{{"id",id},{"name",name.isEmpty()?id.left(12):name},
+            {"avatarId",peer?peer->avatar:QString{}},{"pending",peer && peer->pending},
+            {"online",present},{"blocked",banned},{"approved",!banned && approved_.contains(id)},
+            {"owner",ownsRooms(id)},{"admin",managesRooms(id) && !ownsRooms(id)},
+            {"kicked",!peer && !banned && last.kicked},{"canBuild",canBuild},
+            {"builder",roomPermission(id,"build")},{"radio",roomPermission(id,"radio")},
+            {"games",roomPermission(id,"games")},{"moderate",roomPermission(id,"moderate")},
+            {"configure",roomPermission(id,"configure")}});
+    }
+    return result;
 }
 
 QVariantList LocalChannel::blockedClients() const {
@@ -2432,11 +3090,11 @@ void LocalChannel::acknowledgeSnapshot(QSslSocket* socket, const QJsonObject& me
     auto pending = std::exchange(peer.pendingRoster, {});
     peer.snapshot.clear(); peer.snapshotWaiting = false; peer.snapshotDirty = false;
     if (!writeMessage(socket, {{"type", controller ? "remoteViewEnd" : "rosterEnd"}, {"id", id}})) return;
-    if (controller && dirty) sendRemoteView(socket);
+    if (controller && (dirty || peer.officeDirty)) sendRemoteView(socket,false,!dirty);
     else if (!pending.isEmpty()) sendRoster(socket, pending);
 }
 
-void LocalChannel::sendRoster(QSslSocket* socket, const QJsonObject& roster, QByteArray bytes) {
+void LocalChannel::sendRoster(QSslSocket* socket, QJsonObject roster, QByteArray bytes) {
     auto& peer = peers_[socket];
     if (peer.snapshotWaiting) {
         auto departures = peer.pendingRoster.value("departures").toObject();
@@ -2445,6 +3103,19 @@ void LocalChannel::sendRoster(QSslSocket* socket, const QJsonObject& roster, QBy
         peer.pendingRoster = roster;
         if (!departures.isEmpty()) peer.pendingRoster.insert("departures", departures);
         return;
+    }
+    if (peer.id!=ownId() && peer.capabilities.contains("room-management")) {
+        auto rights=QJsonObject::fromVariantMap(managementFor(peer.id));
+        if (rights.value("admin").toBool()) {
+            const auto* host=service_?service_:this;
+            rights.insert("routes",QJsonArray::fromStringList(host->invitationRoutes_));
+            rights.insert("servicePort",int(host->port()));
+        }
+        if (rights.value("moderate").toBool()) rights.insert("members",QJsonArray::fromVariantList(roomAccess()));
+        if (!rights.isEmpty()) {
+            roster.insert("management",rights);
+            bytes.clear();
+        } else if (roster.contains("management")) { roster.remove("management");bytes.clear(); }
     }
     if (peer.lastRoster == roster) return;
     if (bytes.isEmpty()) bytes = QJsonDocument(roster).toJson(QJsonDocument::Compact);
@@ -2491,14 +3162,16 @@ bool LocalChannel::beginJoin(const QString& id, const QString& address, int port
 }
 
 bool LocalChannel::joinAddress(const QString& endpoint) { return accessAddress(endpoint, AddressAction::Join); }
-bool LocalChannel::openAddress(const QString& endpoint) { return accessAddress(endpoint, AddressAction::Browse); }
+bool LocalChannel::openAddress(const QString& endpoint, bool nativeOnly) {
+    return accessAddress(endpoint, nativeOnly ? AddressAction::Door : AddressAction::Browse);
+}
 bool LocalChannel::approveAddress(const QString& endpoint) { return accessAddress(endpoint, AddressAction::Approve); }
 bool LocalChannel::pairAddress(const QString& endpoint) {
     if (session_.pttInputHeld()) return setControlStatus(tr("Release the held transmit state first."), false);
     return accessAddress(endpoint, AddressAction::Pair);
 }
 
-void LocalChannel::finishDirect() {
+void LocalChannel::finishDirect(bool notify) {
     if (!direct_) return;
     auto* socket = direct_.data();
     direct_ = nullptr;
@@ -2506,23 +3179,19 @@ void LocalChannel::finishDirect() {
     socket->abort();
     socket->deleteLater();
     directBuffer_.clear();
-    emit stateChanged();
+    if (notify) emit stateChanged();
 }
 
-bool LocalChannel::accessAddress(const QString& endpoint, AddressAction action) {
-    if (!ready() || directBusy()) return setStatus(tr("Device access is busy or not ready."), false);
-    auto text = endpoint.trimmed();
-    const bool mayConnectExternal = (action == AddressAction::Browse || action == AddressAction::Join)
-        && !hostOnly_ && !remoteMode();
-    if (mayConnectExternal && text.startsWith("ts3://")) return addTeamSpeak(text);
-    if (mayConnectExternal && text.startsWith("mumble://")) return addMumble(text);
-    QString addressText = text, portText;
-    bool explicitPort = false, bracketed = false;
+QString LocalChannel::parseEndpoint(const QString& text,QString& addressText,int& port,bool& explicitPort) {
+    addressText = text;
+    QString portText;
+    explicitPort = false;
+    bool bracketed = false;
     if (text.startsWith('[')) {
         bracketed = true;
         const auto close = text.indexOf(']');
         if (close < 0 || (close != text.size() - 1 && text.mid(close + 1, 1) != ":"))
-            return setStatus(tr("Enter IPv6 addresses with a port as [address]:port."), false);
+            return tr("Enter IPv6 addresses with a port as [address]:port.");
         addressText = text.mid(1, close - 1);
         explicitPort = close != text.size() - 1;
         if (explicitPort) portText = text.mid(close + 2);
@@ -2531,25 +3200,248 @@ bool LocalChannel::accessAddress(const QString& endpoint, AddressAction action) 
         addressText = text.left(colon); portText = text.mid(colon + 1); explicitPort = true;
     }
     bool validPort = true;
-    const int port = explicitPort ? portText.toInt(&validPort) : defaultPort;
+    port = explicitPort ? portText.toInt(&validPort) : defaultPort;
     const QHostAddress literal(addressText);
     if (text.size() > 300 || !validEndpointHost(addressText)
         || (bracketed && literal.protocol() != QAbstractSocket::IPv6Protocol)
         || !validPort || port < 1 || port > 65535 || (explicitPort && (portText.isEmpty()
             || !std::all_of(portText.begin(), portText.end(), [](QChar c) { return c >= '0' && c <= '9'; }))))
-        return setStatus(tr("Enter a valid host or IP address, optionally with a port from 1 to 65535."), false);
+        return tr("Enter a valid host or IP address, optionally with a port from 1 to 65535.");
     addressText = canonicalEndpointHost(addressText);
+    return {};
+}
+
+namespace {
+constexpr auto invitePrefix = "sq:";
+constexpr auto webInvite = "https://yunabraska.github.io/SquadSpeak/join/#";
+constexpr auto appInvite = "squadspeak://join/#";
+constexpr auto inviteEncoding = QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals;
+}
+
+QVariantMap LocalChannel::channelInvitation(const QString& hostId,const QString& endpoint) const {
+    if(remoteMode() || !validId(hostId)) return {};
+    const auto* owner=ownChannel(hostId);
+    const auto saved=savedChannels_.value(hostId).toObject();
+    if(!owner && externalVoiceProvider(saved["protocol"].toString())) {
+        const auto target=phoneTarget(endpoint,saved["protocol"].toString());
+        if (target.value("device").toString()!=saved["deviceId"].toString()) return {};
+        const QHostAddress ip(target.value("address").toString());
+        const auto address=target.value("address").toString();
+        return {{"code",target.value("code")},{"protocol",QString::fromLatin1(externalVoiceProvider(saved["protocol"].toString())->name)},
+                {"public",ip.isNull() ? address.contains('.') && !address.endsWith(".local") : !localAddress(ip)}};
+    }
+    return encodeInvitation(hostId,{endpoint});
+}
+
+QVariantMap LocalChannel::roomInvitation(const QString& hostId,const QStringList& endpoints) const {
+    if (remoteMode() || !validId(hostId)) return {};
+    if (externalVoiceProvider(savedChannels_[hostId].toObject()["protocol"].toString())) return {};
+    auto routes=endpoints;
+    const auto rights=roomManagement(hostId);
+    routes.append(rights.value("routes").toStringList());
+    auto dns=rights.value("dyndns").toString();
+    if (!dns.isEmpty()) {
+        if (!dns.contains(':') && rights.contains("servicePort"))
+            dns+=':'+rights.value("servicePort").toString();
+        routes.prepend(dns);
+    }
+    return encodeInvitation(hostId,routes);
+}
+
+QVariantMap LocalChannel::encodeInvitation(const QString& hostId,const QStringList& endpoints) const {
+    const auto* owner=ownChannel(hostId);
+    const auto device=owner ? ownId() : savedChannels_.value(hostId).toObject()["deviceId"].toString();
+    if(!validId(device) || (owner && !owner->hosting())) return {};
+    // Keep a single record per reachability class. Temporary IPv6 addresses
+    // and extra virtual adapters should not inflate an invitation indefinitely.
+    QByteArray data;
+    QSet<int> seen;
+    bool external=false;
+    QString protocol;
+    for (const auto& endpoint:endpoints) {
+        QString host;
+        int port;
+        bool explicitPort;
+        if (!parseEndpoint(endpoint.trimmed(),host,port,explicitPort).isEmpty()) return {};
+        if (!explicitPort && owner) port=owner->port();
+        const QHostAddress ip(host);
+        if (!ip.scopeId().isEmpty()) return {};
+        const int family=ip.isNull()?2:ip.protocol()==QAbstractSocket::IPv4Protocol?0:1;
+        const bool local=ip.isNull()?(!host.contains('.') || host.endsWith(".local")):localAddress(ip);
+        const int category=family+(local?3:0);
+        if (seen.contains(category)) continue;
+        seen.insert(category);
+        external|=!local;
+        const bool first=data.isEmpty();
+        // One identity and checksum wrap all routes. Names have a length
+        // prefix. Numeric addresses are fixed size.
+        const bool child=first && hostId!=device;
+        data.append(char((first?0x10:0) | family | (child?4:0) | (port==defaultPort?8:0)));
+        if (first) {
+            data.append(QByteArray::fromHex(device.left(32).toLatin1()));
+            if (child) data.append(QByteArray::fromHex(hostId.left(16).toLatin1()));
+            protocol=family==0?"IPv4":family==1?"IPv6":"DNS";
+        }
+        if (port!=defaultPort) { data.append(char(port>>8));data.append(char(port&255)); }
+        if (family==0) {
+            const quint32 value=ip.toIPv4Address();
+            for(int shift=24;shift>=0;shift-=8) data.append(char(value>>shift));
+        } else if (family==1) {
+            const auto value=ip.toIPv6Address();
+            data.append(reinterpret_cast<const char*>(value.c),16);
+        } else {
+            data.append(char(host.size()));
+            data.append(host.toLatin1());
+        }
+    }
+    if (data.isEmpty() || data.size()>350) return {};
+    const auto check=qChecksum(data);
+    data.append(char(check>>8));data.append(char(check&255));
+    const auto code=QLatin1String(invitePrefix)+QString::fromLatin1(data.toBase64(inviteEncoding));
+    const auto link=QLatin1String(webInvite)+code;
+    const auto token=roomManagement(hostId).value("token").toString();
+    return {{"code",code},{"link",link},{"meeting",token.isEmpty()?QString{}:link+'.'+token},
+            {"public",external},{"protocol",protocol}};
+}
+
+bool LocalChannel::accessAddress(const QString& endpoint, AddressAction action) {
+    if (!ready() || directBusy()) return setStatus(tr("Device access is busy or not ready."), false);
+    auto text = endpoint.trimmed();
+    const bool joining=action==AddressAction::Browse || action==AddressAction::Door || action==AddressAction::Join;
+    QString meeting;
+    for (const auto prefix : {QLatin1String(webInvite),QLatin1String(appInvite)}) {
+        if (!text.startsWith(prefix)) continue;
+        text.remove(0,prefix.size());
+        if (!text.startsWith(invitePrefix) || text.size()>540 || text.contains(' ')) return false;
+        const auto dot=text.indexOf('.');
+        if (dot>=0) {
+            meeting=text.sliced(dot+1);
+            if (action==AddressAction::Door || !validId(meeting)) return false;
+            text.truncate(dot);
+        }
+        break;
+    }
+    const bool invitation=text.startsWith(invitePrefix);
+    QString invitedDevice, invitedChannel;
+    QStringList routes;
+    if(invitation) {
+        const auto invalid=[this]{return setStatus(tr("The room address or device identity is invalid."),false);};
+        if(!joining || hostOnly_ || remoteMode() || text.size()>500) return invalid();
+        const auto encoded=text.sliced(QLatin1String(invitePrefix).size()).remove(' ').toLatin1();
+        const auto data=QByteArray::fromBase64(encoded,QByteArray::Base64UrlEncoding|QByteArray::AbortOnBase64DecodingErrors);
+        if(data.size()<20 || data.toBase64(inviteEncoding)!=encoded ||
+           qChecksum(QByteArrayView(data).chopped(2))!=quint16((quint8(data[data.size()-2])<<8)|quint8(data.back()))) return invalid();
+        const int flags=quint8(data[0]);
+        if((flags&0xf0)!=0x10 || data.size()>352) return invalid();
+        int at=17;
+        invitedDevice=QString::fromLatin1(data.sliced(1,16).toHex());
+        if(flags&4) {
+            if(data.size()<at+8+2) return invalid();
+            invitedChannel=QString::fromLatin1(data.sliced(at,8).toHex());at+=8;
+        } else invitedChannel=invitedDevice;
+        const int end=int(data.size())-2;
+        QSet<int> seen;
+        QStringList localRoutes;
+        int tag=flags;
+        for (;;) {
+            const int family=tag&3;
+            if (family==3) return invalid();
+            int port=defaultPort;
+            if (!(tag&8)) {
+                if (at+2>end) return invalid();
+                port=(quint8(data[at])<<8)|quint8(data[at+1]);at+=2;
+                if (!port || port==defaultPort) return invalid();
+            }
+            if (at>=end) return invalid();
+            const int length=family==0?4:family==1?16:quint8(data[at++]);
+            if (!length || at+length>end) return invalid();
+            QString host;
+            if (family==0) {
+                quint32 value=0;
+                for(int i=0;i<4;++i) value=(value<<8)|quint8(data[at+i]);
+                host=QHostAddress(value).toString();
+            } else if (family==1) {
+                Q_IPV6ADDR value;
+                std::copy_n(reinterpret_cast<const quint8*>(data.constData()+at),16,value.c);
+                host=QHostAddress(value).toString();
+            } else {
+                host=QString::fromLatin1(data.sliced(at,length));
+                if (canonicalEndpointHost(host)!=host || !QHostAddress(host).isNull()) return invalid();
+            }
+            if (!validEndpointHost(host)) return invalid();
+            at+=length;
+            const bool local=family==2 ? (!host.contains('.') || host.endsWith(".local")) : localAddress(QHostAddress(host));
+            const int category=family+(local?3:0);
+            if (seen.contains(category)) return invalid();
+            seen.insert(category);
+            const auto route=(family==1?'['+host+']':host)+':'+QString::number(port);
+            (local?localRoutes:routes).append(route);
+            if (at==end) break;
+            tag=quint8(data[at++]);
+            if (tag&~0x0b) return invalid();
+        }
+        // Prefer directly connected subnets. Keep other private
+        // routes as a last resort for routed VPNs without LAN discovery.
+        QStringList preferred;
+        if (!localRoutes.isEmpty() && !routes.isEmpty()) {
+            const auto interfaces=QNetworkInterface::allInterfaces();
+            for (const auto& route:std::as_const(localRoutes)) {
+                QString host;int port;bool explicitPort;
+                parseEndpoint(route,host,port,explicitPort);
+                const QHostAddress ip(host);
+                for (const auto& iface:interfaces) {
+                    if (!iface.flags().testFlag(QNetworkInterface::IsUp)) continue;
+                    for (const auto& entry:iface.addressEntries())
+                        if (entry.prefixLength()>0 && ip.isInSubnet(entry.ip(),entry.prefixLength())) {
+                            preferred.append(route); break;
+                        }
+                }
+            }
+        }
+        routes=preferred+routes+localRoutes;
+        if (endpoint.contains("#sq:")) {
+            const auto now=clock_();
+            for (auto it=discovery_.hosts.cbegin();it!=discovery_.hosts.cend();++it) {
+                if (it->direct || !it->fresh || now-it->seen>6000 || !it.key().startsWith(invitedChannel) ||
+                    !it->deviceId.startsWith(invitedDevice) || !localAddress(QHostAddress(it->address))) continue;
+                routes.prepend((it->address.contains(':')?'['+it->address+']':it->address)+':'+QString::number(it->port));
+                break;
+            }
+        }
+        routes.removeDuplicates();
+    } else routes.append(text);
+    return checkAddress(action,invitedDevice,invitedChannel,meeting,routes);
+}
+
+bool LocalChannel::checkAddress(AddressAction action,const QString& invitedDevice,const QString& invitedChannel,
+                                const QString& meeting,QStringList routes) {
+    const auto text=routes.takeFirst();
+    const bool invitation=!invitedDevice.isEmpty();
+    const bool joining=action==AddressAction::Browse || action==AddressAction::Door || action==AddressAction::Join;
+    // Looking up a door must never switch voice to a different provider.
+    const bool mayConnectExternal = !invitation && joining && action != AddressAction::Door && !hostOnly_ && !remoteMode();
+    if (text.startsWith("ts:") || text.startsWith("mu:"))
+        return mayConnectExternal && (text.startsWith("ts:") ? addTeamSpeak(text) : addMumble(text));
+    if (mayConnectExternal && text.startsWith("ts3://")) return addTeamSpeak(text);
+    if (mayConnectExternal && text.startsWith("mumble://")) return addMumble(text);
+    QString addressText;
+    int port;
+    bool explicitPort;
+    const auto error=parseEndpoint(text,addressText,port,explicitPort);
+    if(!error.isEmpty()) return setStatus(error,false);
     const QString key = endpointKey(addressText, quint16(port));
     const auto expected = endpointPins_.value(key);
-    if (mayConnectExternal && expected.isEmpty()) {
+    if ((mayConnectExternal || action == AddressAction::Door) && expected.isEmpty()) {
         // A pinned external endpoint already has an authenticated protocol.
         // Reuse it before discovery can reveal the native client identity.
         for (auto it = savedChannels_.constBegin(); it != savedChannels_.constEnd(); ++it) {
             const auto entry = it.value().toObject();
             const auto* provider = externalVoiceProvider(entry.value("protocol").toString());
             if (provider && entry.value("address").toString() == addressText && entry.value("port").toInt() == port
-                && security_.value(QLatin1String(provider->pins)).toObject().contains(entry.value("deviceId").toString()))
+                && security_.value(QLatin1String(provider->pins)).toObject().contains(entry.value("deviceId").toString())) {
+                if (!mayConnectExternal) return setStatus(tr("The room address or device identity is invalid."), false);
                 return joinExternal(it.key(), {}, false);
+            }
         }
     }
     auto* socket = new QSslSocket(this);
@@ -2564,9 +3456,9 @@ bool LocalChannel::accessAddress(const QString& endpoint, AddressAction action) 
         probeExternal(addressText, quint16(explicitPort ? port : 64738), quint16(explicitPort ? port : 9987));
         return true;
     };
-    const auto identityMatches = [socket, expected] {
+    const auto identityMatches = [socket, expected, invitedDevice] {
         const auto id = TlsIdentity::peerId(socket->peerCertificate());
-        return validId(id) && (expected.isEmpty() || id == expected);
+        return validId(id) && (expected.isEmpty() || id == expected) && id.startsWith(invitedDevice);
     };
     connect(socket, &QSslSocket::sslErrors, this, [this, socket, identityMatches](const QList<QSslError>& errors) {
         socket->setProperty("squadTlsSeen", true);
@@ -2588,7 +3480,7 @@ bool LocalChannel::accessAddress(const QString& endpoint, AddressAction action) 
             if (direct_ == socket) writeMessage(socket, {{"type", "identify"}, {"version", 1}});
         });
     });
-    connect(socket, &QSslSocket::readyRead, this, [this, socket, key, addressText, port, action, mayConnectExternal, expected] {
+    connect(socket, &QSslSocket::readyRead, this, [this, socket, key, addressText, port, action, mayConnectExternal, expected, invitedChannel, meeting] {
         if (direct_ != socket) return;
         if (directBuffer_.isEmpty() && socket->bytesAvailable() < 6) return;
         if (directBuffer_.isEmpty() && mumbleGreeting(socket->peek(6))) {
@@ -2600,7 +3492,7 @@ bool LocalChannel::accessAddress(const QString& endpoint, AddressAction action) 
             return;
         }
         auto buffer = std::move(directBuffer_);
-        readMessages(socket, buffer, [this, socket, key, addressText, port, action](const QJsonObject& message) {
+        readMessages(socket, buffer, [this, socket, key, addressText, port, action, invitedChannel, meeting](const QJsonObject& message) {
             if (direct_ != socket) return;
             if (message.value("type") != "identity" || message.value("version").toInt() != 1
                 || !displayName(message.value("name")) || !displayName(message.value("channel")) || !message.value("hosting").isBool()) {
@@ -2610,8 +3502,20 @@ bool LocalChannel::accessAddress(const QString& endpoint, AddressAction action) 
             if (action == AddressAction::Approve && security_.value("blocked").toObject().contains(id)) {
                 finishDirect(); setStatus(tr("Unblock this member before allowing access."), false); return;
             }
-            if ((action == AddressAction::Join || action == AddressAction::Browse) && !message.value("hosting").toBool()) {
-                finishDirect(); setStatus(tr("The device is reachable but has not opened a channel."), false); return;
+            if ((action == AddressAction::Join || action == AddressAction::Browse || action == AddressAction::Door) && !message.value("hosting").toBool()) {
+                finishDirect(); setStatus(tr("The device is reachable but has not opened a room."), false); return;
+            }
+            const auto directory=readChannelDirectory(message);
+            QString selected=directory.isEmpty()?id:directory.first().toObject()["id"].toString();
+            if(!invitedChannel.isEmpty()) {
+                int matches=directory.isEmpty() && id.startsWith(invitedChannel) ? 1 : 0;
+                for(const auto item:directory) {
+                    const auto channel=item.toObject()["id"].toString();
+                    if((invitedChannel.size()==32 ? channel==id : channel.startsWith(invitedChannel))) {selected=channel;++matches;}
+                }
+                if(matches!=1) {
+                    finishDirect();setStatus(tr("The peer reported an invalid room list."),false);return;
+                }
             }
             auto pins = endpointPins_; pins.insert(key, id);
             auto approvals = approved_;
@@ -2622,22 +3526,27 @@ bool LocalChannel::accessAddress(const QString& endpoint, AddressAction action) 
                 startControl(id, addressText, quint16(port), message.value("name").toString());
             } else if (action == AddressAction::Approve) {
                 applyDecision(id, true);
-                setStatus(tr("%1 is permitted for your channel.").arg(message.value("name").toString()));
+                setStatus(tr("%1 is permitted for your room.").arg(message.value("name").toString()));
             } else {
                 if (!receiveDirectory(id, message, addressText, quint16(port), true, false)) {
-                    setStatus(tr("The peer reported an invalid channel list."), false); return;
+                    setStatus(tr("The peer reported an invalid room list."), false); return;
                 }
-                const auto directory = message.value("channels").toArray();
-                if (directory.size() > 1) { setStatus(tr("Choose a channel from this host.")); return; }
-                const auto selected = directory.isEmpty() ? id : directory.first().toObject().value("id").toString();
-                if (action == AddressAction::Browse) openChat(selected, addressText, port);
-                else join(selected, addressText, port);
+                if (invitedChannel.isEmpty() && directory.size() > 1) { setStatus(tr("Choose a room from this host.")); return; }
+                openConnection(selected,addressText,port,action==AddressAction::Join,false,{},meeting);
             }
         });
         if (direct_ == socket) directBuffer_ = std::move(buffer);
     });
+    // Try the next route only on transport failure. A certificate mismatch,
+    // a wrong room or an access denial is final. No parallel guest requests.
+    const auto nextRoute=[this,socket,action,invitedDevice,invitedChannel,meeting,routes] {
+        if (routes.isEmpty() || socket->property("squadTlsSeen").toBool()) return false;
+        finishDirect(false);
+        checkAddress(action,invitedDevice,invitedChannel,meeting,routes);
+        return true;
+    };
     const bool preferIpv4 = QHostAddress(addressText).isNull();
-    connect(socket, &QSslSocket::errorOccurred, this, [this, socket, addressText, port, tryExternal, ipv4Attempt = preferIpv4](QAbstractSocket::SocketError error) mutable {
+    connect(socket, &QSslSocket::errorOccurred, this, [this, socket, addressText, port, tryExternal, nextRoute, ipv4Attempt = preferIpv4](QAbstractSocket::SocketError error) mutable {
         if (direct_ != socket) return;
         if (ipv4Attempt && addressConnectionFailure(error, socket)) {
             ipv4Attempt = false;
@@ -2649,7 +3558,7 @@ bool LocalChannel::accessAddress(const QString& endpoint, AddressAction action) 
             });
             return;
         }
-        if (tryExternal()) return;
+        if ((addressConnectionFailure(error,socket) && nextRoute()) || tryExternal()) return;
         const auto reason = socket->errorString();
         finishDirect(); setStatus(tr("Device access failed: %1").arg(reason), false);
     });
@@ -2659,26 +3568,27 @@ bool LocalChannel::accessAddress(const QString& endpoint, AddressAction action) 
         if (tryExternal()) return;
         finishDirect(); setStatus(tr("Device access closed without a valid response."), false);
     });
-    QTimer::singleShot(5000, socket, [this, socket, tryExternal] {
+    QTimer::singleShot(routes.isEmpty()?5000:1500, socket, [this, socket, tryExternal, nextRoute] {
         if (direct_ != socket) return;
-        if (tryExternal()) return;
+        if (nextRoute() || tryExternal()) return;
         finishDirect(); setStatus(tr("Device was not reachable in time. Check the address, port, and firewall."), false);
     });
-    setStatus(tr("Checking device identity at %1.").arg(key));
+    setStatus(tr("Checking device identity at %1.").arg(invitation?QStringLiteral("SquadSpeak"):key));
     connectEndpoint(socket, addressText, quint16(port),
         preferIpv4 ? QAbstractSocket::IPv4Protocol : QAbstractSocket::AnyIPProtocol);
     return true;
 }
 
 void LocalChannel::connectClient(Client& c) {
-    if (!c.reconnectWanted || !ready() || c.socket) return;
+    if ((!c.reconnectWanted && pendingDoor_!=c.id) || !ready() || c.socket) return;
     const auto connection = clients_.value(c.id);
     auto* socket = new QSslSocket(this);
     c.socket = socket;
     c.passwordSent = false; c.passwordRequired = false; c.access = "connecting";
     c.reply = c.probe = controlClock_.elapsed();
     c.buffer.clear();
-    c.chatKey.fill(0); c.chatKey.clear(); c.chatEpoch.clear();
+    c.clearOffice();
+    c.chatKey.fill(0); c.chatKey.clear(); c.chatEpoch.clear(); c.scopedMessages.clear();
     emit chatChanged();
     socket->setReadBufferSize(2 * maximumFrame);
     socket->setSslConfiguration(identity_->configuration());
@@ -2688,7 +3598,7 @@ void LocalChannel::connectClient(Client& c) {
         if (TlsIdentity::peerId(socket->peerCertificate()) == c.deviceId && acceptableCertificateErrors(errors))
             socket->ignoreSslErrors(errors);
         else {
-            c.reconnectWanted = false; setClientStatus(c, tr("Channel identity could not be confirmed."), false);
+            c.reconnectWanted = false; setClientStatus(c, tr("Room identity could not be confirmed."), false);
             if (c.voice && automaticAttempt_) advanceAutoJoin(true);
         }
     });
@@ -2698,20 +3608,47 @@ void LocalChannel::connectClient(Client& c) {
         socket->setSocketOption(QAbstractSocket::LowDelayOption, 1);
         if (TlsIdentity::peerId(socket->peerCertificate()) != c.deviceId) {
             if (c.voice && automaticAttempt_) { advanceAutoJoin(true); return; }
-            c.reconnectWanted = false; socket->abort(); setClientStatus(c, tr("The channel identity does not match."), false); return;
+            c.reconnectWanted = false; socket->abort(); setClientStatus(c, tr("The room identity does not match."), false); return;
         }
         QJsonObject hello{{"type", "hello"}, {"version", 1}, {"targetChannel", c.id}, {"name", session_.userName()},
             {"available", session_.available()}, {"muted", session_.muted() || !session_.available() || !session_.inputReady()},
             {"deafened", session_.deafened() || !session_.outputReady()}, {"avatar", VoiceSession::avatarFallback(session_.avatar())},
-            {"avatarId", session_.avatar()}, {"language", session_.language()}, {"observer", !c.voice}, {"adaptiveAudio", true}, {"remoteOffers", true}, {"capabilities", capabilityAdvertisement()}};
+            {"avatarId", session_.avatar()}, {"language", session_.language()}, {"observer", !c.voice && c.id != pendingDoor_}, {"adaptiveAudio", true}, {"remoteOffers", true}};
+        if (!c.meeting.isEmpty()) hello.insert("meeting",c.meeting);
+        if(c.voice || c.id==pendingDoor_ || c.id==ownId()) hello.insert("catalog",officeLimits());
+        if(c.id==pendingDoor_) {
+            hello.insert("doorTarget",chatHostId_);
+            // Independently built host doors have different IDs. Send the
+            // destination's own ID only when we know it from the previous crossing.
+            const auto& trip=pendingJourney_;
+            if (trip.returning || trip.device==trip.destinationDevice) {
+                if (!trip.door.isEmpty()) hello.insert("arrivalDoor",trip.door);
+            } else if (returnJourney_.host==trip.destination && returnJourney_.device==trip.destinationDevice &&
+                       returnJourney_.destination==trip.host && returnJourney_.destinationDevice==trip.device &&
+                       !returnJourney_.door.isEmpty()) {
+                hello.insert("arrivalDoor",returnJourney_.door);
+            }
+            if (!trip.returning && !trip.landing.isEmpty()) hello.insert("landing",trip.landing);
+        }
         if (hosting()) { hello.insert("channel", channelName_); hello.insert("port", int(server_.serverPort())); }
-        writeMessage(socket, hello);
+        writeMessage(socket, withCapabilities(hello));
     });
     const auto receive = [this, socket, connection] {
         auto& c = *connection;
         if (c.socket != socket || !socket->isOpen()) return;
         auto buffer = std::move(c.buffer);
-        readMessages(socket, buffer, [this, &c](const QJsonObject& message) { clientMessage(c, message); });
+        readMessages(socket, buffer, [this, &c, socket](const QJsonObject& message) {
+                if (c.planExpected) socket->abort();
+                else clientMessage(c, message);
+            }, [this, &c, socket](const QByteArray& body) {
+                if (c.planExpected || quint8(body.front()) == ChannelWire::PlanPart) {
+                    if (!receivePlanPart(c, body)) socket->abort();
+                    return;
+                }
+                const auto packet = ChannelWire::decode(body, true);
+                if (packet.message.isEmpty()) { socket->abort(); return; }
+                clientMessage(c, packet.message, packet.sealed);
+            });
         if (c.socket == socket) c.buffer = std::move(buffer);
     };
     connect(socket, &QSslSocket::readyRead, this, receive);
@@ -2753,6 +3690,17 @@ void LocalChannel::connectClient(Client& c) {
 }
 
 void LocalChannel::closeClient(Client& c) {
+    if (!c.management.isEmpty()) {
+        c.management.clear();
+        emit requestsChanged(); emit officeChanged();
+    }
+    if (c.id == pendingDoor_) {
+        pendingDoor_.clear();pendingJourney_={};
+        portalResult_=c.id;portalStatus_="failed";
+        if(joined())selectChat(joinedHostId_);
+        emit officeChanged();
+    }
+    if (c.id == joinedHostId_) cancelDoor();
     if (c.id == joinedHostId_) pendingExternalJoin_.clear();
     if (pendingGameHost_ == c.id) { pendingGameHost_.clear(); pendingGameRequest_.clear(); }
     if (c.accepted && c.voice && c.id == joinedHostId_) {
@@ -2760,11 +3708,13 @@ void LocalChannel::closeClient(Client& c) {
         emit channelEvent("leave", ChatContent::membershipText("left", session_.userName()));
     }
     c.lastPresence = {}; c.rosterBuffer.clear(); c.rosterId.clear(); c.rosterExpected = 0;
+    c.planBuffer.clear(); c.planExpected = 0;
     if (c.external()) { c.accepted = false; c.voice = false; c.reconnectWanted = false; return; }
     if (!c.privatePeer.isEmpty()) {
         c.accepted = false; c.socket = nullptr; c.messages = {}; c.privateImages.clear(); c.historyRequest.clear();
         emit chatChanged(); return;
     }
+    c.plays.clear(); c.pendingMotion = {};
     c.passwordAutoRetry = false; c.media.reset();
     closeScreen(c); c.screenAvailable = false;
     if (c.socket) {
@@ -2777,6 +3727,7 @@ void LocalChannel::closeClient(Client& c) {
         if (state.value("id") != c.gameId) { c.games.removeAt(i - 1); continue; }
         const auto phase = state.value("phase").toString();
         if (phase == "waiting" || phase == "preparing" || phase == "playing" || phase == "duel") {
+            state.remove("teamVoice");
             state.insert("phase", "cancelled"); state.insert("reason", "disconnected"); state.insert("choice", "");
             state.insert("turn", ""); state.insert("duel", QJsonObject{});
             auto players = state.value("players").toArray();
@@ -2784,11 +3735,18 @@ void LocalChannel::closeClient(Client& c) {
             state.insert("players", players); c.games[i - 1] = state;
         }
     }
+    c.clearOffice();
+    if(c.id==chatHostId_ || c.id==joinedHostId_) emit officeChanged();
     c.accepted = false; c.rosterSeen = false; c.members.clear(); c.onlineIds.clear(); c.presenceKnown = false; c.buffer.clear();
     c.adaptiveAudio = false; c.audioBitrate = 32;
     c.historyRequest.clear(); c.messages = {}; c.hasOlder = false; c.hasNewer = false;
     c.chatKey.fill(0); c.chatKey.clear(); c.capabilities.clear(); c.capabilitiesAdvertised = false;
-    c.reconnectAt = controlClock_.elapsed() + 2000;
+    // A host outage should not synchronize every guest's next TLS handshake.
+    if (c.reconnectWanted) {
+        const int base = 1500 << c.reconnectFailures;
+        c.reconnectAt = controlClock_.elapsed() + base + QRandomGenerator::global()->bounded(base / 2);
+        c.reconnectFailures = std::min(c.reconnectFailures + 1, 2);
+    } else c.reconnectFailures = 0;
     emit chatChanged(); emit participantsChanged(); emit stateChanged(); emit hostsChanged();
 }
 
@@ -2797,6 +3755,7 @@ bool LocalChannel::leave() {
 }
 
 bool LocalChannel::leaveChannel(bool pauseAutoJoin) {
+    cancelDoor();
     pendingExternalJoin_.clear();
     if (joined()) {
         if (const auto c = clients_.value(joinedHostId_)) addNotice(*c, "left", ownId(), session_.userName());
@@ -2804,21 +3763,27 @@ bool LocalChannel::leaveChannel(bool pauseAutoJoin) {
     }
     if (pauseAutoJoin && !joinedHostId_.isEmpty()) pausedAutoJoin_.insert(joinedHostId_);
     automaticAttempt_ = false;
+    returnJourney_ = {};
+    portalResult_.clear();
+    portalStatus_.clear();
     finishDirect();
     disconnectExternal();
     const auto id = std::exchange(joinedHostId_, {});
     if (auto c = clients_.value(id)) {
         c->voice = false;
+        if(id!=ownId()) c->clearOffice();
+        emit officeChanged();
+        c->plays.clear();
         for (qsizetype i = c->games.size(); i > 0; --i)
             if (c->games[i - 1].toObject().value("id") != c->gameId) c->games.removeAt(i - 1);
         if (c->accepted) writeMessage(c->socket, {{"type", "voiceLeave"}});
         else { c->reconnectWanted = false; c->passwordRequired = false; closeClient(*c); }
     }
     emit participantsChanged(); emit hostsChanged(); emit stateChanged(); emit chatChanged();
-    return setStatus(tr("Not joined to a voice channel."));
+    return setStatus(tr("Not joined to a voice room."));
 }
 
-void LocalChannel::clientMessage(Client& c, const QJsonObject& message) {
+void LocalChannel::clientMessage(Client& c, const QJsonObject& message, const QByteArray& sealed) {
     if (message.value("type") == "privateChat") {
         if (!c.accepted || !c.capabilities.contains("private-chat") || !clientPrivate(c, message)) {
             if (c.socket) c.socket->abort();
@@ -2828,7 +3793,25 @@ void LocalChannel::clientMessage(Client& c, const QJsonObject& message) {
     c.reply = controlClock_.elapsed();
     const auto type = message.value("type").toString();
     if (c.accepted && unknownMessageType(type)) return;
-    if (type == "pong") return;
+    if (type=="roomManagement" && c.accepted && c.capabilities.contains("room-management")) {
+        if (message["denied"]==true) setClientStatus(c,tr("Room unavailable"),false);
+        return;
+    }
+    if (type == "office" && c.accepted && c.capabilities.contains("office")) {
+        if ((c.voice || c.id==ownId()) && !receiveOffice(c,message) && c.socket) c.socket->abort();
+        return;
+    }
+    if (type == "pong") {
+        // Use the midpoint of the matching round trip, never an old connection's probe.
+        const auto time=message["time"].toInteger(-1);
+        const auto rtt=c.reply-c.probe;
+        if(!c.officeRooms.isEmpty() && message["office"].toInteger(-1)==c.probe &&
+           time>=0 && time<=253402300799999LL && rtt>=0 && rtt<2000) {
+            c.officeEpoch=time+rtt/2-c.reply;
+            if(c.id==chatHostId_)emit officeClockChanged();
+        }
+        return;
+    }
     if (type == "rosterStart" || type == "rosterChunk" || type == "rosterEnd") {
         auto* socket = c.socket.data();
         if (!socket) return;
@@ -2895,12 +3878,32 @@ void LocalChannel::clientMessage(Client& c, const QJsonObject& message) {
             if (message.value("busy").toBool() && !c.password.isEmpty()) {
                 c.passwordAutoRetry = true;
                 setClientStatus(c, tr("The host is reviewing other joins. Your join will be retried shortly."));
-            } else setClientStatus(c, c.passwordSent ? tr("Password not accepted. Check it and enter it again.") : tr("This channel requires a password."));
+            } else setClientStatus(c, c.passwordSent ? tr("Password not accepted. Check it and enter it again.") : tr("This room requires a password."));
             if (!c.passwordSent && !c.password.isEmpty() && c.passwordRetryAt <= controlClock_.elapsed())
                 submitPassword(c, c.password, c.rememberPassword);
             return;
         }
         c.passwordRequired = false;
+        if (pendingDoor_ == c.id && result != "pending") {
+            pendingDoor_.clear();
+            const auto journey=std::exchange(pendingJourney_,{});
+            portalResult_=c.id;portalStatus_=result;
+            if (result == "accepted") {
+                const auto& from=journey.returning ? journey.destination : journey.host;
+                if (!officeClient() || chatHostId_ != from || !c.socket || !journey.valid()) { closeClient(c); return; }
+                const auto source=clients_.value(from);
+                leaveChannel(true);
+                joinedHostId_ = c.id;
+                c.voice = true;
+                returnJourney_ = journey.returning ? DoorJourney{} : journey;
+                selectChat(c.id);
+                // Walking through a building must not accumulate chat subscriptions.
+                // Keep explicitly opened chats, unfinished delivery and games alive.
+                if(source && source->openedByDoor && source->pending.isEmpty() && source->gameId.isEmpty())
+                    closeChat(source->id);
+            }
+            emit chatChanged(); emit officeChanged();
+        }
         const bool wasJoined = c.accepted;
         c.accepted = result == "accepted";
         if ((previousAccess == "pending" && result == "accepted") || (result == "rejected" && previousAccess != "rejected"))
@@ -2911,6 +3914,7 @@ void LocalChannel::clientMessage(Client& c, const QJsonObject& message) {
             emit channelEvent("join", ChatContent::membershipText("joined", session_.userName()));
         }
         c.reconnectWanted = c.accepted;
+        if (c.accepted) c.reconnectFailures = 0;
         if (!c.accepted) {
             c.media.reset(); c.members.clear(); c.onlineIds.clear(); c.presenceKnown = false; c.messages = {}; c.historyRequest.clear(); c.hasOlder = false; c.hasNewer = false;
             if (c.id == chatHostId_) { imageCache_.clear(); imageQueue_.clear(); downloadingImage_.clear(); downloadedImage_.clear(); ++imageRevision_; emit imagesChanged(); }
@@ -2929,9 +3933,10 @@ void LocalChannel::clientMessage(Client& c, const QJsonObject& message) {
             if (c.voice) automaticAttempt_ = false;
             auto next = savedChannels_;
             auto entry = next.value(c.id).toObject();
+            if (c.deviceId != c.id) entry.insert("deviceId",c.deviceId);
             if (c.voice || !entry.contains("lastJoined")) entry.insert("lastJoined", clock_());
             entry.insert("name", discovery_.hosts.contains(c.id) ? discovery_.hosts.value(c.id).name
-                : c.name.isEmpty() ? entry.value("name").toString(tr("Channel")) : c.name);
+                : c.name.isEmpty() ? entry.value("name").toString(tr("Room")) : c.name);
             entry.insert("address", c.address); entry.insert("port", c.port);
             if (!entry.contains("autoJoin")) entry.insert("autoJoin", false);
             next.insert(c.id, entry);
@@ -2953,20 +3958,20 @@ void LocalChannel::clientMessage(Client& c, const QJsonObject& message) {
                 unavailableControlTargets_.remove(c.id);
             }
             c.members.clear(); emit participantsChanged();
-            setClientStatus(c, result == "kicked" ? tr("You were removed from this channel. You can join again.")
-                : tr("You are blocked from this channel."), false);
+            setClientStatus(c, result == "kicked" ? tr("You were removed from this room. You can join again.")
+                : tr("You are blocked from this room."), false);
         }
         else if (result == "replaced") {
             c.members.clear();
             emit participantsChanged();
-            setClientStatus(c, tr("This device is in the channel through a newer connection."));
+            setClientStatus(c, tr("This device is in the room through a newer connection."));
         }
         else setClientStatus(c, tr("Join rejected. A new request is possible in %1 seconds at the earliest.")
             .arg((message.value("retryMs").toInteger() + 999) / 1000), false);
         if (c.voice && automaticAttempt_ && !c.accepted) advanceAutoJoin(true);
         if (c.socket && !c.accepted && result != "pending") c.socket->disconnectFromHost();
     } else if ((type == "chatKey" || type == "chat") && c.accepted) {
-        clientChat(c, message);
+        clientChat(c, message, sealed);
     } else if (type == "roster" && c.accepted) {
         if (!c.rosterId.isEmpty() || message.value("host").toString() != c.id || !message.value("members").isArray()
             || (message.contains("ownerName") && message.value("ownerName") != QJsonValue("") && !displayName(message.value("ownerName")))) {
@@ -3017,6 +4022,14 @@ void LocalChannel::clientMessage(Client& c, const QJsonObject& message) {
         const auto members = message.value("members").toArray().toVariantList();
         QSet<QString> ids;
         for (const auto& member : humanMembers(members)) ids.insert(member.toMap().value("id").toString());
+        if (c.capabilities.contains("room-management") && (message.contains("management") || !c.management.isEmpty())) {
+            const auto rights=message["management"].toObject().toVariantMap();
+            if (rights!=c.management) {
+                c.management=rights;
+                emit chatChanged();
+                emit officeChanged(); emit requestsChanged();
+            }
+        }
         observeMembers(c, members, c.rosterSeen, message.value("departures").toObject());
         c.rosterSeen = true;
         if (c.media) {
@@ -3062,7 +4075,7 @@ void LocalChannel::sendPresence() {
         if (session_.deafened()) external_->audioSequences.clear();
         const auto metadata = QString::fromUtf8(QJsonDocument(QJsonObject{{"application", "SquadSpeak"},
             {"avatar", session_.avatar()}}).toJson(QJsonDocument::Compact));
-        const QJsonObject presence{{"action", "presence"}, {"name", session_.userName()}, {"metadata", metadata},
+        const QJsonObject presence{{"action", "presence"}, {"name", externalUserName()}, {"metadata", metadata},
             {"inputMuted", session_.muted() || !session_.available() || !session_.inputReady()}, {"outputMuted", session_.deafened() || !session_.outputReady()}};
         if (external_->lastPresence != presence && externalCommand(presence)) external_->lastPresence = presence;
     }

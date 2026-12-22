@@ -13,7 +13,7 @@ ComboBox {
         text: root.displayText
         textFormat: Text.PlainText
         font: root.font
-        color: Theme.text
+        color: root.palette.windowText
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
     }
@@ -21,20 +21,20 @@ ComboBox {
         x: root.width - width - 10
         y: (root.height - height) / 2
         symbol: "down"
-        color: Theme.muted
+        color: root.palette.placeholderText
     }
     background: Rectangle {
         radius: Theme.controlRadius
-        color: root.down ? Theme.raised : Theme.input
-        border.color: root.activeFocus ? Theme.accent : Theme.border
+        color: root.down ? root.palette.button : root.palette.base
+        border.color: root.activeFocus ? root.palette.highlight : root.palette.mid
     }
     delegate: ItemDelegate {
         required property int index
         width: root.width - 2
         text: root.textAt(index)
         highlighted: root.highlightedIndex === index
-        contentItem: Text { text: parent.text; textFormat: Text.PlainText; font: root.font; color: Theme.text; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter }
-        background: Rectangle { radius: Theme.smallRadius; color: parent.highlighted ? Theme.raised : "transparent" }
+        contentItem: Text { text: parent.text; textFormat: Text.PlainText; font: root.font; color: root.palette.windowText; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter }
+        background: Rectangle { radius: Theme.smallRadius; color: parent.highlighted ? root.palette.button : "transparent" }
     }
     popup: Popup {
         popupType: Popup.Item
@@ -42,7 +42,7 @@ ComboBox {
         width: root.width
         implicitHeight: Math.min(contentItem.implicitHeight + 8, 280)
         padding: 4
-        background: Rectangle { radius: Theme.controlRadius; color: Theme.surface; border.color: Theme.border }
+        background: Rectangle { radius: Theme.controlRadius; color: root.palette.alternateBase; border.color: root.palette.mid }
         contentItem: ListView {
             clip: true
             implicitHeight: contentHeight

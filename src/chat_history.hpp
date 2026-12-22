@@ -3,7 +3,9 @@
 #include "tls_identity.hpp"
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QLineF>
 #include <QCache>
+#include <QHash>
 #include <QSqlDatabase>
 #include <QSqlQuery>
 
@@ -34,6 +36,22 @@ public:
                        const QJsonObject& event = {}, const QByteArray& sealed = {});
     [[nodiscard]] QByteArray image(const QString& hash, qint64 now);
     bool expire(qint64 now);
+    static constexpr int maximumBoardPoints = 1800;
+    static constexpr int maximumStrokePoints = 256;
+    // The negative start sample carries the pen index. The remaining samples
+    // use exactly the Quick Sketch grid, independent of the display resolution.
+    static constexpr int penStride = 1 << 17;
+    static constexpr int penCount = 6;
+    static constexpr int maximumBoardLabel = 24;
+    static bool validBoard(const QJsonArray& points, bool singleStroke = false);
+    static bool validBoardChunk(const QJsonArray& points, int offset);
+    [[nodiscard]] QJsonArray boardPoints(qint64 now) const;
+    bool drawStroke(const QString& sender, const QJsonArray& points, qint64 now, qint64 duration);
+    [[nodiscard]] bool mayUndo(const QString& sender, qint64 now) const;
+    bool undoStroke(const QString& sender);
+    bool eraseStroke(const QString& sender, bool moderator, const QLineF& sweep);
+    bool clearBoard();
+    bool expireBoard(qint64 now);
     // Authenticated profile changes keep receipt time, content and identity intact.
     bool updateProfile(const QString& sender, const QString& name, const QString& avatar);
     [[nodiscard]] static bool validText(const QString& text);
@@ -48,6 +66,12 @@ private:
     void readClock();
     void pruneImage(const QString& hash);
     void pruneImages();
+    void setBoard(const QJsonArray& strokes);
+    QHash<QString,qint64> boardAuthors_;
+    void saveBoard(const QJsonArray& strokes);
+    QJsonArray strokes_;
+    int boardUnits_ = 0;
+    qint64 nextBoardExpiry_ = 0;
     QString file_;
     QByteArray key_;
     QByteArray context_;

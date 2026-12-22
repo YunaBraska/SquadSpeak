@@ -160,12 +160,8 @@
             <translation>আউটপুট ভলিউম 0 এবং 1 এর মধ্যে হতে হবে</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>অংশগ্রহণকারীর অডিও বর্ধন 0 এবং 2 এর মধ্যে হতে হবে</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>অংশগ্রহণকারীদের ভলিউম 0 এবং 2 এর মধ্যে হতে হবে</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>অংশগ্রহণকারীদের ভলিউম 0 এবং 5 এর মধ্যে হতে হবে</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>নিশ্চিত করুন</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>হোস্ট</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>সাম্প্রতিক</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>প্রাপ্ত অডিও</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>চ্যানেল খুঁজুন</translation>
+            <source>Search rooms</source>
+            <translation>ঘর খুঁজুন</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>একটি DNS নাম শেয়ার করুন যেমন my-channel.duckdns.org:%1। আপনার রাউটার বা DDNS প্রদানকারী তার IP ঠিকানা আপডেট রাখে; পুনরায় সংযোগ করার সময় SquadSpeak নামটি আবার সমাধান করে।</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>হোস্টের রাউটারে, %2 পোর্ট %1 হোস্টের কাছে ফরোয়ার্ড করুন এবং ফায়ারওয়ালের মাধ্যমে অনুমতি দিন। একটি চ্যানেল পাসওয়ার্ড সেট করুন।</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>হোস্টের রাউটারে, %2 পোর্ট %1 হোস্টের কাছে ফরোয়ার্ড করুন এবং ফায়ারওয়ালের মাধ্যমে অনুমতি দিন। একটি ঘর পাসওয়ার্ড সেট করুন।</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>কম</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 ঘন্টা</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>মহাসাগর</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>পছন্দের তালিকায় যোগ করুন</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>পছন্দের তালিকা থেকে সরান</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>রেডিও</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>থিম</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>সংরক্ষিত চ্যানেল</translation>
+            <source>Saved room</source>
+            <translation>সংরক্ষিত ঘর</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>চ্যানেল অনুপলব্ধ৷</translation>
+            <source>Room unavailable</source>
+            <translation>ঘর অনুপলব্ধ৷</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>রিমোট কন্ট্রোলের অনুমতি দিন</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>গতি কমান</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>অ্যানিমেট পোর্ট্রেট</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>এখনও কাছাকাছি কোনো চ্যানেল নেই।</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>এখনও কাছাকাছি কোনো ঘর নেই।</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>নতুন চ্যানেল পাসওয়ার্ড</translation>
+            <source>New room password</source>
+            <translation>নতুন ঘর পাসওয়ার্ড</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>আপনার চ্যানেল পাসওয়ার্ড</translation>
+            <source>Your room password</source>
+            <translation>আপনার ঘর পাসওয়ার্ড</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>সরান</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>চ্যানেল সরান</translation>
+            <source>Remove room</source>
+            <translation>ঘর সরান</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>%1 এ আবার চেষ্টা করুন</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>চ্যানেল যোগ করুন</translation>
+            <source>Add room</source>
+            <translation>একটি ঘর যোগ করুন</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>চ্যানেল</translation>
+            <source>Room</source>
+            <translation>ঘর</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>একটি ডিভাইস নিয়ন্ত্রণ করুন</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>চ্যানেল পাসওয়ার্ড</translation>
+            <source>Room password</source>
+            <translation>ঘর পাসওয়ার্ড</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>স্টেশন সম্পাদনা করুন</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>চ্যানেল বিকল্প</translation>
+            <source>Room options</source>
+            <translation>ঘর বিকল্প</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>পরবর্তী যোগদানে একটি নতুন পাসওয়ার্ড প্রযোজ্য হবে। সংযুক্ত সদস্যরা থাকেন।</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>একটি চ্যানেল যোগ করুন</translation>
+            <source>Add a room</source>
+            <translation>একটি ঘর যোগ করুন</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>এখনো কোনো চ্যানেল নেই</translation>
+            <source>No rooms yet</source>
+            <translation>এখনো কোনো ঘর নেই</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>অ্যাক্সেস অনুমোদিত</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>আপনার চ্যানেলের জন্য অপেক্ষা করছি</translation>
+            <source>Waiting for your room</source>
+            <translation>আপনার ঘরের জন্য অপেক্ষা করছি</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>ভয়েসের সাথে সংযুক্ত</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>চ্যানেলের তথ্য</translation>
+            <source>Room info</source>
+            <translation>ঘরের তথ্য</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>চ্যানেলের নাম</translation>
+            <source>Room name</source>
+            <translation>ঘরের নাম</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>সিস্টেম বট নাম</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>কাছাকাছি চ্যানেল অনুসন্ধান করা হচ্ছে...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>কাছাকাছি ঘর অনুসন্ধান করা হচ্ছে...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1 %2 এ যোগ দিতে চায়</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>চ্যানেল আইডি</translation>
+            <source>Room ID</source>
+            <translation>ঘর আইডি</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>তৈরি করুন</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>একটি চ্যানেল হোস্ট করুন</translation>
+            <source>Host a room</source>
+            <translation>একটি ঘর হোস্ট করুন</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>নিজের চ্যানেল সরান?</translation>
+            <source>Remove own room?</source>
+            <translation>নিজের ঘর সরান?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>এটি এই চ্যানেলের ইতিহাস, ছবি, অনুমতি এবং রেডিও সেটিংস মুছে দেয়।</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>এটি এই ঘরের ইতিহাস, ছবি, অনুমতি এবং রেডিও সেটিংস মুছে দেয়।</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>ডাউনলোড</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT, চ্যাট এবং চ্যানেল নিয়ন্ত্রণ। নিয়ন্ত্রিত ডিভাইসের মাইক্রোফোন ব্যবহার করা হয়।</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT, চ্যাট এবং ঘর নিয়ন্ত্রণ। নিয়ন্ত্রিত ডিভাইসের মাইক্রোফোন ব্যবহার করা হয়।</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>অন্য ডিভাইসটিকে আপনার একটি চ্যানেলে সংযুক্ত করুন, তারপর এখানে সেটিকে অনুমতি দিন।</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>অন্য ডিভাইসটিকে আপনার একটি ঘরে সংযুক্ত করুন, তারপর এখানে সেটিকে অনুমতি দিন।</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>চ্যাট</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>খেলা</translation>
+            <source>Pin to side</source>
+            <translation>পাশে পিন করুন</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>পরের স্টেশন</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>শুধু দল</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>পুরো ঘর</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>অফিস</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>আমন্ত্রণের লিঙ্ক কপি করুন</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>শুধু স্থানীয় নেটওয়ার্ক</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>ইন্টারনেট থেকে সংযোগ যাচাই করা হয়নি</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>আমন্ত্রণ</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>সর্বজনীন</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>ঠিকানা দেখান</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me আপনার IP দেখে। আমন্ত্রণ ডিকোড করা যায়।</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>নতুন ঘর</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>সরান</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1-কে চ্যানেল থেকে বহিষ্কার করা হয়েছে।</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 চ্যানেল থেকে নিষিদ্ধ করা হয়েছে।</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 ঘর থেকে নিষিদ্ধ করা হয়েছে।</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>পাঠান</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>চ্যানেল পরিবর্তন করা হয়েছে। পাঠানোর আগে খসড়া চেক করুন.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>ঘর পরিবর্তন করা হয়েছে। পাঠানোর আগে খসড়া চেক করুন.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>সেটিংস ডিরেক্টরি তৈরি করা যায়নি.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>সার্ভারের দুটি ডিফল্ট প্রোফাইলই আছে। --settings-file দিয়ে মূল প্রোফাইলটি বেছে নিন।</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>এই SquadSpeak প্রোফাইলটি ইতিমধ্যে চলছে অথবা লক করা যায়নি.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>রিমোট কন্ট্রোল ব্যাহত হয়েছে। পুশ-টু-টক বোতামের শেষ অবস্থা বজায় রাখা হয়েছে।</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>চ্যানেল পরিবর্তিত হওয়ার কারণে চ্যাট বাতিল করা হয়েছে।</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>ঘর পরিবর্তিত হওয়ার কারণে চ্যাট বাতিল করা হয়েছে।</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>কন্ট্রোল টার্গেটের সাথে পুনরায় সংযোগ করা হচ্ছে। শেষ কী অবস্থা বজায় রাখা হয়েছে।</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>স্থানীয় চ্যানেলের জন্য প্রস্তুত।</translation>
+            <source>Ready for local rooms.</source>
+            <translation>স্থানীয় ঘরের জন্য প্রস্তুত।</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>চ্যানেল খোলার আগে রিমোট মোড ছেড়ে দিন।</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>ঘর খোলার আগে রিমোট মোড ছেড়ে দিন।</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>চ্যানেলের ঠিকানা বা ডিভাইস পরিচয় অবৈধ।</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>ঘরের ঠিকানা বা ডিভাইস পরিচয় অবৈধ।</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>স্থানীয় অনুমতির দোকান পূর্ণ।</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>চ্যানেলের অনুমতি সংরক্ষণ করা যায়নি: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>ঘরের অনুমতি সংরক্ষণ করা যায়নি: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>পাসওয়ার্ডে সর্বাধিক 1024 UTF-8 বাইট থাকতে পারে এবং কোনও নিয়ন্ত্রণ অক্ষর থাকতে পারে না।</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>চ্যানেল পাসওয়ার্ড সরানো হয়েছে। ডিভাইসের অনুমতি বাকি আছে।</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>ঘর পাসওয়ার্ড সরানো হয়েছে। ডিভাইসের অনুমতি বাকি আছে।</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>পাসওয়ার্ড যাচাইকরণ ব্যস্ত। সংক্ষেপে অপেক্ষা করুন.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>চ্যানেল পাসওয়ার্ড সংরক্ষণ করা হচ্ছে।</translation>
+            <source>Saving room password.</source>
+            <translation>ঘর পাসওয়ার্ড সংরক্ষণ করা হচ্ছে।</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>পাসওয়ার্ড চেক করা হচ্ছে।</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>সংযুক্ত, কিন্তু চ্যানেল পাসওয়ার্ড সংরক্ষণ করা যায়নি।</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>সংযুক্ত, কিন্তু ঘর পাসওয়ার্ড সংরক্ষণ করা যায়নি।</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>ডিভাইসের পরিচয় এখনও প্রস্তুত নয়।</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>স্থানীয় চ্যানেল আবিষ্কার অনুপলব্ধ: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>স্থানীয় ঘর আবিষ্কার অনুপলব্ধ: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>পোর্ট %1-এ ডিভাইস অ্যাক্সেস অনুপলব্ধ: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>নিজস্ব চ্যানেল খোলা হয়েছে।</translation>
+            <source>Own room opened.</source>
+            <translation>নিজস্ব ঘর খোলা হয়েছে।</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>নিজস্ব চ্যানেল বন্ধ।</translation>
+            <source>Own room closed.</source>
+            <translation>নিজস্ব ঘর বন্ধ।</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>চ্যানেল</translation>
+            <source>Room</source>
+            <translation>ঘর</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>স্বয়ংক্রিয় যোগদান সক্রিয় করার আগে এই চ্যানেল যোগ করুন।</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>স্বয়ংক্রিয় যোগদান সক্রিয় করার আগে এই ঘর যোগ করুন।</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>এই চ্যানেলটি সংরক্ষিত নয়।</translation>
+            <source>This room is not saved.</source>
+            <translation>এই ঘরটি সংরক্ষিত নয়।</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>অবৈধ ডিভাইস পরিচয়।</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>হেডলেস মোডে কোনো ব্যক্তিগত চ্যানেলের অংশগ্রহণ নেই।</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>হেডলেস মোডে কোনো ব্যক্তিগত ঘরের অংশগ্রহণ নেই।</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>নিয়ন্ত্রিত ডিভাইসটি সংযুক্ত নয়। শেষ পুশ-টু-টক বোতামের অবস্থা বজায় রাখা হয়েছে।</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>দেখা চ্যানেল পরিবর্তিত হয়েছে। আবার চেষ্টা করুন</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>দেখা ঘর পরিবর্তিত হয়েছে। আবার চেষ্টা করুন</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>পিয়ার বৈধ ডিভাইস অ্যাক্সেস রিপোর্ট করেনি।</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>ডিভাইসটি পৌঁছানো যায় কিন্তু একটি চ্যানেল খোলেনি।</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>ডিভাইসটি পৌঁছানো যায় কিন্তু একটি ঘর খোলেনি।</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 আপনার চ্যানেলের জন্য অনুমোদিত।</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 আপনার ঘরের জন্য অনুমোদিত।</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>%1 এ ডিভাইসের পরিচয় পরীক্ষা করা হচ্ছে।</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>চ্যানেলের পরিচয় নিশ্চিত করা যায়নি।</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>ঘরের পরিচয় নিশ্চিত করা যায়নি।</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>চ্যানেলের পরিচয় মেলে না।</translation>
+            <source>The room identity does not match.</source>
+            <translation>ঘরের পরিচয় মেলে না।</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>এনক্রিপ্ট করা সংযোগ স্থাপন করা।</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>একটি ভয়েস চ্যানেলে যোগদান করা হয়নি।</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>একটি ভয়েস ঘরে যোগদান করা হয়নি।</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>পাসওয়ার্ড গ্রহণ করা হয়নি। এটি পরীক্ষা করুন এবং আবার প্রবেশ করুন।</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>এই চ্যানেলের জন্য একটি পাসওয়ার্ড প্রয়োজন।</translation>
+            <source>This room requires a password.</source>
+            <translation>এই ঘরের জন্য একটি পাসওয়ার্ড প্রয়োজন।</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>হোস্ট অনুমোদনের জন্য অপেক্ষা করা হচ্ছে।</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>আপনাকে এই চ্যানেল থেকে সরিয়ে দেওয়া হয়েছে। আপনি আবার যোগ দিতে পারেন.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>আপনাকে এই ঘর থেকে সরিয়ে দেওয়া হয়েছে। আপনি আবার যোগ দিতে পারেন.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>আপনাকে এই চ্যানেল থেকে ব্লক করা হয়েছে।</translation>
+            <source>You are blocked from this room.</source>
+            <translation>আপনাকে এই ঘর থেকে ব্লক করা হয়েছে।</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>এই ডিভাইসটি একটি নতুন সংযোগের মাধ্যমে চ্যানেলে রয়েছে।</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>এই ডিভাইসটি একটি নতুন সংযোগের মাধ্যমে ঘরে রয়েছে।</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>বার্তা পাঠানো যায়নি।</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>স্থানীয় চ্যানেল বা বার্তা প্রস্তুত নয়।</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>স্থানীয় ঘর বা বার্তা প্রস্তুত নয়।</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>চ্যানেল ইভেন্ট সংরক্ষণ করা যায়নি: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>ঘর ইভেন্ট সংরক্ষণ করা যায়নি: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>হোস্ট ব্যস্ত। একটু পরে আবার চেষ্টা করুন।</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>সমস্ত নিজস্ব চ্যানেল ডিভাইসের ভাগ করা পোর্ট ব্যবহার করে।</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>সমস্ত নিজস্ব ঘর ডিভাইসের ভাগ করা পোর্ট ব্যবহার করে।</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>একটি সক্রিয় Supporter পাস দশটি নিজস্ব চ্যানেল পর্যন্ত অনুমতি দেয়।</translation>
+            <source>Room limit reached.</source>
+            <translation>ঘরের সীমা পৌঁছে গেছে।</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>একটি মালিকানাধীন চ্যানেলের সেটিংস অনুপস্থিত৷</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>একটি মালিকানাধীন ঘরের সেটিংস অনুপস্থিত৷</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>চ্যানেল ডেটা অপসারণের জন্য প্রস্তুত করা যায়নি।</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>ঘর ডেটা অপসারণের জন্য প্রস্তুত করা যায়নি।</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>চ্যানেল স্টোরেজ তৈরি করা যায়নি।</translation>
+            <source>Room storage could not be created.</source>
+            <translation>ঘর স্টোরেজ তৈরি করা যায়নি।</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>চ্যানেল অনুপলব্ধ৷</translation>
+            <source>Room unavailable</source>
+            <translation>ঘর অনুপলব্ধ৷</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>এই হোস্ট থেকে একটি চ্যানেল চয়ন করুন।</translation>
+            <source>Choose a room from this host.</source>
+            <translation>এই হোস্ট থেকে একটি ঘর চয়ন করুন।</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>অবৈধ মালিকানাধীন চ্যানেল পরিচয়।</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>অবৈধ মালিকানাধীন ঘর পরিচয়।</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>সরানো চ্যানেল ডেটা মোছা যাবে না।</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>সরানো ঘর ডেটা মোছা যাবে না।</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>পিয়ার একটি অবৈধ চ্যানেল তালিকা রিপোর্ট করেছে।</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>পিয়ার একটি অবৈধ ঘর তালিকা রিপোর্ট করেছে।</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>চ্যানেলের অনুমতিগুলি পড়া যায়নি।</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>ঘরের অনুমতিগুলি পড়া যায়নি।</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,23 +2632,23 @@
             <translation>অবৈধ বার্তার মেয়াদ।</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>অবৈধ নিজস্ব চ্যানেলের তালিকা।</translation>
+            <source>Invalid owned room list.</source>
+            <translation>অবৈধ নিজস্ব ঘরের তালিকা।</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>অবৈধ অনুরোধ বিলম্ব।</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>অবৈধ সংরক্ষিত চ্যানেলের তালিকা।</translation>
+            <source>Invalid saved room list.</source>
+            <translation>অবৈধ সংরক্ষিত ঘরের তালিকা।</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>অবৈধ সংরক্ষিত চ্যানেল।</translation>
+            <source>Invalid saved room.</source>
+            <translation>অবৈধ সংরক্ষিত ঘর।</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>অবৈধ সংরক্ষিত ব্লক করা ডিভাইস।</translation>
         </message>
         <message>
@@ -2608,12 +2668,12 @@
             <translation>অবৈধ সংরক্ষিত ঠিকানা বাঁধনগুলি।</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>অবৈধ সংরক্ষিত চ্যানেল পাসওয়ার্ড।</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>অবৈধ সংরক্ষিত ঘর পাসওয়ার্ড।</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>অবৈধ সংরক্ষিত চ্যানেল অনুমতি।</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>অবৈধ সংরক্ষিত ঘর অনুমতি।</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>অসমর্থিত অডিও কোডেক</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>এই চ্যানেলে কথা বলার অনুমতি নেই।</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>এই ঘরে কথা বলার অনুমতি নেই।</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>সেটিংস</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>চ্যানেল</translation>
+            <source>Rooms</source>
+            <translation>ঘর</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>জুম ইন করুন</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>স্ক্রিনে মানানসই করুন</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>আগে তোমার বর্তমান খেলা শেষ করো।</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>বিজ্ঞপ্তির অনুমতি পরীক্ষা করা যায়নি।</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>চুম্বক</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>প্রতি রাউন্ডের সময়</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>খেলার সময়</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>শুরুতে বটগুলো খালি আসন পূরণ করবে।</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>দখল</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>সেল</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>সিন্দুক</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>সংঘর্ষ</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>ক্ষতি</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>পরাজিত</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>সমতা</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>দ্বন্দ্ব</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>সোনা</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>অনুমান</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>আঘাত</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>দ্বীপ</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>লবি</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>দীর্ঘতম</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>খালি</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>পয়েন্ট</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>স্পন্দন</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>নিদর্শন</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>উদ্ধার</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>সমাধান</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>খেলা শুরু করুন</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>আবার খেলুন</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>সবাই সবার বিরুদ্ধে</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>দল</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>দল</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>%1 নম্বর পথ রক্ষা করুন</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>শিয়াল</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>দৈত্য</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>পথ %1, আসন %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>সরান</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>চারা</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>বাতাস</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>আকাশ</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>মাটি</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>আকাশ ও মাটি</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>নির্মাণ পর্ব</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>স্ফটিক %1 · সোনা %2 · পয়েন্ট %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>আগুন</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>বনের মানচিত্র</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>তুষার</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>স্তর %1 · জীবন %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>বজ্র</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>প্রস্তুত</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>বিক্রি করুন</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>ঢেউ শুরু করুন</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>ঝড়</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>উন্নত করুন · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>ঢেউ %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>টাওয়ার তৈরি করুন</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>বরফঝড়</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>গতি</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>পাল্লা</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>অবশ</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>বিষ</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>স্বাস্থ্য</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>পথের জন্য + চাপুন বা দ্বীপগুলোর মধ্যে টানুন।</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>সিন্দুক %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>তিনটি কার্ড বাছুন</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>দ্বিগুণ</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>সিন্দুকে ফাঁদ লুকান।</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>গোপনে সিন্দুক দেখুন।</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>পরের খেলোয়াড় দুটি সিন্দুক খুলবে।</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>সিন্দুক খুলুন বা আগে একটি কার্ড খেলুন।</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>উঁকি দিন</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>ফাঁদ পাতুন</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>উল্টান</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>খেলার ক্রম উল্টে দিন।</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>বাদ দিন</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>নিজের পালা বাদ দিন।</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>ফাঁদ</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>নিরাপদ</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>কম্পাস</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>ধোঁকা</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>বিনিময়</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>লণ্ঠন</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>সিল</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>ঘুষ</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>ফিসফিস</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>কম ফাঁদ থাকা দিকটি দেখায়। ↔ মানে সমান।</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>যেকোনো সিন্দুকে সবার জন্য প্রশ্নচিহ্ন দিন।</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>পরের খেলোয়াড়কে না দেখে তাস বদলের প্রস্তাব দিন।</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>ঠিক বাঁ ও ডান পাশের ফাঁদ গুনুন।</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>আপনার পরের দান পর্যন্ত একটি সিন্দুক বন্ধ রাখুন।</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>একটি ধন দিন। পরের খেলোয়াড় আগে খুলবে।</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>বাদ পড়া খেলোয়াড় একটি সিন্দুকের পরামর্শ দিতে পারে।</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>শুধু ফাঁদ থাকলে নতুন সিন্দুক আসবে।</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>গোপন শব্দ বাছুন</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>মুছুন</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>ছবিটি অনুমান করুন</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>অক্ষর বা শব্দ</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>দুটি নিদর্শন ঘরে আনুন</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>জাহাজগুলো সাজাও</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>সোনার</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>ঢাল</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>টোপ</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>প্রতি রাউন্ডে একটি নির্দেশ</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>শত্রুর নৌবহর ডুবিয়ে দাও</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>পাশের ঘরে জাহাজ আছে</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>সোনার সতীর্থের একটি শটকে লক্ষ্য দেখায়</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>জাহাজের অক্ষত অংশ ও টোপ</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>কুয়াশায় নৌবহর</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>কোর ধরে রাখুন</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>পাহারা</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>নিয়ন্ত্রণ কেন্দ্র</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>দলের ইঙ্গিত</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>পালাক্রমে আঁকা</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>ফ্লিপবুক</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>রেডিও কোড</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>ঝড়ের সেতু</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>প্রতিধ্বনি</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>গেম</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>মেঘের প্রহরা</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>গোধূলির বন</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>দ্বীপরাজ্য</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>ঘুমন্ত গুপ্তধন</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>জটিল পথ</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>নিয়ন ছোঁয়াছুঁয়ি</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>নিদর্শনের খোঁজ</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>শব্দ বাঁচাও</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>ঝটপট আঁকো</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>ঘিরে শিকার</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>এলাকা</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>খোলস বদল</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>রিলে</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>পুরস্কার</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>সহাবস্থান</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>স্ফুলিঙ্গের বন</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>একটি ঘুঁটি সেতুতে টেনে আনুন</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>গার্ড</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>স্কাউট</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>চিকিত্সক</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>টেকনিশিয়ান</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>সংরক্ষণাগার</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>সরবরাহ</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>বিশ্রাম</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>ফিল্টার পরিষ্কার</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>ভিতরে উচ্চ রিডিং</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>আমাদের ট্রান্সমিটার থেকে সতর্কতা</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>গতকালের ফেরির টিকিট</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>সেতুর নিচে তাজা দড়ি</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>সাইরেন একটি ডকিং সংকেত</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>গাছপালা ল্যাব নমুনা মেলে</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>ফুলে একটি প্রতিষেধক রয়েছে</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>প্রথম প্রস্ফুটিত এয়ারলক খুলে দিল</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>বাঙ্কার</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>সেক্টর % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>বাকি বিদ্যুৎ কোথায় ব্যবহার করব?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>বায়ুপ্রবাহ উল্টে দাও</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>সংকেতের জবাব দাও</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>পরীক্ষাগারে সরবরাহ দাও</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>ট্রেন চালু করুন</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>রেললাইন এখনও গরম</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>৩ নম্বর প্ল্যাটফর্মে কণ্ঠস্বর</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>শেষ ট্রেনটি ছাড়েনি</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>দুটি সূত্র মিলে যায়</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>আর্কাইভে বিদ্যুৎ দিন</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>উদ্ধার</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>বাগান</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>ক্লিনিক</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>অ্যান্টেনা</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>ব্যাগ</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>ওষুধ</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>মুখঢাল</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>দস্তানা</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>কুকুর · প্রথমবার ২ কম ক্ষতি</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>ড্রোন · বাদ দেওয়া স্থান রক্ষা করে</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>পথপ্রদর্শক · একটি রিলে কম লাগে</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>সাহায্য</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>বেঁচে থাকা লোকদের সরিয়ে নাও</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>একটি প্রতিকার খুঁজে বের করো</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>পানি সরবরাহ পুনরুদ্ধার করো</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>বাঙ্কার আবার তৈরি করো</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>SOS স্থানে একটি দলকে উদ্ধার করো</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>চিকিৎসক হিসেবে শিবিরে যাও</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>সরঞ্জাম বাঙ্কারে ফিরিয়ে আনো</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>বাঙ্কারে একটি ঘর বানাও</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>সূত্র পেতে আর্কাইভে ট্যাপ করো</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>তিনটি সূত্র বাঙ্কারে আনো</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>দুই প্রান্ত যুক্ত করতে তারগুলো ঘোরাও</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>সংকেতের চূড়াগুলো মেলাও</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>লাল অঞ্চল এড়াও</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>বিপদটি বাঙ্কারের ভেতরেই ছিল</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>ফেরিটি আমাদের নিতে ফিরে এসেছিল</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>ফুলের মধ্যেই প্রতিকার আছে</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>শেষ ট্রেনটি এখনও এখানে আছে</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>সবাই বাড়ি ফিরেছে</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>আশ্রয়কেন্দ্র টিকে আছে</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>সূত্র</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>রিলে</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>মেরামত</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>খাবার ফুরিয়ে আসছে। বাইরে কী অপেক্ষা করছে?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>আলোর ঝলকগুলো আবার দাও</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>সব বাতি জ্বালাও। প্রতিটি সুইচ নিজের ও পাশের বাতিগুলোর অবস্থা বদলায়।</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>দুই পাশের ভার সমান করো</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>শিয়াল · শিবিরে দুই রেশন খুঁজে পায়</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>নথিরক্ষক · সূত্রে জায়গা লাগে না</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>মেকানিক · রিলেতে কোনো ক্ষতি হয় না</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>ঘোরান</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>দুই সারিতে চারটি ইউনিট বসাও</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>লড়াই স্বয়ংক্রিয়ভাবে চলে</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>শত্রুর দুর্গ ধ্বংস করো</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>জাহাজ নিজেই তোমার পথ ধরে চলে</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>সব দ্বীপ ধরে রাখো আর শেষ নৌবহর হারাও</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>পথের পাশে নির্মাণ করো</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>সবাই প্রস্তুত হলে ঢেউ শুরু হবে</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>একটি তারা, প্রতি দলের আলাদা জীবন</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>বেঁচে থাকা শত্রুরা ঘড়ির কাঁটার দিকে পরের দলে যায়</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>প্রতিপক্ষের টাওয়ারগুলো একে অন্যকে আক্রমণ করে</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>শেষ জীবিত খেলোয়াড় জেতে</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>টেনে বা তীরচিহ্ন দিয়ে চালাও</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>ফল কুড়াও আর লেজ এড়াও</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>সবচেয়ে বেশি পয়েন্ট জেতে</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>চলো, নিশানা করো আর প্রতিপক্ষকে চিহ্নিত করতে ট্যাপ করো</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>শক্তি জড়ো করো আর মিত্রদের সারিয়ে তোলো</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>অতিরিক্ত ধাপ ও উপাদান বদলাতে মানা লাগে</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>প্রতিপক্ষের জন্য শব্দ বেছে নাও</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>কম ভুলে বেশি পয়েন্ট মেলে</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>অন্যরা অনুমান করার সময় আঁকো</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>আগে অনুমান করলে বেশি পয়েন্ট মেলে</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>সর্বোচ্চ গড়ের দল জেতে</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>পয়েন্টের জন্য সেতু ধরে রাখো</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>সোনার সেতুর মূল্য দ্বিগুণ</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>মিশন শেষ করো আর ধাঁধা মেলাও</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>দুটি সূত্রেই উত্তর প্রকাশ পায়</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>শেষ দল বা জীবিতদের মধ্যে সর্বোচ্চ পয়েন্টধারীরা জেতে</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>পালা করে টাওয়ারের বোনাস বাছুন। বোনাস জমা হয়। বাদ দিলে গেম বেছে নেবে।</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>প্রান্তগুলো মেলাও। পথ সম্পূর্ণ করো বা জমি ঘিরে প্রহরীদের ফেরত নাও।</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>শিয়া_</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>শত্রু</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>বস</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>স্ফটিক</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>সমাবেশস্থল</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>সীমান্ত রাজ্য</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>দুর্গ</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>সেনানিবাস</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>আস্তাবল</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>কল</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>মিনার</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>শ্রমিক</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>সৈনিক</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>অশ্বারোহী</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>সেনাদল</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>কাঠ</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>গড়তে খালি জায়গায় ট্যাপ করুন</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>প্রশিক্ষণ বা গবেষণা</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>সেনা বেছে গন্তব্যে ট্যাপ করুন</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>করাতকল</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>কামারশালা</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>জাদুর মিনার</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>কর্মশালা</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>তিরন্দাজ</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>জাদুকর</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>চিকিৎসক</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>গুলতি কামান</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>মূর্তি</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>আরও</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>৮ সেকেন্ড শত্রুমুক্ত</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>বৃত্তের মধ্যে একটি ইউনিট রাখুন</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>কলম</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>রেখা</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>আয়তক্ষেত্র</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>উপবৃত্ত</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>লেখা</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>ইরেজার</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>গাঢ় নীল</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>নীল</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>লাল</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>সবুজ</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>বেগুনি</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>কমলা</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>পূর্বাবস্থায় ফেরান</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>পোষা প্রাণী</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>ফিরে যান</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>এই ঘরের সবার সঙ্গে এই ঠিকানা শেয়ার করবেন?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>প্রতিক্রিয়া</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>বস্তু</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>ঘর</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>নির্মাতা</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>ঘরের আকার, অবস্থান ও অনুমতি পরীক্ষা করুন</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>অনুজ্জ্বল</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>মসৃণ</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>খসখসে</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>চকচকে</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>আগের ছবি</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>পরের ছবি</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>এলোমেলো ছবি</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>আবার করুন</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>একটি স্থান বেছে নিন</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>মেঝে</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>দেয়াল</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>উপরে</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>গালিচা</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>এলাকা বাছুন</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>মালিকানা</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>ঘর</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>অঞ্চল</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>প্রহরী রাখুন</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>প্রহরী বসান</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>দখলমুক্ত</translation>
         </message>
     </context>
 </TS>

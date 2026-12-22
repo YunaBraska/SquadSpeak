@@ -12,6 +12,7 @@
 #include <QHash>
 #include <QMap>
 #include <QJsonObject>
+#include <QJsonArray>
 #include <QPointer>
 #include <QSet>
 #include <QSslServer>
@@ -63,9 +64,18 @@ class LocalChannel final : public QObject {
     Q_PROPERTY(QVariantList ownedChannels READ ownedChannels NOTIFY ownedChannelsChanged)
     Q_PROPERTY(QString chatHostId READ chatHostId NOTIFY chatChanged)
     Q_PROPERTY(QVariantList notices READ notices NOTIFY chatChanged)
+    Q_PROPERTY(QVariantMap officePictures READ officePictures NOTIFY officePhotoChanged)
+    Q_PROPERTY(QString officePhoto READ officePhoto NOTIFY officePhotoChanged)
+    Q_PROPERTY(QVariantMap office READ office NOTIFY officeChanged)
+    Q_PROPERTY(QVariantList officePortalTargets READ officePortalTargets NOTIFY officeChanged)
+    Q_PROPERTY(QVariantMap officeCatalog READ officeCatalog CONSTANT)
     Q_PROPERTY(QVariantList games READ games NOTIFY chatChanged)
+    Q_PROPERTY(QVariantList pausedGames READ pausedGames NOTIFY pausedGamesChanged)
     Q_PROPERTY(QString gameId READ gameId NOTIFY chatChanged)
     Q_PROPERTY(QVariantMap currentGame READ currentGame NOTIFY chatChanged)
+    Q_PROPERTY(QStringList arcadeGames READ arcadeGames NOTIFY chatChanged)
+    Q_PROPERTY(QVariantMap arcadeRules READ arcadeRules CONSTANT)
+    Q_PROPERTY(bool canStartArcade READ canStartArcade NOTIFY chatChanged)
     Q_PROPERTY(bool canStartGame READ canStartGame NOTIFY chatChanged)
     Q_PROPERTY(QVariantList chatMembers READ chatMembers NOTIFY participantsChanged)
     Q_PROPERTY(QStringList chatOnlineIds READ chatOnlineIds NOTIFY participantsChanged)
@@ -87,11 +97,15 @@ class LocalChannel final : public QObject {
     Q_PROPERTY(bool privateBlockedByMe READ privateBlockedByMe NOTIFY chatChanged)
     Q_PROPERTY(bool privateChat READ privateChat NOTIFY chatChanged)
     Q_PROPERTY(int privateLifetimeDays READ privateLifetimeDays NOTIFY stateChanged)
+    Q_PROPERTY(QVariantList roomAccess READ roomAccess NOTIFY roomAccessChanged)
     Q_PROPERTY(QVariantList blockedClients READ blockedClients NOTIFY stateChanged)
     Q_PROPERTY(QVariantList requests READ requests NOTIFY requestsChanged)
     Q_PROPERTY(QVariantList messages READ messages NOTIFY chatChanged)
+    Q_PROPERTY(QVariantList scopedMessages READ scopedMessages NOTIFY chatChanged)
+    Q_PROPERTY(qint64 firstUnread READ firstUnread NOTIFY chatChanged)
     Q_PROPERTY(bool chatReady READ chatReady NOTIFY chatChanged)
     Q_PROPERTY(bool externalChat READ externalChat NOTIFY chatChanged)
+    Q_PROPERTY(QString phoneRoom READ phoneRoom NOTIFY stateChanged)
     Q_PROPERTY(bool chatPending READ chatPending NOTIFY chatChanged)
     Q_PROPERTY(bool historyLoading READ historyLoading NOTIFY chatChanged)
     Q_PROPERTY(bool hasOlderMessages READ hasOlderMessages NOTIFY chatChanged)
@@ -102,7 +116,7 @@ public:
     explicit LocalChannel(VoiceSession& session, QString storageFile,
                           std::optional<TlsIdentity> identity = std::nullopt,
                           std::function<qint64()> clock = QDateTime::currentMSecsSinceEpoch,
-                          QObject* parent = nullptr);
+                          QObject* parent = nullptr, bool hostOnly = false);
     ~LocalChannel() override;
     [[nodiscard]] bool passwordProtected() const { return !security_.value("verifier").toString().isEmpty(); }
     [[nodiscard]] bool passwordBusy() const { return passwordBusy_; }
@@ -123,12 +137,16 @@ public:
     [[nodiscard]] QString ownId() const { return identity_ ? identity_->id() : QString{}; }
     [[nodiscard]] QString channelId() const { return channelId_.isEmpty() ? ownId() : channelId_; }
     [[nodiscard]] QVariantList ownedChannels() const;
+    static constexpr int standardOwnedChannelLimit = 3;
+    static constexpr int supporterOwnedChannelLimit = 32;
+    Q_INVOKABLE int ownedChannelLimit() const;
+    [[nodiscard]] QVariantList officePortalTargets() const;
     Q_INVOKABLE LocalChannel* ownChannel(const QString& id) const;
     Q_INVOKABLE QString addOwnedChannel(const QString& name);
     Q_INVOKABLE bool removeOwnedChannel(const QString& id);
     [[nodiscard]] QString radioStorageFile() const { return storageFile_ + ".radio.json"; }
     [[nodiscard]] QString joinedHostId() const { return joinedHostId_; }
-    [[nodiscard]] QString status() const { return status_; }
+    [[nodiscard]] QString status() const;
     [[nodiscard]] quint16 port() const { return service_ ? service_->port() : server_.serverPort(); }
     [[nodiscard]] int configuredPort() const { return service_ ? service_->configuredPort() : configuredPort_; }
     [[nodiscard]] QString channelName() const { return channelName_; }
@@ -158,12 +176,20 @@ public:
     [[nodiscard]] QString chatHostId() const { return chatHostId_; }
     [[nodiscard]] QVariantList hostParticipants() const;
     [[nodiscard]] QVariantList hostClients() const;
+    [[nodiscard]] QVariantList roomAccess() const;
     [[nodiscard]] QVariantList blockedClients() const;
     [[nodiscard]] QVariantList requests() const;
     [[nodiscard]] QVariantList controllers() const;
     [[nodiscard]] QVariantList remoteOffers() const;
     [[nodiscard]] QVariantList controlRequests() const;
     [[nodiscard]] QVariantList messages() const;
+    [[nodiscard]] QVariantList scopedMessages() const;
+    Q_PROPERTY(bool nearbyWifi READ nearbyWifi CONSTANT)
+    [[nodiscard]] bool nearbyWifi() const;
+    Q_INVOKABLE bool openNearbyWifi();
+    Q_INVOKABLE bool exportProfile(const QUrl& file) const;
+    Q_INVOKABLE bool importProfile(const QUrl& file);
+    Q_INVOKABLE bool sendScopedChat(const QString& target, const QString& text);
     [[nodiscard]] QVariantList notices() const;
     [[nodiscard]] bool chatReady() const;
     [[nodiscard]] bool externalChat() const;
@@ -171,6 +197,12 @@ public:
     Q_INVOKABLE bool addMumble(const QString& endpoint, const QString& password = {});
     Q_INVOKABLE bool addTeamSpeak(const QString& endpoint, const QString& password = {});
     Q_INVOKABLE bool confirmExternalJoin(bool confirmed);
+    // Inspect an invitation without opening a socket or adding a saved server.
+    Q_INVOKABLE static QVariantMap phoneTarget(const QString& input, const QString& provider = {});
+    Q_INVOKABLE QString phoneName(const QString& code) const;
+    Q_INVOKABLE bool callPhone(const QString& room, const QVariantList& item, const QString& name, const QString& password);
+    Q_INVOKABLE bool hangUpPhone();
+    [[nodiscard]] QString phoneRoom() const;
     Q_INVOKABLE QString teamSpeakIdentityId() const;
     Q_INVOKABLE QVariantMap prepareTeamSpeakIdentityImport(const QUrl& file);
     Q_INVOKABLE bool confirmTeamSpeakIdentityImport();
@@ -179,6 +211,8 @@ public:
     [[nodiscard]] bool historyLoading() const;
     [[nodiscard]] bool hasOlderMessages() const;
     [[nodiscard]] bool hasNewerMessages() const;
+    [[nodiscard]] qint64 firstUnread() const;
+    Q_INVOKABLE bool loadMessage(qint64 sequence);
     Q_INVOKABLE bool loadOlderMessages();
     Q_INVOKABLE bool loadNewerMessages();
     Q_INVOKABLE bool refreshChat();
@@ -192,8 +226,24 @@ public:
     Q_INVOKABLE bool canPrivateChat(const QString& hostId, const QString& peerId) const;
     Q_INVOKABLE bool openPrivateChat(const QString& hostId, const QString& peerId);
     Q_INVOKABLE bool setPrivateBlocked(const QString& conversation, bool blocked);
+    [[nodiscard]] QVariantMap office() const;
+    [[nodiscard]] QVariantMap officeCatalog() const;
+    Q_INVOKABLE qint64 officeNow() const;
+    Q_INVOKABLE QVariantMap funkenMap() const;
+    Q_INVOKABLE QVariantMap funkenPreview(int x, int y, int kind, int rotation, int guard = -1) const;
+    Q_INVOKABLE QVariantMap funkenInspect(int x, int y) const;
+    Q_INVOKABLE void officeTelevision(bool visible, const QVariantList& frames = {});
+    [[nodiscard]] QVariantMap officePictures() const { return officePictures_; }
+    [[nodiscard]] QString officePhoto() const { return officePhoto_; }
+    Q_INVOKABLE bool officeAction(const QString& host, const QVariantMap& action);
     [[nodiscard]] QVariantList games() const;
+    [[nodiscard]] QVariantList pausedGames() const;
+    Q_INVOKABLE bool stopPausedGame(const QString& id);
     [[nodiscard]] QString gameId() const;
+    [[nodiscard]] QStringList arcadeGames() const;
+    [[nodiscard]] QVariantMap arcadeRules() const;
+    Q_INVOKABLE QString wordGuessKey(const QString& upper) const { return Arcade::Party::wordKey(upper); }
+    [[nodiscard]] bool canStartArcade() const;
     [[nodiscard]] bool canStartGame() const;
     [[nodiscard]] QVariantMap currentGame() const;
     Q_INVOKABLE QVariantMap gameView(const QString& host, const QString& id, const QString& identity = {}) const;
@@ -226,7 +276,10 @@ public:
     Q_INVOKABLE bool stopHost();
     Q_INVOKABLE bool join(const QString& hostId, const QString& address, int port);
     Q_INVOKABLE bool joinAddress(const QString& endpoint);
-    Q_INVOKABLE bool openAddress(const QString& endpoint);
+    Q_INVOKABLE bool openAddress(const QString& endpoint, bool nativeOnly = false);
+    Q_INVOKABLE QVariantMap channelInvitation(const QString& hostId, const QString& endpoint) const;
+    Q_INVOKABLE QVariantMap roomInvitation(const QString& hostId, const QStringList& endpoints) const;
+    Q_INVOKABLE bool lookupPublicAddress(const QString& hostId);
     Q_INVOKABLE QStringList channelAddresses(const QString& hostId) const;
     Q_INVOKABLE bool openChat(const QString& hostId, const QString& address, int port);
     Q_INVOKABLE bool openSavedChat(const QString& hostId);
@@ -245,6 +298,9 @@ public:
     Q_INVOKABLE bool clearControlTarget();
     Q_INVOKABLE bool leave();
     Q_INVOKABLE bool decide(const QString& peerId, bool allow);
+    Q_INVOKABLE QVariantMap roomManagement(const QString& room) const;
+    Q_INVOKABLE bool manageRoom(const QString& room, const QString& action, const QString& value = {});
+    bool setHeadlessOwner(const QString& id);
     Q_INVOKABLE bool kick(const QString& peerId);
     Q_INVOKABLE bool setBlocked(const QString& peerId, bool blocked);
     Q_INVOKABLE bool setRequestsAllowed(bool allowed);
@@ -274,6 +330,7 @@ public:
 
 signals:
     void externalJoinConfirmationRequested();
+    void publicAddressFound(const QString& hostId, const QString& endpoint);
     void ownedChannelsChanged();
     void screenChanged();
     void screenFrameReceived(const QString& hostId, qint64 serial, const QJsonObject& format, const QByteArray& packet);
@@ -283,6 +340,7 @@ signals:
     void discoverySearchChanged();
     void participantsChanged();
     void contactsObserved(const QStringList& ids);
+    void roomAccessChanged();
     void hostParticipantsChanged();
     void requestsChanged();
     void controlChanged();
@@ -291,24 +349,38 @@ signals:
     void remoteChatSent(const QString& text);
     void remoteChatFailed(const QString& error);
     void audioReceived(const QString& peerId, const QByteArray& packet, int missing = 0, int missingFrameSamples = 960, bool last = false);
+    void officeChanged();
+    void roomRadioRequested(int direction, const QString& station);
+    void officeClockChanged();
+    void officePhotoChanged();
+    void officeRejected();
+    void officeInkPreview(const QString& room, int handle, int offset, const QVariantList& points);
+    void officeTransit(const QString& room, int x, int y, bool arriving);
+    void officePetTouched(const QString& host, int slot, const QString& actor);
+    void officeSpeech(const QString& host, const QVariantMap& message);
     void chatChanged();
+    void pausedGamesChanged();
     void chatSent(const QString& text, const QString& hostId);
     void chatNotification(const QString& hostId, const QVariantMap& message);
+    void gameUpdated();
     void gameInvitation(const QString& hostId, const QVariantMap& game);
     void imagesChanged();
     void channelEvent(const QString& kind, const QString& text = {});
 private:
+    QJsonObject funkenGame() const;
     static QSet<QString> storedContacts(const QJsonObject& state);
     static QString conversationId(const QString& host, QString a, QString b);
     void maintainContacts(bool observeChange = false);
     LocalChannel(VoiceSession& session, QString storageFile, std::optional<TlsIdentity> identity,
-                 std::function<qint64()> clock, QObject* parent, LocalChannel* service, QString channelId);
+                 std::function<qint64()> clock, QObject* parent, LocalChannel* service, QString channelId, bool hostOnly);
     LocalChannel* service_ = nullptr;
     QString channelId_;
     QStringList ownedIds_;
     QHash<QString, std::shared_ptr<LocalChannel>> owned_;
     bool syncOwnedChannels();
     QJsonArray channelDirectory() const;
+    QJsonObject directoryAdvertisement() const;
+    static QJsonArray readChannelDirectory(const QJsonObject& message);
     bool receiveDirectory(const QString& device, const QJsonObject& message, const QString& address,
                           quint16 port, bool direct, bool scanned);
     void acceptSocket(QSslSocket* socket);
@@ -316,7 +388,7 @@ private:
     struct Client;
     struct ExternalVoice final {
         void* handle = nullptr;
-        QString id, address, name, active, requested, provider;
+        QString id, address, name, active, requested, provider, phoneRoom, nickname;
         quint16 port = 9987;
         QJsonObject state, lastPresence;
         struct Audio final {
@@ -338,21 +410,41 @@ private:
     std::shared_ptr<ExternalVoice> external_;
     QString pendingExternalJoin_;
     QTimer externalTimer_;
-    bool addExternal(const QString& provider, const QString& endpoint, const QString& password);
+    bool addExternal(const QString& provider, const QString& endpoint, const QString& password,
+                     const QString& room = {}, const QString& nickname = {});
     void probeExternal(const QString& address, quint16 mumblePort, quint16 teamSpeakPort);
-    bool joinExternal(const QString& id, const QString& password = {}, bool remember = false, bool departureConfirmed = false);
+    bool joinExternal(const QString& id, const QString& password = {}, bool remember = false, bool departureConfirmed = false,
+                      const QString& room = {}, const QString& nickname = {});
     void pollExternal();
     void externalEvent(const QJsonObject& event);
     bool externalCommand(const QJsonObject& command);
     void disconnectExternal();
+    [[nodiscard]] QString externalUserName() const;
     void externalState(const QJsonObject& state);
     bool sendExternalChat(Client& client, const QString& text);
     bool openExternalPrivate(const QString& host, const QString& peer);
     bool saveTeamSpeakIdentity(const QJsonObject& identity);
     QJsonObject pendingTeamSpeakIdentity_;
     struct Client final {
+        QJsonArray officeRooms, officePets;
+        QVariantList roomView;
+        bool extendedOffice = false;
+        bool openedByDoor = false;
+        QJsonObject officePeople;
+        QHash<quint16,QString> officeHandles;
+        QJsonArray sky;
+        qint64 officeEpoch = 0;
+        bool measureOfficeDelay = false;
+        bool south = false;
+        void clearOffice() {
+            officePeople={}; officeHandles.clear(); officeRooms={}; roomView={};
+            officePets={}; sky={};
+            officeEpoch=0; measureOfficeDelay=false; south=false; extendedOffice=false;
+        }
         QString id;
         QString deviceId;
+        QString meeting;
+        QVariantMap management;
         QString providerChannel;
         QString providerPeer;
         QString provider;
@@ -369,7 +461,8 @@ private:
         quint16 port = 0;
         QPointer<QSslSocket> socket;
         QJsonObject lastPresence;
-        QByteArray buffer, rosterBuffer;
+        QByteArray buffer, rosterBuffer, planBuffer;
+        qsizetype planExpected = 0;
         QString rosterId;
         qint64 rosterExpected = 0;
         QPointer<QSslSocket> screenSocket;
@@ -400,6 +493,7 @@ private:
         qint64 reply = 0;
         qint64 probe = 0;
         qint64 reconnectAt = 0;
+        int reconnectFailures = 0;
         QString password;
         qint64 passwordRetryAt = 0;
         bool passwordRequired = false;
@@ -409,11 +503,16 @@ private:
         QByteArray chatKey;
         QString chatEpoch;
         QJsonArray messages;
+        QVariantList scopedMessages;
         QVariantList notices;
         QJsonArray games;
         QString gameId;
+        // Only discrete inputs wait for acknowledgement. Continuous controls use the latest sample.
+        QList<QJsonObject> plays;
+        QJsonObject pendingMotion;
         qint64 lastChatSequence = 0;
         qint64 unreadExpires = 0;
+        qint64 firstUnread = 0;
         QJsonObject pending;
         QByteArray pendingImage;
         QString chatError;
@@ -431,9 +530,13 @@ private:
     bool screenBusy(const Client* receiver, const LocalChannel* sender) const;
     bool receivesScreenAudio(const Client& client) const;
     Client* chatClient() const;
+    Client* officeClient() const;
+    Client* passwordClient() const;
     void addNotice(Client& client, const QString& kind, const QString& member, const QString& name);
     void observeMembers(Client& client, const QVariantList& members, bool announce, const QJsonObject& departures = {});
-    bool openConnection(const QString& id, const QString& address, int port, bool voice, bool automatic);
+    bool openConnection(const QString& id, const QString& address, int port, bool voice, bool automatic,
+                        const QString& doorOwner = {}, const QString& meeting = {});
+    void cancelDoor();
     QPair<QString, int> channelEndpoint(const QString& id) const;
     void selectChat(const QString& id);
     bool setClientStatus(Client& client, QString text, bool result = true);
@@ -460,6 +563,14 @@ private:
     bool submitPassword(Client& client, const QString& password, bool remember);
     struct Relay;
     struct Peer final {
+        QJsonObject office;
+        QJsonArray officeLimits;
+        quint16 officeHandle = 0;
+        quint32 officeAccess = 0;
+        bool officeMoved = false;
+        qint64 officeWindow = 0;
+        int officeRequests = 0, officeEdits = 0;
+        qint64 nextStroke = 0, nextLure = 0;
         QString language;
         QString id;
         QString name;
@@ -491,13 +602,20 @@ private:
         QString avatar = QStringLiteral("mossling");
         qint64 lastSpoke = 0;
         qint64 gameWindow = 0;
-        int gameRequests = 0;
+        int gameRequests = 0, arcadeInputs = 0;
         QSet<QString> gameInvitations;
+        QJsonObject lastGameView;
+        QJsonObject lastOffice;
+        QByteArray remoteMetadataDigest;
+        bool officeDirty = false;
+        QString pendingGame;
+        bool pendingPositions = false;
         bool pending = false;
         bool controller = false;
         bool held = false;
         bool passwordChecking = false;
         QByteArray passwordVerified;
+        QString meeting;
         qint64 revision = 0;
         qint64 lastActivity = 0;
         QJsonObject imageRequest;
@@ -558,10 +676,73 @@ private:
     void tryAutoJoin();
     void advanceAutoJoin(bool pause);
     bool rememberChannel(Client& client, const QJsonObject& roster);
-    enum class AddressAction { Join, Browse, Approve, Pair };
+    enum class AddressAction { Join, Browse, Door, Approve, Pair };
+    static QString parseEndpoint(const QString& text, QString& host, int& port, bool& explicitPort);
+    QPointer<QObject> addressLookup_;
+    QStringList invitationRoutes_;
+    QString cachedPublicAddress_;
+    qint64 publicAddressUntil_ = 0;
     bool accessAddress(const QString& endpoint, AddressAction action);
-    void finishDirect();
+    QVariantMap encodeInvitation(const QString& hostId, const QStringList& endpoints) const;
+    bool checkAddress(AddressAction action, const QString& invitedDevice, const QString& invitedChannel,
+                      const QString& meeting, QStringList routes);
+    void finishDirect(bool notify=true);
     void endMembership(const Peer& peer);
+    qint64 officeLastSync_ = 0, officeLocalEpoch_ = 0;
+    QJsonArray officeSky_;
+    static constexpr int petCount=8;
+    quint32 officeLayoutRevision_ = 0;
+    void updateBedRest();
+    bool officeMovementPending_ = false;
+    // The device owns one floor plan. Indices only exist in the live plan.
+    QString createOwnedChannel(const QString& name, const QJsonObject& layout);
+    const QJsonArray& officePlan();
+    bool storeRooms(const QJsonArray& rooms, int first, int second = -1);
+    void rebuildPlan(bool removed=false);
+    bool sendPlan(QSslSocket* socket, QJsonObject envelope, bool accessChange = false);
+    void refreshOfficeAccess();
+    void refreshBoard();
+    QJsonArray officePlan_;
+    QJsonArray officeTrips_;
+    qint64 nextPetStroke_[petCount]{};
+    qint64 petReactionAt_[petCount]{};
+    QJsonArray petTrip(int index,int kind,int room,qint64 now,int lure=-1,bool detour=false);
+    void refreshPets(qint64 now,int editedRoom=-1);
+    void sendPet(int index,const QJsonArray& row);
+    QString officeCity_;
+    qint64 nextWeather_=0, nextPhoto_=0, photoBackoff_=0;
+    QPointer<QObject> weatherJob_, photoJob_;
+    bool tvVisible_=false;
+    int photoIndex_=-1, fetchingPhoto_=-1;
+    QSet<int> visibleFrames_;
+    QHash<int,qint64> retryPhoto_;
+    QVariantMap officePictures_;
+    QString officePhoto_;
+    void refreshOfficeMedia();
+    void syncOfficeClock();
+    static QJsonArray officeLimits();
+    void openOffice(QSslSocket* socket);
+    quint16 nextOfficeHandle_ = 0;
+    QTimer snapshotTimer_;
+    bool deferMotion(const QSslSocket* socket);
+    void flushMotion();
+    void sendOfficePositions(QSslSocket* refresh = nullptr);
+    void publishOffice(const QJsonObject& data, const QSet<int>& audience = {});
+    bool editOffice(QSslSocket* socket, const QJsonObject& action);
+    bool receiveOffice(Client& client, const QJsonObject& data);
+    bool receivePlanPart(Client& c, const QByteArray& body);
+    bool saveExtension(const QString& key, const QJsonValue& value);
+    bool managesRooms(const QString& id) const;
+    bool ownsRooms(const QString& id) const;
+    QString meetingToken() const;
+    QVariantMap managementFor(const QString& actor) const;
+    static bool permitsManagement(const QVariantMap& rights, const QString& action, bool remote = false);
+    bool roomPermission(const QString& actor, const QString& permission) const;
+    bool applyManagement(const QString& actor, const QString& action, const QString& value);
+    bool changePassword(const QString& password, const QString& actor);
+    void publishManagement();
+    bool managementQueued_ = false;
+    QString headlessOwner_;
     void finishPeer(QSslSocket* socket);
     void applyDecision(const QString& peerId, bool allow);
     bool disconnectMember(const QString& peerId, const QString& reason);
@@ -572,14 +753,17 @@ private:
     void publishRemoteAvailability();
     void connectControl();
     void closeControl();
+    void clearRemoteView();
     void blockControl(QString reason, bool revoked = false);
     void controlMessage(const QJsonObject& message);
     void sendControlState();
-    void sendRemoteView(QSslSocket* socket = nullptr);
+    void sendRemoteView(QSslSocket* socket = nullptr, bool gameOnly = false, bool officeOnly = false);
+    qint64 remoteOfficeEpoch_ = 0;
+    bool officeUpdateQueued_ = false;
     void sendSnapshot(QSslSocket* socket, const QByteArray& bytes);
     void sendSnapshotChunk(QSslSocket* socket);
     void acknowledgeSnapshot(QSslSocket* socket, const QJsonObject& message);
-    void sendRoster(QSslSocket* socket, const QJsonObject& roster, QByteArray bytes = {});
+    void sendRoster(QSslSocket* socket, QJsonObject roster, QByteArray bytes = {});
     bool applyRemoteView(const QByteArray& bytes);
     bool receiveImage(const QJsonObject& payload);
     bool sendImageRequest(const QString& hash, qint64 offset);
@@ -595,23 +779,25 @@ private:
     QByteArray passwordContext(const QString& host) const;
     bool savePassword(Client& client, const QString& password, bool remember);
     void readPeer(QSslSocket* socket);
-    void hostMessage(QSslSocket* socket, const QJsonObject& message);
+    void hostMessage(QSslSocket* socket, const QJsonObject& message, const QByteArray& sealed = {});
     void sampleAudioLink(QSslSocket* socket, int condition);
     void startMedia(QSslSocket* socket);
     void startMedia(Client& client);
     void hostAudio(QSslSocket* socket, const QByteArray& packet, int missing = 0);
     void relayAudio(QSslSocket* socket, const QByteArray& packet, bool screenAudio = false, int missing = 0);
-    void clientMessage(Client& client, const QJsonObject& message);
+    void clientMessage(Client& client, const QJsonObject& message, const QByteArray& sealed = {});
     void connectClient(Client& client);
     void closeClient(Client& client);
     void sendPresence();
     void broadcastRoster();
-    bool hostChat(QSslSocket* socket, const QJsonObject& message);
-    bool clientChat(Client& client, const QJsonObject& message);
-    bool requestHistory(Client& client, const QString& direction);
+    bool hostChat(QSslSocket* socket, const QJsonObject& message, const QByteArray& sealed = {});
+    bool clientChat(Client& client, const QJsonObject& message, const QByteArray& sealed = {});
+    bool requestHistory(Client& client, const QString& direction, qint64 target = 0);
     void trimHistory(Client& client, bool older);
     void rotateChatKey();
     void sendChatKey(QSslSocket* socket);
+    static bool writeSealed(QSslSocket* socket, const QJsonObject& payload, const QString& epoch,
+                            const QByteArray& key, const QByteArray& context, bool binary);
     bool writeChat(QSslSocket* socket, const QJsonObject& payload, const QString& conversation = {});
     void retryChat(Client& client);
     void publishChat(const QJsonObject& record);
@@ -626,12 +812,14 @@ private:
     static constexpr qsizetype maximumWindowBytes = 512 * 1024;
     static constexpr qsizetype snapshotChunkSize = 16384;
     static constexpr qsizetype maximumFrame = 65536;
+    // Reserve room for the host and a full frame alongside maximum-size profiles.
+    static constexpr qsizetype maximumRosterPeers = (maximumSnapshot - maximumFrame) / 2048 - 1;
     static bool parseCapabilities(const QJsonObject& message, QSet<QString>* negotiated = nullptr);
     static bool validMessageType(const QString& type);
     static bool validEndpointHost(const QString& value);
     static void connectEndpoint(QSslSocket* socket, const QString& host, quint16 port, QAbstractSocket::NetworkLayerProtocol protocol);
     static bool addressConnectionFailure(QAbstractSocket::SocketError error, const QSslSocket* socket);
-    static QJsonArray capabilityAdvertisement();
+    static QJsonObject withCapabilities(QJsonObject message);
     static QString canonicalEndpointHost(const QString& value);
     static QString endpointKey(const QString& host, quint16 port);
     static bool validPresenceDetails(const QJsonObject& message);
@@ -640,7 +828,8 @@ private:
     static bool writeMessage(QSslSocket* socket, const QJsonObject& message);
     static bool writeEncodedMessage(QSslSocket* socket, const QByteArray& encoded);
     static bool readMessages(QSslSocket* socket, QByteArray& buffer,
-                             const std::function<void(const QJsonObject&)>& receive);
+                             const std::function<void(const QJsonObject&)>& receive,
+                             const std::function<void(const QByteArray&)>& binary = {});
     static bool unknownMessageType(const QString& type);
     static bool validId(const QString& value);
     static bool validMembers(const QJsonValue& value);
@@ -684,9 +873,12 @@ private:
     } discovery_{*this};
     bool hostGameAction(QSslSocket* socket, const QJsonObject& command);
     bool applyGame(Client& client, const QJsonObject& state, const QString& removed = {}, bool invitation = false);
+    static std::optional<QJsonObject> gameDelta(const QJsonObject& before, const QJsonObject& after);
+    static QJsonObject mergeGameDelta(const QJsonObject& before, const QJsonObject& delta);
     static bool validGameState(const QJsonObject& state);
     void sendGames(QSslSocket* socket);
-    void publishGame(const QString& id, QSslSocket* actor = nullptr, const QString& receipt = {});
+    bool occupiedGame(const QString& identity) const;
+    void publishGame(const QString& id, QSslSocket* actor = nullptr, const QString& receipt = {}, QSslSocket* only = nullptr);
     void endGames(const QString& identity, const QString& reason);
     void refreshComputerTimer();
     void playComputers();
@@ -713,10 +905,24 @@ private:
     qint64 controlAckRevision_ = -1;
     QHash<QSslSocket*, Peer> peers_;
     QJsonObject pendingDepartureReasons_;
+    // Only a presentation hint for offline entries during this host session.
+    struct LastVisit { QString name; bool kicked = false; };
+    QHash<QString,LastVisit> lastVisits_;
     QSet<QString> approved_;
     QHash<QString, Attempt> attempts_;
     QHash<QString, QString> endpointPins_;
     QJsonObject security_{{"verifier", ""}, {"saved", QJsonObject{}}};
+    struct DoorJourney {
+        QString host, device, address, destination, destinationDevice, name;
+        int port = 0;
+        bool returning = false;
+        QJsonArray landing;
+        QString door;
+        [[nodiscard]] bool valid() const { return !host.isEmpty() && !device.isEmpty() && port>0; }
+    };
+    DoorJourney pendingJourney_, returnJourney_;
+    QString portalResult_, portalStatus_;
+    QString officeHost_, pendingDoor_;
     QJsonObject extensions_;
     QSet<QString> recentContacts_;
     qint64 contactsCheckedAt_ = -1;

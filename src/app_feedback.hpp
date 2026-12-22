@@ -39,7 +39,9 @@ public:
         connect(&channel, &LocalChannel::gameInvitation, this, [this](const QString& host, const QVariantMap& game) {
             if (quitting_) return;
             const auto players = game.value("players").toList();
-            emit notificationRequested(host + "/game/" + game.value("id").toString(), QCoreApplication::translate("GameCard", "Elements"),
+            emit notificationRequested(host + "/game/" + game.value("id").toString(), game.value("arcade").toBool()
+                ? QStringLiteral("SquadSpeak · ") + QCoreApplication::translate("ArcadeInfo", "Arcade")
+                : QCoreApplication::translate("GameCard", "Elements"),
                 QCoreApplication::translate("GameCard", "Invited by %1").arg(players.value(0).toMap().value("name").toString()));
         });
         connect(&session, &VoiceSession::preferencesChanged, this, [this] {

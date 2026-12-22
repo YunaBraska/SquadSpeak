@@ -1,4 +1,5 @@
 #include "local_channel.hpp"
+#include "channel_wire.hpp"
 #include "chat_content.hpp"
 #include <utility>
 #include <QCryptographicHash>
@@ -10,10 +11,81 @@
 #include <stdexcept>
 
 namespace {
+constexpr qsizetype maxScopedText = 4096;
+// Includes the recipient and sender envelopes and base64 expansion.
+constexpr qsizetype maxScopedDelivery = 12 * 1024;
 const QSet<QString> knownChatKinds{
-    QStringLiteral("game"), QStringLiteral("history"), QStringLiteral("send"), QStringLiteral("message"), QStringLiteral("time"),
+    QStringLiteral("scoped"), QStringLiteral("game"), QStringLiteral("history"), QStringLiteral("send"), QStringLiteral("message"), QStringLiteral("time"),
     QStringLiteral("error"), QStringLiteral("imageStart"), QStringLiteral("imageChunk"),
     QStringLiteral("imageGet"), QStringLiteral("imageOffset"), QStringLiteral("imageData"), QStringLiteral("imageError")};
+
+QByteArray scopeBinding(const QString& room, const QString& game, const QString& request,
+                        const QString& sender, const QString& receiver) {
+    return ("SquadSpeak/room/" + room + "/" + game + "/" + request + "/" + sender + "/" + receiver).toUtf8();
+}
+}
+
+QVariantList LocalChannel::scopedMessages() const {
+    if (remoteMode()) return remoteView_.value("scopedMessages").toList();
+    const auto* c = chatClient();
+    return c && c->accepted ? c->scopedMessages : QVariantList{};
+}
+
+bool LocalChannel::sendScopedChat(const QString& target, const QString& text) {
+    if (remoteMode()) {
+        if (target.isEmpty() || !ChatHistory::validText(text) || text.toUtf8().size()>maxScopedText) return false;
+        return remoteAction("scoped",{{"hostId",remoteView_.value("chatHostId")},{"target",target},{"text",text}});
+    }
+    auto* c = chatClient();
+    if (!c || !c->accepted || c->external() || !c->privatePeer.isEmpty() || hostOnly_ ||
+        !ChatHistory::validText(text)) return false;
+    const auto plain = text.toUtf8();
+    if (plain.size() > maxScopedText) return false;
+    QString game;
+    QStringList recipients;
+    if (target.startsWith("team:")) {
+        const auto view = currentGame();
+        game = view.value("id").toString();
+        if (game.isEmpty() || target != "team:" + game || view["hostId"] != c->id ||
+            (view["phase"] != "playing" && view["phase"] != "duel") || !view["teamVoice"].toBool()) return false;
+        const auto players = view["players"].toList();
+        int side = -1;
+        for (const auto& seat : players)
+            if (seat.toMap()["id"] == ownId()) side = seat.toMap()["team"].toInt();
+        for (const auto& seat : players) {
+            const auto player = seat.toMap();
+            if (player["team"].toInt() == side && !player["computer"].toBool() && player["id"] != ownId())
+                recipients.append(player["id"].toString());
+        }
+    } else if (validId(target) && target != ownId()) recipients.append(target);
+    const auto request = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    QJsonObject deliveries;
+    // Each recipient gets a separately sealed copy. Share the request ID across
+    // batches so the sender sees a single receipt, even with a full team.
+    const auto sendBatch = [&] {
+        return sendChatCommand(*c, {{"kind","scoped"},{"request",request},
+                                    {"game",game},{"deliveries",deliveries}});
+    };
+    qsizetype bytes = 0;
+    try {
+        for (const auto& id : recipients) {
+            const auto peer = clients_.value(conversationId(c->deviceId, ownId(), id));
+            if (!peer || !peer->accepted || peer->privateCertificate.isNull() || peer->blockedByMe ||
+                peer->blockedByPeer || !c->onlineIds.contains(id)) continue;
+            const auto binding = scopeBinding(c->id, game, request, ownId(), id);
+            const auto sealed = identity_->sealFor(plain, peer->privateCertificate, binding).toBase64();
+            if (sealed.size() > maxScopedDelivery) return false;
+            const auto size = id.size() + sealed.size() + 6; // quoted hex ID, colon, quoted base64 and comma
+            if (bytes + size > ChatHistory::maximumPageBytes) {
+                if (!sendBatch()) return false;
+                deliveries = {};
+                bytes = 0;
+            }
+            deliveries.insert(id, QString::fromLatin1(sealed));
+            bytes += size;
+        }
+        return !deliveries.isEmpty() && sendBatch();
+    } catch (const std::exception&) { return false; }
 }
 
 QVariantList LocalChannel::messages() const {
@@ -64,6 +136,17 @@ void LocalChannel::rotateChatKey() {
     }
 }
 
+bool LocalChannel::writeSealed(QSslSocket* socket, const QJsonObject& payload, const QString& epoch,
+                               const QByteArray& key, const QByteArray& context, bool binary) {
+    if (binary) {
+        const auto sealed = TlsIdentity::seal(ChannelWire::payload(payload), key, context);
+        return writeEncodedMessage(socket, ChannelWire::chat(epoch, sealed));
+    }
+    // Released clients negotiate the original text chat envelope.
+    const auto sealed = TlsIdentity::seal(QJsonDocument(payload).toJson(QJsonDocument::Compact), key, context);
+    return writeMessage(socket, {{"type","chat"},{"epoch",epoch},{"data",QString::fromLatin1(sealed.toBase64())}});
+}
+
 bool LocalChannel::writeChat(QSslSocket* socket, const QJsonObject& payload, const QString& conversation) {
     if (!conversation.isEmpty())
         return writeMessage(socket, {{"type", "privateChat"}, {"conversation", conversation}, {"payload", payload}});
@@ -74,8 +157,8 @@ bool LocalChannel::writeChat(QSslSocket* socket, const QJsonObject& payload, con
         if (record.value("expires").toInteger() <= compatible.value("now").toInteger()) return true;
         compatible.insert("record", record);
     }
-    const auto sealed = TlsIdentity::seal(QJsonDocument(compatible).toJson(QJsonDocument::Compact), hostChatKey_, context);
-    return writeMessage(socket, {{"type", "chat"}, {"epoch", hostChatEpoch_}, {"data", QString::fromLatin1(sealed.toBase64())}});
+    return writeSealed(socket, compatible, hostChatEpoch_, hostChatKey_, context,
+                       peers_.value(socket).capabilities.contains("binary-chat"));
 }
 
 bool LocalChannel::sendChatCommand(const QJsonObject& payload) {
@@ -92,8 +175,7 @@ bool LocalChannel::sendChatCommand(Client& c, const QJsonObject& payload) {
     }
     if (!(c.accepted && c.chatKey.size() == 32)) return false;
     const auto context = "SquadSpeak/chat/v1/" + c.id.toUtf8() + '/' + c.chatEpoch.toUtf8() + '/' + ownId().toUtf8();
-    const auto sealed = TlsIdentity::seal(QJsonDocument(payload).toJson(QJsonDocument::Compact), c.chatKey, context);
-    return writeMessage(c.socket, {{"type", "chat"}, {"epoch", c.chatEpoch}, {"data", QString::fromLatin1(sealed.toBase64())}});
+    return writeSealed(c.socket, payload, c.chatEpoch, c.chatKey, context, c.capabilities.contains("binary-chat"));
 }
 
 QJsonObject LocalChannel::hostHistory(const QJsonObject& query) {
@@ -110,23 +192,47 @@ QJsonObject LocalChannel::hostHistory(const QJsonObject& query) {
     return history_->page(cursor, direction, !query.contains("extended") || query.value("extended").toBool());
 }
 
-bool LocalChannel::hostChat(QSslSocket* socket, const QJsonObject& message) {
-    if (!history_) { socket->abort(); return false; }
+bool LocalChannel::hostChat(QSslSocket* socket, const QJsonObject& message, const QByteArray& sealed) {
+    if (!history_ || peers_.value(socket).capabilities.contains("binary-chat") != !sealed.isEmpty()) { socket->abort(); return false; }
     try {
         // A membership change can race an already encrypted submission. Send
         // the new key through authenticated TLS; retry keeps the request ID.
         if (message.value("epoch") != hostChatEpoch_) { sendChatKey(socket); return true; }
-        const auto bytes = QByteArray::fromBase64Encoding(message.value("data").toString().toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
-        if (!bytes) { socket->abort(); return false; }
+        auto bytes = sealed;
+        if (bytes.isEmpty()) bytes = QByteArray::fromBase64(message.value("data").toString().toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
+        if (bytes.isEmpty()) { socket->abort(); return false; }
         const auto sender = peers_.value(socket).id;
         const auto context = "SquadSpeak/chat/v1/" + channelId().toUtf8() + '/' + hostChatEpoch_.toUtf8() + '/' + sender.toUtf8();
         QJsonParseError parse;
-        const auto document = QJsonDocument::fromJson(TlsIdentity::open(bytes.decoded, hostChatKey_, context), &parse);
+        const auto document = QJsonDocument::fromJson(TlsIdentity::open(bytes, hostChatKey_, context), &parse);
         if (parse.error != QJsonParseError::NoError || !document.isObject()) { socket->abort(); return false; }
         const auto payload = document.object();
         const auto kind = payload.value("kind").toString();
         if (!validMessageType(kind)) { socket->abort(); return false; }
         if (!knownChatKinds.contains(kind)) return true;
+        if (kind == "scoped") {
+            const auto game = payload["game"].toString(), request = payload["request"].toString();
+            const auto deliveries = payload["deliveries"].toObject();
+            const auto match = hostGames_.constFind(game);
+            if (QUuid(request).isNull() || deliveries.isEmpty() || deliveries.size() > 16 ||
+                (game.isEmpty() ? deliveries.size() != 1 :
+                 match == hostGames_.cend() || !match->teamVoice() || match->teamOf(sender) < 0)) return true;
+            const auto* owner = service_ ? service_ : this;
+            const auto states = owner->security_.value("privateStates").toObject();
+            bool sent = false;
+            for (auto dest = peers_.cbegin(); dest != peers_.cend(); ++dest) {
+                if (!dest->joined || dest->controller || dest->id == sender || !deliveries.contains(dest->id)) continue;
+                if (!game.isEmpty() && match->teamOf(dest->id) != match->teamOf(sender)) continue;
+                const auto conversation = conversationId(owner->ownId(), sender, dest->id);
+                if (!states[conversation].toObject()["blocks"].toObject().isEmpty()) continue;
+                const auto data = deliveries.value(dest->id).toString();
+                if (data.isEmpty() || data.size() > maxScopedDelivery) continue;
+                const QJsonObject receipt{{"kind","scoped"},{"sender",sender},{"to",dest->id},{"request",request},
+                                          {"game",game},{"data",data},{"created",clock_()}};
+                if (writeChat(dest.key(), receipt) && !sent) sent = writeChat(socket, receipt);
+            }
+            return true;
+        }
         if (kind == "game") return hostGameAction(socket, payload);
         if (payload.value("kind") == "history") {
             const auto request = payload.value("request").toString();
@@ -171,7 +277,7 @@ bool LocalChannel::hostChat(QSslSocket* socket, const QJsonObject& message) {
     }
 }
 
-bool LocalChannel::clientChat(Client& c, const QJsonObject& message) {
+bool LocalChannel::clientChat(Client& c, const QJsonObject& message, const QByteArray& sealed) {
     try {
         QJsonObject payload;
         const bool keyMessage = message.value("type") == "chatKey";
@@ -182,16 +288,40 @@ bool LocalChannel::clientChat(Client& c, const QJsonObject& message) {
             c.chatKey = key.decoded; c.chatEpoch = epoch; payload = message;
         } else {
             if (message.value("epoch") != c.chatEpoch) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Unexpected chat key change."));
-            const auto bytes = QByteArray::fromBase64Encoding(message.value("data").toString().toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
-            if (!bytes) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat data."));
+            if (c.capabilities.contains("binary-chat") != !sealed.isEmpty())
+                throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat data."));
+            auto bytes = sealed;
+            if (bytes.isEmpty()) bytes = QByteArray::fromBase64(message.value("data").toString().toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
+            if (bytes.isEmpty()) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat data."));
             const auto context = "SquadSpeak/chat/v1/" + c.id.toUtf8() + '/' + c.chatEpoch.toUtf8() + "/host";
-            QJsonParseError parse;
-            const auto document = QJsonDocument::fromJson(TlsIdentity::open(bytes.decoded, c.chatKey, context), &parse);
-            if (parse.error != QJsonParseError::NoError || !document.isObject()) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat response."));
-            payload = document.object();
+            const auto plain = TlsIdentity::open(bytes, c.chatKey, context);
+            payload = sealed.isEmpty() ? QJsonDocument::fromJson(plain).object() : ChannelWire::unpack(plain);
             const auto kind = payload.value("kind").toString();
             if (!validMessageType(kind)) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat response."));
             if (!knownChatKinds.contains(kind)) return true;
+        }
+        if (payload["kind"] == "scoped") {
+            const auto sender = payload["sender"].toString(), to = payload["to"].toString();
+            const auto game = payload["game"].toString(), request = payload["request"].toString();
+            const bool mine = sender == ownId();
+            if ((!mine && to != ownId()) || sender == to || QUuid(request).isNull()) return true;
+            const auto peer = clients_.value(conversationId(c.deviceId, ownId(), mine ? to : sender));
+            if (!peer || peer->blockedByMe || peer->blockedByPeer) return true;
+            const auto key = "live:" + sender + ":" + request;
+            for (const auto& row : std::as_const(c.scopedMessages))
+                if (row.toMap()["sequence"] == key) return true;
+            try {
+                const auto certificate = mine ? identity_->configuration().localCertificate() : peer->privateCertificate;
+                const auto text = QString::fromUtf8(identity_->openFrom(QByteArray::fromBase64(payload["data"].toString().toLatin1()),
+                    certificate, scopeBinding(c.id, game, request, sender, to)));
+                if (!ChatHistory::validText(text) || text.toUtf8().size() > maxScopedText) return true;
+                c.scopedMessages.append(QVariantMap{{"sequence",key},{"created",payload["created"].toInteger()},
+                    {"name",mine ? session_.userName() : peer->name},{"sender",sender},{"text",text},
+                    {"scope",game.isEmpty() ? "whisper" : "team"},{"contact",peer->name},{"local",true}});
+                if (c.scopedMessages.size() > 100) c.scopedMessages.removeFirst();
+                emit chatChanged();
+            } catch (const std::exception&) { /* Ignore invalid peer data without interrupting voice. */ }
+            return true;
         }
         return applyChat(c, payload, keyMessage);
     } catch (const std::exception& error) {
@@ -221,7 +351,7 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
             if (c.id == chatHostId_) {
                 if (!c.historyRequest.isEmpty()) {
                     const auto direction = c.historyDirection;
-                    c.historyRequest.clear(); requestHistory(c, direction);
+                    c.historyRequest.clear(); requestHistory(c, direction, direction == "at" ? c.historyCursor + 1 : 0);
                 } else if (c.messages.isEmpty()) requestHistory(c, "latest");
             }
             emit chatChanged();
@@ -233,15 +363,44 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
         }
         const auto kind = payload.value("kind").toString();
         if (kind == "game") {
-            if (!c.privatePeer.isEmpty() || c.external() || !c.capabilities.contains("channel-games")
-                || !payload.value("state").isObject() || (payload.contains("removed") && !payload.value("removed").isString())
-                || (payload.contains("invitation") && !payload.value("invitation").isBool())
-                || !applyGame(c, payload.value("state").toObject(), payload.value("removed").toString(), payload.value("invitation").toBool()))
+            if (payload.contains("delta")) {
+                if (c.gameId.isEmpty() || payload.value("id") != c.gameId || !payload.value("delta").isObject() ||
+                    payload.contains("state") || payload.contains("removed") || payload.contains("invitation"))
+                    throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid game state."));
+                for (auto item : std::as_const(c.games)) {
+                    const auto prior = item.toObject();
+                    if (prior.value("id") != c.gameId) continue;
+                    const auto state = mergeGameDelta(prior, payload.value("delta").toObject());
+                    if (!state.isEmpty()) payload.insert("state", state);
+                    break;
+                }
+            }
+            const auto update = payload.value("state").toObject();
+            const bool frame =
+                update.value("arcade").toBool() && update.value("game") != "elements" &&
+                update.value("phase") == "playing" && c.gameId == update.value("id").toString() &&
+                std::any_of(c.games.cbegin(), c.games.cend(), [&](const auto& g) {
+                    return g.toObject().value("id") == c.gameId && g.toObject().value("phase") == "playing";
+                });
+            if ((update.value("arcade").toBool() && !c.capabilities.contains(Arcade::protocols().value(update.value("game").toString()))) ||
+                !c.privatePeer.isEmpty() ||
+                c.external() || !c.capabilities.contains("channel-games") || !payload.value("state").isObject() ||
+                (payload.contains("removed") && !payload.value("removed").isString()) ||
+                (payload.contains("invitation") && !payload.value("invitation").isBool()) ||
+                !applyGame(c, payload.value("state").toObject(), payload.value("removed").toString(),
+                           payload.value("invitation").toBool()))
                 throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid game state."));
             if (c.id == pendingGameHost_ && payload.value("request").toString() == pendingGameRequest_) {
                 pendingGameHost_.clear(); pendingGameRequest_.clear();
             }
             c.chatError = payload.value("error").toString().left(256);
+            if (!c.chatError.isEmpty()) c.plays.clear();
+            if (frame && c.chatError.isEmpty()) {
+                emit gameUpdated();
+                if (std::any_of(peers_.cbegin(), peers_.cend(), [](const auto& p) { return p.controller; }))
+                    sendRemoteView(nullptr, true);
+                return true;
+            }
             emit chatChanged(); emit hostsChanged(); return true;
         }
         if (kind == "error") {
@@ -275,7 +434,7 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
             if (!payload.value("records").isArray() || records.size() > ChatHistory::maximumPageMessages
                 || QJsonDocument(payload).toJson(QJsonDocument::Compact).size() > ChatHistory::maximumPageBytes
                 || !payload.value("older").isBool() || !payload.value("newer").isBool()
-                || payload.value("direction").toString() != c.historyDirection)
+                || payload.value("direction").toString() != (c.historyDirection == "at" ? "newer" : c.historyDirection))
                 throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid history page."));
             if (!c.privatePeer.isEmpty()) for (qsizetype i = 0; i < records.size(); ++i) {
                 auto record = records.at(i).toObject();
@@ -289,7 +448,8 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
                     record.insert("text", tr("Invalid chat data.")); records[i] = record;
                 }
             }
-            const auto direction = c.historyDirection;
+            const bool targeted = c.historyDirection == "at";
+            const auto direction = payload.value("direction").toString();
             const auto first = c.historyCursor;
             const auto last = c.historyCursor;
             qint64 previous = 0;
@@ -303,7 +463,7 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
             }
             c.historyRequest.clear();
             c.lastChatSequence = std::max(c.lastChatSequence, previous);
-            if (direction == "latest") { c.messages = {}; c.hasNewer = false; }
+            if (direction == "latest" || targeted) { c.messages = {}; c.hasNewer = false; }
             QJsonArray retained;
             for (const auto value : records) if (value.toObject().value("expires").toInteger() > c.serverTime) retained.append(value);
             if (direction == "older") {
@@ -312,7 +472,7 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
             } else {
                 for (const auto value : retained) c.messages.append(value);
                 c.hasNewer = payload.value("newer").toBool();
-                if (direction == "latest") c.hasOlder = payload.value("older").toBool();
+                if (direction == "latest" || targeted) c.hasOlder = payload.value("older").toBool();
             }
             trimHistory(c, direction == "older");
             emit chatChanged(); downloadImage(); return true;
@@ -347,8 +507,12 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
             const auto text = c.privatePeer.isEmpty() ? c.pending.value("text").toString() : c.pendingText; c.pendingText.clear(); c.pending = {}; c.pendingImage.clear(); c.chatError.clear(); emit chatSent(text, c.id);
         }
         const auto event = record.value("event").toObject();
+        if(fresh && c.privatePeer.isEmpty() && event.isEmpty() && c.voice && c.id==chatHostId_ && !c.officeRooms.isEmpty()
+            && record["expires"].toInteger()>now)
+            emit officeSpeech(c.id,record.toVariantMap());
         if (fresh && event.isEmpty() && record.value("sender").toString() != ownId()
             && record.value("expires").toInteger() > now) {
+            if (!unreadBefore) c.firstUnread = sequence;
             c.unreadExpires = std::max(c.unreadExpires, record.value("expires").toInteger());
         }
         if (fresh && !hostOnly_ && !remoteMode() && c.accepted
@@ -369,15 +533,31 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
     }
 }
 
-bool LocalChannel::requestHistory(Client& c, const QString& direction) {
+qint64 LocalChannel::firstUnread() const {
+    const auto* c = chatClient();
+    if (!c || !c->accepted || remoteMode() || c->external()) return 0;
+    const auto now = c->serverTime + (c->chatClock.isValid() ? c->chatClock.elapsed() : 0);
+    return c->unreadExpires > now ? c->firstUnread : 0;
+}
+
+// A bubble may refer to a message outside the bounded history window.
+// Reuse a single forward page, without walking through intervening pages.
+bool LocalChannel::loadMessage(qint64 sequence) {
+    auto* c = chatClient();
+    if (!c || remoteMode() || !c->voice || !c->privatePeer.isEmpty() || c->officeRooms.isEmpty()
+        || sequence <= 0 || sequence > c->lastChatSequence) return false;
+    return requestHistory(*c, "at", sequence);
+}
+
+bool LocalChannel::requestHistory(Client& c, const QString& direction, qint64 target) {
     if (c.external()) { emit chatChanged(); return c.accepted; }
     if (!(c.accepted && (!c.privatePeer.isEmpty() || c.chatKey.size() == 32)) || !c.historyRequest.isEmpty()) return false;
     c.historyDirection = direction;
     c.historyRequest = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    const auto cursor = c.messages.isEmpty() || direction == "latest" ? 0
+    const auto cursor = target ? target - 1 : c.messages.isEmpty() || direction == "latest" ? 0
         : c.messages.at(direction == "older" ? 0 : c.messages.size() - 1).toObject().value("sequence").toInteger();
     c.historyCursor = cursor;
-    if (!sendChatCommand(c, {{"kind", "history"}, {"request", c.historyRequest}, {"direction", direction}, {"cursor", cursor}})) {
+    if (!sendChatCommand(c, {{"kind", "history"}, {"request", c.historyRequest}, {"direction", target ? QStringLiteral("newer") : direction}, {"cursor", cursor}})) {
         c.historyRequest.clear(); return false;
     }
     emit chatChanged(); return true;
@@ -443,7 +623,7 @@ void LocalChannel::publishMembership(const QString& kind, const QString& member,
 }
 
 bool LocalChannel::sendSystemMessage(const QString& text) {
-    if (!hosting() || !ChatHistory::validText(text)) return setStatus(tr("The local channel or message is not ready."), false);
+    if (!hosting() || !ChatHistory::validText(text)) return setStatus(tr("The local room or message is not ready."), false);
     return publishSystem(text, {{"kind", "announcement"}});
 }
 
@@ -456,7 +636,7 @@ bool LocalChannel::publishSystem(const QString& text, const QJsonObject& event) 
         if (botSleeping_) { botSleeping_ = false; broadcastRoster(); }
         return true;
     } catch (const std::exception& error) {
-        return setStatus(tr("Channel event could not be saved: %1").arg(tr(error.what())), false);
+        return setStatus(tr("Room event could not be saved: %1").arg(tr(error.what())), false);
     }
 }
 
@@ -706,6 +886,7 @@ bool LocalChannel::markChatRead(const QString& hostId, qint64 lastVisibleSequenc
     if (lastVisibleSequence != latest) return false;
     if (!c->unreadExpires) return true;
     c->unreadExpires = 0;
+    c->firstUnread = 0;
     emit chatChanged();
     emit hostsChanged();
     return true;

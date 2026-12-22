@@ -15,13 +15,15 @@ concurrency:
 
 jobs:
   scope:
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_changes.yml@2962de4ffc9976f6ed2681a8dd056090b2886645
+    name: "🔎 Changed files"
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_changes.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:
       checks: |
         windows .github/workflows/windows-store.yml .github/workflows/verify.yml tests/windows-ci.ps1 src/license.cpp
         snap snap/** .github/workflows/snap.yml
 
   build:
+    name: "🧪 Build and test"
     needs: scope
     if: contains(fromJSON(needs.scope.outputs.required || '[]'), 'build')
     uses: ./.github/workflows/verify.yml
@@ -29,22 +31,26 @@ jobs:
       ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
   windows:
+    name: "🪟 Microsoft Store"
     needs: scope
     if: contains(fromJSON(needs.scope.outputs.required || '[]'), 'windows')
     uses: ./.github/workflows/windows-store.yml
 
   snap:
+    name: "📦 Snap"
     needs: scope
     if: contains(fromJSON(needs.scope.outputs.required || '[]'), 'snap')
     uses: ./.github/workflows/snap.yml
 
   ci:
-    name: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && 'CI' || 'Verification' }}
+    # The main ruleset requires the exact GitHub Actions check name CI.
+    name: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && 'CI' || '🧪 Verification' }}
     needs: [scope, build, windows, snap]
     if: always() && github.event.pull_request.draft != true
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - uses: YunaBraska/YunaBraska/.github/actions/app-check@2962de4ffc9976f6ed2681a8dd056090b2886645
+      - name: "🛡️ Check required results"
+        uses: YunaBraska/YunaBraska/.github/actions/app-check@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
         with:
           results: ${{ toJSON(needs) }}

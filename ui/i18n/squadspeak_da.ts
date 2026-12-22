@@ -160,12 +160,8 @@
             <translation>Udgangsvolumen skal være mellem 0 og 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Deltagerens forstærkning skal være mellem 0 og 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Deltagervolumen skal være mellem 0 og 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Deltagervolumen skal være mellem 0 og 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Bekræft</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Værter</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Seneste</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Modtaget lyd</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Søg efter kanaler</translation>
+            <source>Search rooms</source>
+            <translation>Søg efter rum</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>Del et DNS-navn som min-kanal.duckdns.org:%1. Din router eller DDNS-udbyder holder IP-adressen opdateret; SquadSpeak slår navnet op igen ved genforbindelse.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Videresend %2-port %1 til værten på værtens router, og tillad den gennem firewallen. Angiv en kanaladgangskode.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Videresend %2-port %1 til værten på værtens router, og tillad den gennem firewallen. Angiv en rumadgangskode.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Lav</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 t</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Hav</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Føj til favoritter</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Fjern fra favoritter</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radio</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Tema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Gemt kanal</translation>
+            <source>Saved room</source>
+            <translation>Gemt rum</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanal utilgængelig</translation>
+            <source>Room unavailable</source>
+            <translation>Rum utilgængelig</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Tillad fjernstyring</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Reducer bevægelse</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Animer portrætter</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Ingen kanaler i nærheden endnu.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Ingen rum i nærheden endnu.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Ny kanaladgangskode</translation>
+            <source>New room password</source>
+            <translation>Ny rumadgangskode</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Din kanaladgangskode</translation>
+            <source>Your room password</source>
+            <translation>Din rumadgangskode</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Fjern</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Fjern kanal</translation>
+            <source>Remove room</source>
+            <translation>Fjern rum</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>Prøv igen om %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Tilføj kanal</translation>
+            <source>Add room</source>
+            <translation>Tilføj et rum</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanal</translation>
+            <source>Room</source>
+            <translation>Rum</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Styr en enhed</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Kanaladgangskode</translation>
+            <source>Room password</source>
+            <translation>Rumadgangskode</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>Rediger station</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Kanalindstillinger</translation>
+            <source>Room options</source>
+            <translation>Rumindstillinger</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>En ny adgangskode gælder ved næste deltagelse. Tilsluttede medlemmer bliver.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Tilføj en kanal</translation>
+            <source>Add a room</source>
+            <translation>Tilføj et rum</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Ingen kanaler endnu</translation>
+            <source>No rooms yet</source>
+            <translation>Ingen rum endnu</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Adgang godkendt</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Venter på din kanal</translation>
+            <source>Waiting for your room</source>
+            <translation>Venter på din rum</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>Tilsluttet samtale</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Kanaloplysninger</translation>
+            <source>Room info</source>
+            <translation>Rumoplysninger</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Kanalnavn</translation>
+            <source>Room name</source>
+            <translation>Rumnavn</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>Systembottens navn</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Søger efter kanaler i nærheden...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Søger efter rum i nærheden...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1 vil gerne deltage i %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>Kanal-ID</translation>
+            <source>Room ID</source>
+            <translation>Rum-ID</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Opret</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Vær vært for en kanal</translation>
+            <source>Host a room</source>
+            <translation>Vær vært for en rum</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Fjern egen kanal?</translation>
+            <source>Remove own room?</source>
+            <translation>Fjern egen rum?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Dette sletter kanalens historik, billeder, tilladelser og radioindstillinger.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Dette sletter rummets historik, billeder, tilladelser og radioindstillinger.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>Download</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT-, chat- og kanalstyring. Mikrofonen på den styrede enhed bruges.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT-, chat- og rumstyring. Mikrofonen på den styrede enhed bruges.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Forbind den anden enhed til en af dine kanaler, og tillad den derefter her.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Forbind den anden enhed til en af dine rum, og tillad den derefter her.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Chat</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Spil</translation>
+            <source>Pin to side</source>
+            <translation>Fastgør i siden</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Næste station</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Kun holdet</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Hele rummet</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Kontor</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Kopiér invitationslink</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Kun lokalt netværk</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Adgang via internettet er ikke testet</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Invitation</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Offentlig</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Vis adresse</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me kan se din IP. Invitationer kan afkodes.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Nyt rum</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Flyt</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 blev smidt ud.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 blev blokeret fra kanalen.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 blev blokeret fra rummet.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Send</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Kanalen er ændret. Kontroller kladden, før du sender.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Rummet er ændret. Kontroller kladden, før du sender.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Indstillingsmappen kunne ikke oprettes.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Begge standardprofiler for serveren findes. Vælg den oprindelige profil med --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Denne SquadSpeak-profil kører allerede eller kan ikke låses.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Fjernstyring afbrudt. Den sidste tastetilstand bevares.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Chatten blev annulleret, fordi kanalen blev ændret.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Chatten blev annulleret, fordi rummet blev ændret.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Genopretter forbindelsen til den fjernstyrede enhed. Den sidste tastetilstand bevares.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Klar til lokale kanaler.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Klar til lokale rum.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Forlad fjernstyringstilstanden, før du åbner en kanal.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Forlad fjernstyringstilstanden, før du åbner en rum.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Kanaladressen eller enhedsidentiteten er ugyldig.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Rumadressen eller enhedsidentiteten er ugyldig.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>Det lokale tilladelseslager er fuldt.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Kanaltilladelser kunne ikke gemmes: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Rumtilladelser kunne ikke gemmes: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Adgangskoden må højst indeholde 1024 UTF-8-byte og ingen kontroltegn.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Kanaladgangskoden er fjernet. Enhedstilladelser bevares.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Rumadgangskoden er fjernet. Enhedstilladelser bevares.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>Adgangskodekontrollen er optaget. Vent et øjeblik.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Gemmer kanaladgangskode.</translation>
+            <source>Saving room password.</source>
+            <translation>Gemmer rumadgangskode.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Kontrollerer adgangskode.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Tilsluttet, men kanaladgangskoden kunne ikke gemmes.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Tilsluttet, men rumadgangskoden kunne ikke gemmes.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>Enhedsidentiteten er ikke klar endnu.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Lokal kanalsøgning er utilgængelig: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Lokal rumsøgning er utilgængelig: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>Enhedsadgang på port %1 er utilgængelig: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Egen kanal åbnet.</translation>
+            <source>Own room opened.</source>
+            <translation>Egen rum åbnet.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Egen kanal lukket.</translation>
+            <source>Own room closed.</source>
+            <translation>Egen rum lukket.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanal</translation>
+            <source>Room</source>
+            <translation>Rum</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Tilføj denne kanal, før du aktiverer automatisk deltagelse.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Tilføj dette rum, før du aktiverer automatisk deltagelse.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Denne kanal er ikke gemt.</translation>
+            <source>This room is not saved.</source>
+            <translation>Dette rum er ikke gemt.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Ugyldig enhedsidentitet.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Headless-tilstand har ingen personlig kanaldeltagelse.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Headless-tilstand har ingen personlig rumdeltagelse.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>Den fjernstyrede enhed er ikke tilsluttet. Den sidste tastetilstand bevares.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Den viste kanal er ændret. Prøv igen.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Den viste rum er ændret. Prøv igen.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>Modparten rapporterede ikke gyldig enhedsadgang.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Enheden kan nås, men har ikke åbnet en kanal.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Enheden kan nås, men har ikke åbnet en rum.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 er tilladt i din kanal.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 er tilladt i din rum.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>Kontrollerer enhedsidentitet på %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Kanalidentiteten kunne ikke bekræftes.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Rumidentiteten kunne ikke bekræftes.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Kanalidentiteten stemmer ikke overens.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Rumidentiteten stemmer ikke overens.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>Opretter krypteret forbindelse.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Du deltager ikke i en talekanal.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Du deltager ikke i en talerum.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Adgangskoden blev ikke accepteret. Kontroller den, og indtast den igen.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Denne kanal kræver en adgangskode.</translation>
+            <source>This room requires a password.</source>
+            <translation>Dette rum kræver en adgangskode.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>Venter på værtens godkendelse.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Du blev fjernet fra denne kanal. Du kan deltage igen.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Du blev fjernet fra dette rum. Du kan deltage igen.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Du er blokeret fra denne kanal.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Du er blokeret fra dette rum.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Denne enhed er i kanalen via en nyere forbindelse.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Denne enhed er i rummet via en nyere forbindelse.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>Beskeden kunne ikke sendes.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Den lokale kanal eller besked er ikke klar.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Den lokale rum eller besked er ikke klar.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Kanalhændelsen kunne ikke gemmes: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Rumhændelsen kunne ikke gemmes: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>Værten er optaget. Prøv igen om lidt.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Alle egne kanaler bruger enhedens fælles port.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Alle egne rum bruger enhedens fælles port.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Et aktivt Supporter-pas giver adgang til op til ti egne kanaler.</translation>
+            <source>Room limit reached.</source>
+            <translation>Rumgrænsen er nået.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>En ejet kanals indstillinger mangler.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>En ejet rums indstillinger mangler.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Kanaldata kunne ikke klargøres til sletning.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Rumdata kunne ikke klargøres til sletning.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Kanallageret kunne ikke oprettes.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Rumlageret kunne ikke oprettes.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanal utilgængelig</translation>
+            <source>Room unavailable</source>
+            <translation>Rum utilgængelig</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Vælg en kanal fra denne vært.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Vælg en rum fra denne vært.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Ugyldig identitet for ejet kanal.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Ugyldig identitet for ejet rum.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Data fra den fjernede kanal kunne ikke slettes.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Data fra den fjernede rum kunne ikke slettes.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Modparten rapporterede en ugyldig kanalliste.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Modparten rapporterede en ugyldig rumliste.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Kanaltilladelserne kunne ikke læses.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Rumtilladelserne kunne ikke læses.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,24 +2632,24 @@
             <translation>Ugyldig beskedlevetid.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Ugyldig liste over egne kanaler.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Ugyldig liste over egne rum.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Ugyldig ventetid for anmodninger.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Ugyldig gemt kanalliste.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Ugyldig gemt rumliste.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Ugyldig gemt kanal.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Ugyldig gemt rum.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Ugyldige gemte kanalblokeringer.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Ugyldige gemte rumblokeringer.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2608,12 +2668,12 @@
             <translation>De gemte adressebindinger er ugyldige.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Den gemte kanaladgangskode er ugyldig.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Den gemte rumadgangskode er ugyldig.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>De gemte kanaltilladelser er ugyldige.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>De gemte rumtilladelser er ugyldige.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>Lydcodec understøttes ikke</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Det er ikke tilladt at tale i denne kanal.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Det er ikke tilladt at tale i dette rum.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>Indstillinger</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Kanaler</translation>
+            <source>Rooms</source>
+            <translation>Rum</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Zoom ind</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Tilpas til skærmen</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Afslut først dit igangværende spil.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Notifikationstilladelsen kunne ikke kontrolleres.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Magnet</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Tid pr. runde</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Spilletid</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Bots fylder ledige pladser ved start.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Erobret</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Celler</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Kister</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Sammenstød</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Skade</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Besejret</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Uafgjort</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Dueller</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Guld</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Gæt</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Træffere</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Øer</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Lobby</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Længste</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Ledig</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Point</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Pulser</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relikvier</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Redninger</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Løst</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Start spil</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Spil igen</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Alle mod alle</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Hold</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>hold</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Forsvar bane %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Ræv</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Kæmpe</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Rute %1, plads %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Fjern</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Spire</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Vind</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Luft</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Jord</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Luft og jord</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Byggefase</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Krystal %1 · Guld %2 · Point %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Ild</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Skovkort</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Frost</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Niveau %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Lyn</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Klar</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Sælg</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Start bølge</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Storm</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Opgrader · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Bølge %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Byg tårn</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Isstorm</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Hastighed</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Rækkevidde</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Bedøvelse</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Gift</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Liv</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Tryk på + eller træk mellem øer.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Kiste %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Vælg tre kort</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dobbelt</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Gem en fælde i en kiste.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Undersøg en kiste i skjul.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Næste spiller åbner to kister.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Åbn en kiste, eller spil et kort først.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Kig</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Læg en fælde</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Vend</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Vend spilleretningen.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Spring over</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Spring din tur over.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Fælde</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Sikker</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Kompas</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Bluff</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Bytte</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Lygte</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Segl</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Bestikkelse</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Spøgelsesråd</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Viser siden med færrest fælder. ↔ betyder lige.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Sæt et synligt spørgsmålstegn på en valgfri kiste.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Tilbyd næste spiller at bytte kort i blinde.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Tæl fælder lige til venstre og højre.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Lås en kiste til din næste tur.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Betal én skat. Næste spiller åbner først.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>En udgået spiller kan anbefale en kiste.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Når kun fælder er tilbage, kommer der nye kister.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Vælg det hemmelige ord</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Ryd</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Gæt tegningen</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Bogstav eller ord</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Bring to relikvier hjem</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Placér dine skibe</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Skjold</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Lokkemad</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Én ordre pr. runde</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Sænk fjendens flåde</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Skib på et nabofelt</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonar styrer ét skud fra en medspiller</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Intakte skibsdele og lokkemidler</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Tågekonvoj</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Hold på kernen</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Eskorte</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Kontrolpunkt</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Holdets ledetråde</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Tegnestafet</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Bladrebog</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Radiokode</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Stormbroen</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Ekko</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Spil</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Skyvagten</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Skumringsskoven</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Øriger</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Sovende skat</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Snoede spor</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neonfangeleg</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Relikviejagt</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Red ordet</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Lynskitse</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Løkkejagt</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Territorium</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Hamskifte</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Stafet</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Dusør</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Symbiose</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Gnistlunden</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Træk en figur hen på en bro</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Vagt</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>spejder</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medic</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Tekniker</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arkiv</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Forsyninger</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Hvile</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filtrene er rene</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Høje aflæsninger indeni</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Advarsler fra vores sender</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Gårsdagens færgebillet</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Friske reb under broen</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sirene er et dockingsignal</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Planter matcher laboratorieprøver</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Blomster indeholder en modgift</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Første opblomstring åbnede luftslusen</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektor %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Hvad skal den sidste strøm bruges til?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Vend luftstrømmen</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Besvar signalet</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Forsyn laboratoriet</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Start toget</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Skinnerne er stadig varme</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Stemmer på perron 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Det sidste tog kørte aldrig</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>To spor passer sammen</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Giv arkivet strøm</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Redning</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Have</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinik</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenne</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Rygsæk</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Medicin</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Visir</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Handsker</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Hund · 2 mindre skade ved første besøg</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drone · beskytter de steder, I springer over</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Guide · ét relæ mindre krævet</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Hjælp</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakuér de overlevende</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Find en kur</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Genopret vandforsyningen</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Genopbyg bunkeren</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Red en gruppe ved SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Besøg lejren som læge</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Bring forsyninger tilbage til bunkeren</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Byg et rum i bunkeren</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Tryk på arkivet for at samle et spor</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Bring tre spor hjem</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Drej kablerne for at forbinde begge ender</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Få signalets toppe til at flugte</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Undgå de røde zoner</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Faren var inde i bunkeren</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Færgen kom tilbage efter os</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Blomsterne rummer kuren</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Det sidste tog er her endnu</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Alle kom hjem</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Tilflugtsstedet holder</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Spor</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relæer</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Reparationer</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Maden slipper op. Hvad venter os udenfor?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Gentag lysglimtene</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Tænd alle lamper. Hver kontakt skifter sin egen lampe og de nærliggende.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Bring begge sider i balance</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Ræv · finder to rationer i lejren</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arkivar · spor fylder ikke</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mekaniker · ingen skade ved relæer</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Drej</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Placér fire enheder på to ruter</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Kampene kører automatisk</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Ødelæg fjendens borg</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Skibene følger automatisk dine ruter</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Hold alle øer og besejr den sidste flåde</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Byg ved siden af stien</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Bølgen starter, når alle er klar</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Én stjerne, separate liv til hvert hold</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Overlevende går med uret til næste hold</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Fjendtlige tårne angriber hinanden</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Den sidste overlevende vinder</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Styr ved at trække eller med piletasterne</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Saml frugt og undgå haler</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Flest point vinder</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Bevæg dig, sigt og tryk for at markere en modstander</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Saml energi og helbred allierede</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Ekstra skridt og elementskift koster mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Vælg et ord til en modstander</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Færre fejl giver flere point</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Tegn, mens de andre gætter</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Gæt tidligt for flere point</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Holdet med højest gennemsnit vinder</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Hold broerne for at få point</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Den gyldne bro tæller dobbelt</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Fuldfør missionen og løs gåden</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>To spor afslører svaret</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Det sidste hold eller de overlevende med flest point vinder</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Vælg tårnbonusser på skift. De lægges sammen. Springer du over, vælger spillet.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Forbind udgangene. Afslut ruter eller omring områder for at få vagterne tilbage.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>R_v</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Fjende</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Boss</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Krystal</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Samlingspunkt</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Grænselandet</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Borg</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Kaserne</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Stald</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Mølle</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Tårn</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Arbejder</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Soldat</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Ridder</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Hær</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Træ</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Tryk på et frit felt for at bygge</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Træning eller forskning</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Vælg tropper, og tryk på et mål</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Savværk</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Smedje</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Troldmandstårn</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Værksted</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Bueskytte</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Troldmand</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Helbreder</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Katapult</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Statue</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Mere</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s uden fjender</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Hold en enhed i cirklen</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Pen</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Linje</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Rektangel</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Ellipse</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Tekst</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Viskelæder</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Marineblå</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Blå</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Rød</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Grøn</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Lilla</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Orange</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Fortryd</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Kæledyr</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Tilbage</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Vil du dele denne adresse med alle i dette rum?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reaktioner</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Genstande</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Rum</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Byggere</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Tjek rummets størrelse, placering og tilladelser</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Mat</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Glat</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Ru</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Blank</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Forrige billede</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Næste billede</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Tilfældigt billede</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Gentag</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Vælg et sted</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Gulv</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Væg</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Ovenpå</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Tæppe</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Vælg område</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Ejerskab</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Felt</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Område</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Behold vagt</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Placér vagt</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Ledigt</translation>
         </message>
     </context>
 </TS>

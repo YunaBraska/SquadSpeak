@@ -5,6 +5,7 @@
 
 #include <QCoreApplication>
 #include <QDesktopServices>
+#include <QDir>
 #include <QUrl>
 #include <QPermission>
 #include <QPointer>
@@ -16,6 +17,22 @@
 #include <utility>
 
 namespace {
+bool finale(const QString& kind) {
+    return kind=="game-win" || kind=="game-triumph" || kind=="game-end" || kind=="game-draw";
+}
+
+// Only accept complete names from the embedded resource collection, never paths from callers.
+bool gameCue(const QString& kind) {
+    static const auto names = [] {
+        QSet<QString> result;
+        const QDir sounds(":/qt/qml/SquadSpeak/ui/sounds");
+        for (const auto& file : sounds.entryList({"game-*.wav","piece-*.wav"}, QDir::Files))
+            result.insert(file.chopped(4));
+        return result;
+    }();
+    return names.contains(kind);
+}
+
 QVariantList deviceList(const QList<QAudioDevice>& devices) {
     QVariantList result{QVariantMap{{"label", QCoreApplication::translate("AudioModel", "System default")}, {"deviceId", ""}}};
     for (const auto& device : devices)
@@ -38,6 +55,10 @@ QVariantList spectrum(const std::array<double, squad::AudioLevels::spectrumSize>
 AudioModel::AudioModel(const QString& settingsFile, QObject* parent) try
     : QObject(parent), profiles_(settingsFile),
       language_(settingsFile.isEmpty() ? QString{} : settingsFile + ".languages.json", this) {
+#ifdef QT_TESTLIB_LIB
+    // Exercise actual decoding and completion in the test runner without audible output.
+    eventSound_.setMuted(true);
+#endif
     connect(&language_, &LocalLanguage::capabilitiesChanged, this, [this] { setAppLanguage(botLanguage_); });
     setAppLanguage("en");
     connect(&devices_, &QMediaDevices::audioInputsChanged, this, &AudioModel::refreshDevices);
@@ -364,19 +385,62 @@ bool AudioModel::updateEcho(std::optional<double> strength) {
     } catch (const std::exception& error) { setStatus(tr(error.what())); return false; }
 }
 
-bool AudioModel::playEvent(const QString& kind, const QString& text) {
+bool AudioModel::talking() const {
+    if (!voiceActive_) return false;
+    if (transmitLevel() > .001) return true;
+    const auto now=clock_.elapsed();
+    for (const auto& entry : participants_) {
+        const auto peer=entry.toMap();
+        if (!peer.value("music").toBool() && !peer.value("muted").toBool() &&
+            mixer_.playbackLevel(peer.value("id").toString(),now)>.001) return true;
+    }
+    return false;
+}
+
+bool AudioModel::playOfficeCue(const QString& kind, double gain) {
+    static const QSet<QString> cues{"office-door","office-jump","office-coffee","office-purr",
+                                    "office-chirp","office-cloth","office-rain","office-clap"};
+    const bool transit = kind == "office-door" || kind == "office-jump";
+    if (!cues.contains(kind) || !std::isfinite(gain) || gain<=0 || gain>1 ||
+        !eventAudioEnabled() || deafened_ || testActive() || notificationsActive() ||
+        (!transit && (clock_.elapsed()<nextOfficeCue_ || talking()))) return false;
+    nextOfficeCue_=clock_.elapsed()+1800;
+    return playSound(kind,notificationVolume_*gain*(transit ? (talking() ? .35 : 1.) : kind=="office-rain"?.22:.78),kind,{});
+}
+
+bool AudioModel::stopOfficeCue() {
+    if (notifications_.empty() || !notifications_.front().kind.startsWith("office-")) return false;
+    eventSound_.stop();
+    return true;
+}
+
+bool AudioModel::playEvent(const QString& kind, const QString& text, const QString& material) {
     if (!eventAudioEnabled()) return false;
+    // The visible room owns transit cues. Preserve explicitly enabled spoken
+    // announcements and all membership events outside a room transition.
+    if (!botSpeechReady() && ((roomVisible_ && (kind=="memberJoin" || kind=="memberLeave")) ||
+        (roomTransfer_ && (kind=="join" || kind=="leave")))) return false;
     QString sound;
-    if (kind == "join" || kind == "memberJoin" || kind == "start" || kind == "accepted") sound = "join";
-    else if (kind == "leave" || kind == "memberLeave" || kind == "quit") sound = "leave";
+    if (kind == "join" || kind == "memberJoin" || kind == "start" || kind == "accepted") sound = "office-door";
+    else if (kind == "leave" || kind == "memberLeave" || kind == "quit") sound = "office-jump";
     else if (kind == "rejected") sound = "kick";
     else if (kind == "request") sound = "message";
     else if (kind == "kick" || kind == "ban" || kind == "message" || kind == "announcement") sound = kind;
-    else if (kind == "game-choose" || kind == "game-move" || kind == "game-melt" || kind == "game-freeze"
-        || kind == "game-extinguish" || kind == "game-trap" || kind == "game-win" || kind == "game-end"
-        || kind == "piece-neutral" || kind == "piece-core" || kind == "piece-trap"
-        || kind == "piece-fire" || kind == "piece-water" || kind == "piece-ice") sound = kind;
-    else return false;
+    else if (gameCue(kind)) {
+        if (deafened_ || testActive()) return false;
+        if (!notifications_.empty()) {
+            // Never play stale shots after speech or a chat message. A critical hit
+            // may replace one ordinary shot, but must not build its own backlog.
+            const auto& current=notifications_.front().kind;
+            if (notifications_.size()!=1 || !gameCue(current)) return false;
+            const bool critical=kind=="game-crystal" || kind=="game-trap";
+            if (!finale(kind) && kind!="game-start" &&
+                (!critical || finale(current) || current=="game-crystal" || current=="game-trap")) return false;
+        }
+        // The event owns priority even when a board substitutes a different sound.
+        if (!material.isEmpty() && !gameCue(material)) return false;
+        return playSound(material.isEmpty() ? kind : material,notificationVolume_*(talking() ? .32 : 1.),kind,{});
+    } else return false;
     return playSound(sound, notificationVolume_, kind, text);
 }
 
@@ -386,9 +450,9 @@ bool AudioModel::previewOutput(double volume, bool sessionAudio) {
 }
 
 bool AudioModel::playSound(const QString& sound, double volume, const QString& kind, const QString& text) {
-    if (!outputReady() || volume == 0) return false;
-    // One bounded queue owns both parts. A later cue never cuts off the
-    // current cue or its speech. Slider previews replace only pending previews.
+    if (!deviceAudioEnabled || !outputReady() || volume == 0) return false;
+    // Keep chat and its speech in order. Only short-lived game and room
+    // effects can yield early. Slider previews replace pending previews.
     if (kind.isEmpty()) for (auto it = notifications_.begin(); it != notifications_.end();) {
         if (it->kind.isEmpty() && (it != notifications_.begin() || notificationPhase_ == NotificationPhase::Idle)) it = notifications_.erase(it);
         else ++it;
@@ -420,6 +484,22 @@ void AudioModel::advanceNotifications() {
         return;
     }
     if (notificationPhase_ == NotificationPhase::Tone) {
+        // An office cue never delays speech or higher priority notifications.
+        if (notice.kind.startsWith("office-") &&
+            (notifications_.size()>1 || deafened_ || testActive() ||
+             (notice.kind!="office-door" && notice.kind!="office-jump" && talking()))) stopOfficeCue();
+        if (gameCue(notice.kind)) {
+            const bool interrupted = deafened_ || testActive() || notifications_.size()>1;
+            // Keep the cadence, but leave the foreground to someone who starts
+            // speaking during the tail. Do not pump the volume up between words.
+            const auto level = eventSound_.volume();
+            if (interrupted) {
+                if (level <= notice.volume*.18 || !eventSound_.isPlaying()) eventSound_.stop();
+                else eventSound_.setVolume(level-notice.volume*.18);
+            } else if (finale(notice.kind) && level > notificationVolume_*.33 && talking()) {
+                eventSound_.setVolume(std::max(notificationVolume_*.32,level-notificationVolume_*.09));
+            }
+        }
         if (eventSound_.status() == QSoundEffect::Error || clock_.elapsed() - notificationStartedAt_ > 5000) {
             eventSound_.stop();
             setStatus(tr("The test tone could not be played."), false);
@@ -467,6 +547,7 @@ bool AudioModel::setOutputVolume(double value) {
 }
 
 bool AudioModel::start() {
+    if (!deviceAudioEnabled) return false;
     cancelNotifications();
     wantsCapture_ = true;
     emit runningChanged();
@@ -474,6 +555,7 @@ bool AudioModel::start() {
 }
 
 void AudioModel::cancelNotifications() {
+    nextOfficeCue_=0;
     eventSound_.stop();
     const bool pending = notificationsActive();
     notifications_.clear();
@@ -492,6 +574,7 @@ bool AudioModel::setNotificationVolume(double value) {
     if (output_.isNull()) return false;
     try {
         profiles_.saveNotificationVolume(output_.id(), value);
+        stopOfficeCue();
         notificationVolume_ = value;
         for (auto& notice : notifications_) if (!notice.kind.isEmpty()) notice.volume = value;
         eventSound_.setVolume(value);
@@ -760,7 +843,7 @@ void AudioModel::stopCapture() {
 }
 
 bool AudioModel::testOutput() {
-    if (deafened_ || output_.isNull()) return false;
+    if (!deviceAudioEnabled || deafened_ || output_.isNull()) return false;
     cancelNotifications();
     if (sink_) sink_->reset();
     sink_.reset();
@@ -810,6 +893,7 @@ void AudioModel::applyActivation() {
 }
 
 bool AudioModel::setVoiceState(bool joined, bool transmit, bool pushToTalk, int packetLimit) {
+    if (!deviceAudioEnabled && joined) return false;
     mixer_.setPacketLimit(packetLimit);
     if (voiceActive_ == joined && transmitEnabled_ == transmit && pushToTalk_ == pushToTalk) return true;
     const bool changedChannelState = voiceActive_ != joined;

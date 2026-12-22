@@ -160,12 +160,8 @@
             <translation>Izvades skaļumam ir jābūt no 0 līdz 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Dalībnieka pastiprinājumam jābūt no 0 līdz 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Dalībnieka skaļumam ir jābūt no 0 līdz 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Dalībnieka skaļumam ir jābūt no 0 līdz 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Apstiprināt</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Saimnieki</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Nesenie</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Saņemtais audio</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Meklēt kanālus</translation>
+            <source>Search rooms</source>
+            <translation>Meklēt telpas</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>koplietojiet DNS nosaukumu, piemēram, my-channel.duckdns.org:%1. Jūsu maršrutētājs vai DDNS nodrošinātājs regulāri atjaunina savu IP adresi; SquadSpeak vēlreiz atrisina nosaukumu, kad tiek izveidots savienojums.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>resursdatora maršrutētājā pārsūtiet %2 portu %1 uz resursdatoru un ļaujiet tam izmantot ugunsmūri. Iestatiet kanāla paroli.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>resursdatora maršrutētājā pārsūtiet %2 portu %1 uz resursdatoru un ļaujiet tam izmantot ugunsmūri. Iestatiet telpas paroli.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>zems</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 stundas</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Okeāns</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Pievienot izlasei</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Noņemt no izlases</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radio</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>tēma</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>saglabāts kanāls</translation>
+            <source>Saved room</source>
+            <translation>saglabāts telpa</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>kanāls nav pieejams</translation>
+            <source>Room unavailable</source>
+            <translation>telpa nav pieejams</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Atļaut tālvadības pulti</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Samazināt kustību</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Animējiet portretus</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Tuvumā vēl nav kanālu.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Tuvumā vēl nav telpu.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>jauna kanāla parole</translation>
+            <source>New room password</source>
+            <translation>jauna telpas parole</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>jūsu kanāla parole</translation>
+            <source>Your room password</source>
+            <translation>jūsu telpas parole</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Noņemt</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>noņemt kanālu</translation>
+            <source>Remove room</source>
+            <translation>noņemt telpu</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>Mēģiniet vēlreiz pēc %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>pievienojiet kanālu</translation>
+            <source>Add room</source>
+            <translation>Pievienot telpu</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>kanāls</translation>
+            <source>Room</source>
+            <translation>Telpa</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>kontrolējiet ierīci</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>kanāla parole</translation>
+            <source>Room password</source>
+            <translation>telpas parole</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>rediģēt staciju</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>kanālu opcijas</translation>
+            <source>Room options</source>
+            <translation>telpu opcijas</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>nākamajā pievienošanās reizē tiek piemērota jauna parole. Saistītie dalībnieki paliek.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>pievienojiet kanālu</translation>
+            <source>Add a room</source>
+            <translation>Pievienot telpu</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>vēl nav kanālu</translation>
+            <source>No rooms yet</source>
+            <translation>vēl nav telpu</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>piekļuve apstiprināta</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>gaida jūsu kanālu</translation>
+            <source>Waiting for your room</source>
+            <translation>gaida jūsu telpu</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>izveidots savienojums ar balsi</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>kanāla informācija</translation>
+            <source>Room info</source>
+            <translation>telpas informācija</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>kanāla nosaukums</translation>
+            <source>Room name</source>
+            <translation>telpas nosaukums</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>sistēmas robota nosaukums</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Notiek tuvumā esošo kanālu meklēšana...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Notiek tuvumā esošo telpu meklēšana...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1 vēlas pievienoties %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>kanāla ID</translation>
+            <source>Room ID</source>
+            <translation>telpas ID</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Izveidot</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>mitiniet kanālu</translation>
+            <source>Host a room</source>
+            <translation>mitiniet telpu</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Vai noņemt savu kanālu?</translation>
+            <source>Remove own room?</source>
+            <translation>Vai noņemt savu telpu?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>tiek dzēsta šī kanāla vēsture, attēli, atļaujas un radio iestatījumi.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>tiek dzēsta šī telpas vēsture, attēli, atļaujas un radio iestatījumi.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>Lejupielādēt</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT, tērzēšanas un kanālu vadīklas. Tiek izmantots vadāmās ierīces mikrofons.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT, tērzēšanas un telpu vadīklas. Tiek izmantots vadāmās ierīces mikrofons.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Pievieno otru ierīci vienam no saviem kanāliem un pēc tam atļauj to šeit.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Pievieno otru ierīci vienam no saviem telpām un pēc tam atļauj to šeit.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Saruna</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Spēle</translation>
+            <source>Pin to side</source>
+            <translation>Piespraust sānos</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Nākamā stacija</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Tikai komanda</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Viss telpa</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Birojs</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Kopēt uzaicinājuma saiti</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Tikai vietējā tīklā</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Piekļuve no interneta nav pārbaudīta</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Uzaicinājums</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Publisks</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Rādīt adresi</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me redz tavu IP. Uzaicinājumus var atkodēt.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Jauna telpa</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Pārvietot</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 tika izraidīts.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 tika bloķēts kanālā.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 tika bloķēts telpā.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Sūtīt</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Kanāls mainīts. Pirms nosūtīšanas pārbaudiet melnrakstu.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Telpa mainīts. Pirms nosūtīšanas pārbaudiet melnrakstu.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Iestatījumu direktoriju nevarēja izveidot.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Pastāv abi servera noklusējuma profili. Izvēlieties sākotnējo profilu ar --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Šis SquadSpeak profils jau darbojas vai to nevar bloķēt.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Tālvadības pults tika pārtraukta. Rācijsaziņas pogas pēdējais stāvoklis tiek saglabāts.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>tērzēšana ir atcelta, jo ir mainīts kanāls.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>tērzēšana ir atcelta, jo ir mainīts telpa.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Atkārtota savienojuma izveide ar vadības mērķi. Pēdējais atslēgas stāvoklis tiek saglabāts.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>gatavs vietējiem kanāliem.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>gatavs vietējiem telpām.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>pirms kanāla atvēršanas izejiet no tālvadības režīma.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>pirms telpas atvēršanas izejiet no tālvadības režīma.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>kanāla adrese vai ierīces identitāte nav derīga.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>telpas adrese vai ierīces identitāte nav derīga.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>vietējais atļauju veikals ir pilns.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>kanāla atļaujas nevarēja saglabāt: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>telpas atļaujas nevarēja saglabāt: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>parole var saturēt ne vairāk kā 1024 UTF-8 baitus un bez kontroles rakstzīmēm.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Kanāla parole ir noņemta. Ierīces atļaujas paliek.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Telpas parole ir noņemta. Ierīces atļaujas paliek.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>Paroles pārbaude ir aizņemta. Lūdzu, īsi uzgaidiet.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>tiek saglabāta kanāla parole.</translation>
+            <source>Saving room password.</source>
+            <translation>tiek saglabāta telpas parole.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Pārbauda paroli.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>izveidots savienojums, bet kanāla paroli nevarēja saglabāt.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>izveidots savienojums, bet telpas paroli nevarēja saglabāt.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>Ierīces identitāte vēl nav gatava.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Vietējā kanāla atklāšana nav pieejama: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Vietējā telpas atklāšana nav pieejama: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>Ierīces piekļuve portam %1 nav pieejama: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>atvērts savs kanāls.</translation>
+            <source>Own room opened.</source>
+            <translation>atvērts savs telpa.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>savs kanāls aizvērts.</translation>
+            <source>Own room closed.</source>
+            <translation>savs telpa aizvērts.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>kanāls</translation>
+            <source>Room</source>
+            <translation>Telpa</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>pievienojiet šo kanālu pirms automātiskās pievienošanās iespējošanas.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>pievienojiet šo telpu pirms automātiskās pievienošanās iespējošanas.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>šis kanāls nav saglabāts.</translation>
+            <source>This room is not saved.</source>
+            <translation>šis telpa nav saglabāts.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>nederīga ierīces identitāte.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Bezgalvas režīmā nav personīgā kanāla dalības.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Bezgalvas režīmā nav personīgā telpas dalības.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>kontrolētā ierīce nav pievienota. Tiek saglabāts pēdējais rācijsaziņas pogas stāvoklis.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>mainīts skatītais kanāls. Mēģiniet vēlreiz.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>mainīts skatītais telpa. Mēģiniet vēlreiz.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>vienādranga neziņoja par derīgu piekļuvi ierīcei.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>ierīce ir sasniedzama, bet nav atvērusi kanālu.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>ierīce ir sasniedzama, bet nav atvērusi telpu.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 ir atļauts jūsu kanālam.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 ir atļauts jūsu telpasm.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>tiek pārbaudīta ierīces identitāte %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>kanāla identitāti nevarēja apstiprināt.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>telpas identitāti nevarēja apstiprināt.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>kanāla identitāte neatbilst.</translation>
+            <source>The room identity does not match.</source>
+            <translation>telpas identitāte neatbilst.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>Šifrēta savienojuma izveide.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>nav pievienots balss kanālam.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>nav pievienots balss telpasm.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Parole nav pieņemta. Pārbaudiet to un ievadiet to vēlreiz.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>šim kanālam ir nepieciešama parole.</translation>
+            <source>This room requires a password.</source>
+            <translation>Šai telpai ir nepieciešama parole.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>gaida saimniekdatora apstiprinājumu.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Jūs tikāt noņemts no šī kanāla. Jūs varat pievienoties vēlreiz.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Jūs tikāt noņemts no šī telpas. Jūs varat pievienoties vēlreiz.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>jūs esat bloķēts šajā kanālā.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>jūs esat bloķēts šajā telpā.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>šī ierīce ir kanālā, izmantojot jaunāku savienojumu.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>šī ierīce ir telpā, izmantojot jaunāku savienojumu.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>ziņojumu nevarēja nosūtīt.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>vietējais kanāls vai ziņojums nav gatavs.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>vietējais telpa vai ziņojums nav gatavs.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>kanāla notikumu nevarēja saglabāt: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>telpas notikumu nevarēja saglabāt: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>Resursdators ir aizņemts. Pēc brīža mēģini vēlreiz.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>visi kanāli izmanto ierīces koplietoto portu.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>visi telpas izmanto ierīces koplietoto portu.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>aktīva Supporter caurlaide ļauj atvērt līdz pat desmit saviem kanāliem.</translation>
+            <source>Room limit reached.</source>
+            <translation>Sasniegts telpu skaita ierobežojums.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>trūkst kanāla iestatījumu.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>trūkst telpas iestatījumu.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>kanāla datus nevarēja sagatavot noņemšanai.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>telpas datus nevarēja sagatavot noņemšanai.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>kanālu krātuvi nevarēja izveidot.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>telpu krātuvi nevarēja izveidot.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>kanāls nav pieejams</translation>
+            <source>Room unavailable</source>
+            <translation>telpa nav pieejams</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>izvēlieties kanālu no šī saimniekdatora.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>izvēlieties telpu no šī saimniekdatora.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>nederīga piederošā kanāla identitāte.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>nederīga piederošā telpas identitāte.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>noņemtos kanāla datus nevarēja izdzēst.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>noņemtos telpas datus nevarēja izdzēst.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Peer ziņoja par nederīgu kanālu sarakstu.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Peer ziņoja par nederīgu telpu sarakstu.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Neizdevās nolasīt kanāla atļaujas.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Neizdevās nolasīt telpas atļaujas.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,24 +2632,24 @@
             <translation>Nederīgs ziņas derīguma ilgums.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Nederīgs savu kanālu saraksts.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Nederīgs savu telpu saraksts.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Nederīgs pieprasījuma gaidīšanas laiks.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Nederīgs saglabātais kanālu saraksts.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Nederīgs saglabātais telpu saraksts.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Nederīgs saglabātais kanāls.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Nederīgs saglabātais telpa.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Nederīgi saglabātie kanālu bloķējumi.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Nederīgi saglabātie telpu bloķējumi.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2608,12 +2668,12 @@
             <translation>Saglabātās adrešu piesaistes nav derīgas.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Saglabātā kanāla parole nav derīga.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Saglabātā telpas parole nav derīga.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Saglabātās kanāla atļaujas nav derīgas.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Saglabātās telpas atļaujas nav derīgas.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>Neatbalstīts audio kodeks</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Šajā kanālā runāt nav atļauts.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Šajā telpā runāt nav atļauts.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>Iestatījumi</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>kanāli</translation>
+            <source>Rooms</source>
+            <translation>Telpas</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Tuvināt</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Ietilpināt ekrānā</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Vispirms pabeidz pašreizējo spēli.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Neizdevās pārbaudīt paziņojumu atļauju.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Magnēts</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Raunda ilgums</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Spēles ilgums</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Boti sākumā aizņem brīvās vietas.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Iekarots</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Šūnas</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Lādes</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Sadursmes</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Bojājumi</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Uzvarēti</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Neizšķirts</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Dueļi</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Zelts</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Minējumi</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Trāpījumi</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Salas</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Uzgaidāmā telpa</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Garākā</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Brīvs</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Punkti</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Impulsi</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relikvijas</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Glābšanas</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Atminēts</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Sākt spēli</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Spēlēt vēlreiz</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Visi pret visiem</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Komandas</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>komandas</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Aizsargāt %1. ceļu</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Lapsa</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Milzis</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Ceļš %1, vieta %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Noņemt</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Asns</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Vējš</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Gaiss</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Zeme</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Gaiss un zeme</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Būvēšana</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristāls %1 · Zelts %2 · Punkti %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Uguns</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Meža karte</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Sals</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Līmenis %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Zibens</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Gatavs</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Pārdot</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Sākt vilni</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Vētra</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Uzlabot · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Vilnis %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Būvēt torni</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Ledus vētra</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Ātrums</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Sniedzamība</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Apdullināšana</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Inde</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Veselība</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Spied + vai velc starp salām.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Lāde %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Izvēlies trīs kārtis</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dubulti</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Paslēp lādē lamatas.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Slepus pārbaudi lādi.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Nākamais spēlētājs atver divas lādes.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Atver lādi vai vispirms izspēlē kārti.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Ieskatīties</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Izliec lamatas</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Mainīt</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Maini gājienu virzienu.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Izlaist</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Izlaid savu gājienu.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Lamatas</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Droši</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Kompass</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Blefs</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Maiņa</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Lukturis</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Zīmogs</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Kukulis</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Čuksts</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Rāda pusi ar mazāk slazdiem. ↔ nozīmē vienādi.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Atzīmē lādi ar visiem redzamu jautājuma zīmi.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Piedāvā nākamajam spēlētājam aklu kāršu maiņu.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Saskaiti slazdus tieši pa kreisi un pa labi.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Aizslēdz lādi līdz nākamajam gājienam.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Samaksā vienu dārgumu. Nākamais atver pirmais.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Izstājies spēlētājs var ieteikt lādi.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Kad paliek tikai slazdi, parādās jaunas lādes.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Izvēlies slepeno vārdu</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Notīrīt</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Atmini zīmējumu</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Burts vai vārds</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Atnes divas relikvijas mājās</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Izvieto kuģus</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonārs</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Vairogs</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Ēsma</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Viena pavēle katrā kārtā</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Nogremdē pretinieka floti</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Kuģis blakus lauciņā</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonārs vada vienu komandas biedra šāvienu</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Neskartās kuģu daļas un ēsmas</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Konvojs miglā</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Noturi kodolu</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Pavadīšana</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Kontrolpunkts</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Komandas norādes</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Zīmēšanas stafete</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Šķirstāmā animācija</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Radio kods</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Vētras tilts</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Atbalss</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Spēles</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Mākoņu sardze</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Krēslas mežs</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Salu valstis</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Aizmigusī bagātība</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Sajauktās pēdas</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neona ķerenes</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Relikviju medības</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Glāb vārdu</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Ātrā skice</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Cilpu medības</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Teritorija</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Ādas maiņa</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Stafete</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Atlīdzība</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Simbioze</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Dzirksteļu birzs</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Velc figūru uz tilta</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Sargs</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Skauts</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medic</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Tehniķis</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arhīvs</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Izejmateriāli</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Atpūta</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filtri ir tīri</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Augsti rādījumi iekšā</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Brīdinājumi no mūsu raidītāja</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Vakardienas prāmja biļete</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Svaigas virves zem tilta</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sirēna ir dokstacijas signāls</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Augi atbilst laboratorijas paraugiem</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Ziedi satur pretlīdzekli</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Pirmais zieds atvēra gaisa slūžu</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunkurs</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektors %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Kam izmantosim atlikušo enerģiju?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Apgriez gaisa plūsmu</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Atbildi uz signālu</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Apgādā laboratoriju</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Iedarbināt vilcienu</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Sliedes vēl ir siltas</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Balsis uz 3. perona</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Pēdējais vilciens tā arī neaizbrauca</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Divas norādes sakrīt</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Pieslēdz arhīvam elektrību</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Glābšana</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Dārzs</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klīnika</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antena</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Mugursoma</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Aptieciņa</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Vizieris</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Cimdi</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Suns · pirmajā apmeklējumā par 2 mazāk bojājumu</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drons · sargā izlaistās vietas</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Gids · vajag par vienu releju mazāk</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Palīdzēt</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakuē izdzīvojušos</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Atrodi zāles</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Atjauno ūdensapgādi</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Atjauno bunkuru</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Izglāb grupu pie SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Apmeklē nometni kā mediķis</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Atnes krājumus uz bunkuru</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Uzbūvē telpu bunkurā</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Pieskaries arhīvam, lai iegūtu pavedienu</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Atnes trīs pavedienus mājās</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Pagriez kabeļus, lai savienotu abus galus</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Saskaņo signāla virsotnes</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Izvairies no sarkanajām zonām</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Briesmas bija bunkurā</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Prāmis atgriezās mums pakaļ</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Ziedos ir zāles</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Pēdējais vilciens joprojām ir šeit</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Visi tika mājās</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Patvērums turas</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Pavedieni</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Releji</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Remonti</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Pārtika izsīkst. Kas mūs gaida ārā?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Atkārto gaismas zibšņus</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Iededz visas lampas. Katrs slēdzis maina savu un blakus lampu stāvokli.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Līdzsvaro abas puses</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Lapsa · nometnē atrod divas pārtikas devas</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arhivārs · pavedieni neaizņem vietu</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mehāniķis · pie relejiem nav bojājumu</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Pagriezt</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Izvieto četras vienības divās līnijās</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Cīņas notiek automātiski</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Iznīcini pretinieka pili</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Kuģi paši seko taviem maršrutiem</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Noturi visas salas un sakauj pēdējo floti</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Būvē blakus takai</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Vilnis sākas, kad visi ir gatavi</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Viena zvaigzne, katrai komandai savas dzīvības</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Izdzīvojušie dodas pulksteņrādītāja virzienā pie nākamās komandas</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Pretinieku torņi uzbrūk cits citam</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Uzvar pēdējais izdzīvojušais</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Vadi ar vilkšanu vai bulttaustiņiem</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Vāc augļus un izvairies no astēm</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Uzvar lielākais punktu skaits</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Kusties, tēmē un pieskaries, lai atzīmētu pretinieku</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Vāc enerģiju un dziedē sabiedrotos</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Papildu soļi un elementa maiņa tērē manu</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Izvēlies vārdu pretiniekam</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Mazāk kļūdu dod vairāk punktu</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Zīmē, kamēr pārējie min</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Agrāks minējums dod vairāk punktu</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Uzvar komanda ar augstāko vidējo rezultātu</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Noturi tiltus, lai gūtu punktus</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Zelta tilts skaitās dubulti</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Izpildi misiju un atrisini mīklu</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Divas norādes atklāj atbildi</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Uzvar pēdējā komanda vai izdzīvojušie ar visvairāk punktiem</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Pēc kārtas izvēlieties torņu bonusus. Tie summējas. Ja izlaidīsiet, izvēlēsies spēle.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Savieno atbilstošos galus. Pabeidz ceļus vai ieskauj zemi, lai atgūtu sargus.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>L_ps_</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Pretinieks</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Boss</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristāls</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Pulcēšanās vieta</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Pierobeža</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Pils</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Kazarmas</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Stallis</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Dzirnavas</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Tornis</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Strādnieks</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Kareivis</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Bruņinieks</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Armija</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Koksne</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Pieskaries brīvam laukumam, lai būvētu</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Apmācība vai izpēte</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Izvēlies karaspēku un pieskaries mērķim</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Kokzāģētava</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Kalve</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Burvju tornis</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Darbnīca</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Lokšāvējs</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Burvis</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Dziednieks</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Katapulta</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Statuja</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Vairāk</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s bez ienaidniekiem</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Atstāj vienu vienību aplī</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Pildspalva</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Līnija</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Taisnstūris</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Elipse</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Teksts</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Dzēšgumija</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Tumši zila</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Zila</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Sarkana</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Zaļa</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Violeta</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Oranža</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Atsaukt</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Mājdzīvnieki</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Atpakaļ</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Vai kopīgot šo adresi ar visiem šajā telpā?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reakcijas</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Priekšmeti</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Telpas</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Būvētāji</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Pārbaudi telpas lielumu, novietojumu un atļaujas</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Matēts</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Gluds</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Raupjš</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Spīdīgs</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Iepriekšējais attēls</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Nākamais attēls</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Nejaušs attēls</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Atcelt atsaukšanu</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Izvēlieties vietu</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Grīda</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Siena</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Virsū</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Paklājs</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Atlasīt apgabalu</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Īpašnieki</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Lauciņš</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Novads</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Paturēt sargu</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Novietot sargu</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Brīvs</translation>
         </message>
     </context>
 </TS>

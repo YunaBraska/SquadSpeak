@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QCryptographicHash>
 #include <QSet>
+#include <QRectF>
 #include <QDirIterator>
 #include <QMessageAuthenticationCode>
 #include <QScopeGuard>
@@ -119,6 +120,7 @@ ChatHistory::ChatHistory(QString file, const TlsIdentity& identity, qint64 now, 
         query("CREATE INDEX IF NOT EXISTS image ON messages(image)");
         query("CREATE INDEX IF NOT EXISTS sender ON messages(sender)");
         query("CREATE TABLE IF NOT EXISTS profiles (sender BLOB PRIMARY KEY,body BLOB NOT NULL)");
+        query("CREATE TABLE IF NOT EXISTS whiteboard (id INTEGER PRIMARY KEY CHECK(id=1), body BLOB NOT NULL)");
         bool initialized;
         { auto meta = query("SELECT 1 FROM metadata"); initialized = meta.next(); }
         if (initialized) readClock();
@@ -148,7 +150,15 @@ ChatHistory::ChatHistory(QString file, const TlsIdentity& identity, qint64 now, 
         require(database_.commit(), QT_TRANSLATE_NOOP("LocalChannel", "Chat history could not be saved atomically."));
         // Only remove the legacy store after the complete encrypted migration commits.
         if (QFile::exists(file_)) require(QFile::remove(file_), QT_TRANSLATE_NOOP("LocalChannel", "Chat history could not be saved."));
+        {
+            auto board = query("SELECT body FROM whiteboard WHERE id=1");
+            if (board.next()) {
+                const auto data = TlsIdentity::open(board.value(0).toByteArray(), key_, context_ + "/whiteboard");
+                setBoard(QJsonDocument::fromJson(data).array());
+            }
+        }
         expire(time_);
+        expireBoard(time_);
         pruneImages();
     } catch (...) {
         database_.close(); database_ = {}; QSqlDatabase::removeDatabase(connection);
@@ -253,6 +263,176 @@ QJsonObject ChatHistory::page(qint64 cursor, const QString& direction, bool exte
 qint64 ChatHistory::expires() const {
     auto latest = query("SELECT " + recordColumns + " FROM " + recordTables + " ORDER BY m.expires DESC LIMIT 1");
     return latest.next() ? record(latest).value("expires").toInteger() : 0;
+}
+
+// One bounded sheet per room. Ownership and expiry never leave the host.
+void ChatHistory::saveBoard(const QJsonArray& strokes) {
+    if (strokes.isEmpty()) query("DELETE FROM whiteboard");
+    else {
+        const auto data = QJsonDocument(strokes).toJson(QJsonDocument::Compact);
+        query("INSERT OR REPLACE INTO whiteboard(id,body) VALUES(1,?)",
+              {TlsIdentity::seal(data, key_, context_ + "/whiteboard")});
+    }
+    setBoard(strokes);
+}
+
+namespace {
+int strokeUnits(const QJsonArray& stroke) {
+    return stroke.size() == 3 && stroke.last().isString() ? 2 + stroke.last().toString().size() : stroke.size();
+}
+QPoint boardPosition(int sample) {
+    const int p = std::abs(sample) % ChatHistory::penStride - 1;
+    return {p % 500, p / 500};
+}
+}
+
+void ChatHistory::setBoard(const QJsonArray& strokes) {
+    strokes_ = strokes;
+    nextBoardExpiry_ = 0;
+    boardAuthors_.clear();
+    boardUnits_ = 0;
+    for (const auto stroke : strokes_) {
+        const auto entry = stroke.toArray();
+        const auto until = entry.at(1).toInteger();
+        boardUnits_ += strokeUnits(entry.at(2).toArray());
+        auto& last = boardAuthors_[entry.at(0).toString()];
+        last = std::max(last, until);
+        if (!nextBoardExpiry_ || until < nextBoardExpiry_) nextBoardExpiry_ = until;
+    }
+}
+
+QJsonArray ChatHistory::boardPoints(qint64 now) const {
+    QJsonArray points;
+    for (const auto entry : strokes_) {
+        const auto stroke = entry.toArray();
+        if (stroke.at(1).toInteger() > std::max(now, time_))
+            for (const auto point : stroke.at(2).toArray()) points.append(point);
+    }
+    return points;
+}
+
+bool ChatHistory::expireBoard(qint64 now) {
+    now = std::max(time_, now);
+    if (strokes_.isEmpty() || nextBoardExpiry_ > now) return false;
+    QJsonArray retained;
+    for (const auto stroke : strokes_)
+        if (stroke.toArray().at(1).toInteger() > now) retained.append(stroke);
+    saveBoard(retained);
+    return true;
+}
+
+static bool validBoardPoint(int value) {
+    if (!value || value<=-ChatHistory::penStride*ChatHistory::penCount || value>130401) return false;
+    const int point=std::abs(value)%ChatHistory::penStride;
+    return point>=1 && point<=130401 && (point-1)%500<=400;
+}
+
+// An annotation is one stroke with two opposite corners and a plain string.
+// The same bounds apply to individual actions, complete snapshots and reconnects.
+bool ChatHistory::validBoard(const QJsonArray& points, bool singleStroke) {
+    if (points.size()>maximumBoardPoints) return false;
+    int units=0;
+    for (int i=0; i<points.size();) {
+        const int start=i, first=points.at(i++).toInt();
+        if (first>=0 || !validBoardPoint(first)) return false;
+        while (i<points.size() && points.at(i).toInt()>0) {
+            if (!validBoardPoint(points.at(i++).toInt())) return false;
+        }
+        if (i-start<2 || i-start>maximumStrokePoints) return false;
+        units+=i-start;
+        if (i<points.size() && points.at(i).isString()) {
+            if (i-start!=2) return false;
+            const auto size=boardPosition(points.at(start+1).toInt())-boardPosition(first);
+            const auto label=points.at(i++).toString();
+            if (size.x()<8 || size.y()!=20 || label.size()>maximumBoardLabel ||
+                !validText(label) || std::any_of(label.cbegin(),label.cend(),[](QChar c) {
+                    return c.isSpace() && c!=QChar::Space;
+                })) return false;
+            units+=label.size();
+        }
+        if (units>maximumBoardPoints || (singleStroke && i!=points.size())) return false;
+    }
+    return !singleStroke || !points.isEmpty();
+}
+
+bool ChatHistory::validBoardChunk(const QJsonArray& points, int offset) {
+    if (offset<0 || offset>=maximumStrokePoints || points.size()>maximumStrokePoints-offset) return false;
+    for (int i=0; i<points.size(); ++i) {
+        const int point=points.at(i).toInt();
+        if (!validBoardPoint(point) || (point<0)!=(offset+i==0)) return false;
+    }
+    return true;
+}
+
+bool ChatHistory::drawStroke(const QString& sender, const QJsonArray& points, qint64 now, qint64 duration) {
+    if (!deviceId(sender) || !validLifetime(duration) || !validBoard(points,true) ||
+        strokeUnits(points)+boardUnits_>maximumBoardPoints) return false;
+    auto next = strokes_;
+    next.append(QJsonArray{sender,std::max(time_,timestamp(now))+duration,points});
+    saveBoard(next);
+    return true;
+}
+
+bool ChatHistory::mayUndo(const QString& sender, qint64 now) const {
+    return boardAuthors_.value(sender) > std::max(time_,now);
+}
+
+bool ChatHistory::undoStroke(const QString& sender) {
+    for (int i=int(strokes_.size())-1; i>=0; --i) {
+        if (strokes_.at(i).toArray().at(0)!=sender) continue;
+        auto next = strokes_;
+        next.removeAt(i);
+        saveBoard(next);
+        return true;
+    }
+    return false;
+}
+
+bool ChatHistory::eraseStroke(const QString& sender, bool moderator, const QLineF& sweep) {
+    // A fast swipe can cross a line without either endpoint touching it.
+    // The topmost stroke shields any underneath it.
+    const auto near=[](QPointF tip,const QLineF& line) {
+        const auto edge=line.p2()-line.p1();
+        const auto t=std::clamp(QPointF::dotProduct(tip-line.p1(),edge) /
+                               std::max(qreal(1),QPointF::dotProduct(edge,edge)),qreal(0),qreal(1));
+        const auto gap=tip-line.pointAt(t);
+        return QPointF::dotProduct(gap,gap)<=64;
+    };
+    for (int i=int(strokes_.size())-1; i>=0; --i) {
+        const auto stroke=strokes_.at(i).toArray();
+        const auto points=stroke.at(2).toArray();
+        QPointF start=boardPosition(points.at(0).toInt());
+        const auto crossed=[&](const QLineF& segment) {
+            return near(sweep.p1(),segment) || (!sweep.isNull() && (near(sweep.p2(),segment) ||
+                near(segment.p1(),sweep) || near(segment.p2(),sweep) ||
+                sweep.intersects(segment)==QLineF::BoundedIntersection));
+        };
+        bool hit=false;
+        if (points.size()==3 && points.last().isString()) {
+            const QRectF box(start,boardPosition(points.at(1).toInt()));
+            hit=box.contains(sweep.p1()) || crossed({box.topLeft(),box.topRight()}) ||
+                crossed({box.topRight(),box.bottomRight()}) || crossed({box.bottomRight(),box.bottomLeft()}) ||
+                crossed({box.bottomLeft(),box.topLeft()});
+        } else {
+            for (int j=1; !hit && j<points.size(); ++j) {
+                const QPointF end=boardPosition(points[j].toInt());
+                hit=crossed({start,end});
+                start=end;
+            }
+        }
+        if (!hit) continue;
+        if (!moderator && stroke.at(0)!=sender) return false;
+        auto next=strokes_;
+        next.removeAt(i);
+        saveBoard(next);
+        return true;
+    }
+    return false;
+}
+
+bool ChatHistory::clearBoard() {
+    saveBoard({});
+    return true;
 }
 
 bool ChatHistory::expire(qint64 now) {

@@ -18,7 +18,8 @@ trap 'rm -rf "$stage"' EXIT HUP INT TERM
 toolchain="$stage/toolchain"
 qt_root="$toolchain/Qt"
 qt_version=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["qt_version"])' < "$root/cmake/source_archives.json")
-ios_qt="$qt_root/$qt_version/ios"
+ios_minimum=18.0
+ios_qt="$qt_root/$qt_version/ios_device"
 host_qt="$qt_root/$qt_version/macos"
 deps="$stage/dependencies/ios-device"
 
@@ -33,8 +34,8 @@ test -x "$(command -v xcodebuild)"
 if test ! -x "$ios_qt/bin/qt-cmake"; then
     python3 -m venv "$toolchain/aqt"
     "$toolchain/aqt/bin/pip" install --disable-pip-version-check \
-        'git+https://github.com/miurahr/aqtinstall.git@8c3695d4a4e1ceabf6a74dc6c79681656dc6b74b'
-    "$toolchain/aqt/bin/aqt" install-qt mac ios "$qt_version" ios --autodesktop \
+        'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
+    "$toolchain/aqt/bin/aqt" install-qt mac ios "$qt_version" ios_device --autodesktop \
         --base https://master.qt.io --outputdir "$qt_root" -m qtmultimedia qtimageformats
 fi
 test "$("$ios_qt/bin/qmake" -query QT_VERSION)" = "$qt_version"
@@ -43,13 +44,13 @@ test -x "$host_qt/bin/qmake"
 rustup target add aarch64-apple-ios
 # Xcode uses the isolated signing home. Keep the toolchain that received the iOS target.
 rustup_home=$(rustup show home)
-sh "$root/cmake/build-mobile-dependencies.sh" ios-device "$deps" "$stage/dependency-build" 17.0
+sh "$root/cmake/build-mobile-dependencies.sh" ios-device "$deps" "$stage/dependency-build" "$ios_minimum"
 
 unset SQUADSPEAK_UPDATE_PUBLIC_KEY UPDATE_PUBLIC_KEY
 "$ios_qt/bin/qt-cmake" -S "$root" -B "$stage/build" -G Xcode \
     -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
     -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos \
-    -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+    -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET="$ios_minimum" \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DCMAKE_PREFIX_PATH="$ios_qt" -DQT_HOST_PATH="$host_qt" \
     -DSQUADSPEAK_MOBILE_DEPS_ROOT="$deps" -DSQUADSPEAK_STORE_BUILD=ON \
@@ -78,6 +79,7 @@ check_bundle_value() {
         }
 }
 check_bundle_value CFBundleIdentifier "$APP_STORE_BUNDLE_ID"
+check_bundle_value MinimumOSVersion "$ios_minimum"
 check_bundle_value CFBundleShortVersionString "$1"
 check_bundle_value CFBundleVersion "$2"
 test -f "$app/embedded.mobileprovision"

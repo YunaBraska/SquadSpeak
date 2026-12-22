@@ -160,12 +160,8 @@
             <translation>Úttaksstyrkur verður að vera á milli 0 og 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Mögnun þátttakanda verður að vera á milli 0 og 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Hljóðstyrkur þátttakanda verður að vera á milli 0 og 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Hljóðstyrkur þátttakanda verður að vera á milli 0 og 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Staðfesta</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Gestgjafar</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Nýlegir</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Móttekið hljóð</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Leita að rásum</translation>
+            <source>Search rooms</source>
+            <translation>Leita að herbergjum</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>Deildu DNS nafni eins og my-channel.duckdns.org:%1. Bein þín eða DDNS veitandi heldur IP tölu sinni uppfærðri; SquadSpeak leysir nafnið aftur þegar tengist aftur.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Á beini hýsilsins skaltu áframsenda %2-tengi %1 til hýsilsins og hleypa því í gegnum eldvegginn. Stilltu lykilorð fyrir rás.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Á beini hýsilsins skaltu áframsenda %2-tengi %1 til hýsilsins og hleypa því í gegnum eldvegginn. Stilltu lykilorð fyrir herbergi.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Lágt</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 klst</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Haf</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Bæta við eftirlæti</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Fjarlægja úr eftirlæti</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Útvarp</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Þema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Vistað rás</translation>
+            <source>Saved room</source>
+            <translation>Vistað herbergi</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Rás ekki tiltæk</translation>
+            <source>Room unavailable</source>
+            <translation>Herbergi ekki tiltæk</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Leyfa fjarstýringu</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Draga úr hreyfingu</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Hreyfimyndir</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Engar nálægar rásir ennþá.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Engar nálægar herbergi ennþá.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Nýtt lykilorð fyrir rásina</translation>
+            <source>New room password</source>
+            <translation>Nýtt lykilorð fyrir herbergiina</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Lykilorðið fyrir rásina þína</translation>
+            <source>Your room password</source>
+            <translation>Lykilorðið fyrir herbergiina þína</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Fjarlægja</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Fjarlægðu rás</translation>
+            <source>Remove room</source>
+            <translation>Fjarlægðu herbergi</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>Reyndu aftur eftir %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Bæta við rás</translation>
+            <source>Add room</source>
+            <translation>Bættu við herbergi</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Rás</translation>
+            <source>Room</source>
+            <translation>Herbergi</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Stjórna tæki</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Rás lykilorð</translation>
+            <source>Room password</source>
+            <translation>Herbergi lykilorð</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>Breyta stöð</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Rásarvalkostir</translation>
+            <source>Room options</source>
+            <translation>Herbergiarvalkostir</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Nýtt lykilorð gildir við næstu þátttöku. Tengdir meðlimir eru áfram.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Bættu við rás</translation>
+            <source>Add a room</source>
+            <translation>Bættu við herbergi</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Engar rásir ennþá</translation>
+            <source>No rooms yet</source>
+            <translation>Engar herbergi ennþá</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Aðgangur samþykktur</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Bíð eftir rásinni þinni</translation>
+            <source>Waiting for your room</source>
+            <translation>Bíð eftir herbergiinni þinni</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>Tengdur við rödd</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Rásupplýsingar</translation>
+            <source>Room info</source>
+            <translation>Herbergiupplýsingar</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Rásarheiti</translation>
+            <source>Room name</source>
+            <translation>Herbergiarheiti</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>Nafn kerfisbotna</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Leitar að nálægum rásum...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Leitar að nálægum herbergjum...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1 vill sameinast %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>Rás auðkenni</translation>
+            <source>Room ID</source>
+            <translation>Herbergi auðkenni</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Búa til</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Hýsa rás</translation>
+            <source>Host a room</source>
+            <translation>Hýsa herbergi</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Fjarlægja eigin rás?</translation>
+            <source>Remove own room?</source>
+            <translation>Fjarlægja eigin herbergi?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Þetta eyðir sögu þessarar rásar, myndum, heimildum og útvarpsstillingum.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Þetta eyðir sögu þessarar herbergiar, myndum, heimildum og útvarpsstillingum.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>Sækja</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT-, spjall- og rásastýringar. Hljóðnemi stýrða tækisins er notaður.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT-, spjall- og herbergiastýringar. Hljóðnemi stýrða tækisins er notaður.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Tengdu hitt tækið við eina af rásunum þínum og leyfðu því síðan hér.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Tengdu hitt tækið við eina af herbergiunum þínum og leyfðu því síðan hér.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Spjall</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Leikur</translation>
+            <source>Pin to side</source>
+            <translation>Festa til hliðar</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Næsta stöð</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Aðeins liðið</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Öll herbergiin</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Skrifstofa</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Afrita boðstengil</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Aðeins staðarnet</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Aðgangur af internetinu óprófaður</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Boð</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Opinbert</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Sýna vistfang</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me sér IP-töluna þína. Hægt er að afkóða boð.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Nýtt herbergi</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Færa</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 var rekinn.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 var bannað frá rásinni.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 var bannað frá herbergiinni.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Sendu</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Rás breytt. Athugaðu drögin áður en þú sendir.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Herbergi breytt. Athugaðu drögin áður en þú sendir.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Ekki tókst að búa til stillingamöppuna.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Bæði sjálfgefin þjónssnið eru til. Veldu upprunalega sniðið með --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Þetta SquadSpeak snið er þegar í gangi eða ekki er hægt að læsa því.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Fjarstýring rofin. Síðasta staða kallkerfishnappsins er varðveitt.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Spjallinu var hætt vegna þess að rásin breyttist.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Spjallinu var hætt vegna þess að herbergiin breyttist.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Tengist stjórnunarmarkmiðinu aftur. Síðasta staða kallkerfishnappsins er varðveitt.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Tilbúið fyrir staðbundnar rásir.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Tilbúið fyrir staðbundnar herbergi.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Farið úr fjarstillingu áður en rás er opnuð.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Farið úr fjarstillingu áður en herbergi er opnuð.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Heimilisfang rásarinnar eða auðkenni tækisins er ógilt.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Heimilisfang herbergiarinnar eða auðkenni tækisins er ógilt.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>Leyfisverslunin á staðnum er full.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Ekki tókst að vista rásarheimildir: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Ekki tókst að vista herbergiarheimildir: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Lykilorðið getur innihaldið að hámarki 1024 UTF-8 bæti og enga stjórnstafi.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Rás lykilorð fjarlægt. Heimildir tækisins eru áfram.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Herbergi lykilorð fjarlægt. Heimildir tækisins eru áfram.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>Staðfesting lykilorðs er upptekin. Vinsamlegast bíddu stutt.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Vista lykilorð rásar.</translation>
+            <source>Saving room password.</source>
+            <translation>Vista lykilorð herbergiar.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Athugar lykilorð.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Tengdur, en ekki tókst að vista lykilorð rásarinnar.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Tengdur, en ekki tókst að vista lykilorð herbergiarinnar.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>Auðkenni tækisins er ekki tilbúið ennþá.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Staðbundin rás uppgötvun ekki tiltæk: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Staðbundin herbergi uppgötvun ekki tiltæk: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>Aðgangur tækis á gátt %1 er ekki tiltækur: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Eigin rás opnuð.</translation>
+            <source>Own room opened.</source>
+            <translation>Eigin herbergi opnuð.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Eigin rás lokuð.</translation>
+            <source>Own room closed.</source>
+            <translation>Eigin herbergi lokuð.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Rás</translation>
+            <source>Room</source>
+            <translation>Herbergi</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Bættu þessari rás við áður en þú kveikir á sjálfvirkri tengingu.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Bættu þessu herbergi við áður en þú kveikir á sjálfvirkri tengingu.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Þessi rás er ekki vistuð.</translation>
+            <source>This room is not saved.</source>
+            <translation>Þetta herbergi er ekki vistuð.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Ógilt auðkenni tækis.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Höfuðlaus stilling hefur enga persónulega rásþátttöku.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Höfuðlaus stilling hefur enga persónulega herbergiþátttöku.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>Stýrða tækið er ekki tengt. Síðasta ástand þrýstihnapps er haldið.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Skoðuð rás breyttist. Reyndu aftur.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Skoðuð herbergi breyttist. Reyndu aftur.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>Jafningurinn tilkynnti ekki um gildan tækjaaðgang.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Hægt er að ná í tækið en hefur ekki opnað rás.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Hægt er að ná í tækið en hefur ekki opnað herbergi.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 er leyfilegt fyrir rásina þína.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 er leyfilegt fyrir herbergiina þína.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>Athugar auðkenni tækisins á %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Ekki var hægt að staðfesta auðkenni rásar.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Ekki var hægt að staðfesta auðkenni herbergiar.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Auðkenni rásarinnar passar ekki.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Auðkenni herbergiarinnar passar ekki.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>Koma á dulkóðuðu sambandi.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Ekki tengdur við raddrás.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Ekki tengdur við raddherbergi.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Lykilorð ekki samþykkt. Athugaðu það og sláðu það inn aftur.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Þessi rás krefst lykilorðs.</translation>
+            <source>This room requires a password.</source>
+            <translation>Þetta herbergi krefst lykilorðs.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>Beðið eftir samþykki gestgjafa.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Þú varst fjarlægður af þessari rás. Þú getur tekið þátt aftur.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Þú varst fjarlægður af þessu herbergi. Þú getur tekið þátt aftur.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Þú ert útilokaður frá þessari rás.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Þú ert útilokaður frá þessu herbergi.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Þetta tæki er í rásinni í gegnum nýrri tengingu.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Þetta tæki er í herbergiinni í gegnum nýrri tengingu.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>Ekki tókst að senda skilaboð.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Staðbundin rás eða skilaboð eru ekki tilbúin.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Staðbundin herbergi eða skilaboð eru ekki tilbúin.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Ekki tókst að vista rásarviðburð: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Ekki tókst að vista herbergiarviðburð: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>Hýsillinn er upptekinn. Reyndu aftur eftir smástund.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Allar eigin rásir nota samnýtt tengi tækisins.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Allar eigin herbergi nota samnýtt tengi tækisins.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Virkur Supporter passi leyfir allt að tíu eigin rásir.</translation>
+            <source>Room limit reached.</source>
+            <translation>Hámarksfjölda herbergia er náð.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Stillingar í eigu rásar vantar.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Stillingar í eigu herbergiar vantar.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Ekki var hægt að undirbúa rásargögn fyrir fjarlægingu.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Ekki var hægt að undirbúa herbergiargögn fyrir fjarlægingu.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Ekki var hægt að búa til rásargeymslu.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Ekki var hægt að búa til herbergiargeymslu.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Rás ekki tiltæk</translation>
+            <source>Room unavailable</source>
+            <translation>Herbergi ekki tiltæk</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Veldu rás frá þessum gestgjafa.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Veldu herbergi frá þessum gestgjafa.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Ógilt auðkenni rásar í eigu.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Ógilt auðkenni herbergiar í eigu.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Ekki var hægt að eyða fjarlægðum rásargögnum.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Ekki var hægt að eyða fjarlægðum herbergiargögnum.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Jafningurinn tilkynnti um ógildan ráslista.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Jafningurinn tilkynnti um ógildan herbergilista.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Ekki tókst að lesa heimildir rásar.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Ekki tókst að lesa heimildir herbergiar.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,24 +2632,24 @@
             <translation>Ógildur gildistími skilaboða.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Ógildur listi yfir eigin rásir.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Ógildur listi yfir eigin herbergi.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Ógild biðtöf beiðna.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Ógildur vistaður rásalisti.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Ógildur vistaður herbergialisti.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Ógild vistuð rás.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Ógild vistuð herbergi.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Ógildar vistaðar rásarlokanir.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Ógildar vistaðar herbergiarlokanir.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2608,12 +2668,12 @@
             <translation>Vistaðar vistfangstengingar eru ógildar.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Vistað rásarlykilorð er ógilt.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Vistað herbergiarlykilorð er ógilt.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Vistaðar rásarheimildir eru ógildar.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Vistaðar herbergiarheimildir eru ógildar.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>Óstuddur hljóðkóðari</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Ekki er leyfilegt að tala á þessari rás.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Ekki er leyfilegt að tala á þessu herbergi.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>Stillingar</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Rásir</translation>
+            <source>Rooms</source>
+            <translation>Herbergi</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Stækka</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Laga að skjá</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Ljúktu fyrst núverandi leik.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Ekki tókst að kanna heimild fyrir tilkynningum.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Segull</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Tími á umferð</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Leiktími</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Vélmenni fylla laus sæti í byrjun.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Unnið</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Sellur</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Kistur</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Árekstrar</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Skaði</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Sigraðir</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Jafntefli</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Einvígi</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Gull</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Ágiskanir</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Högg</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Eyjar</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Biðsalur</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Lengst</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Laust</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Stig</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Púlsar</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Minjar</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Bjarganir</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Leyst</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Hefja leik</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Spila aftur</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Allir gegn öllum</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Lið</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>lið</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Verja leið %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Refur</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Risi</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Leið %1, sæti %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Fjarlægja</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Spíra</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Vindur</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Loft</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Jörð</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Loft og jörð</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Bygging</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristall %1 · Gull %2 · Stig %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Eldur</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Skógarkort</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Frost</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Þrep %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Elding</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Tilbúið</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Selja</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Hefja bylgju</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Stormur</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Bæta · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Bylgja %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Byggja turn</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Ísstormur</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Hraði</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Drægni</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Rotun</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Eitur</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Líf</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Ýttu á + eða dragðu milli eyja.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Kista %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Veldu þrjú spil</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Tvöfalt</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Feldu gildru í kistu.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Skoðaðu kistu í laumi.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Næsti leikmaður opnar tvær kistur.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Opnaðu kistu eða spilaðu fyrst einu spili.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Kíkja</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Settu gildru</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Snúa</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Snúðu leikröðinni við.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Sleppa</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Slepptu umferð.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Gildra</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Öruggt</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Áttaviti</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Gabb</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Skipti</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Lukt</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Innsigli</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Mútur</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Draugahvísl</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Sýnir helminginn með færri gildrum. ↔ merkir jafnt.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Merktu kistu með spurningarmerki sem allir sjá.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Bjóddu næsta leikmanni að skipta á spilum í blindni.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Teldu gildrur næst til vinstri og hægri.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Læstu kistu þar til þú átt leik aftur.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Borgaðu einn fjársjóð. Næsti leikmaður opnar fyrst.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Leikmaður úr leik getur bent á kistu.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Nýjar kistur birtast þegar aðeins gildrur eru eftir.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Veldu leyniorðið</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Hreinsa</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Giskaðu á myndina</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Stafur eða orð</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Komdu með tvær minjar heim</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Staðsettu skipin þín</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sónar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Skjöldur</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Tálbeita</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Ein skipun í hverri umferð</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Sökktu flota óvinarins</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Skip í aðliggjandi reit</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sónar stýrir einu skoti liðsfélaga</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Óskaddaðir skipshlutar og tálbeitur</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Þokulest</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Haltu kjarnanum</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Fylgd</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Stjórnpunktur</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Vísbendingar liðsins</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Teikniboðhlaup</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Flettimyndabók</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Talstöðvarkóði</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Stormbrú</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Bergmál</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Leikir</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Skýjavakt</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Rökkurskógur</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Eyríki</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Sofandi fjársjóður</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Flókin slóð</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neoneltingaleikur</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Minjaveiðar</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Bjargaðu orðinu</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Hraðskissa</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Lykkjuveiði</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Yfirráð</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Hamskipti</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Boðhlaup</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Verðlaun</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Samlíf</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Neistalundur</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Dragðu leikmann á brú</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Vörður</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Skáti</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Læknir</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Tæknimaður</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Skjalasafn</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Birgðir</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Hvíldu</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Síur eru hreinar</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Hár lestur inni</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Viðvaranir frá sendinum okkar</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Ferjumiði gærdagsins</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Nýtt reipi undir brúnni</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sírena er tengikví</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Plöntur passa við rannsóknarstofusýni</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Blóm innihalda móteitur</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Fyrsta blómgun opnaði loftlásinn</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Geiri % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Í hvað á að nota rafmagnið sem eftir er?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Snúa loftflæðinu við</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Svara merkinu</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Birgja rannsóknarstofuna</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Ræsa lestina</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Teinarnir eru enn hlýir</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Raddir á brautarpalli 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Síðasta lestin fór aldrei</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Tvær vísbendingar passa saman</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Komdu rafmagni á skjalasafnið</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Björgun</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Garður</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Kliník</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Loftnet</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Bakpoki</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Sjúkrakassi</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Skyggni</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Hanskar</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Hundur · 2 minni skaði í fyrstu heimsókn</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dróni · verndar staði sem sleppt er</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Leiðsögumaður · þarf einum liða færra</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Hjálpa</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Flytja eftirlifendur á brott</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Finna lækningu</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Endurheimta vatnsveituna</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Endurbyggja glompuna</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Björga hópi við SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Heimsækja búðirnar sem læknir</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Færa birgðir í glompuna</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Byggja herbergi í glompunni</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Pikkaðu á skjalasafnið til að fá vísbendingu</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Færðu þrjár vísbendingar heim</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Snúðu snúrunum til að tengja báða endana</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Stilltu saman toppa merkisins</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Forðastu rauðu svæðin</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Hættan var inni í glompunni</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Ferjan kom aftur eftir okkur</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Blómin geyma lækninguna</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Síðasta lestin er enn hér</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Allir komust heim</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Skjólið heldur</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Vísbendingar</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Liðar</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Viðgerðir</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Maturinn er að klárast. Hvað bíður okkar úti?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Endurtaktu ljósblossana</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Kveiktu á öllum ljósum. Hver rofi breytir sínu ljósi og ljósunum við hliðina.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Jafnaðu báðar hliðar</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Refur · finnur tvo skammta í búðunum</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Skjalavörður · vísbendingar taka ekkert pláss</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Vélvirki · enginn skaði við liða</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Snúa</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Settu fjórar einingar á tvær leiðir</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Bardagar fara sjálfkrafa fram</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Eyddu kastala óvinarins</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Skip fylgja leiðunum þínum sjálfkrafa</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Haltu öllum eyjum og sigraðu síðasta flotann</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Byggðu við stíginn</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Aldan hefst þegar allir eru tilbúnir</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Ein stjarna, sér líf fyrir hvert lið</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Eftirlifendur fara réttsælis til næsta liðs</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Turnar andstæðinga ráðast hver á annan</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Síðasti eftirlifandinn vinnur</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Stýrðu með því að draga eða nota örvatakkana</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Safnaðu ávöxtum og forðastu hala</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Flest stig vinna</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Færðu þig, miðaðu og pikkaðu til að merkja andstæðing</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Safnaðu orku og læknaðu bandamenn</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Aukaskref og frumefnaskipti kosta mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Veldu orð fyrir andstæðing</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Færri mistök gefa fleiri stig</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Teiknaðu meðan hinir giska</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Giskaðu snemma fyrir fleiri stig</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Liðið með hæsta meðaltalið vinnur</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Haltu brúnum til að fá stig</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Gullna brúin telur tvöfalt</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Ljúktu verkefninu og leystu þrautina</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Tvær vísbendingar afhjúpa svarið</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Síðasta liðið eða stigahæsti eftirlifandinn vinnur</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Veljið turnbónusa til skiptis. Þeir leggjast saman. Ef þú sleppir velur leikurinn.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Tengdu saman enda. Ljúktu leiðum eða umkringdu land til að fá verðina aftur.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>R_fur</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Óvinur</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Foringi</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristall</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Söfnunarstaður</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Landamæraríki</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Kastali</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Herskáli</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Hesthús</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Mylla</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Turn</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Verkamaður</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Hermaður</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Riddari</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Her</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Viður</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Pikkaðu á auðan reit til að byggja</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Þjálfun eða rannsóknir</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Veldu lið og pikkaðu á áfangastað</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Sögunarmylla</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Smiðja</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Galdraturn</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Verkstæði</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Bogmaður</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Galdramaður</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Græðari</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Valslanga</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Stytta</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Meira</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 sek. án óvina</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Haltu einni einingu í hringnum</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Penni</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Lína</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Rétthyrningur</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Sporbaugur</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Texti</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Strokleður</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Dökkblár</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Blár</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Rauður</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Grænn</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Fjólublár</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Appelsínugulur</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Afturkalla</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Gæludýr</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Til baka</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Deila þessu vistfangi með öllum í þessu herbergi?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Viðbrögð</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Hlutir</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Herbergi</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Smiðir</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Athugaðu stærð herbergis, staðsetningu og heimildir</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Matt</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Slétt</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Hrjúft</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Gljáandi</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Fyrri mynd</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Næsta mynd</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Handahófskennd mynd</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Endurgera</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Veldu stað</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Gólf</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Veggur</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Ofan á</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Teppi</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Velja svæði</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Eignarhald</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Reitur</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Svæði</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Geyma vörð</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Setja vörð</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Ónumið</translation>
         </message>
     </context>
 </TS>

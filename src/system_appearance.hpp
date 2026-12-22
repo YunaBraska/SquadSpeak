@@ -2,5 +2,5 @@
 
 class QQmlPropertyMap;
 
-// Observe Apple accessibility settings for the lifetime of the supplied map.
-void observeSystemAppearance(QQmlPropertyMap& appearance);
+// Always track text size. Smoke tests disable reduced motion for the lifetime of the map.
+void observeSystemAppearance(QQmlPropertyMap& appearance, bool followSystemMotion);

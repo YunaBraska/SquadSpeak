@@ -46,6 +46,8 @@ Offline uses the first sleeping frame, grayscale and no motion. Avatar animation
 
 All portraits use the same centered, aspect-preserving renderer. Circular backgrounds sit behind the complete portrait. The figure is not clipped to the circle. A subtle alpha-based shadow is rendered from the current frame, with no extra animation timer or modified artwork. Grayscale never changes the source crop or stretches it. Grayscale reads the complete physical-pixel buffer and restores its logical size, including Retina and fractional display scaling. Hidden portraits unload their canvas image. Speaking borders and status badges remain separate app overlays.
 
+In the office, On also keeps walking and seated transitions visible for local and remote participants when the system requests reduced motion. System follows the accessibility setting. Off holds the portrait and body still. The system preference continues to control background movement, tilt and decorative effects. Walking changes presentation only. The shared scene clock interpolates confirmed destinations without transmitting animation frames.
+
 ## Atlas contract
 
 `ui/AvatarAtlas.js` is the single source for bundled atlas geometry and timing. `VoiceAvatar.qml` consumes it for both rectangular and circular rendering:

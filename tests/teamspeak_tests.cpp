@@ -162,10 +162,14 @@ private slots:
     void addressDetectsTeamSpeak() {
         QFETCH(bool, explicitPort);
         resetFake();
-        QTcpServer unused;
-        QVERIFY(unused.listen(QHostAddress::LocalHost, explicitPort ? 0 : LocalChannel::defaultPort));
-        const auto port = unused.serverPort();
-        unused.close();
+        // Keep the address reserved while rejecting native handshakes. Closing
+        // the listener first can route the probe to a running wildcard host.
+        QTcpServer unavailable;
+        QVERIFY(unavailable.listen(QHostAddress::LocalHost, explicitPort ? 0 : LocalChannel::defaultPort));
+        const auto port = unavailable.serverPort();
+        connect(&unavailable, &QTcpServer::newConnection, &unavailable, [&] {
+            while (auto* connection = unavailable.nextPendingConnection()) connection->abort();
+        });
         QTemporaryDir dir;
         VoiceSession session(dir.filePath("session"));
         LocalChannel channel(session, dir.filePath("channel"), TlsIdentity::create());

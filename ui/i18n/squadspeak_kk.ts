@@ -160,12 +160,8 @@
             <translation>Шығару көлемі 0 мен 1 арасында болуы керек</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Қатысушының күшейтуі 0 мен 2 арасында болуы керек</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Қатысушы дыбыс деңгейі 0 мен 2 арасында болуы керек</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Қатысушы дыбыс деңгейі 0 мен 5 арасында болуы керек</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Растау</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Хосттар</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Соңғылар</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Қабылданған дыбыс</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Арналарды іздеу</translation>
+            <source>Search rooms</source>
+            <translation>Бөлмелерді іздеу</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>my-channel.duckdns.org:%1 сияқты DNS атауын ортақ пайдаланыңыз. Маршрутизатор немесе DDNS провайдері IP мекенжайын жаңартып отырады; SquadSpeak қайта қосылу кезінде атауды қайта шешеді.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Хосттың маршрутизаторында %2 %1 портын хостқа жіберіңіз және оған брандмауэр арқылы рұқсат етіңіз. Арна құпия сөзін орнатыңыз.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Хосттың маршрутизаторында %2 %1 портын хостқа жіберіңіз және оған брандмауэр арқылы рұқсат етіңіз. Бөлме құпия сөзін орнатыңыз.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Төмен</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 сағ</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Мұхит</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Таңдаулыларға қосу</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Таңдаулылардан алып тастау</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Радио</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Тақырып</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Сақталған арна</translation>
+            <source>Saved room</source>
+            <translation>Сақталған бөлме</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Арна қолжетімді емес</translation>
+            <source>Room unavailable</source>
+            <translation>Бөлме қолжетімді емес</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>қашықтан басқару құралына рұқсат беру</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Қозғалысты азайту</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Анимациялық портреттер</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Маңайдағы арналар әлі жоқ.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Маңайдағы бөлмелер әлі жоқ.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Жаңа арна құпия сөзі</translation>
+            <source>New room password</source>
+            <translation>Жаңа бөлме құпия сөзі</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Арна құпия сөзі</translation>
+            <source>Your room password</source>
+            <translation>Бөлме құпия сөзі</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Жою</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Арнаны жою</translation>
+            <source>Remove room</source>
+            <translation>Бөлмены жою</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>%1 с кейін әрекетті қайталаңыз</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Арна қосу</translation>
+            <source>Add room</source>
+            <translation>Бөлме қосу</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Арна</translation>
+            <source>Room</source>
+            <translation>Бөлме</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Құрылғыны басқару</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Арна құпия сөзі</translation>
+            <source>Room password</source>
+            <translation>Бөлме құпия сөзі</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>Станцияны өңдеу</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Арна опциялары</translation>
+            <source>Room options</source>
+            <translation>Бөлме опциялары</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Жаңа құпия сөз келесі қосылуда қолданылады. Қосылған мүшелер қалады.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Арна қосу</translation>
+            <source>Add a room</source>
+            <translation>Бөлме қосу</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Әлі арналар жоқ</translation>
+            <source>No rooms yet</source>
+            <translation>Әлі бөлмелер жоқ</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Рұқсат мақұлданды</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Арнаңызды күтуде</translation>
+            <source>Waiting for your room</source>
+            <translation>Бөлмеңызды күтуде</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>дауысқа қосылған</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Арна ақпараты</translation>
+            <source>Room info</source>
+            <translation>Бөлме ақпараты</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Арна атауы</translation>
+            <source>Room name</source>
+            <translation>Бөлме атауы</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>Жүйелік бот атауы</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Маңайдағы арналарды іздеу...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Маңайдағы бөлмелерді іздеу...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1 %2 қосқысы келеді</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>Арна идентификаторы</translation>
+            <source>Room ID</source>
+            <translation>Бөлме идентификаторы</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>жасау</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>арнаны орналастыру</translation>
+            <source>Host a room</source>
+            <translation>бөлмены орналастыру</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Жеке арнаны жою керек пе?</translation>
+            <source>Remove own room?</source>
+            <translation>Жеке бөлмены жою керек пе?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Бұл арнаның тарихын, кескіндерін, рұқсаттарын және радио параметрлерін жояды.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Бұл бөлменің тарихын, кескіндерін, рұқсаттарын және радио параметрлерін жояды.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>Жүктеп алу</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT, чат және арна басқаруы. Басқарылатын құрылғының микрофоны пайдаланылады.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT, чат және бөлме басқаруы. Басқарылатын құрылғының микрофоны пайдаланылады.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Басқа құрылғыны арналарыңның біріне қосып, содан кейін оған осы жерден рұқсат бер.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Басқа құрылғыны бөлмелерыңның біріне қосып, содан кейін оған осы жерден рұқсат бер.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Чат</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Ойын</translation>
+            <source>Pin to side</source>
+            <translation>Бүйірге бекіту</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Келесі станция</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Тек команда</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Бүкіл бөлме</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Кеңсе</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Шақыру сілтемесін көшіру</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Тек жергілікті желі</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Интернеттен кіру тексерілмеді</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Шақыру</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Жалпыға ашық</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Мекенжайды көрсету</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me сіздің IP мекенжайыңызды көреді. Шақыру кодын ашуға болады.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Жаңа бөлме</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Жылжыту</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 қуылды.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 арнадан бұғатталды.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 бөлмедан бұғатталды.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Жіберу</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Арна өзгерді. Жібермес бұрын жобаны тексеріңіз.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Бөлме өзгерді. Жібермес бұрын жобаны тексеріңіз.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Баптаулар каталогы жасалмады.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Сервердің екі әдепкі профилі де бар. Бастапқы профильді --settings-file арқылы таңдаңыз.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Бұл SquadSpeak профилі қазірдің өзінде жұмыс істеп тұр немесе оны құлыптау мүмкін емес.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Қашықтан басқару үзілді. Басу-сөйлеу түймесінің соңғы күйі сақталды.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>чат тоқтатылды, себебі арна өзгерді.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>чат тоқтатылды, себебі бөлме өзгерді.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Басқару нысанасына қайта қосылу. Соңғы кілт күйі сақталады.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Жергілікті арналарға дайын.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Жергілікті бөлмелерға дайын.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Арнаны ашпас бұрын қашықтан басқару режимінен шығыңыз.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Бөлмены ашпас бұрын қашықтан басқару режимінен шығыңыз.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Арна мекенжайы немесе құрылғы идентификациясы жарамсыз.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Бөлме мекенжайы немесе құрылғы идентификациясы жарамсыз.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>Жергілікті рұқсат дүкені толы.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Арна рұқсаттарын сақтау мүмкін емес: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Бөлме рұқсаттарын сақтау мүмкін емес: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Құпия сөзде ең көбі 1024 UTF-8 байт болуы және басқару таңбалары болмауы мүмкін.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>арна құпия сөзі жойылды. Құрылғы рұқсаттары сақталады.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>бөлме құпия сөзі жойылды. Құрылғы рұқсаттары сақталады.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>Құпия сөзді тексеру бос емес. Қысқа күтіңіз.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Арна құпия сөзі сақталуда.</translation>
+            <source>Saving room password.</source>
+            <translation>Бөлме құпия сөзі сақталуда.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Құпия сөз тексерілуде.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Қосылды, бірақ арна құпия сөзін сақтау мүмкін болмады.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Қосылды, бірақ бөлме құпия сөзін сақтау мүмкін болмады.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>Құрылғы идентификациясы әлі дайын емес.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Жергілікті арнаны табу қолжетімсіз: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Жергілікті бөлмены табу қолжетімсіз: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>%1 портындағы құрылғыға кіру қолжетімсіз: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Жеке арна ашылды.</translation>
+            <source>Own room opened.</source>
+            <translation>Жеке бөлме ашылды.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Жеке арна жабылды.</translation>
+            <source>Own room closed.</source>
+            <translation>Жеке бөлме жабылды.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Арна</translation>
+            <source>Room</source>
+            <translation>Бөлме</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Автоматты қосылуды қоспас бұрын осы арнаны қосыңыз.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Автоматты қосылуды қоспас бұрын осы бөлмены қосыңыз.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Бұл арна сақталмаған.</translation>
+            <source>This room is not saved.</source>
+            <translation>Бұл бөлме сақталмаған.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>жарамсыз құрылғы идентификациясы.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Бассыз режимде арнаның жеке қатысуы жоқ.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Бассыз режимде бөлменің жеке қатысуы жоқ.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>Басқарылатын құрылғы қосылмаған. Сөйлесу түймесінің соңғы күйі сақталады.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Қаралған арна өзгерді. Қайтадан байқап көріңіз.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Қаралған бөлме өзгерді. Қайтадан байқап көріңіз.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>Құрамдас бөлік жарамды құрылғыға қатынасу туралы хабарламады.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Құрылғы қол жетімді, бірақ арна ашпаған.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Құрылғы қол жетімді, бірақ бөлме ашпаған.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>арнаңыз үшін %1 рұқсат етілген.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>бөлмеңыз үшін %1 рұқсат етілген.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>%1 мекенжайында құрылғы идентификациясы тексерілуде.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Арна идентификациясын растау мүмкін болмады.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Бөлме идентификациясын растау мүмкін болмады.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Арна идентификациясы сәйкес келмейді.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Бөлме идентификациясы сәйкес келмейді.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>Шифрланған қосылымды орнату.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Дауыстық арнаға қосылмаған.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Дауыстық бөлмеға қосылмаған.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Құпия сөз қабылданбады. Оны тексеріп, қайта енгізіңіз.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Бұл арна құпия сөзді қажет етеді.</translation>
+            <source>This room requires a password.</source>
+            <translation>Бұл бөлме құпия сөзді қажет етеді.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>хост мақұлдауын күтуде.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Сіз бұл арнадан жойылдыңыз. Сіз қайта қосыла аласыз.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Сіз бұл бөлмедан жойылдыңыз. Сіз қайта қосыла аласыз.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Сіз бұл арнадан бұғатталғансыз.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Сіз бұл бөлмедан бұғатталғансыз.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Бұл құрылғы жаңарақ қосылым арқылы арнада.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Бұл құрылғы жаңарақ қосылым арқылы бөлмеда.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>Хабарды жіберу мүмкін емес.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Жергілікті арна немесе хабар дайын емес.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Жергілікті бөлме немесе хабар дайын емес.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Арна оқиғасын сақтау мүмкін емес: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Бөлме оқиғасын сақтау мүмкін емес: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>Хост бос емес. Біраздан кейін қайталап көр.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Барлық жеке арналар құрылғының ортақ портын пайдаланады.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Барлық жеке бөлмелер құрылғының ортақ портын пайдаланады.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Белсенді Supporter рұқсаты онға дейін жеке арнаға мүмкіндік береді.</translation>
+            <source>Room limit reached.</source>
+            <translation>Бөлмелер санының шегіне жетті.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>тиесілі арнаның параметрлері жоқ.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>тиесілі бөлменің параметрлері жоқ.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>арна деректерін жоюға дайындау мүмкін емес.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>бөлме деректерін жоюға дайындау мүмкін емес.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Арна жадын жасау мүмкін емес.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Бөлме жадын жасау мүмкін емес.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Арна қолжетімді емес</translation>
+            <source>Room unavailable</source>
+            <translation>Бөлме қолжетімді емес</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>осы хосттан арнаны таңдаңыз.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>осы хосттан бөлмены таңдаңыз.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Жарамсыз арна идентификаторы.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Жарамсыз бөлме идентификаторы.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Жойылған арна деректерін жою мүмкін емес.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Жойылған бөлме деректерін жою мүмкін емес.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Қатысушы жарамсыз арналар тізімін хабарлады.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Қатысушы жарамсыз бөлмелер тізімін хабарлады.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Арна рұқсаттарын оқу мүмкін болмады.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Бөлме рұқсаттарын оқу мүмкін болмады.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,23 +2632,23 @@
             <translation>Жарамсыз хабар мерзімі.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Жеке арналардың жарамсыз тізімі.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Жеке бөлмелердің жарамсыз тізімі.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Сұрау кідірісі жарамсыз.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Сақталған арналар тізімі жарамсыз.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Сақталған бөлмелер тізімі жарамсыз.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Сақталған арна жарамсыз.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Сақталған бөлме жарамсыз.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>Сақталған бұғатталған құрылғы блоктары жарамсыз.</translation>
         </message>
         <message>
@@ -2608,12 +2668,12 @@
             <translation>Сақталған мекенжай байланыстары жарамсыз.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Сақталған арна құпиясөзі жарамсыз.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Сақталған бөлме құпиясөзі жарамсыз.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Сақталған арна рұқсаттары жарамсыз.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Сақталған бөлме рұқсаттары жарамсыз.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>Қолдау көрсетілмейтін аудиокодек</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Бұл арнада сөйлеуге рұқсат жоқ.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Бұл бөлмеда сөйлеуге рұқсат жоқ.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>Параметрлер</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Арналар</translation>
+            <source>Rooms</source>
+            <translation>Бөлмелер</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Үлкейту</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Экранға сыйғызу</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Алдымен қазіргі ойыныңды аяқта.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Хабарландыруларға берілген рұқсатты тексеру мүмкін болмады.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Магнит</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Раунд уақыты</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Ойын уақыты</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Бос орындарды ойын басталғанда боттар толтырады.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Иеленген</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Ұяшықтар</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Сандықтар</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Соқтығысу</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Зиян</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Жеңілгендер</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Тең ойын</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Жекпе-жек</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Алтын</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Болжамдар</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Дөп тию</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Аралдар</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Күту залы</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Ең ұзын</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Бос</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Ұпай</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Импульс</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Жәдігерлер</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Құтқару</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Шешілген</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Ойынды бастау</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Қайта ойнау</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Әркім өзі үшін</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Топтар</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>топ</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>%1-жолды қорғау</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Түлкі</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Алып</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>%1-жол, %2-орын</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Алып тастау</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Өскін</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Жел</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Ауа</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Жер</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Ауа және жер</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Құрылыс</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Кристалл %1 · Алтын %2 · Ұпай %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>От</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Орман картасы</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Аяз</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Деңгей %1 · Өмір %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Найзағай</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Дайын</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Сату</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Толқынды бастау</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Дауыл</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Жетілдіру · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>%1-толқын</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Мұнара салу</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Мұзды дауыл</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Жылдамдық</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Қашықтық</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Есеңгірету</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>У</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Денсаулық</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>+ түймесін бас немесе аралдар арасында сүйре.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>%1-сандық</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Үш карта таңда</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Екі есе</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Сандыққа тұзақ жасыр.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Сандықты жасырын тексер.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Келесі ойыншы екі сандық ашады.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Сандық аш немесе алдымен бір карта ойна.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Үңілу</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Тұзақ қой</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Кері бұру</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Кезек бағытын өзгерт.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Өткізу</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Кезегіңді өткізіп жібер.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Тұзақ</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Қауіпсіз</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Компас</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Алдау</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Айырбас</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Шам</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Мөр</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Пара</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Сыбыр</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Тұзағы аз жартысын көрсетеді. ↔ тең деген сөз.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Сандыққа бәріне көрінетін сұрақ белгісін қой.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Келесі ойыншыға картаны көрмей айырбастауды ұсын.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Дәл сол және оң жақтағы тұзақтарды сана.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Сандықты келесі кезегіңе дейін құлыпта.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Бір қазына төле. Келесі ойыншы бірінші ашады.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Ойыннан шыққан ойыншы сандық ұсына алады.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Тек тұзақтар қалса, жаңа сандықтар пайда болады.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Құпия сөзді таңда</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Тазалау</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Суретті тап</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Әріп немесе сөз</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Екі жәдігерді базаға әкел</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Кемелеріңді орналастыр</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Сонар</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Қалқан</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Жем</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Әр айналымда бір бұйрық</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Жау флотын суға батыр</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Көрші ұяшықта кеме бар</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Сонар командаластың бір оғын бағыттайды</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Кеменің бүтін бөліктері мен жемдер</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Тұмандағы керуен</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Өзекті ұстап тұр</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Ілесіп жүру</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Бақылау нүктесі</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Топтың кеңестері</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Сурет эстафетасы</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Қимылды суреттер</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Радиокод</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Дауыл көпірі</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Жаңғырық</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Ойындар</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Бұлт сақшылары</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Ымырт орманы</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Арал патшалықтары</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Ұйқыдағы қазына</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Шатасқан із</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Неон қуаласпақ</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Жәдігер іздеу</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Сөзді құтқар</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Жылдам сурет</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Ілмекпен аулау</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Аумақ</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Түлеу</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Эстафета</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Сыйақы</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Симбиоз</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Ұшқын тоғайы</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Фигураны көпірге сүйреңіз</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Күзетші</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Скаут</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Дәрігер</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>техник</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Мұрағат</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Жабдықтар</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Демалыс</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Сүзгілер таза</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Ішінде жоғары көрсеткіштер</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Біздің таратқыштан ескертулер</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Кешегі паром билеті</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Көпір астындағы жаңа арқандар</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Сирена - қондыру сигналы</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Өсімдіктер зертханалық үлгілерге сәйкес келеді</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Гүлдерде антидот бар</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Алғашқы гүлдену ауа құлпын ашты</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Бункер</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Сектор % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Қалған қуатты қайда жұмсаймыз?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Ауа ағынын кері бұру</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Сигналға жауап беру</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Зертхананы жабдықтау</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Пойызды іске қосу</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Рельстер әлі жылы</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>3-платформадағы дауыстар</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Соңғы пойыз жолға шықпады</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Екі белгі сәйкес келеді</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Мұрағатқа ток беріңіз</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Құтқару</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Бақ</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Емхана</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Антенна</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Арқа сөмке</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Дәрі қобдишасы</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Бетқалқан</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Қолғап</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Ит · алғашқы сапарда зиян 2-ге азаяды</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Дрон · өтіп кеткен жерлерді қорғайды</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Жолбасшы · бір реле аз қажет</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Көмектесу</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Аман қалғандарды эвакуацияла</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Ем тап</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Сумен жабдықтауды қалпына келтір</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Бункерді қайта сал</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>SOS орнындағы топты құтқар</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Лагерьге дәрігер ретінде бар</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Қорды бункерге жеткіз</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Бункерде бөлме сал</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Белгі алу үшін мұрағатты түрт</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Үш белгіні үйге жеткіз</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Екі ұшын қосу үшін кабельдерді бұр</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Сигнал шыңдарын сәйкестендір</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Қызыл аймақтардан аулақ бол</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Қауіп бункердің ішінде болды</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Паром бізді алуға қайтып келді</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Гүлдерде ем бар</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Соңғы пойыз әлі осында</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Бәрі үйге жетті</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Пана шыдап тұр</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Белгілер</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Релелер</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Жөндеу</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Азық азайып барады. Сыртта бізді не күтіп тұр?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Жарық жыпылықтауын қайтала</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Барлық шамды жақ. Әр қосқыш өз шамын және көрші шамдарды ауыстырады.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Екі жағын теңестір</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Түлкі · лагерьде екі азық үлесін табады</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Мұрағатшы · белгілер орын алмайды</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Механик · реледе зақым алмайды</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Бұру</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Екі жолаққа төрт жасақ орналастыр</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Шайқастар автоматты өтеді</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Жау қамалын қират</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Кемелер бағыттарыңмен өздігінен жүреді</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Барлық аралды ұстап, соңғы флотты жең</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Жол жанына құрылыс сал</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Бәрі дайын болғанда толқын басталады</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Бір жұлдыз, әр топтың өз жаны бар</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Тірі қалғандар сағат тілімен келесі топқа барады</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Қарсылас мұнаралар бір-біріне шабуылдайды</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Соңғы тірі қалған жеңеді</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Сүйреу не бағдарша пернелерімен басқар</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Жеміс жинап, құйрықтардан қаш</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Ең көп ұпай алған жеңеді</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Қозғал, көзде және қарсыласты белгілеу үшін түрт</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Қуат жинап, одақтастарды емде</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Қосымша қадамдар мен элемент ауыстыруға мана жұмсалады</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Қарсыласқа сөз таңда</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Қате аз болса, ұпай көп</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Басқалар тапқанша сурет сал</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Ерте тапсаң, ұпай көбірек</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Орташа ұпайы жоғары топ жеңеді</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Ұпай үшін көпірлерді ұста</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Алтын көпір екі есе есептеледі</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Миссияны орындап, жұмбақты шеш</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Екі ишара жауапты ашады</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Соңғы топ не тірі қалғандардың ішіндегі ең көп ұпай иелері жеңеді</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Мұнара бонустарын кезекпен таңдаңыз. Олар қосылады. Өткізіп алсаңыз, ойын таңдайды.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Шығатын жолдарды сәйкестендір. Сақшыларды қайтару үшін жолдарды аяқта немесе жерді қорша.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>Т_лкі</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Жау</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Босс</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Кристалл</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Жиналу орны</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Шекаралық өлкелер</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Қамал</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Казарма</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Атқора</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Диірмен</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Мұнара</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Жұмысшы</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Сарбаз</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Салт атты</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Әскер</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Ағаш</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Құрылыс үшін бос ұяшықты түртіңіз</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Жаттығу немесе зерттеу</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Әскерді таңдап, баратын жерді түртіңіз</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Ағаш тілетін цех</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Ұстахана</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Сиқыршылар мұнарасы</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Шеберхана</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Садақшы</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Сиқыршы</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Емші</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Катапульта</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Мүсін</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Тағы</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>Жаусыз 8 с</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Шеңберде бір жасақ ұстаңыз</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Қалам</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Сызық</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Тіктөртбұрыш</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Эллипс</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Мәтін</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Өшіргіш</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Қою көк</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Көк</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Қызыл</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Жасыл</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Күлгін</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Қызғылт сары</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Болдырмау</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Үй жануарлары</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Артқа</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Осы мекенжайды бөлмедегі барлық адаммен бөлісесіз бе?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Реакциялар</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Заттар</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Бөлмелер</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Құрылысшылар</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Бөлменің өлшемін, орынды және рұқсаттарды тексеріңіз</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Күңгірт</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Тегіс</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Кедір-бұдыр</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Жылтыр</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Алдыңғы сурет</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Келесі сурет</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Кездейсоқ сурет</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Қайталау</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Орын таңдаңыз</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Еден</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Қабырға</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Үстінде</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Кілем</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Аймақты таңдау</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Иелік</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Ұяшық</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Аймақ</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Күзетшіні сақта</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Күзетші қой</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Бос</translation>
         </message>
     </context>
 </TS>

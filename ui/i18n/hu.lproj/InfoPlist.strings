@@ -1,3 +1,4 @@
 "NSMicrophoneUsageDescription" = "A SquadSpeak a kiválasztott mikrofont használja a hangcsevegéshez és a mikrofon előnézetéhez.";
 "NSLocalNetworkUsageDescription" = "A SquadSpeak felfedezi és csatlakozik a helyi hálózat csatornáihoz.";
 "NSAudioCaptureUsageDescription" = "A SquadSpeak helyben használja a hangszóró hangját a mikrofon visszhangjának csökkentésére. Ezt a referenciát soha nem menti és nem osztja meg.";
+"NSMotionUsageDescription" = "A SquadSpeak helyben használja az eszköz dőlését a játékok fényének és hátterének mozgatásához.";

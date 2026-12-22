@@ -160,12 +160,8 @@
             <translation>Ausgangsvolumen muss tëscht 0 an 1 sinn</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>D Verstäerkung vum Participant muss tëscht 0 an 2 leien</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>De Volume vum Participant muss tëscht 0 an 2 sinn</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>De Volume vum Participant muss tëscht 0 an 5 sinn</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Confirméieren</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Hosten</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Rezent</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Empfaangenen Toun</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Kanäl sichen</translation>
+            <source>Search rooms</source>
+            <translation>Raimer sichen</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>Deelt en DNS Numm wéi my-channel.duckdns.org:%1. Äre Router oder DDNS Provider hält seng IP Adress aktualiséiert; SquadSpeak léist den Numm erëm wann Dir nei konnektéiert.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Op de Router vum Host, schéckt den %2-Port %1 un den Host an erlaabt et duerch d'Firewall. Setzt e Kanal Passwuert.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Op de Router vum Host, schéckt den %2-Port %1 un den Host an erlaabt et duerch d'Firewall. Setzt e Raum Passwuert.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Niddereg</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Ozean</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Bei d’Favoritte setzen</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Aus de Favoritten ewechhuelen</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radio</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Thema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Gespäichert Kanal</translation>
+            <source>Saved room</source>
+            <translation>Gespäichert Raum</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanal net verfügbar</translation>
+            <source>Room unavailable</source>
+            <translation>Raum net verfügbar</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Erlaabt Fernsteierung</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Beweegung reduzéieren</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Animéieren Portraite</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
+            <source>No nearby rooms yet.</source>
             <translation>Nee Emgéigend Channels nach.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Neit Kanal Passwuert</translation>
+            <source>New room password</source>
+            <translation>Neit Raum Passwuert</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Äre Kanal Passwuert</translation>
+            <source>Your room password</source>
+            <translation>Äre Raum Passwuert</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>ewechzehuelen</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Kanal ewechhuelen</translation>
+            <source>Remove room</source>
+            <translation>Raum ewechhuelen</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>Probéiert nach eng Kéier an %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Kanal dobäisetzen</translation>
+            <source>Add room</source>
+            <translation>Füügt e Raum bäi</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanal</translation>
+            <source>Room</source>
+            <translation>Raum</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Kontroll engem Apparat</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Kanal Passwuert</translation>
+            <source>Room password</source>
+            <translation>Raum Passwuert</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,7 +910,7 @@
             <translation>Änneren Gare</translation>
         </message>
         <message>
-            <source>Channel options</source>
+            <source>Room options</source>
             <translation>Channel Optiounen</translation>
         </message>
         <message>
@@ -910,11 +918,11 @@
             <translation>En neit Passwuert gëlt fir den nächste Bäitrëtt. Verbonnen Memberen bleiwen.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Füügt e Kanal</translation>
+            <source>Add a room</source>
+            <translation>Füügt e Raum bäi</translation>
         </message>
         <message>
-            <source>No channels yet</source>
+            <source>No rooms yet</source>
             <translation>Nee Channels nach</translation>
         </message>
         <message>
@@ -922,8 +930,8 @@
             <translation>Zougang guttgeheescht</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Waart op Äre Kanal</translation>
+            <source>Waiting for your room</source>
+            <translation>Waart op Äre Raum</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>Verbonne mat Stëmm</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Kanalinfo</translation>
+            <source>Room info</source>
+            <translation>Rauminfo</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Kanal Numm</translation>
+            <source>Room name</source>
+            <translation>Raum Numm</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>System Bot Numm</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Sich no Kanäl ...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Sich no Raimer ...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1 wëll %2 matmaachen</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>Kanal ID</translation>
+            <source>Room ID</source>
+            <translation>Raum ID</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Schafen</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Host e Kanal</translation>
+            <source>Host a room</source>
+            <translation>Host e Raum</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Ewechzehuelen eegene Kanal?</translation>
+            <source>Remove own room?</source>
+            <translation>Ewechzehuelen eegene Raum?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Dëst läscht d'Geschicht vun dësem Kanal, Biller, Permissiounen a Radioastellungen.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Dëst läscht d'Geschicht vun dësem Raum, Biller, Permissiounen a Radioastellungen.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>Eroflueden</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT-, Chat- a Kanalsteierung. De Mikro vum gesteierten Apparat gëtt benotzt.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT-, Chat- a Raumsteierung. De Mikro vum gesteierten Apparat gëtt benotzt.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Verban den aneren Apparat mat engem vun dengen Kanäl a gëff him dann hei d'Erlaabnes.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Verban den aneren Apparat mat engem vun dengen Raimer a gëff him dann hei d'Erlaabnes.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Chat</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Spill</translation>
+            <source>Pin to side</source>
+            <translation>Op der Säit festpinnen</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Nächst Statioun</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Nëmmen d’Ekipp</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>De ganze Raum</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Büro</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Aluedungslink kopéieren</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Nëmmen am lokale Reseau</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Zougang iwwer Internet net gepréift</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Invitatioun</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Ëffentlech</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Adress weisen</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me gesäit deng IP. Invitatioune kënnen dekodéiert ginn.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Neie Raum</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Verleeën</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 gouf erausgehäit.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 gouf vum Kanal verbannt.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 gouf vum Raum verbannt.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Schécken</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Kanal geännert. Kontrolléiert den Entworf ier Dir schéckt.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Raum geännert. Kontrolléiert den Entworf ier Dir schéckt.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Den Astellungsdossier konnt net erstallt ginn.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Béid Standardprofiller vum Server sinn do. Wiel den urspréngleche Profil mat --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Dëse SquadSpeak-Profil leeft schonn oder kann net gespaart ginn.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Fernsteierung ënnerbrach. Dee leschte Zoustand vum Push-to-Talk-Knäppchen gëtt behalen.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Chat annuléiert well de Kanal geännert huet.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Chat annuléiert well de Raum geännert huet.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Reconnecting op d'Kontrollziel. De leschte Schlësselstaat gëtt behalen.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
+            <source>Ready for local rooms.</source>
             <translation>Prett fir lokal Channels.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Verlooss de Fernmodus ier Dir e Kanal opmaacht.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Verlooss de Fernmodus ier Dir e Raum opmaacht.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>D'Kanal Adress oder Apparat Identitéit ass ongëlteg.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>D'Raum Adress oder Apparat Identitéit ass ongëlteg.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,7 +1972,7 @@
             <translation>De lokale Permis Store ass voll.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
+            <source>Room permissions could not be saved: %1</source>
             <translation>Channel Permissiounen konnten net gespäichert ginn: %1</translation>
         </message>
         <message>
@@ -1920,8 +1980,8 @@
             <translation>D'Passwuert kann maximal 1024 UTF-8 Bytes a keng Kontrollzeechen enthalen.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Kanal Passwuert geläscht. Apparat Permissiounen bleiwen.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Raum Passwuert geläscht. Apparat Permissiounen bleiwen.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>Passwuertverifikatioun ass beschäftegt. Weg wait kuerz.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Spueren Kanal Passwuert.</translation>
+            <source>Saving room password.</source>
+            <translation>Spueren Raum Passwuert.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Passwuert iwwerpréiwen.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Ugeschloss, awer de Kanalpasswuert konnt net gespäichert ginn.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Ugeschloss, awer de Raumpasswuert konnt net gespäichert ginn.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>Apparat Identitéit ass nach net fäerdeg.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Lokal Kanal Entdeckung net verfügbar: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Lokal Raum Entdeckung net verfügbar: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>Den Apparatzougang um Port %1 ass net verfügbar: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Eegent Kanal opgemaach.</translation>
+            <source>Own room opened.</source>
+            <translation>Eegent Raum opgemaach.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Eegent Kanal zougemaach.</translation>
+            <source>Own room closed.</source>
+            <translation>Eegent Raum zougemaach.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanal</translation>
+            <source>Room</source>
+            <translation>Raum</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Füügt dëse Kanal virum Auto-Join aktivéiert.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Füügt dëse Raum virum Auto-Join aktivéiert.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Dëse Kanal gëtt net gespäichert.</translation>
+            <source>This room is not saved.</source>
+            <translation>Dëse Raum gëtt net gespäichert.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Invalid Apparat Identitéit.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Headless Modus huet keng perséinlech Kanal Participatioun.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Headless Modus huet keng perséinlech Raum Participatioun.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>De kontrolléierten Apparat ass net ugeschloss. De leschte Push-to-Talk-Knäppchen Zoustand gëtt behalen.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>De gekuckte Kanal geännert. Probéiert nach eng Kéier.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>De gekuckte Raum geännert. Probéiert nach eng Kéier.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>De Peer huet net gëlteg Apparat Zougang gemellt.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Den Apparat ass erreechbar awer huet kee Kanal opgemaach.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Den Apparat ass erreechbar awer huet kee Raum opgemaach.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 ass fir Äre Kanal erlaabt.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 ass fir Äre Raum erlaabt.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>Iwwerpréift Apparat Identitéit um %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Kanal Identitéit konnt net confirméiert ginn.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Raum Identitéit konnt net confirméiert ginn.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>D'Kanalidentitéit passt net.</translation>
+            <source>The room identity does not match.</source>
+            <translation>D'Raumidentitéit passt net.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>Etabléieren verschlësselte Verbindung.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Net mat engem Stëmm Kanal verbonnen.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Net mat engem Stëmm Raum verbonnen.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Passwuert net akzeptéiert. Kuckt et a gitt et nach eng Kéier.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Dëse Kanal verlaangt e Passwuert.</translation>
+            <source>This room requires a password.</source>
+            <translation>Dëse Raum verlaangt e Passwuert.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>Waart op d'Zustimmung vum Host.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Dir sidd aus dësem Kanal geläscht. Dir kënnt erëm matmaachen.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Dir sidd aus dësem Raum geläscht. Dir kënnt erëm matmaachen.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Dir sidd vun dësem Kanal gespaart.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Dir sidd vun dësem Raum gespaart.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Dësen Apparat ass am Kanal duerch eng méi nei Verbindung.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Dësen Apparat ass am Raum duerch eng méi nei Verbindung.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,11 +2432,11 @@
             <translation>Message konnt net geschéckt ginn.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>De lokale Kanal oder de Message ass net fäerdeg.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>De lokale Raum oder de Message ass net fäerdeg.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
+            <source>Room event could not be saved: %1</source>
             <translation>Channel Event konnt net gespäichert ginn: %1</translation>
         </message>
         <message>
@@ -2392,48 +2452,48 @@
             <translation>Den Host ass beschäftegt. Probéier et geschwënn nach eng Kéier.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
+            <source>All own rooms use the device's shared port.</source>
             <translation>All eege Channels benotzen den Apparat gedeelt port.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Eng aktiv Supporter Pass erlaabt bis zu zéng eege Channels.</translation>
+            <source>Room limit reached.</source>
+            <translation>D’Limitt fir Raimer ass erreecht.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>E Besëtz Kanal Astellunge feelen.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>E Besëtz Raum Astellunge feelen.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
+            <source>Room data could not be prepared for removal.</source>
             <translation>Channel Daten konnt net fir Ewechhuele virbereet ginn.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Kanallagerung konnt net erstallt ginn.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Raumlagerung konnt net erstallt ginn.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanal net verfügbar</translation>
+            <source>Room unavailable</source>
+            <translation>Raum net verfügbar</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Wielt e Kanal vun dësem Host.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Wielt e Raum vun dësem Host.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Invalid Besëtzer Kanal Identitéit.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Invalid Besëtzer Raum Identitéit.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Geläscht Kanaldaten konnten net geläscht ginn.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Geläscht Raumdaten konnten net geläscht ginn.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>De Peer huet eng ongëlteg Kanallëscht gemellt.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>De Peer huet eng ongëlteg Raumlëscht gemellt.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>D'Kanalberechtegunge konnten net gelies ginn.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>D'Raumberechtegunge konnten net gelies ginn.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,24 +2632,24 @@
             <translation>Ongülteg Gültegkeetsdauer vun der Noriicht.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Ongülteg Lëscht vun den eegene Kanäl.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Ongülteg Lëscht vun den eegene Raimer.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Ongülteg Waardezäit fir Ufroen.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Ongülteg gespäichert Kanallëscht.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Ongülteg gespäichert Raumlëscht.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Ongültege gespäicherte Kanal.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Ongültege gespäicherte Raum.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Ongülteg gespäichert Kanalspären.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Ongülteg gespäichert Raumspären.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2608,12 +2668,12 @@
             <translation>Déi gespäichert Adresszouuerdnunge sinn ongülteg.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Dat gespäichert Kanalpasswuert ass ongülteg.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Dat gespäichert Raumpasswuert ass ongülteg.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Déi gespäichert Kanalberechtegunge sinn ongülteg.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Déi gespäichert Raumberechtegunge sinn ongülteg.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,7 +2716,7 @@
             <translation>Net ënnerstëtzten Audiocodec</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
+            <source>Speaking is not allowed in this room.</source>
             <translation>An dësem Channel däerfs du net schwätzen.</translation>
         </message>
         <message>
@@ -3135,8 +3195,8 @@
             <translation>Astellungen</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Channels</translation>
+            <source>Rooms</source>
+            <translation>Raim</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Vergréisseren</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Un de Bildschierm upassen</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Maach fir d’éischt däin aktuellt Spill fäerdeg.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>D'Notifikatiounsberechtegung konnt net iwwerpréift ginn.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Magnéit</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Zäit pro Ronn</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Spillzäit</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Beim Start fëlle Botten déi fräi Plazen.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Eruewert</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Zellen</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Këschten</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Kollisiounen</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Schued</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Besiegt</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Gläichstand</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Dueller</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Gold</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Versich</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Treffer</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Inselen</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Lobby</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Längst</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Fräi</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Punkten</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Impulser</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Reliquien</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Rettungen</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Geléist</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Spill starten</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Nach eng Kéier spillen</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>All géint all</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Ekippen</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>Ekippen</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Wee %1 verdeedegen</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Fuuss</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Ris</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Wee %1, Plaz %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Ewechhuelen</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Spross</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Wand</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Loft</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Buedem</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Loft a Buedem</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Bauphas</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristall %1 · Gold %2 · Punkten %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Feier</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Bëschkaart</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Frascht</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Niveau %1 · LP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Blëtz</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Prett</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Verkafen</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Well starten</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Stuerm</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Ausbauen · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Well %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Tuerm bauen</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Äisstuerm</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Tempo</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Reechwäit</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Betäubung</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Gëft</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Liewen</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Tipp op + oder zéi tëscht den Inselen.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Këscht %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Wiel dräi Kaarten</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Duebel</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Verstopp eng Fal an enger Këscht.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Kuck heemlech an eng Këscht.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Deen nächsten mécht zwou Këschten op.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Maach eng Këscht op oder spill fir d’éischt eng Kaart.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Spicken</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Lee eng Fal</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Ëmdréinen</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Dréi d’Spillrichtung ëm.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Aussetzen</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Setz eng Kéier aus.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Fal</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Sécher</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Kompass</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Bluff</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Tausch</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Lanter</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Sigel</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Bestiechung</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Geeschterstëmm</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Weist d’Hallschent mat manner Fallen. ↔ heescht gläich.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Markéier eng Këscht mat engem Froenzeeche fir jiddereen.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Bitt deem nächsten e blanne Kaartentausch un.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Ziel d’Fallen direkt lénks a riets.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Spär eng Këscht bis zu dengem nächsten Zuch.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Bezuel ee Schatz. Deen nächsten mécht fir d’éischt op.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>En ausgeschiddene Spiller kann eng Këscht virschloen.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Wa just nach Fallen do sinn, kommen nei Këschten.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Wiel dat geheimt Wuert</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Läschen</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Rot d’Zeechnung</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Buschtaf oder Wuert</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Bréng zwou Reliquien heem</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Placéier deng Schëffer</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Schëld</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Köder</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Ee Befeel pro Ronn</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Versenk dem Géigner seng Flott</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Schëff op engem Nopeschfeld</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>De Sonar leet ee Schoss vun engem Matspiller</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Intakt Schëffsdeeler a Köderen</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Niwwelkonvoi</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Hal de Kär</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Eskort</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Kontrollpunkt</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Hiweiser vum Team</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Zeechestaffel</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Daumekino</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Funkcode</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Stuermbréck</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Nohall</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Spiller</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Wollekenuecht</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Dämmerbësch</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Inselräicher</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Schlofende Schatz</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Verwurre Spuer</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neonfänken</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Reliquiejuegd</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Rett d'Wuert</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Blëtzzeechnung</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Schläifejuegd</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Revéier</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Häutung</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Staffel</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Kappgeld</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Symbios</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Fonkebësch</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Zéi eng Figur op eng Bréck</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Garde</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Scout</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medeziner</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Techniker</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Archiv</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Ëmgeréits</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Rescht</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filtere si propper</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Héich Liesungen bannen</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Warnungen vun eisem Sender</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Gëschter Fähr Ticket</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Frësch Seeler ënner der Bréck</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sirene ass en Dockingsignal</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Planzen passen Labo Echantillon</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Blummen enthalen en Antidot</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Éischt Bléi huet de Loftschloss opgemaach</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Secteur %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Fir wat benotze mir de Rescht Stroum?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Loftstroum ëmdréinen</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Op d'Signal äntweren</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Laboratoire versuergen</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Zuch starten</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>D’Schinne sinn nach waarm</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Stëmmen um Quai 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>De leschten Zuch ass ni fortgefuer</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Zwee Hiweiser passen zesummen</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Gëff dem Archiv Stroum</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Rettung</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Gaart</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinick</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenn</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Rucksak</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Éischt Hëllef</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Viséier</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Händschen</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Hond · 2 manner Schued beim éischte Besuch</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dron · schützt iwwerspronge Plazen</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Guide · ee Relais manner néideg</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Hëllefen</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Iwwerliewender evakuéieren</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Eng Heelung fannen</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>D’Waasserversuergung restauréieren</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>De Bunker nei opbauen</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Eng Grupp beim SOS retten</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>De Camp als Dokter besichen</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Material an de Bunker bréngen</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>E Raum am Bunker bauen</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Tippt op den Archiv fir en Hiweis ze sammelen</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Bréng dräi Hiweiser heem</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Dréi d’Kabele fir béid Enner ze verbannen</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Riicht d’Signalspëtzen aus</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Vermeit déi rout Zonen</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>D’Gefor war am Bunker</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>D’Fär ass fir eis zeréckkomm</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>D’Blummen enthalen d’Heelung</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>De leschten Zuch ass nach hei</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Jidderee koum heem</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Den Ënnerdaach hält</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Hiweiser</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relaisen</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Reparaturen</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>D’Iesse gëtt knapp. Wat erwaart eis dobaussen?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Widderhuel d’Liichtblëtzer</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Maach all Luuchten un. All Schalter ännert seng eege Luucht an déi niewendrun.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Bréng béid Säiten an d’Gläichgewiicht</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Fuuss · fënnt zwou Ratiounen am Camp</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Archivar · Hiweiser huele keng Plaz an</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mechaniker · kee Schued bei Relaisen</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Dréien</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Setz véier Eenheeten op zwou Linnen</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>D’Kämpf lafen automatesch</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Zerstéier déi feindlech Buerg</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>D’Schëffer follegen automatesch denge Strecken</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Haal all Inselen a besieg déi lescht Flott</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Bau nieft dem Wee</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>D’Well fänkt un, wann all prett sinn</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Ee Stär, separat Liewe fir all Ekipp</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Iwwerliewender ginn am Auerzäresënn bei déi nächst Ekipp</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Géigneresch Tierm attackéiere sech géigesäiteg</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>De leschten Iwwerliewende gewënnt</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Steier mam Zéien oder de Feiltasten</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Sammel Friichten a mell de Schwänzen aus dem Wee</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Déi meescht Punkte gewannen</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Beweeg dech, viséier a tippt op de Géigner fir en ze markéieren</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Sammel Energie an heel deng Alliéierter</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Extra Schrëtt an Elementwiessel kaschte Mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Wiel e Wuert fir e Géigner</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Manner Feeler brénge méi Punkten</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Zeechen, wärend déi aner roden</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Fréit Rode bréngt méi Punkten</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>D’Team mam héchsten Duerchschnëtt gewënnt</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Haal d’Brécke fir Punkten</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Déi gëllen Bréck zielt duebel</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Erfëll d’Missioun a léis d’Rätsel</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Zwee Hiweiser verroden d’Äntwert</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Dat lescht Team oder déi Iwwerliewend mat de meeschte Punkten gewannen</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Wielt ofwiesselnd Bonusse fir d’Tierm. Si addéiere sech. Wann Dir iwwerspréngt, wielt d'Spill.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Verbind déi passend Enner. Schléiss Weeër of oder ëmstell d'Land, fir d'Wiechter zeréckzekréien.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>F__ss</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Géigner</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Chef</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristall</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Sammelpunkt</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Grenzland</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Buerg</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Kasär</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Stall</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Millen</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Tuerm</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Aarbechter</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Zaldot</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Ritter</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Arméi</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Holz</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Tippt op e fräit Feld fir ze bauen</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Ausbildung oder Fuerschung</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Wielt Truppen an tippt op d'Zil</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Seemillen</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Schmëtt</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Zaubertuerm</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Atelier</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Bouschéisser</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Zauberer</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Heeler</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Katapult</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Statu</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Méi</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s ouni Géigner</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Looss eng Eenheet am Krees</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Bic</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Linn</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Rechteck</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Ellips</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Text</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Gummi</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Donkelblo</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Blo</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Rout</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Gréng</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Mof</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Orange</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Réckgängeg maachen</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Hausdéieren</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Zréck</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Dës Adress mat jidderengem an dësem Raum deelen?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reaktiounen</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Géigestänn</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Raim</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Baurechter</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Iwwerpréif d’Gréisst vum Raum, d’Positioun an d’Rechter</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Matt</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Glat</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Rau</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Glänzend</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Viregt Bild</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Nächst Bild</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Zoufällegt Bild</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Nees maachen</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Plaz auswielen</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Buedem</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Mauer</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Drop</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Teppech</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Beräich auswielen</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Besëtz</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Feld</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Gebitt</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Wiechter behalen</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Wiechter setzen</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Fräi</translation>
         </message>
     </context>
 </TS>

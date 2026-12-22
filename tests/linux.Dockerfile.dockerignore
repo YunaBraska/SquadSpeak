@@ -1,0 +1,6 @@
+**
+!tests/
+!tests/linux.Dockerfile
+!tests/linux-qt.sh
+!cmake/
+!cmake/source_archives.json

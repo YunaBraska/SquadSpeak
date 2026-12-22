@@ -160,12 +160,8 @@
             <translation>Çıkış ses seviyesi 0 ile 1 arasında olmalıdır</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Katılımcı kazancı 0 ile 2 arasında olmalıdır</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Katılımcının ses seviyesi 0 ile 2 arasında olmalıdır</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Katılımcının ses seviyesi 0 ile 5 arasında olmalıdır</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Onayla</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Sunucular</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Son</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Alınan ses</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Kanal ara</translation>
+            <source>Search rooms</source>
+            <translation>Oda ara</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>my-channel.duckdns.org:%1 gibi bir DNS adı paylaşın. Yönlendiriciniz veya DDNS sağlayıcınız IP adresini günceller; SquadSpeak yeniden bağlanırken adı tekrar çözümler.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Sunucunun yönlendiricisinde %2 bağlantı noktası %1 için sunucuya yönlendirme yapın ve güvenlik duvarında izin verin. Bir kanal parolası belirleyin.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Sunucunun yönlendiricisinde %2 bağlantı noktası %1 için sunucuya yönlendirme yapın ve güvenlik duvarında izin verin. Bir oda parolası belirleyin.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Düşük</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 gün</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 sa</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Okyanus</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Favorilere ekle</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Favorilerden çıkar</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radyo</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Tema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Kayıtlı kanal</translation>
+            <source>Saved room</source>
+            <translation>Kayıtlı oda</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanal kullanılamıyor</translation>
+            <source>Room unavailable</source>
+            <translation>Oda kullanılamıyor</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Uzaktan kontrole izin ver</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Hareketi azalt</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Portreleri canlandır</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Henüz yakında kanal yok.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Henüz yakında oda yok.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Yeni kanal parolası</translation>
+            <source>New room password</source>
+            <translation>Yeni oda parolası</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Kanalınızın parolası</translation>
+            <source>Your room password</source>
+            <translation>Odanınızın parolası</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Kaldır</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Kanalı kaldır</translation>
+            <source>Remove room</source>
+            <translation>Odaı kaldır</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>%1 sn sonra tekrar deneyin</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Kanal ekle</translation>
+            <source>Add room</source>
+            <translation>Oda ekle</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanal</translation>
+            <source>Room</source>
+            <translation>Oda</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Bir aygıtı kontrol et</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Kanal parolası</translation>
+            <source>Room password</source>
+            <translation>Oda parolası</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>İstasyonu düzenle</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Kanal seçenekleri</translation>
+            <source>Room options</source>
+            <translation>Oda seçenekleri</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Yeni parola bir sonraki katılımda uygulanır. Bağlı üyeler kalır.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Kanal ekle</translation>
+            <source>Add a room</source>
+            <translation>Oda ekle</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Henüz kanal yok</translation>
+            <source>No rooms yet</source>
+            <translation>Henüz oda yok</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Erişim onaylandı</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Kanalınız bekleniyor</translation>
+            <source>Waiting for your room</source>
+            <translation>Odanınız bekleniyor</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>Sesli sohbete bağlı</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Kanal bilgileri</translation>
+            <source>Room info</source>
+            <translation>Oda bilgileri</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Kanal adı</translation>
+            <source>Room name</source>
+            <translation>Oda adı</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>Sistem botu adı</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Yakındaki kanallar aranıyor...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Yakındaki odalar aranıyor...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1, %2 kanalına katılmak istiyor</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>Kanal kimliği</translation>
+            <source>Room ID</source>
+            <translation>Oda kimliği</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Oluştur</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Kanal barındır</translation>
+            <source>Host a room</source>
+            <translation>Oda barındır</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Kendi kanalınız kaldırılsın mı?</translation>
+            <source>Remove own room?</source>
+            <translation>Kendi odanınız kaldırılsın mı?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Bu işlem kanalın geçmişini, görüntülerini, izinlerini ve radyo ayarlarını siler.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Bu işlem odanın geçmişini, görüntülerini, izinlerini ve radyo ayarlarını siler.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>İndir</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT, sohbet ve kanal denetimleri. Kontrol edilen cihazın mikrofonu kullanılır.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT, sohbet ve oda denetimleri. Kontrol edilen cihazın mikrofonu kullanılır.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Diğer cihazı kanallarından birine bağla, ardından burada izin ver.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Diğer cihazı odalarından birine bağla, ardından burada izin ver.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Sohbet</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Oyun</translation>
+            <source>Pin to side</source>
+            <translation>Yana sabitle</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Sonraki istasyon</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Yalnızca takım</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Tüm oda</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Ofis</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Davet bağlantısını kopyala</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Yalnızca yerel ağ</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>İnternetten erişim sınanmadı</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Davet</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Genel</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Adresi göster</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me IP adresini görür. Davet kodları çözülebilir.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Yeni oda</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Taşı</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 atıldı.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 kanaldan engellendi.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 odadan engellendi.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Gönder</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Kanal değişti. Göndermeden önce taslağı kontrol edin.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Oda değişti. Göndermeden önce taslağı kontrol edin.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Ayarlar dizini oluşturulamadı.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Her iki varsayılan sunucu profili de mevcut. --settings-file ile ilk profili seçin.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Bu SquadSpeak profili zaten çalışıyor veya kilitlenemiyor.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Uzaktan kontrol kesildi. Son tuş durumu korunuyor.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Kanal değiştiği için sohbet iptal edildi.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Oda değiştiği için sohbet iptal edildi.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Kontrol hedefine yeniden bağlanılıyor. Son tuş durumu korunuyor.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Yerel kanallar için hazır.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Yerel odalar için hazır.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Kanal açmadan önce uzaktan kontrol modundan çıkın.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Oda açmadan önce uzaktan kontrol modundan çıkın.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Kanal adresi veya aygıt kimliği geçersiz.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Oda adresi veya aygıt kimliği geçersiz.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>Yerel izin deposu dolu.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Kanal izinleri kaydedilemedi: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Oda izinleri kaydedilemedi: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Parola en fazla 1024 UTF-8 bayt içerebilir ve kontrol karakteri içeremez.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Kanal parolası kaldırıldı. Aygıt izinleri korunuyor.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Oda parolası kaldırıldı. Aygıt izinleri korunuyor.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>Parola doğrulaması meşgul. Lütfen kısa bir süre bekleyin.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Kanal parolası kaydediliyor.</translation>
+            <source>Saving room password.</source>
+            <translation>Oda parolası kaydediliyor.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Parola kontrol ediliyor.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Bağlantı kuruldu ancak kanal parolası kaydedilemedi.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Bağlantı kuruldu ancak oda parolası kaydedilemedi.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>Aygıt kimliği henüz hazır değil.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Yerel kanal keşfi kullanılamıyor: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Yerel oda keşfi kullanılamıyor: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>%1 portunda aygıt erişimi kullanılamıyor: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Kendi kanalınız açıldı.</translation>
+            <source>Own room opened.</source>
+            <translation>Kendi odanınız açıldı.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Kendi kanalınız kapatıldı.</translation>
+            <source>Own room closed.</source>
+            <translation>Kendi odanınız kapatıldı.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanal</translation>
+            <source>Room</source>
+            <translation>Oda</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Otomatik katılımı açmadan önce bu kanalı ekleyin.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Otomatik katılımı açmadan önce bu odaı ekleyin.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Bu kanal kayıtlı değil.</translation>
+            <source>This room is not saved.</source>
+            <translation>Bu oda kayıtlı değil.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Geçersiz aygıt kimliği.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Arayüzsüz modda kişisel kanal katılımı yoktur.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Arayüzsüz modda kişisel oda katılımı yoktur.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>Kontrol hedefi bağlı değil. Son tuş durumu korunuyor.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Görüntülenen kanal değişti. Tekrar deneyin.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Görüntülenen oda değişti. Tekrar deneyin.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>Karşı aygıt geçerli bir aygıt erişimi bildirmedi.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Aygıta ulaşılabiliyor ancak kanal açılmamış.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Aygıta ulaşılabiliyor ancak oda açılmamış.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 için kanalınıza erişim izni verildi.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 için odanınıza erişim izni verildi.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>%1 adresinde aygıt kimliği kontrol ediliyor.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Kanal kimliği doğrulanamadı.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Oda kimliği doğrulanamadı.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Kanal kimliği eşleşmiyor.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Oda kimliği eşleşmiyor.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>Şifreli bağlantı kuruluyor.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Bir ses kanalına katılmadınız.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Bir ses odanına katılmadınız.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Parola kabul edilmedi. Kontrol edip yeniden girin.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Bu kanal parola gerektiriyor.</translation>
+            <source>This room requires a password.</source>
+            <translation>Bu oda parola gerektiriyor.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>Sunucu onayı bekleniyor.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Bu kanaldan çıkarıldınız. Yeniden katılabilirsiniz.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Bu odadan çıkarıldınız. Yeniden katılabilirsiniz.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Bu kanaldan engellendiniz.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Bu odadan engellendiniz.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Bu aygıt daha yeni bir bağlantıyla kanalda bulunuyor.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Bu aygıt daha yeni bir bağlantıyla odada bulunuyor.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>Mesaj gönderilemedi.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Yerel kanal veya mesaj hazır değil.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Yerel oda veya mesaj hazır değil.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Kanal olayı kaydedilemedi: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Oda olayı kaydedilemedi: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>Sunucu meşgul. Biraz sonra tekrar dene.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Kendi kanallarınızın tümü cihazın ortak bağlantı noktasını kullanır.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Kendi odalarınızın tümü cihazın ortak bağlantı noktasını kullanır.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Etkin bir Supporter paketi en fazla on kendi kanalınızı açmanıza izin verir.</translation>
+            <source>Room limit reached.</source>
+            <translation>Oda sınırına ulaşıldı.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Kendi kanallarınızdan birinin ayarları eksik.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Kendi odalarınızdan birinin ayarları eksik.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Kanal verileri silinmek üzere hazırlanamadı.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Oda verileri silinmek üzere hazırlanamadı.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Kanal depolama alanı oluşturulamadı.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Oda depolama alanı oluşturulamadı.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanal kullanılamıyor</translation>
+            <source>Room unavailable</source>
+            <translation>Oda kullanılamıyor</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Bu sunucudan bir kanal seçin.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Bu sunucudan bir oda seçin.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Kendi kanalınızın kimliği geçersiz.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Kendi odanınızın kimliği geçersiz.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Kaldırılan kanalın verileri silinemedi.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Kaldırılan odanın verileri silinemedi.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Uzak cihaz geçersiz bir kanal listesi gönderdi.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Uzak cihaz geçersiz bir oda listesi gönderdi.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Kanal izinleri okunamadı.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Oda izinleri okunamadı.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,23 +2632,23 @@
             <translation>Geçersiz ileti süresi.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Geçersiz sahip olunan kanal listesi.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Geçersiz sahip olunan oda listesi.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Geçersiz istek gecikmesi.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Geçersiz kaydedilmiş kanal listesi.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Geçersiz kaydedilmiş oda listesi.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Geçersiz kaydedilmiş kanal.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Geçersiz kaydedilmiş oda.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>Geçersiz kaydedilmiş engelli cihaz blokları.</translation>
         </message>
         <message>
@@ -2608,12 +2668,12 @@
             <translation>Geçersiz kaydedilmiş adres bağlamaları.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Geçersiz kaydedilmiş kanal parolası.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Geçersiz kaydedilmiş oda parolası.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Geçersiz kaydedilmiş kanal izinleri.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Geçersiz kaydedilmiş oda izinleri.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>Desteklenmeyen ses kodlayıcısı</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Bu kanalda konuşmaya izin verilmiyor.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Bu odada konuşmaya izin verilmiyor.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>Ayarlar</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Kanallar</translation>
+            <source>Rooms</source>
+            <translation>Odalar</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Yakınlaştır</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Ekrana sığdır</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Önce mevcut oyununu bitir.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Bildirim izni kontrol edilemedi.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Mıknatıs</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Tur süresi</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Oyun süresi</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Başlarken boş yerleri botlar doldurur.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Fetihler</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Hücreler</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Sandıklar</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Çarpışma</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Hasar</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Yenilen</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Berabere</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Düellolar</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Altın</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Tahmin</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>İsabet</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Adalar</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Lobi</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>En uzun</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Boş</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Puan</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Atım</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Eserler</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Kurtarma</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Çözülen</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Oyunu başlat</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Tekrar oyna</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Herkes tek</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Takımlar</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>takım</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>%1. yolu savun</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Tilki</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Dev</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Yol %1, yer %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Kaldır</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Filiz</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Rüzgâr</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Hava</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Kara</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Hava ve kara</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>İnşa aşaması</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristal %1 · Altın %2 · Puan %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Ateş</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Orman haritası</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Don</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Seviye %1 · Can %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Yıldırım</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Hazır</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Sat</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Dalgayı başlat</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Fırtına</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Yükselt · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Dalga %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Kule inşa et</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Buz fırtınası</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Hız</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Menzil</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Sersemletme</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Zehir</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Can</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Rota için + işaretine dokun veya adalar arasında sürükle.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Sandık %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Üç kart seç</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Çift</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Sandığa tuzak gizle.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Bir sandığı gizlice incele.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Sıradaki oyuncu iki sandık açar.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Bir sandık aç veya önce bir kart oyna.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Göz at</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Tuzak kur</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Tersine çevir</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Sırayı tersine çevir.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Pas</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Sıranı atla.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Tuzak</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Güvenli</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Pusula</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Blöf</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Takas</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Fener</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Mühür</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Rüşvet</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Hayalet sesi</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Daha az tuzak olan yarıyı gösterir. ↔ eşit demektir.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Bir sandığı herkesin göreceği soru işaretiyle işaretle.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Sıradaki oyuncuya kapalı kart takası öner.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Hemen soldaki ve sağdaki tuzakları say.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Bir sandığı sıran gelene kadar kilitle.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Bir hazine öde. Sıradaki oyuncu önce açar.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Elenen bir oyuncu bir sandık önerebilir.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Sadece tuzak kalınca yeni sandıklar çıkar.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Gizli kelimeyi seç</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Temizle</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Çizimi tahmin et</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Harf veya kelime</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>İki eseri üsse getir</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Gemilerini yerleştir</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Kalkan</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Yem</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Her turda bir emir</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Düşman filosunu batır</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Bitişik karede gemi var</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonar bir takım arkadaşının tek atışını yönlendirir</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Sağlam gemi bölümleri ve yemler</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Sis Konvoyu</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Çekirdeği tut</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Refakat</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Kontrol noktası</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Takım ipuçları</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Çizim zinciri</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Hareketli kitap</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Telsiz kodu</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Fırtına Köprüsü</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Yankı</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Oyunlar</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Bulut Nöbeti</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Alacakaranlık Ormanı</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Ada Krallıkları</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Uyuyan Hazine</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Dolaşık İz</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neon Ebe</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Yadigâr Avı</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Kelimeyi Kurtar</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Hızlı Çizim</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Halka avı</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Bölge</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Deri değiştirme</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Bayrak yarışı</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Ödül</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Ortak yaşam</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Kıvılcım Korusu</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Birimi köprüye sürükle</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Muhafız</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>izci</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Doktor</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Teknisyen</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arşiv</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Sarf malzemeleri</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Dinlenme</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filtreler temiz</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>İçeride yüksek okumalar</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Vericimizden gelen uyarılar</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Dünkü feribot bileti</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Köprünün altında taze halatlar</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Siren bir yanaşma sinyalidir</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Bitkiler laboratuvar örnekleriyle eşleşiyor</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Çiçekler panzehir içerir</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>İlk çiçek hava kilidini açtı</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektör %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Kalan elektriği ne için kullanalım?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Hava akışını tersine çevir</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Sinyale yanıt ver</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Laboratuvara malzeme sağla</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Treni çalıştır</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Raylar hâlâ sıcak</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>3. peronda sesler</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Son tren hiç kalkmadı</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>İki ipucu örtüşüyor</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Arşive güç ver</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Kurtarma</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Bahçe</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinik</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Anten</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Çanta</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>İlk yardım</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Vizör</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Eldiven</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Köpek · ilk ziyarette 2 daha az hasar</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dron · atlanan yerleri korur</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Rehber · bir röle daha az gerekir</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Yardım et</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Hayatta kalanları tahliye et</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Bir tedavi bul</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Su tedarikini onar</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Sığınağı yeniden inşa et</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>SOS noktasındaki grubu kurtar</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Kampı doktor olarak ziyaret et</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Malzemeleri sığınağa getir</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Sığınakta bir oda inşa et</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>İpucu toplamak için arşive dokun</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Üç ipucunu eve getir</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>İki ucu bağlamak için kabloları döndür</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Sinyal tepelerini eşleştir</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Kırmızı bölgelerden kaçın</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Tehlike sığınağın içindeydi</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Feribot bizi almaya döndü</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Çiçekler tedaviyi barındırıyor</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Son tren hâlâ burada</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Herkes eve ulaştı</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Sığınak dayanıyor</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>İpuçları</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Röleler</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Onarımlar</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Yiyecek tükeniyor. Dışarıda bizi ne bekliyor?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Işıkları tekrarla</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Tüm lambaları yak. Her düğme kendi lambasını ve komşularını değiştirir.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>İki tarafı dengele</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Tilki · kampta iki erzak bulur</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arşivci · ipuçları yer kaplamaz</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Tamirci · rölelerde hasar almaz</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Döndür</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>İki hatta dört birlik yerleştir</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Savaşlar otomatik yürür</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Düşman kalesini yık</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Gemiler rotalarını otomatik izler</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Tüm adaları tut ve son filoyu yen</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Yolun yanına inşa et</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Herkes hazır olunca dalga başlar</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Tek yıldız, her takımın ayrı canı var</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Hayatta kalanlar saat yönünde sonraki takıma gider</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Rakip kuleler birbirine saldırır</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Son hayatta kalan kazanır</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Sürükleyerek veya ok tuşlarıyla yön ver</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Meyve topla ve kuyruklardan kaçın</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>En çok puanı alan kazanır</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Hareket et, nişan al ve rakibi işaretlemek için dokun</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Enerji topla ve müttefikleri iyileştir</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Ek adımlar ve element değişimleri mana harcar</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Rakip için bir kelime seç</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Az hata daha çok puan getirir</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Diğerleri tahmin ederken çiz</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Erken tahmin daha çok puan getirir</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Ortalaması en yüksek takım kazanır</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Puan için köprüleri tut</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Altın köprü iki kat sayılır</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Görevi tamamla ve bulmacayı çöz</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>İki ipucu cevabı açığa çıkarır</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Son kalan takım veya en çok puanlı sağ kalanlar kazanır</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Kule bonuslarını sırayla seçin. Bonuslar birikir. Atlarsanız oyun seçer.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Uçları eşleştir. Muhafızları geri almak için yolları tamamla veya araziyi çevrele.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>T_lk_</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Düşman</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Baş düşman</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristal</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Toplanma noktası</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Sınır diyarları</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Kale</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Kışla</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Ahır</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Değirmen</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Kule</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>İşçi</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Asker</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Şövalye</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Ordu</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Odun</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>İnşa etmek için boş alana dokun</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Eğitim veya araştırma</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Birlikleri seç ve hedefe dokun</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Kerestehane</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Demirci</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Büyücü kulesi</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Atölye</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Okçu</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Büyücü</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Şifacı</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Mancınık</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Heykel</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Daha fazla</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 sn düşmansız</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Çemberde bir birlik tut</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Kalem</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Çizgi</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Dikdörtgen</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Elips</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Metin</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Silgi</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Lacivert</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Mavi</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Kırmızı</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Yeşil</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Mor</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Turuncu</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Geri al</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Evcil hayvanlar</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Geri</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Bu adres bu odadaki herkesle paylaşılsın mı?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Tepkiler</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Nesneler</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Odalar</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>İnşa yetkileri</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Oda boyutunu, konumu ve izinleri kontrol edin</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Mat</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Pürüzsüz</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Pürüzlü</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Parlak</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Önceki resim</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Sonraki resim</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Rastgele resim</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Yinele</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Yer seçin</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Zemin</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Duvar</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Üstüne</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Halı</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Alan seç</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Sahiplik</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Kare</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Bölge</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Muhafızı sakla</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Muhafız yerleştir</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Boş</translation>
         </message>
     </context>
 </TS>

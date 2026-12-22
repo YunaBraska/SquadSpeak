@@ -1,4 +1,4 @@
-name: Microsoft Store
+name: "🪟 CI · Microsoft Store"
 
 on:
   workflow_call:
@@ -18,29 +18,24 @@ concurrency:
 
 jobs:
   version:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 2
-    outputs:
-      value: ${{ steps.version.outputs.version }}
-    steps:
-      - id: version
-        uses: YunaBraska/YunaBraska/.github/actions/app-version@2962de4ffc9976f6ed2681a8dd056090b2886645
-        with:
-          version: ${{ inputs.version }}
+    name: "🗓️ Version"
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_version.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
+    with:
+      version: ${{ inputs.version }}
 
   build:
-    name: Windows Store build
+    name: "🛠️ Windows Store build"
     needs: version
     uses: ./.github/workflows/verify.yml
     with:
-      ref: ${{ github.sha }}
-      windows_store_version: ${{ needs.version.outputs.value }}
+      windows_store_version: ${{ needs.version.outputs.version }}
 
   package:
+    name: "📦 MSIX"
     needs: [version, build]
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_windows_msix.yml@2962de4ffc9976f6ed2681a8dd056090b2886645
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_windows_msix.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:
-      version: ${{ needs.version.outputs.value }}
+      version: ${{ needs.version.outputs.version }}
       source_artifact: store-windows-x64
       archive: squadspeak-windows-x86_64.zip
       executable: bin/squadspeak.exe

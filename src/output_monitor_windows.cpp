@@ -132,11 +132,13 @@ void OutputMonitor::capture(const QByteArray& deviceId) {
                     }
                 }
             }
-            append(mono, format.rate, discontinuity);
+            // The samples are ours now. Return the native packet before waiting
+            // for a concurrent reader of the echo reference.
             release.dismiss();
             if (FAILED(capture->ReleaseBuffer(frames))) {
                 fail(QStringLiteral("The selected output loopback buffer could not be released.")); return;
             }
+            append(mono, format.rate, discontinuity);
             if (FAILED(capture->GetNextPacketSize(&packets))) {
                 fail(QStringLiteral("The selected output loopback stopped.")); return;
             }

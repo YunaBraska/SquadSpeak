@@ -160,12 +160,8 @@
             <translation>L'intensitad dal tun da sortida sto esser tranter 0 ed 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>L'amplificaziun dal participant sto esser tranter 0 e 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>L'intensitad dal tun dal participant sto esser tranter 0 e 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>L'intensitad dal tun dal participant sto esser tranter 0 e 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Confermar</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Hosts</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Recents</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Audio retschavì</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Tschertgar chanals</translation>
+            <source>Search rooms</source>
+            <translation>Tschertgar stanzas</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>Inditgai in num da DNS sco my-channel.duckdns.org:%1. Voss router u ils DDNS mantegna actual l'adressa dad IP; SquadSpeak schlia puspè il num, sche Vus As colliais puspè.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Sin il router dal host, trametta il port %2 %1 al host e permetta el tras il firewall. Defina ina password dal chanal.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Sin il router dal host, trametta il port %2 %1 al host e permetta el tras il firewall. Defina ina password da la stanza.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Bass</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Ocean</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Agiuntar als favurits</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Allontanar dals favurits</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radio</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Tema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Chanal memorisà</translation>
+            <source>Saved room</source>
+            <translation>Stanza memorisà</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Chanal n'è betg disponibel</translation>
+            <source>Room unavailable</source>
+            <translation>Stanza n'è betg disponibel</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Admetter il telecumond</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Reducir il moviment</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Purtrets animads</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Anc nagins chanals en la vischinanza.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Anc nagins stanzas en la vischinanza.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Nov pled-clav sur chanal</translation>
+            <source>New room password</source>
+            <translation>Nov pled-clav sur stanza</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Voss pled-clav dal chanal</translation>
+            <source>Your room password</source>
+            <translation>Voss pled-clav da la stanza</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Allontanar</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Stizzar il chanal</translation>
+            <source>Remove room</source>
+            <translation>Stizzar il stanza</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>Emprovai puspè en %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Agiuntar in chanal</translation>
+            <source>Add room</source>
+            <translation>Agiuntar ina stanza</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Chanal</translation>
+            <source>Room</source>
+            <translation>Stanza</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Controllar in apparat</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Pled-clav dal chanal</translation>
+            <source>Room password</source>
+            <translation>Pled-clav da la stanza</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>Elavuraziun da la staziun</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Opziuns da chanal</translation>
+            <source>Room options</source>
+            <translation>Opziuns da stanza</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>In nov pled-clav vala a partir da la proxima participaziun. Ils commembers colliads restan.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Agiuntar in chanal</translation>
+            <source>Add a room</source>
+            <translation>Agiuntar ina stanza</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Anc nagins chanals</translation>
+            <source>No rooms yet</source>
+            <translation>Anc nagins stanzas</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Approvà l'access</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Spetgar sin tes chanal</translation>
+            <source>Waiting for your room</source>
+            <translation>Spetgar sin tes stanza</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>Colliaziun cun la lingua</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Infurmaziuns davart il chanal</translation>
+            <source>Room info</source>
+            <translation>Infurmaziuns davart il stanza</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Num dal chanal</translation>
+            <source>Room name</source>
+            <translation>Num da la stanza</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>Num dal sistemembot</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Tschertgar chanals en la vischinanza...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Tschertgar stanzas en la vischinanza...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,7 +1106,7 @@
             <translation>%1 vulan aderir %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
+            <source>Room ID</source>
             <translation>Canal-ID</translation>
         </message>
         <message>
@@ -1106,16 +1114,16 @@
             <translation>Crear</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Utilisar in chanal</translation>
+            <source>Host a room</source>
+            <translation>Utilisar in stanza</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Stizzar in agen chanal?</translation>
+            <source>Remove own room?</source>
+            <translation>Stizzar in agen stanza?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Stizza l'andament, ils maletgs, las autorisaziuns e las preferenzas d'emetturs da radio da quest chanal.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Stizza l'andament, ils maletgs, las autorisaziuns e las preferenzas d'emetturs da radio da questa stanza.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>Telechargiar</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Controlls PTT, chat e chanals. Il microfon dal dispositiv controllà vegn utilisà.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Controlls PTT, chat e stanzas. Il microfon dal dispositiv controllà vegn utilisà.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Connecta l'auter dispositiv cun in da tes chanals e permetta el qua.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Connecta l'auter dispositiv cun in da tes stanzas e permetta el qua.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Chat</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Gieu</translation>
+            <source>Pin to side</source>
+            <translation>Fixar da la vart</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Proxima staziun</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Mo l’equipa</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>L’entir stanza</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Biro</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Copiar la colliaziun d’invitaziun</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Mo en la rait locala</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Access via internet betg verifitgà</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Invitaziun</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Public</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Mussar l’adressa</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me vesa tia IP. Ins po decodar las invitaziuns.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Stanza nova</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Spustar</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 è vegnì bittà or.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 è vegnì bloccà dal chanal.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 è vegnì bloccà da la stanza.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Trametter</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Midà chanal. L'examinaziun dal sboz avant che trametter.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Midà stanza. L'examinaziun dal sboz avant che trametter.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Impussibel da crear l'ordinatur da configuraziuns.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Omadus profils da standard dal server existan. Tscherna il profil original cun --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Quest profil SquadSpeak è gia en funcziun u na po betg vegnir serrà.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Il telecumond è interrut. L ultim status da la tasta push-to-talk vegn mantegnì.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Il chat è vegnì interrut, cunquai ch' il chanal ha midà.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Il chat è vegnì interrut, cunquai ch' il stanza ha midà.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Recolliaziun cun l'object directiv. L'ultim stadi da tastas vegn mantegnì.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Pront per chanals locals.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Pront per stanzas locals.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Finì cun l'access a distanza avant che avrir in chanal.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Finì cun l'access a distanza avant che avrir in stanza.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>L'adressa dal chanal u l'identitad da l'apparat n'è betg valaivla.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>L'adressa da la stanza u l'identitad da l'apparat n'è betg valaivla.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>La caussa da l'autorisaziun locala è plaina.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Las autorisaziuns per il chanal n'han betg pudì vegnir memorisadas: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Las autorisaziuns per il stanza n'han betg pudì vegnir memorisadas: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Il pled-clav dastga avair ina lunghezza da maximalmain 1024 bistes UTF-8 e na dastga cuntegnair nagins segns da taglia.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Pled-clav davent dal chanal. Ils dretgs d'apparats restan.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Pled-clav davent da la stanza. Ils dretgs d'apparats restan.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>La controlla dal pled-clav è occupada. Spetgai curtamain.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Memorisar il pled-clav davart il chanal.</translation>
+            <source>Saving room password.</source>
+            <translation>Memorisar il pled-clav davart il stanza.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Examinar il pled-clav.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Connectà, ma il pled-clav dal chanal n'ha betg pudì vegnir memorisà.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Connectà, ma il pled-clav da la stanza n'ha betg pudì vegnir memorisà.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>L'identitad da l'apparat n'è anc betg pronta.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Tschertga da chanals locala betg disponibla: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Tschertga da stanzas locala betg disponibla: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>L'access ad apparats al port %1 n'è betg pussaivel: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Avert l'agen chanal.</translation>
+            <source>Own room opened.</source>
+            <translation>Avert l'agen stanza.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Serrà in agen chanal.</translation>
+            <source>Own room closed.</source>
+            <translation>Serrà in agen stanza.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Chanal</translation>
+            <source>Room</source>
+            <translation>Stanza</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Agiuntai quest chanal, avant che activar la funcziun automatica da l'adesiun.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Agiuntai questa stanza, avant che activar la funcziun automatica da l'adesiun.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Quest chanal n'è betg memorisà.</translation>
+            <source>This room is not saved.</source>
+            <translation>Questa stanza n'è betg memorisà.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Identitad da l' apparat nunvalaivla.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>En il modus da headless na datti nagina participaziun persunala als chanals.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>En il modus da headless na datti nagina participaziun persunala als stanzas.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>L'apparat controllà n'è betg collià. L'ultim stadi da la tasta per discurrer vegn mantegnì.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Il chanal tschernì è sa midà. Empruvai anc ina giada.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Il stanza tschernì è sa midà. Empruvai anc ina giada.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>Peer n'ha betg annunzià in access valaivel a l'apparat.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>L'apparat è cuntanschibel, n'ha dentant anc betg avert in chanal.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>L'apparat è cuntanschibel, n'ha dentant anc betg avert in stanza.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 è permiss per Voss chanal.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 è permiss per Voss stanza.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>Examinaziun da l' identitad dals apparats tar %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>L'identitad dal chanal n'ha betg pudì vegnir confermada.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>L'identitad da la stanza n'ha betg pudì vegnir confermada.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>L'identitad dal chanal na correspunda betg.</translation>
+            <source>The room identity does not match.</source>
+            <translation>L'identitad da la stanza na correspunda betg.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>Creaziun d' ina colliaziun codada.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Betg collià cun in chanal da lingua.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Betg collià cun in stanza da lingua.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Il pled-clav n'è betg vegnì acceptà. Per plaschair al verifitgar ed endatar anc ina giada.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Quest chanal pretenda in pled-clav.</translation>
+            <source>This room requires a password.</source>
+            <translation>Questa stanza pretenda in pled-clav.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>Spetgar sin l'approvaziun dal hosp.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Ellas èn vegnidas allontanadas da quest chanal. Ellas pon puspè entrar.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Ellas èn vegnidas allontanadas da questa stanza. Ellas pon puspè entrar.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>L access a quest chanal è bloccà per Vus.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>L access a questa stanza è bloccà per Vus.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Quest apparat è sur ina colliaziun pli nova en il chanal.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Quest apparat è sur ina colliaziun pli nova en il stanza.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>Il messadi n'ha betg pudì vegnir tramess.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Il chanal local u ils messadis locals n' èn anc betg pronts.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Il stanza local u ils messadis locals n' èn anc betg pronts.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>L'eveniment dal chanal n'ha betg pudì vegnir memorisà: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>L'eveniment da la stanza n'ha betg pudì vegnir memorisà: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>Il host è occupà. Emprova anc ina giada prest.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Tut ils agens chanals utiliseschan il port cuminaivel da l'apparat.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Tut ils agens stanzas utiliseschan il port cuminaivel da l'apparat.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>In pass dal Supporter activ pussibilitescha fin diesch agens chanals.</translation>
+            <source>Room limit reached.</source>
+            <translation>La limita dals stanzas è cuntanschida.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>I mancan las preferenzas d' in agen chanal.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>I mancan las preferenzas d' in agen stanza.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Las datas dal chanal n'han betg pudì vegnir preparadas per l'allontanament.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Las datas da la stanza n'han betg pudì vegnir preparadas per l'allontanament.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>L'arcun da chanal n'ha betg pudì vegnir construì.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>L'arcun da stanza n'ha betg pudì vegnir construì.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Chanal n'è betg disponibel</translation>
+            <source>Room unavailable</source>
+            <translation>Stanza n'è betg disponibel</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Tscherna in chanal da quest hostat.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Tscherna in stanza da quest hostat.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Identitad dal chanal nunvalaivla.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Identitad da la stanza nunvalaivla.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Datas da chanal stizzadas n' han betg pudì vegnir stizzadas.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Datas da stanza stizzadas n' han betg pudì vegnir stizzadas.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
+            <source>The peer reported an invalid room list.</source>
             <translation>Peer ha annunzià ina glista da canals nunvalaivla.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Las permissiuns dal chanal na pon betg vegnir legidas.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Las permissiuns da la stanza na pon betg vegnir legidas.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,24 +2632,24 @@
             <translation>Durada da validitad dal messadi nunvalaivla.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Glista dals chanals agens nunvalaivla.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Glista dals stanzas agens nunvalaivla.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Temp da spetga da la dumonda nunvalaivel.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Glista memorisada dals chanals nunvalaivla.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Glista memorisada dals stanzas nunvalaivla.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Chanal memorisà nunvalaivel.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Stanza memorisà nunvalaivel.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Bloccadas memorisadas dals chanals nunvalaivlas.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Bloccadas memorisadas dals stanzas nunvalaivlas.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2608,12 +2668,12 @@
             <translation>Las attribuziuns memorisadas da las adressas èn nunvalaivlas.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Il pled-clav memorisà dal chanal è nunvalaivel.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Il pled-clav memorisà da la stanza è nunvalaivel.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Las permissiuns memorisadas dal chanal èn nunvalaivlas.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Las permissiuns memorisadas da la stanza èn nunvalaivlas.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>Codec audio betg sustegnì</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>En quest chanal na dastgas ti betg discurrer.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>En questa stanza na dastgas ti betg discurrer.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>Parameters</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Canals</translation>
+            <source>Rooms</source>
+            <translation>Stanzas</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Engrondir</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Adattar al monitur</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Terminescha l’emprim tes gieu actual.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>L'autorisaziun per notificaziuns n'ha betg pudì vegnir verifitgada.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Magnet</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Temp per runda</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Durada dal gieu</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Ils bots occupan ils plazs libers al cumenzament.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Conquistas</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Cellas</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Chistas</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Collisiuns</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Donn</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Battids</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Pari</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Duels</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Aur</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Emprovas</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Culpas</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Inslas</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Sala</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>La pli lunga</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Liber</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Puncts</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Impuls</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Reliquias</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Salvaments</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Schlià</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Cumenzar il gieu</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Giugar anc ina giada</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Tuts cunter tuts</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Equipas</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>equipas</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Defender la via %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Vulp</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Giant</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Via %1, plaz %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Allontanar</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Germen</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Ventar</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Aria</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Terra</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Aria e terra</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Construcziun</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Cristal %1 · Aur %2 · Puncts %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Fieu</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Charta dal guaud</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Schelira</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Nivel %1 · PV %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Chametg</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Pront</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vender</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Cumenzar l’unda</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Tempesta</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Meglierar · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Unda %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Construir ina tur</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Stemprà da glatsch</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Sveltezza</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Distanza</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Sturdiment</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Tissi</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Vita</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Tutga + u tira tranter inslas.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Chista %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Tscherna trais cartas</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dubel</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Zuppa ina trapla en ina chista.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Controlla ina chista en secret.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Il proxim giugader avra duas chistas.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Avra ina chista u datti l’emprim ina carta.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Dar in’egliada</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Metta ina trapla</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Volver</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Volva la direcziun dal gieu.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Sursiglir</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Sursiglia tia roda.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Trapla</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Segir</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Cumpass</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Bluff</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Barat</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Laterna</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Sigil</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Corrupziun</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Scutinada</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Mussa la mesadad cun damain traplas. ↔ vul dir tuttina.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Marchescha ina chista cun in ? visibel per tuts.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Propona al proxim in barat da cartas a tschorva.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Dumbra las traplas gist a sanestra ed a dretga.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Serra ina chista fin a tia proxima roda.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Paja in stgazi. Il proxim avra sco emprim.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>In giugader eliminà po proponer ina chista.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Sch’i restan mo traplas, cumparan novas chistas.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Tscherna il pled secret</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Stizzar</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Engiavina il dissegn</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Bustab u pled</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Porta duas reliquias a chasa</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Plazzescha tias navs</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Scut</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Lom</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>In cumond per runda</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Sfunsa la flotta inimia</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Nav sin in champ vischin</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Il sonar dirigia in culp d’in congiugader</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Parts intactas da las navs e loms</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Convoi en la tschajera</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Tegna il nuschegl</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Escorta</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Punct da controlla</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Indizis da l’equipa</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Staffetta da dissegn</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Cudesch animà</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Code da radio</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Punt da la tempesta</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Resun</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Gieus</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Guardia dals nivels</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Guaud da la saira</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Reginams insulars</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Stgazi durment</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Fastiz entort</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Chatscha da neon</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Chatscha da reliquias</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Salva il pled</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Skizza svelta</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Chatscha cun ansa</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Territori</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Midada da pel</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Stafetta</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Recumpensa</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Simbiosa</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Guaud da sbrinzlas</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Tira ina figura sin ina punt</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Guardia</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Scolt</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medi</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Tecnicher</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Archiv</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Provediment</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Pausa</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Ils filters èn nets</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Autas valurs a l’interiur</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Avertiments da noss emettur</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Bigliet da la bartga da ier</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Sugas frestgas sut la punt</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>La sirena è in signal d’attraccar</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Plantas sco en il labor</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Flurs cun in antidot</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>L’emprima flur ha avert la schleusa</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sectar %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Per tge duvrain nus il rest da l’energia?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Volver il flux d’aria</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Respunder al signal</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Provair il labor</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Far partir il tren</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Ils binaris èn anc chauds</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Vuschs sin il perrun 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>L’ultim tren n’è mai partì</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Dus indizis correspundan</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Proveder l’archiv cun electricitad</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Salvament</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Iert</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Clinica</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenna</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Satgados</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Apoteca</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Visiera</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Guants</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Chaun · 2 puncts damain donn tar l'emprima visita</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drona · protegia ils lieus sursiglids</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Guid · i dovra in relais damain</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Gidar</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evacuar ils survivents</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Chattar in remèdi</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Restabilir il provediment d’aua</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Rebajegiar il bunker</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Spindrar ina gruppa tar SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Visitar il champ sco medi</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Portar provisiuns en il bunker</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Bajegiar ina stanza en il bunker</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Tutga l’archiv per rimnar in indizi</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Porta trais indizis a chasa</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Volva ils cabels per colliar ils dus extrems</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Fa correspunder ils puncts culminants dal signal</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Evitescha las zonas cotschnas</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Il privel era en il bunker</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>La bartga è turnada per nus</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Las flurs cuntegnan il remèdi</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Il davos tren è anc qua</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Tuts èn arrivads a chasa</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Il refugi tegna ora</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Indizis</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relès</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Repaziuns</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>La vivonda va a fin. Tge ans spetga ordaifer?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Repeta ils sbrinzs da glisch</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Envida tut las lampas. Mintga interrutschader mida sia lampada e las vischinas.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Equilibrescha omaduas varts</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Uolp · chatta duas rationas en il champ</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Archivist · ils indizis na dovran nagin spazi</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mechanist · nagin donn tar ils relais</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Volver</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Plazza quatter unitads sin duas lingias</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Las battaglias succedan automaticamain</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Destruescha il chastè dal cunterpart</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Las navs suondan automaticamain tias rutas</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Tegia tut las inslas e sventira l’ultima flotta</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Construescha sper la senda</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>L’unda cumenza cura che tuts èn pronts</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Ina staila, atgnas vitas per mintga equipa</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Ils survivents van en il senn da l’ura a la proxima equipa</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Ils turs dals adversaris attatgan in l’auter</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>L’ultim survivents gudogna</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Dirigia cun trair u cun las frizzas</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Rimna fritgs ed evitescha cuauds</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Gudogna quel cun ils blers puncts</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Ta mova, mira e tutga per marcar il cunterpart</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Rimna energia e guarescha alliads</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Pass supplementars e midar element custan mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Tscherna in pled per in cunterpart</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Damain sbagls dattan dapli puncts</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Dissegnar entant che tschels civdan</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Devinar baud dat dapli puncts</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Gudogna l’equipa cun la pli auta media</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Tegia ils punts per puncts</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Il punt d’aur quinta il dubel</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Cumplettescha la missiun e schlia il gieu da patratgs</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Duas indicaziuns tradeschan la resposta</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Gudogna l’ultima equipa u ils survivents cun ils blers puncts</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Tscherni da roda ils bonus da las turs. Els sa cumuleschan. Sche ti sursiglias, tscherna il gieu.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Collia las sortidas adattadas. Terminescha las vias u circumdescha il terren per survegnir enavos ils guardians.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>V_lp</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Inimi</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Schef</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Cristal</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Punct da reuniun</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Terras da cunfin</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Chastè</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Caserenna</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Stalla</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Mulin</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Tur</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Lavurer</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Soldà</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Chavalier</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Armada</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Lain</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Tutga in champ liber per construir</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Instrucziun u perscrutaziun</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Tscherna las truppas e tutga la destinaziun</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Resgia</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Fravgia</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Tur dals striuns</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Lavuratori</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Tiradur cun artg</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Striun</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Guarider</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Catapulta</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Statua</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Dapli</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s senza inimis</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Lascha in’unitad en il rudè</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Rispli</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Lingegia</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Rectangul</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Ellipsa</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Text</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Gumma</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Blau stgir</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Blau</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Cotschen</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Verd</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Violet</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Oransch</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Revocar</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Animals da chasa</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Enavos</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Parter questa adressa cun tut las persunas en questa stanza?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reacziuns</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Objects</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Stanzas</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Constructurs</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Controllescha la grondezza da la stanza, la posiziun e las autorisaziuns</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Mat</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Glisch</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Gruff</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Glischant</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Maletg precedent</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Proxim maletg</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Maletg casual</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Repeter</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Tscherna in lieu</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Palantschieu</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Paraid</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Sura</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Tarpet</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Tscherner l’areal</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Possess</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Champ</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Regiun</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Tegna il guard</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Plazzar in guard</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Liber</translation>
         </message>
     </context>
 </TS>

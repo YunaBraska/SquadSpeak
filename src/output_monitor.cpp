@@ -25,7 +25,7 @@ void OutputMonitor::stop() {
     wake_.notify_all();
     if (worker_.joinable()) worker_.join();
     std::lock_guard lock(mutex_);
-    begin_ = size_ = 0; rate_ = 0; discontinuity_ = false;
+    begin_ = size_ = 0; rate_ = 0; discontinuity_ = false; overrun_ = false;
 }
 
 bool OutputMonitor::retryNeeded() const {
@@ -35,8 +35,18 @@ bool OutputMonitor::retryNeeded() const {
 
 void OutputMonitor::append(std::span<const float> samples, int rate, bool discontinuity) {
     if (rate < 8000 || rate > 192000 || rate % 100) { fail(QStringLiteral("Unsupported output monitor sample rate")); return; }
+#if defined(Q_OS_WIN) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
+    // Our worker drains WASAPI and PulseAudio outside device callbacks.
+    // A concurrent take() or status read must not discard the next packet.
     std::lock_guard lock(mutex_);
+#else
+    // Never hold up a native audio callback for the consumer. A skipped
+    // reference must reset the echo filter before the next contiguous block.
+    std::unique_lock lock(mutex_, std::try_to_lock);
+    if (!lock.owns_lock()) { overrun_ = true; return; }
+#endif
     if (!error_.isEmpty()) return;
+    if (overrun_.exchange(false)) discontinuity = true;
     if (!samples.empty()) awaitingAudio_ = false;
     if (rate_ != rate || discontinuity) { begin_ = size_ = 0; discontinuity_ = true; }
     rate_ = rate;
@@ -52,8 +62,12 @@ OutputMonitor::Block OutputMonitor::take() {
     std::lock_guard lock(mutex_);
     Block block;
     block.sampleRate = rate_; block.discontinuity = std::exchange(discontinuity_, false);
-    block.samples.reserve(size_);
-    for (size_t i = 0; i < size_; ++i) block.samples.push_back(samples_[(begin_ + i) % samples_.size()]);
+    if (size_) {
+        const auto first = std::min(size_, samples_.size() - begin_);
+        block.samples.reserve(size_);
+        block.samples.insert(block.samples.end(), samples_.begin() + begin_, samples_.begin() + begin_ + first);
+        block.samples.insert(block.samples.end(), samples_.begin(), samples_.begin() + (size_ - first));
+    }
     begin_ = size_ = 0;
     return block;
 }

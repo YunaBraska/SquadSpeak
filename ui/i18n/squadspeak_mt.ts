@@ -160,12 +160,8 @@
             <translation>Il-volum tal-ħruġ għandu jkun bejn 0 u 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Il-amplifikazzjoni tal-parteċipant għandha tkun bejn 0 u 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Il-volum tal-parteċipanti għandu jkun bejn 0 u 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Il-volum tal-parteċipanti għandu jkun bejn 0 u 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Ikkonferma</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Ospitanti</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Riċenti</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Awdjo riċevut</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Fittex kanali</translation>
+            <source>Search rooms</source>
+            <translation>Fittex kmamar</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>Aqsam isem DNS bħal my-channel.duckdns.org:%1. Ir-router jew il-fornitur tad-DDNS iżomm l-indirizz IP aġġornat; SquadSpeak jerġa' jsolvi l-isem meta jerġa' jgħaqqad.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Fuq ir-router tal-host, għaddi l-port %2 %1 lejn il-host u ħallih fil-firewall. Issettja password għall-kanal.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Fuq ir-router tal-host, għaddi l-port %2 %1 lejn il-host u ħallih fil-firewall. Issettja password għall-kamra.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Baxx</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 siegħa</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>L-Oċean</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Żid mal-favoriti</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Neħħi mill-favoriti</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radju</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Tema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Il-kanal salvat</translation>
+            <source>Saved room</source>
+            <translation>Il-kamra salvat</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanal mhux disponibbli</translation>
+            <source>Room unavailable</source>
+            <translation>Kamra mhux disponibbli</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Ħalli l-kontroll mill-bogħod</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Naqqas il-moviment</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Anima r-ritratti</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>L-ebda kanali fil-qrib s'issa.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>L-ebda kmamar fil-qrib s'issa.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Il-password tal-kanal il-ġdid</translation>
+            <source>New room password</source>
+            <translation>Il-password tal-kamra il-ġdid</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Il-password tal-kanal tiegħek</translation>
+            <source>Your room password</source>
+            <translation>Il-password tal-kamra tiegħek</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Neħħi</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Neħħi l-kanal</translation>
+            <source>Remove room</source>
+            <translation>Neħħi l-kamra</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>Erġa' pprova f' %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Żid kanal</translation>
+            <source>Add room</source>
+            <translation>Żid kamra</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanal</translation>
+            <source>Room</source>
+            <translation>Kamra</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Kontroll ta' apparat</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Il-password tal-kanal</translation>
+            <source>Room password</source>
+            <translation>Il-password tal-kamra</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>Editja l-istazzjon</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Għażliet tal-kanali</translation>
+            <source>Room options</source>
+            <translation>Għażliet tal-kamrai</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Password ġdida tapplika fl-għaqda li jmiss. Il-membri konnessi jibqgħu.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Żid kanal</translation>
+            <source>Add a room</source>
+            <translation>Żid kamra</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>L-ebda kanali s'issa</translation>
+            <source>No rooms yet</source>
+            <translation>L-ebda kmamar s'issa</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Aċċess approvat</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Stennija għall-kanal tiegħek</translation>
+            <source>Waiting for your room</source>
+            <translation>Stennija għall-kamra tiegħek</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>Konness mal-vuċi</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Informazzjoni dwar il-kanal</translation>
+            <source>Room info</source>
+            <translation>Informazzjoni dwar il-kamra</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Isem tal-kanal</translation>
+            <source>Room name</source>
+            <translation>Isem tal-kamra</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>Isem tal-bot tas-sistema</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Qed infittex kanali fil-qrib...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Qed infittex kmamar fil-qrib...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1 irid jingħaqad ma' %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>ID tal-kanal</translation>
+            <source>Room ID</source>
+            <translation>ID tal-kamra</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Oħloq</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Ospita kanal</translation>
+            <source>Host a room</source>
+            <translation>Ospita kamra</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Neħħi l-kanal proprju?</translation>
+            <source>Remove own room?</source>
+            <translation>Neħħi l-kamra proprju?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Dan iħassar l-istorja, l-immaġnijiet, il-permessi u s-settings tar-radju ta' dan il-kanal.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Dan iħassar l-istorja, l-immaġnijiet, il-permessi u s-settings tar-radju ta' dan il-kamra.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>Niżżel</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Kontrolli tal-PTT, taċ-chat u tal-kanali. Jintuża l-mikrofonu tal-apparat ikkontrollat.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Kontrolli tal-PTT, taċ-chat u tal-kamrai. Jintuża l-mikrofonu tal-apparat ikkontrollat.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Qabbad l-apparat l-ieħor ma' wieħed mill-kanali tiegħek, imbagħad ħallih hawn.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Qabbad l-apparat l-ieħor ma' wieħed mill-kmamar tiegħek, imbagħad ħallih hawn.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Chat</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Logħba</translation>
+            <source>Pin to side</source>
+            <translation>Waħħal mal-ġenb</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Stazzjon li jmiss</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>It-tim biss</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Il-kamra kollu</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Uffiċċju</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Ikkopja l-link tal-istedina</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Netwerk lokali biss</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Aċċess mill-internet mhux ivverifikat</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Stedina</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Pubbliku</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Uri l-indirizz</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me jara l-IP tiegħek. L-istediniet jistgħu jiġu dekodifikati.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Kamra ġdida</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Mexxi</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 tkeċċa.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 ġie mblukkat mill-kanal.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 ġie mblukkat mill-kamra.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Ibgħat</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Il-kanal inbidel. Iċċekkja l-abbozz qabel tibgħatu.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Il-kamra inbidel. Iċċekkja l-abbozz qabel tibgħatu.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Id-direttorju tas-settings ma setax jinħoloq.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Iż-żewġ profili predefiniti tas-server jeżistu. Agħżel il-profil oriġinali bi --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Dan il-profil SquadSpeak diġà qed jaħdem jew ma jistax jissakkar.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Kontroll mill-bogħod interrott. L-aħħar stat ewlieni jinżamm.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Iċ-chat ġie kkanċellat minħabba li l-kanal inbidel.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Iċ-chat ġie kkanċellat minħabba li l-kamra inbidel.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Qed jerġa' jgħaqqad mal-mira tal-kontroll. L-aħħar stat taċ-ċavetta jinżamm.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Lest għall-kanali lokali.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Lest għall-kmamar lokali.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Oħroġ mill-modalità remota qabel tiftaħ kanal.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Oħroġ mill-modalità remota qabel tiftaħ kamra.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>L-indirizz tal-kanal jew l-identità tal-apparat mhijiex valida.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>L-indirizz tal-kamra jew l-identità tal-apparat mhijiex valida.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>Il-ħażna lokali tal-permessi hija mimlija.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Il-permessi tal-kanal ma setgħux jiġu ffrankati: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Il-permessi tal-kamra ma setgħux jiġu ffrankati: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Il-password jista' jkun fiha l-aktar 1024 bytes tal-UTF-8 u l-ebda karattru ta' kontroll.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Il-password tal-kanal tneħħiet. Il-permessi tal-apparat jibqgħu.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Il-password tal-kamra tneħħiet. Il-permessi tal-apparat jibqgħu.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>Il-verifika tal-password hija okkupata. Stenna ftit.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Qed tiġi ffrankata l-password tal-kanal.</translation>
+            <source>Saving room password.</source>
+            <translation>Qed tiġi ffrankata l-password tal-kamra.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Qed tiġi ċċekkjata l-password.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Konness, iżda l-password tal-kanal ma setgħetx tiġi ffrankata.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Konness, iżda l-password tal-kamra ma setgħetx tiġi ffrankata.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>L-identità tal-apparat għadha mhix lesta.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>L-iskoperta tal-kanali lokali mhijiex disponibbli: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>L-iskoperta tal-kamrai lokali mhijiex disponibbli: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>L-aċċess għall-apparat fuq il-port %1 mhux disponibbli: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Infetaħ kanal proprju.</translation>
+            <source>Own room opened.</source>
+            <translation>Infetaħ kamra proprju.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Ingħalaq kanal proprju.</translation>
+            <source>Own room closed.</source>
+            <translation>Ingħalaq kamra proprju.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanal</translation>
+            <source>Room</source>
+            <translation>Kamra</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Żid dan il-kanal qabel tattiva t-tgħaqqid awtomatiku.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Żid dan il-kamra qabel tattiva t-tgħaqqid awtomatiku.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Dan il-kanal mhux ffrankat.</translation>
+            <source>This room is not saved.</source>
+            <translation>Din il-kamra mhux ffrankat.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Identità mhux valida tal-apparat.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Il-modalità headless ma tipparteċipax f'kanali personali.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Il-modalità headless ma tipparteċipax f'kmamar personali.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>L-apparat ikkontrollat mhuwiex konness. Jinżamm l-aħħar stat tat-tast.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Il-kanal li qed tarah inbidel. Erġa' pprova.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Il-kamra li qed tarah inbidel. Erġa' pprova.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>Il-peer ma rrapportax aċċess validu għall-apparat.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>L-apparat jintlaħaq iżda ma fetaħx kanal.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>L-apparat jintlaħaq iżda ma fetaħx kamra.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 huwa permess għall-kanal tiegħek.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 huwa permess għall-kamra tiegħek.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>Qed tiġi ċċekkjata l-identità tal-apparat f'%1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>L-identità tal-kanal ma setgħetx tiġi kkonfermata.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>L-identità tal-kamra ma setgħetx tiġi kkonfermata.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>L-identità tal-kanal ma taqbilx.</translation>
+            <source>The room identity does not match.</source>
+            <translation>L-identità tal-kamra ma taqbilx.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>L-istabbiliment ta' konnessjoni kriptata.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Mhux magħqud ma' kanal tal-vuċi.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Mhux magħqud ma' kamra tal-vuċi.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Il-password ma ġietx aċċettata. Iċċekkjaha u daħħalha mill-ġdid.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Dan il-kanal jeħtieġ password.</translation>
+            <source>This room requires a password.</source>
+            <translation>Din il-kamra teħtieġ password.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>Stennija għall-approvazzjoni tal-host.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Tneħħejt minn dan il-kanal. Tista' terġa' tingħaqad.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Tneħħejt minn dan il-kamra. Tista' terġa' tingħaqad.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Inti mblukkat minn dan il-kanal.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Inti mblukkat minn dan il-kamra.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Dan l-apparat qiegħed fil-kanal permezz ta' konnessjoni aktar ġdida.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Dan l-apparat qiegħed fil-kamra permezz ta' konnessjoni aktar ġdida.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>Il-messaġġ ma setax jintbagħat.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Il-kanal jew il-messaġġ lokali mhuwiex lest.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Il-kamra jew il-messaġġ lokali mhuwiex lest.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>L-avveniment tal-kanal ma setax jiġi ffrankat: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>L-avveniment tal-kamra ma setax jiġi ffrankat: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>Il-host huwa okkupat. Erġa' pprova dalwaqt.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Il-kanali proprji kollha jużaw il-port kondiviż tal-apparat.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Il-kamrai proprji kollha jużaw il-port kondiviż tal-apparat.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Pass attiv ta' Supporter jippermetti sa għaxar kanali proprji.</translation>
+            <source>Room limit reached.</source>
+            <translation>Intlaħaq il-limitu tal-kamrai.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Is-settings ta' kanal ta' proprjetà huma neqsin.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Is-settings ta' kamra ta' proprjetà huma neqsin.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Id-dejta tal-kanal ma setgħetx titħejja għat-tneħħija.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Id-dejta tal-kamra ma setgħetx titħejja għat-tneħħija.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Il-ħażna tal-kanal ma setgħetx tinħoloq.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Il-ħażna tal-kamra ma setgħetx tinħoloq.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanal mhux disponibbli</translation>
+            <source>Room unavailable</source>
+            <translation>Kamra mhux disponibbli</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Agħżel kanal minn dan il-host.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Agħżel kamra minn dan il-host.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Identità tal-kanal proprju invalida.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Identità tal-kamra proprju invalida.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Id-dejta tal-kanali mneħħija ma setgħetx titħassar.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Id-dejta tal-kamrai mneħħija ma setgħetx titħassar.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Il-peer irrapporta lista tal-kanali invalida.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Il-peer irrapporta lista tal-kamrai invalida.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Il-permessi tal-kanal ma setgħux jinqraw.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Il-permessi tal-kamra ma setgħux jinqraw.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,24 +2632,24 @@
             <translation>Tul ta' validità tal-messaġġ invalidu.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Lista ta' kanali proprji invalida.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Lista ta' kmamar proprji invalida.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Ħin ta' stennija għat-talbiet invalidu.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Lista ta' kanali ssejvjata invalida.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Lista ta' kmamar ssejvjata invalida.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Kanal issejvjat invalidu.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Kamra issejvjat invalidu.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Imblukkar tal-kanali ssejvjat invalidu.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Imblukkar tal-kamrai ssejvjat invalidu.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2608,12 +2668,12 @@
             <translation>Ir-rabtiet tal-indirizzi ssejvjati huma invalidi.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Il-password tal-kanal issejvjata hija invalida.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Il-password tal-kamra issejvjata hija invalida.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Il-permessi tal-kanal issejvjati huma invalidi.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Il-permessi tal-kamra issejvjati huma invalidi.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>Codec tal-awdjo mhux appoġġjat</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Mhux permess titkellem f'dan il-kanal.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Mhux permess titkellem f'dan il-kamra.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>Settings</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Il-kanali</translation>
+            <source>Rooms</source>
+            <translation>Kmamar</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Kabbar</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Adatta għall-iskrin</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Lesti l-logħba attwali tiegħek l-ewwel.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Il-permess tan-notifiki ma setax jiġi kkontrollat.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Kalamita</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Ħin għal kull rawnd</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Ħin tal-logħba</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Il-bots jimlew il-postijiet vojta fil-bidu.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Konkwisti</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Ċelloli</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Sniedaq</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Ħabtiet</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Ħsara</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Megħluba</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Draw</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Dwelli</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Deheb</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Tentattivi</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Daqqiet</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Gżejjer</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Sala</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>L-itwal</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Vojt</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Punti</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Impulsi</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relikwi</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Salvataġġi</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Solvuti</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Ibda l-logħba</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Erġa’ ilgħab</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Kulħadd kontra kulħadd</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Timijiet</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>timijiet</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Iddefendi r-rotta %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Volpi</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Ġgant</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Triq %1, post %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Neħħi</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Rimja</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Riħ</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Ajru</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Art</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Ajru u art</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Bini</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristall %1 · Deheb %2 · Punti %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Nar</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Mappa tal-foresta</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Ġlata</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Livell %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Berqa</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Lest</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Bigħ</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Ibda mewġa</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Maltempata</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Tejjeb · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Mewġa %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Ibni torri</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Maltempata tas-silġ</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Veloċità</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Firxa</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Sturdament</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Velenu</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Saħħa</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Agħfas + jew iġbed bejn il-gżejjer.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Senduq %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Agħżel tliet karti</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Doppju</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Aħbi nassa f’senduq.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Iċċekkja senduq bil-moħbi.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Il-plejer li jmiss jiftaħ żewġ sniedaq.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Iftaħ senduq jew ilgħab karta l-ewwel.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Agħti titwila</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Poġġi nassa</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Aqleb</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Aqleb id-direzzjoni tal-logħob.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Aqbeż</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Aqbeż id-dawra tiegħek.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Nassa</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Sikur</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Boxxla</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Bluff</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Tpartit</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Fanal</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Siġill</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Tixħim</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Tfesfis</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Uri n-nofs b’inqas nases. ↔ ifisser indaqs.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Immarka senduq b’punt ta’ mistoqsija li jara kulħadd.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Offri tpartit ta’ karta bl-addoċċ lill-plejer ta’ warajk.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Għodd in-nases eżatt fuq ix-xellug u l-lemin.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Sakkar senduq sakemm jerġa’ jmissek.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Ħallas teżor wieħed. Min imissu warajk jiftaħ l-ewwel.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Plejer eliminat jista’ jissuġġerixxi senduq.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Jidhru sniedaq ġodda meta jibqgħu biss nases.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Agħżel il-kelma sigrieta</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Ħassar</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Aqta’ t-tpinġija</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Ittra jew kelma</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Ġib żewġ relikwi d-dar</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Qiegħed il-vapuri tiegħek</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Tarka</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Lixka</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Ordni waħda kull rawnd</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Għarraq il-flotta tal-għadu</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Vapur f’kaxxa biswit</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Is-sonar jiggwida tir wieħed ta’ sieħbek</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Partijiet sħaħ tal-vapuri u lixki</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Konvoj fiċ-ċpar</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Żomm il-qalba</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Skorta</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Punt ta’ kontroll</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Ħjiel mit-tim</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Tpinġija wara xulxin</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Ktieb animat</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Kodiċi tar-radju</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Pont tal-Maltemp</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Eku</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Logħob</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Għassa tas-sħab</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Foresta tal-għabex</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Renji tal-gżejjer</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Teżor rieqed</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Mogħdija mħabbla</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Ġiri bin-neon</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Kaċċa għar-relikwi</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Salva l-kelma</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Tpinġija malajr</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Kaċċa biċ-ċirku</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Territorju</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Bdil tal-ġilda</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Staffetta</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Premju</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Simbjożi</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Masġar ix-xrar</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Kaxkar biċċa għal fuq pont</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Gwardja</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Scout</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Mediku</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Tekniku</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arkivju</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Provvisti</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Mistrieħ</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Il-filtri huma nodfa</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Qari għoli ġewwa</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Twissijiet mit-trasmettitur tagħna</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Biljett tal-lanċa tal-bieraħ</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Ħbula friski taħt il-pont</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Siren huwa sinjal ta 'docking</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Il-pjanti jaqblu mal-kampjuni tal-laboratorju</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Il-fjuri fihom antidotu</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>L-ewwel bloom fetaħ l-airlock</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Settur %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Għal xiex se nużaw il-bqija tal-enerġija?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Aqleb il-fluss tal-arja</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Wieġeb is-sinjal</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Ipprovdi l-laboratorju</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Ħaddem il-ferrovija</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Il-binarji għadhom sħan</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Ilħna fuq pjattaforma 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>L-aħħar ferrovija qatt ma telqet</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Żewġ ħjiel jaqblu</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Qabbad id-dawl fl-arkivju</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Salvataġġ</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Ġnien</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinika</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenna</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Barżakka</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Kaxxa tal-għajnuna</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Viżiera</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Ingwanti</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Kelb · 2 anqas ħsara fl-ewwel żjara</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dron · jipproteġi l-postijiet li taqbeż</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Gwida · trid relay wieħed inqas</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Għin</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakwa lis-superstiti</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Sib kura</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Irrestawra l-provvista tal-ilma</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Erġa’ ibni l-bunker</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Salva grupp fil-post SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Żur il-kamp bħala tabib</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Ġib provvisti lura fil-bunker</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Ibni kamra fil-bunker</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Tektek l-arkivju biex tiġbor ħjiel</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Ġib tliet ħjiel id-dar</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Dawwar il-kejbils biex tqabbad iż-żewġt itruf</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Qabbel il-qċaċet tas-sinjal</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Evita ż-żoni l-ħomor</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Il-periklu kien ġewwa l-bunker</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Il-vapur reġa’ ġie għalina</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Il-fjuri jżommu l-kura</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>L-aħħar ferrovija għadha hawn</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Kulħadd wasal id-dar</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Il-kenn qed iżomm</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Ħjiel</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Rilejs</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Tiswijiet</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>L-ikel wasal biex jispiċċa. X’hemm jistenniena barra?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Irrepeti l-fwawar</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Ixgħel il-lampi kollha. Kull swiċċ ibiddel il-lampa tiegħu u dawk ta’ ħdejh.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Ibbilanċja ż-żewġ naħat</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Volpi · isib żewġ razzjonijiet fil-kamp</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arkivist · il-ħjiel ma jieħdux spazju</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mekkanik · ebda ħsara fir-rilejs</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Dawwar</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Poġġi erba’ unitajiet fuq żewġ linji</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Il-battalji jsiru awtomatikament</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Eqred il-kastell tal-għadu</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Il-vapuri jsegwu r-rotot tiegħek awtomatikament</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Żomm il-gżejjer kollha u għeleb l-aħħar flotta</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Ibni ħdejn il-mogħdija</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Il-mewġa tibda meta kulħadd ikun lest</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Stilla waħda, ħajjiet separati għal kull tim</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Is-superstiti jimxu lejn it-tim li jmiss fid-direzzjoni tal-arloġġ</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>It-torrijiet rivali jattakkaw lil xulxin</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Jirbaħ l-aħħar superstiti</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Idderieġi bit-tkaxkir jew bit-tasti tal-vleġeġ</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Iġbor il-frott u evita d-dnubijiet</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Jirbaħ min għandu l-aktar punti</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Iċċaqlaq, immira u tektek biex timmarka avversarju</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Iġbor l-enerġija u fejjaq lill-alleati</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Passi żejda u tibdil tal-element jiswew mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Agħżel kelma għal avversarju</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Inqas żbalji jagħtu aktar punti</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Pinġi waqt li l-oħrajn jaqtgħu</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Raden kmieni jagħti aktar punti</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Jirbaħ it-tim bl-ogħla medja</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Żomm il-pontijiet għall-punti</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Il-pont tad-deheb jgħodd id-doppju</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Lesti l-missjoni u solvi l-ħaġa moħġaġa</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Żewġ ħjiel jikxfu t-tweġiba</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Jirbaħ l-aħħar tim jew is-superstiti bl-aktar punti</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Agħżlu l-bonuses tat-torrijiet wieħed wara l-ieħor. Jingħaddu flimkien. Jekk taqbeż, tagħżel il-logħba.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Qabbel il-ħruġ. Lesti r-rotot jew dawwar l-art biex terġa’ tikseb il-gwardjani.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>V_lpi</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Għadu</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Kap</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristall</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Punt ta’ ġbir</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Artijiet tal-fruntiera</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Kastell</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Kwartieri</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Stalla</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Mitħna</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Torri</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Ħaddiem</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Suldat</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Kavallier</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Armata</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Injam</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Agħfas fuq spazju vojt biex tibni</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Taħriġ jew riċerka</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Agħżel it-truppi u agħfas fuq id-destinazzjoni</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Mitħna tal-injam</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Forġa</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Torri tal-maġi</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Ħanut tax-xogħol</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Arċier</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Maġu</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Fejjieq</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Katapulta</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Statwa</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Aktar</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s mingħajr għedewwa</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Żomm unità fiċ-ċirku</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Pinna</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Linja</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Rettangolu</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Ellissi</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Test</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Gomma</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Blu skur</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Blu</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Aħmar</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Aħdar</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Vjola</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Oranġjo</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Erġa’ lura</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Annimali domestiċi</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Lura</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Taqsam dan l-indirizz ma’ kulħadd f’din il-kamra?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reazzjonijiet</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Oġġetti</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Kmamar</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Bennejja</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Iċċekkja d-daqs tal-kamra, il-pożizzjoni u l-permessi</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Matt</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Lixx</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Aħrax</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Ileqq</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Stampa ta’ qabel</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Stampa li jmiss</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Stampa każwali</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Erġa’ agħmel</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Agħżel post</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Art</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Ħajt</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Fuq</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Tapit</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Agħżel żona</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Sjieda</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Maduma</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Reġjun</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Żomm il-gwardjan</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Poġġi gwardjan</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Ħieles</translation>
         </message>
     </context>
 </TS>

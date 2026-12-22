@@ -116,19 +116,99 @@ bool LocalChannel::addMumble(const QString& endpoint, const QString& password) {
     return addExternal("mumble", endpoint, password);
 }
 
-bool LocalChannel::addExternal(const QString& providerId, const QString& endpoint, const QString& password) {
+QVariantMap LocalChannel::phoneTarget(const QString& input, const QString& providerId) {
+    // The provider is covered by the checksum. These are addresses, never credentials.
+    const auto text=input.trimmed();
+    if (text.isEmpty() || text.size()>500) return {};
+    QString protocol=providerId;
+    const bool encoded=text.startsWith("ts:") || text.startsWith("mu:");
+    if (encoded) protocol=text.startsWith("ts:") ? "teamspeak" : "mumble";
+    else if (text.startsWith("ts3://")) protocol="teamspeak";
+    else if (text.startsWith("mumble://")) protocol="mumble";
+    const auto* provider=externalVoiceProvider(protocol);
+    if (!provider || (!providerId.isEmpty() && providerId!=protocol)) return {};
+    const auto prefix=protocol=="teamspeak" ? QByteArrayLiteral("ts:") : QByteArrayLiteral("mu:");
+    constexpr auto encoding=QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals;
+    QString address;
+    int port=provider->port;
+    if (encoded) {
+        const auto data=QByteArray::fromBase64(text.sliced(3).toLatin1(),QByteArray::Base64UrlEncoding|QByteArray::AbortOnBase64DecodingErrors);
+        if (data.size()<5 || data.size()>257) return {};
+        port=qFromBigEndian<quint16>(data.constData());
+        address=QString::fromLatin1(data.sliced(2,data.size()-4));
+        if (!port || address.isEmpty() || canonicalEndpointHost(address)!=address) return {};
+    } else {
+        const auto scheme=QString::fromLatin1(provider->scheme);
+        const auto prefixUrl=scheme+"://";
+        const QUrl url(text.startsWith(prefixUrl) ? text : prefixUrl+text,QUrl::StrictMode);
+        address=canonicalEndpointHost(url.host());
+        port=url.port(provider->port);
+        if (!url.isValid() || url.scheme()!=scheme || address.isEmpty() || port<1 || port>65535 ||
+            !url.userInfo().isEmpty() || text.contains('@') || url.hasQuery() || url.hasFragment() ||
+            (!url.path().isEmpty() && url.path()!="/")) return {};
+    }
+    if (!QHostAddress(address).scopeId().isEmpty()) return {};
+    QByteArray payload;
+    payload.append(char(port>>8)); payload.append(char(port&255)); payload.append(address.toLatin1());
+    const auto check=qChecksum(prefix+payload);
+    payload.append(char(check>>8));payload.append(char(check&255));
+    const auto code=QString::fromLatin1(prefix+payload.toBase64(encoding));
+    if (encoded && code!=text) return {};
+    const auto endpoint=externalEndpoint(address,quint16(port));
+    return {{"protocol",protocol},{"code",code},{"address",address},{"port",port},{"endpoint",endpoint},
+            {"device",externalId(QString::fromLatin1(provider->scheme),"server",endpoint)}};
+}
+
+QString LocalChannel::phoneName(const QString& code) const {
+    const auto target=phoneTarget(code);
+    return extensions_.value("phoneNames").toObject().value(target.value("device").toString()).toString();
+}
+
+QString LocalChannel::phoneRoom() const { return external_ ? external_->phoneRoom : QString{}; }
+
+QString LocalChannel::externalUserName() const {
+    return external_ && !external_->nickname.isEmpty() ? external_->nickname : session_.userName();
+}
+
+bool LocalChannel::callPhone(const QString& room, const QVariantList& item, const QString& name, const QString& password) {
+    const auto c=clients_.value(room);
+    if (!c || !c->accepted || !c->voice || room!=joinedHostId_ || room!=chatHostId_ || external_ ||
+        !pendingDoor_.isEmpty() || !pendingExternalJoin_.isEmpty() || item.size()!=9 || (item.at(2).toInt()!=105 && item.at(2).toInt()!=106) ||
+        (!name.isEmpty() && !displayName(name)) || password.toUtf8().size()>1024) return false;
+    const int at=c->officePeople.value(ownId()).toObject().value("room").toInt(-1);
+    const auto here=c->officeRooms.at(at).toObject();
+    // Reject a replaced, moved or deleted booth, even while the login form was open.
+    if (here["id"]!=room || !here["items"].toArray().contains(QJsonArray::fromVariantList(item))) return false;
+    const auto target=phoneTarget(item.at(7).toString());
+    if (target.isEmpty()) return false;
+    const auto device=target.value("device").toString();
+    auto names=extensions_.value("phoneNames").toObject();
+    if (name!=names.value(device).toString()) {
+        if (name.isEmpty()) names.remove(device); else names.insert(device,name);
+        if (!saveExtension("phoneNames",names)) return false;
+    }
+    // The caller has already run the shared game departure confirmation.
+    const bool started=addExternal(target.value("protocol").toString(),item.at(7).toString(),password,room,name);
+    if (!started && joinedHostId_.isEmpty()) joinSaved(room);
+    return started;
+}
+
+bool LocalChannel::hangUpPhone() {
+    const auto home=phoneRoom();
+    if (home.isEmpty()) return false;
+    leaveChannel(true);
+    return joinSaved(home);
+}
+
+bool LocalChannel::addExternal(const QString& providerId, const QString& endpoint, const QString& password,
+                               const QString& room, const QString& nickname) {
     if (!ready() || hostOnly_ || service_ || remoteMode()) return false;
-    const auto* provider = externalVoiceProvider(providerId);
-    if (!provider) return false;
-    const auto scheme = QString::fromLatin1(provider->scheme);
-    const auto prefix = scheme + "://";
-    const QUrl url(endpoint.startsWith(prefix) ? endpoint : prefix + endpoint, QUrl::StrictMode);
-    const auto address = canonicalEndpointHost(url.host());
-    const auto port = url.port(provider->port);
-    if (!url.isValid() || url.scheme() != scheme || address.isEmpty() || port < 1 || port > 65535
-        || !url.userInfo().isEmpty() || url.hasQuery() || url.hasFragment() || (!url.path().isEmpty() && url.path() != "/")
-        || password.toUtf8().size() > 1024) return setStatus(tr("The channel address or device identity is invalid."), false);
-    const auto device = externalId(scheme, "server", externalEndpoint(address, quint16(port)));
+    const auto target=phoneTarget(endpoint,providerId);
+    if (target.isEmpty() || password.toUtf8().size()>1024)
+        return setStatus(tr("The room address or device identity is invalid."),false);
+    const auto address=target.value("address").toString();
+    const auto port=target.value("port").toInt();
+    const auto device=target.value("device").toString();
     if (external_ && external_->id == device) return true;
     QString saved;
     for (auto it = savedChannels_.begin(); it != savedChannels_.end(); ++it)
@@ -137,10 +217,10 @@ bool LocalChannel::addExternal(const QString& providerId, const QString& endpoin
         saved = externalId(device, "channel", "");
         auto next = savedChannels_;
         next.insert(saved, QJsonObject{{"protocol", providerId}, {"deviceId", device}, {"providerChannel", ""},
-            {"name", externalName(address)}, {"address", address}, {"port", port}, {"autoJoin", false}, {"lastJoined", 0}});
+            {"name", QString::fromLatin1(externalVoiceProvider(providerId)->name)}, {"address", address}, {"port", port}, {"autoJoin", false}, {"lastJoined", 0}});
         if (!persist(approved_, attempts_, requestsAllowed_, endpointPins_, control_, security_, &next)) return false;
     }
-    return joinExternal(saved, password, !password.isEmpty());
+    return joinExternal(saved, password, room.isEmpty() && !password.isEmpty(), !room.isEmpty(),room,nickname);
 }
 
 void LocalChannel::probeExternal(const QString& address, quint16 mumblePort, quint16 teamSpeakPort) {
@@ -180,7 +260,8 @@ bool LocalChannel::confirmExternalJoin(bool confirmed) {
     return !confirmed || joinExternal(id, {}, false, true);
 }
 
-bool LocalChannel::joinExternal(const QString& id, const QString& suppliedPassword, bool remember, bool departureConfirmed) {
+bool LocalChannel::joinExternal(const QString& id, const QString& suppliedPassword, bool remember, bool departureConfirmed,
+                                const QString& room, const QString& nickname) {
     if (!ready() || hostOnly_ || service_ || remoteMode()) return false;
     const auto entry = savedChannels_.value(id).toObject();
     const auto* provider = externalVoiceProvider(entry.value("protocol").toString());
@@ -238,16 +319,20 @@ bool LocalChannel::joinExternal(const QString& id, const QString& suppliedPasswo
             } else {
                 QByteArray buffer(8192, Qt::Uninitialized);
                 const auto size = ss_ts_identity(reinterpret_cast<uint8_t*>(buffer.data()), size_t(buffer.size()));
-                if (size <= 0) return setStatus(tr("The channel address or device identity is invalid."), false);
+                if (size <= 0) return setStatus(tr("The room address or device identity is invalid."), false);
                 identity = QJsonDocument::fromJson(buffer.left(size)).object();
                 if (!saveTeamSpeakIdentity(identity)) return false;
             }
-            if (identity.isEmpty()) return setStatus(tr("The channel address or device identity is invalid."), false);
+            if (identity.isEmpty()) return setStatus(tr("The room address or device identity is invalid."), false);
         }
         auto connection = std::make_shared<ExternalVoice>();
         connection->id = device; connection->address = c->address; connection->port = c->port;
-        connection->requested = id; connection->provider = QString::fromLatin1(provider->id);
-        QJsonObject options{{"address", externalEndpoint(c->address, c->port)}, {"name", session_.userName()}, {"identity", identity},
+        // The booth points at a server. An arbitrary cached child may be locked.
+        if (room.isEmpty()) connection->requested = id;
+        connection->provider = QString::fromLatin1(provider->id);
+        connection->phoneRoom=room;
+        connection->nickname=nickname;
+        QJsonObject options{{"address", externalEndpoint(c->address, c->port)}, {"name", nickname.isEmpty() ? session_.userName() : nickname}, {"identity", identity},
             {"password", serverPassword}, {"serverKey", security_.value(QLatin1StringView(provider->pins)).toObject().value(device).toString()}, {"inputMuted", session_.muted() || !session_.available() || !session_.inputReady()},
             {"outputMuted", session_.deafened() || !session_.outputReady()}};
         if (connection->provider == "mumble") options.insert("identityPem", QString::fromLatin1(identity_->pem()));
@@ -381,13 +466,16 @@ void LocalChannel::externalState(const QJsonObject& state) {
         const auto uid = state.value("server").toObject().value("uid").toString();
         if (!uid.isEmpty() && !pins.contains(connection->id)) {
             pins.insert(connection->id, uid); auto security = security_; security.insert(pinKey, pins);
-            if (!persist(approved_, attempts_, requestsAllowed_, endpointPins_, control_, security)) { disconnectExternal(); return; }
+            if (!persist(approved_, attempts_, requestsAllowed_, endpointPins_, control_, security)) {
+                if (phoneRoom().isEmpty()) disconnectExternal(); else hangUpPhone();
+                return;
+            }
         }
     }
     connection->active = externalId(connection->id, "channel", active);
     const bool channelChanged = previous != connection->active;
     if (channelChanged) connection->audioSequences.clear();
-    if (!first && channelChanged && wasJoined) emit channelEvent("leave", ChatContent::membershipText("left", session_.userName()));
+    if (!first && channelChanged && wasJoined) emit channelEvent("leave", ChatContent::membershipText("left", externalUserName()));
     joinedHostId_ = connection->active;
     QJsonObject next = savedChannels_;
     QSet<QString> seen;
@@ -461,7 +549,7 @@ void LocalChannel::externalState(const QJsonObject& state) {
             c->audioBitrate = 0; // TS3 does not report a per-listener receive bitrate.
             c->status = (info.value("codec").toInt() != 4 && info.value("codec").toInt() != 5)
                 ? tr("Unsupported audio codec") : !state.value("talkAllowed").toBool(true)
-                ? tr("Speaking is not allowed in this channel.") : QString{};
+                ? tr("Speaking is not allowed in this room.") : QString{};
         }
     }
     for (auto it = next.begin(); it != next.end();) {
@@ -494,10 +582,10 @@ void LocalChannel::externalState(const QJsonObject& state) {
     }
     if (const auto selected = clients_.value(chatHostId_)) status_ = selected->status;
     if (first || channelChanged) {
-        if (channelChanged) if (const auto old = clients_.value(previous)) addNotice(*old, "left", ownId(), session_.userName());
-        if (const auto current = clients_.value(joinedHostId_)) addNotice(*current, "joined", ownId(), session_.userName());
+        if (channelChanged) if (const auto old = clients_.value(previous)) addNotice(*old, "left", ownId(), externalUserName());
+        if (const auto current = clients_.value(joinedHostId_)) addNotice(*current, "joined", ownId(), externalUserName());
         if (first) { automaticAttempt_ = false; sendPresence(); }
-        emit channelEvent("join", ChatContent::membershipText("joined", session_.userName()));
+        emit channelEvent("join", ChatContent::membershipText("joined", externalUserName()));
     }
     if (connection->requested == joinedHostId_) { connection->requested.clear(); connection->movePending = false; }
     emit hostsChanged(); emit participantsChanged(); emit stateChanged(); emit chatChanged();
@@ -523,11 +611,17 @@ void LocalChannel::externalEvent(const QJsonObject& event) {
         const auto selected = clients_.value(chatHostId_);
         if (type == "closed") {
             if (joined()) {
-                if (const auto current = clients_.value(joinedHostId_)) addNotice(*current, "left", ownId(), session_.userName());
-                emit channelEvent("leave", ChatContent::membershipText("left", session_.userName()));
+                if (const auto current = clients_.value(joinedHostId_)) addNotice(*current, "left", ownId(), externalUserName());
+                emit channelEvent("leave", ChatContent::membershipText("left", externalUserName()));
             }
             const bool advance = automaticAttempt_;
+            const auto home=phoneRoom();
             disconnectExternal();
+            if (!home.isEmpty()) {
+                setStatus(text,false);
+                joinSaved(home);
+                return;
+            }
             if (advance) QTimer::singleShot(0, this, &LocalChannel::tryAutoJoin);
         }
         if (selected && event.value("passwordRequired").toBool()) selected->passwordRequired = true;
@@ -550,7 +644,7 @@ void LocalChannel::externalEvent(const QJsonObject& event) {
             if (!c->external() || c->pending.value("request") != request) continue;
             if (okay) {
                 const auto now = clock_();
-                QJsonObject record{{"sequence", ++external_->sequence}, {"sender", ownId()}, {"name", session_.userName()},
+                QJsonObject record{{"sequence", ++external_->sequence}, {"sender", ownId()}, {"name", externalUserName()},
                     {"avatarId", session_.avatar()}, {"provider", ""}, {"request", request}, {"created", now}, {"expires", now + ChatHistory::lifetime},
                     {"text", c->pending.value("text")}};
                 c->messages.append(record); c->privateExpires = now + ChatHistory::lifetime;

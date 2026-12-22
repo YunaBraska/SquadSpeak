@@ -14,7 +14,7 @@
     SCStream* stream;
     SCStreamConfiguration* configuration;
     NSArray* sources;
-    dispatch_queue_t queue;
+    dispatch_queue_t queue, audioQueue;
     std::mutex mutex;
     QImage image;
     std::deque<float> audio;
@@ -94,7 +94,9 @@ bool ScreenShare::refreshNativeSources() {
     if (!native_) {
         auto* state = [SquadScreenCapture new];
         state->encoder = squad::VoiceMixer(2);
-        state->queue = dispatch_queue_create("app.squadspeak.capture", DISPATCH_QUEUE_SERIAL);
+        const auto priority = dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0);
+        state->queue = dispatch_queue_create("app.squadspeak.capture", priority);
+        state->audioQueue = dispatch_queue_create("app.squadspeak.capture.audio", priority);
         native_ = (__bridge_retained void*)state;
     }
     auto* state = (__bridge SquadScreenCapture*)native_;
@@ -175,7 +177,7 @@ bool ScreenShare::startNative(int index) {
     { std::lock_guard lock(state->mutex); state->stream = stream; }
     NSError* error = nil;
     if (![stream addStreamOutput:state type:SCStreamOutputTypeScreen sampleHandlerQueue:state->queue error:&error]
-        || ![stream addStreamOutput:state type:SCStreamOutputTypeAudio sampleHandlerQueue:state->queue error:&error])
+        || ![stream addStreamOutput:state type:SCStreamOutputTypeAudio sampleHandlerQueue:state->audioQueue error:&error])
         return fail(QString::fromNSString(error.localizedDescription));
     { std::lock_guard lock(state->mutex); state->error.clear(); state->wantsAudio = audioEnabled_; }
     const QPointer<ScreenShare> owner(this);
@@ -226,9 +228,12 @@ void ScreenShare::pollNative() {
     QString error;
     std::array<float, 1920> samples{};
     bool hasAudio = false;
+    // Query viewers without holding the callback lock. A roster update must
+    // not block the independent ScreenCaptureKit audio queue.
+    const bool wantsVideo = !localSinks_.isEmpty() || (active() && !captureHost_->screenTiers().isEmpty());
     {
         std::lock_guard lock(state->mutex);
-        state->wantsVideo = !localSinks_.isEmpty() || (active() && !captureHost_->screenTiers().isEmpty());
+        state->wantsVideo = wantsVideo;
         frame = std::move(state->image); error = std::move(state->error);
         if (audioEnabled_ && state->audio.size() >= samples.size()) {
             std::copy_n(state->audio.begin(), samples.size(), samples.begin());
@@ -237,11 +242,11 @@ void ScreenShare::pollNative() {
         }
     }
     if (!error.isEmpty()) { fail(error); return; }
-    if (!frame.isNull()) input_.setVideoFrame(QVideoFrame(frame));
     if (hasAudio) {
         try { for (const auto& packet : state->encoder.encode(samples, 48000)) captureHost_->sendScreenAudio(packet); }
-        catch (const std::exception& error) { fail(QString::fromUtf8(error.what())); }
+        catch (const std::exception& error) { fail(QString::fromUtf8(error.what())); return; }
     }
+    if (!frame.isNull() && capturing()) input_.setVideoFrame(QVideoFrame(frame));
 }
 
 void ScreenShare::checkNativeSource() {

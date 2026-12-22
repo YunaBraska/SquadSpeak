@@ -160,12 +160,8 @@
             <translation>Vëllimi i daljes duhet të jetë midis 0 dhe 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Përforcimi i pjesëmarrësit duhet të jetë ndërmjet 0 dhe 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Vëllimi i pjesëmarrësve duhet të jetë midis 0 dhe 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Vëllimi i pjesëmarrësve duhet të jetë midis 0 dhe 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Konfirmo</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Pritësit</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Të fundit</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Audio e marrë</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Kërko kanale</translation>
+            <source>Search rooms</source>
+            <translation>Kërko dhoma</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>Ndani një emër DNS si my-channel.duckdns.org:%1. Ruteri ose ofruesi juaj DDNS e mban adresën IP të përditësuar; SquadSpeak zgjidh përsëri emrin kur rilidhet.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Në ruterin e hostit, përcillni portën %2 %1 te hosti dhe lejojeni atë përmes murit të zjarrit. Vendosni një fjalëkalim kanali.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Në ruterin e hostit, përcillni portën %2 %1 te hosti dhe lejojeni atë përmes murit të zjarrit. Vendosni një fjalëkalim dhomëi.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>E ulët</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Oqeani</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Shto te të preferuarat</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Hiq nga të preferuarat</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radio</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Tema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Kanali i ruajtur</translation>
+            <source>Saved room</source>
+            <translation>Dhoma i ruajtur</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanali i padisponueshëm</translation>
+            <source>Room unavailable</source>
+            <translation>Dhoma i padisponueshëm</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Lejo telekomandën</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Zvogëlo lëvizjen</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Animoni portrete</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Nuk ka ende kanale në afërsi.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Nuk ka ende dhoma në afërsi.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Fjalëkalimi i ri i kanalit</translation>
+            <source>New room password</source>
+            <translation>Fjalëkalimi i ri i dhomës</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Fjalëkalimi i kanalit tuaj</translation>
+            <source>Your room password</source>
+            <translation>Fjalëkalimi i dhomës tuaj</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Hiq</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Hiq kanalin</translation>
+            <source>Remove room</source>
+            <translation>Hiq dhomëin</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>Provo sërish në %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Shto kanal</translation>
+            <source>Add room</source>
+            <translation>Shto një dhomë</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanali</translation>
+            <source>Room</source>
+            <translation>Dhomë</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Kontrolloni një pajisje</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Fjalëkalimi i kanalit</translation>
+            <source>Room password</source>
+            <translation>Fjalëkalimi i dhomës</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>Redakto stacion</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Opsionet e kanalit</translation>
+            <source>Room options</source>
+            <translation>Opsionet e dhomës</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Një fjalëkalim i ri aplikohet në bashkimin tjetër. Anëtarët e lidhur qëndrojnë.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Shto një kanal</translation>
+            <source>Add a room</source>
+            <translation>Shto një dhomë</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Nuk ka ende kanale</translation>
+            <source>No rooms yet</source>
+            <translation>Nuk ka ende dhoma</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Akses i miratuar</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Në pritje të kanalit tuaj</translation>
+            <source>Waiting for your room</source>
+            <translation>Në pritje të dhomës tuaj</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>Lidhur me zërin</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Informacioni i kanalit</translation>
+            <source>Room info</source>
+            <translation>Informacioni i dhomës</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Emri i kanalit</translation>
+            <source>Room name</source>
+            <translation>Emri i dhomës</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>Emri i botit të sistemit</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Kërkimi i kanaleve aty pranë...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Kërkimi i dhomave aty pranë...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1 dëshiron të bashkohet me %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>ID e kanalit</translation>
+            <source>Room ID</source>
+            <translation>ID e dhomës</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Krijo</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Pritini një kanal</translation>
+            <source>Host a room</source>
+            <translation>Pritini një dhomë</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Të hiqet kanali i vet?</translation>
+            <source>Remove own room?</source>
+            <translation>Të hiqet dhomëi i vet?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Kjo fshin historikun, imazhet, lejet dhe cilësimet e radios së këtij kanali.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Kjo fshin historikun, imazhet, lejet dhe cilësimet e radios së këtij dhomëi.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>Shkarko</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Kontrollet e PTT-së, bisedës dhe kanaleve. Përdoret mikrofoni i pajisjes së kontrolluar.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Kontrollet e PTT-së, bisedës dhe dhomave. Përdoret mikrofoni i pajisjes së kontrolluar.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Lidhe pajisjen tjetër me një nga kanalet e tua, pastaj lejoje këtu.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Lidhe pajisjen tjetër me një nga dhomat e tua, pastaj lejoje këtu.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Bisedë</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Lojë</translation>
+            <source>Pin to side</source>
+            <translation>Fikso anash</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Stacioni tjetër</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Vetëm ekipi</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>I gjithë dhomëi</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Zyrë</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Kopjo lidhjen e ftesës</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Vetëm rrjeti lokal</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Hyrja nga interneti nuk është verifikuar</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Ftesë</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Publike</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Shfaq adresën</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me e sheh IP-në tënde. Ftesat mund të dekodohen.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Dhomë e re</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Zhvendos</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 u përjashtua.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 u ndalua nga kanali.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 u ndalua nga dhomëi.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Dërgo</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Kanali ndryshoi. Kontrolloni draftin përpara se ta dërgoni.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Dhoma ndryshoi. Kontrolloni draftin përpara se ta dërgoni.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Dosja e cilësimeve nuk mund të krijohet.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Të dy profilet e parazgjedhura të serverit ekzistojnë. Zgjidhni profilin fillestar me --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Ky profil SquadSpeak po punon tashmë ose nuk mund të kyçet.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Ndërprehet telekomanda. Gjendja e fundit kyçe ruhet.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Biseda u anulua sepse kanali ndryshoi.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Biseda u anulua sepse dhomëi ndryshoi.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Rilidhja me objektivin e kontrollit. Gjendja e fundit kyçe ruhet.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Gati për kanalet lokale.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Gati për dhomat lokale.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Dilni nga modaliteti në distancë përpara se të hapni një kanal.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Dilni nga modaliteti në distancë përpara se të hapni një dhomë.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Adresa e kanalit ose identiteti i pajisjes është i pavlefshëm.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Adresa e dhomës ose identiteti i pajisjes është i pavlefshëm.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>Dyqani i lejeve lokale është plot.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Lejet e kanalit nuk mund të ruheshin: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Lejet e dhomës nuk mund të ruheshin: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Fjalëkalimi mund të përmbajë më së shumti 1024 UTF-8 bajt dhe asnjë karakter kontrolli.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Fjalëkalimi i kanalit u hoq. Lejet e pajisjes mbeten.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Fjalëkalimi i dhomës u hoq. Lejet e pajisjes mbeten.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>Verifikimi i fjalëkalimit është i zënë. Ju lutem prisni shkurt.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Ruajtja e fjalëkalimit të kanalit.</translation>
+            <source>Saving room password.</source>
+            <translation>Ruajtja e fjalëkalimit të dhomës.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Kontrollimi i fjalëkalimit.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>U lidh, por fjalëkalimi i kanalit nuk mund të ruhej.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>U lidh, por fjalëkalimi i dhomës nuk mund të ruhej.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>Identiteti i pajisjes nuk është ende gati.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Zbulimi i kanalit lokal i padisponueshëm: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Zbulimi i dhomës lokal i padisponueshëm: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>Qasja e pajisjes në portën %1 është e padisponueshme: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Kanali i vet u hap.</translation>
+            <source>Own room opened.</source>
+            <translation>Dhoma i vet u hap.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Kanali i vet i mbyllur.</translation>
+            <source>Own room closed.</source>
+            <translation>Dhoma i vet i mbyllur.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanali</translation>
+            <source>Room</source>
+            <translation>Dhomë</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Shtoni këtë kanal përpara se të aktivizoni bashkimin automatik.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Shtoni këtë dhomë përpara se të aktivizoni bashkimin automatik.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Ky kanal nuk është ruajtur.</translation>
+            <source>This room is not saved.</source>
+            <translation>Ky dhomë nuk është ruajtur.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Identiteti i pavlefshëm i pajisjes.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Modaliteti pa kokë nuk ka pjesëmarrje personale në kanal.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Modaliteti pa kokë nuk ka pjesëmarrje personale në dhomë.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>Pajisja e kontrolluar nuk është e lidhur. Gjendja e fundit e butonit të shtytjes për të folur ruhet.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Kanali i shikuar ndryshoi. Provo sërish.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Dhoma i shikuar ndryshoi. Provo sërish.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>Peer nuk raportoi qasje të vlefshme në pajisje.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Pajisja është e arritshme, por nuk ka hapur një kanal.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Pajisja është e arritshme, por nuk ka hapur një dhomë.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 lejohet për kanalin tuaj.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 lejohet për dhomëin tuaj.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>Kontrollimi i identitetit të pajisjes në %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Identiteti i kanalit nuk mund të konfirmohej.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Identiteti i dhomës nuk mund të konfirmohej.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Identiteti i kanalit nuk përputhet.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Identiteti i dhomës nuk përputhet.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>Krijimi i lidhjes së koduar.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Nuk është bashkuar me një kanal zanor.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Nuk është bashkuar me një dhomë zanor.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Fjalëkalimi nuk pranohet. Kontrollojeni dhe futeni sërish.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Ky kanal kërkon një fjalëkalim.</translation>
+            <source>This room requires a password.</source>
+            <translation>Kjo dhomë kërkon një fjalëkalim.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>Në pritje të miratimit të hostit.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Je hequr nga ky kanal. Mund të bashkoheni sërish.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Je hequr nga ky dhomë. Mund të bashkoheni sërish.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Ju jeni bllokuar nga ky kanal.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Ju jeni bllokuar nga ky dhomë.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Kjo pajisje është në kanal përmes një lidhjeje më të re.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Kjo pajisje është në dhomë përmes një lidhjeje më të re.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>Mesazhi nuk mund të dërgohej.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Kanali ose mesazhi lokal nuk është gati.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Dhoma ose mesazhi lokal nuk është gati.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Ngjarja e kanalit nuk mund të ruhej: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Ngjarja e dhomës nuk mund të ruhej: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>Hosti është i zënë. Provo sërish pas pak.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Të gjitha kanalet e veta përdorin portën e përbashkët të pajisjes.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Të gjitha dhomat e veta përdorin portën e përbashkët të pajisjes.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Një kalim aktiv Supporter lejon deri në dhjetë kanale të veta.</translation>
+            <source>Room limit reached.</source>
+            <translation>U arrit kufiri i dhomave.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Cilësimet e një kanali në pronësi mungojnë.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Cilësimet e një dhomëi në pronësi mungojnë.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Të dhënat e kanalit nuk mund të përgatiteshin për heqje.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Të dhënat e dhomës nuk mund të përgatiteshin për heqje.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Hapësira ruajtëse e kanalit nuk mund të krijohej.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Hapësira ruajtëse e dhomës nuk mund të krijohej.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanali i padisponueshëm</translation>
+            <source>Room unavailable</source>
+            <translation>Dhoma i padisponueshëm</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Zgjidhni një kanal nga ky host.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Zgjidhni një dhomë nga ky host.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Identiteti i kanalit në pronësi të pavlefshme.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Identiteti i dhomës në pronësi të pavlefshme.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Të dhënat e kanalit të hequr nuk mund të fshiheshin.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Të dhënat e dhomës të hequr nuk mund të fshiheshin.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Kolegi raportoi një listë të pavlefshme kanalesh.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Kolegi raportoi një listë të pavlefshme dhomash.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Lejet e kanalit nuk mund të lexoheshin.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Lejet e dhomës nuk mund të lexoheshin.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,23 +2632,23 @@
             <translation>Kohëzgjatje mesazhi e pavlefshme.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Listë kanalesh në pronësi e pavlefshme.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Listë dhomash në pronësi e pavlefshme.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Vonesë kërkese e pavlefshme.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Listë kanalesh të ruajtura e pavlefshme.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Listë dhomash të ruajtura e pavlefshme.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Kanal i ruajtur i pavlefshëm.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Dhomë i ruajtur i pavlefshëm.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>Blloqe pajisjesh të bllokuara të ruajtura të pavlefshme.</translation>
         </message>
         <message>
@@ -2608,12 +2668,12 @@
             <translation>Lidhje adresash të ruajtura të pavlefshme.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Fjalëkalim kanali i ruajtur i pavlefshëm.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Fjalëkalim dhomëi i ruajtur i pavlefshëm.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Leje kanali të ruajtura të pavlefshme.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Leje dhomëi të ruajtura të pavlefshme.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>Kodek audio i pambështetur</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Nuk lejohet të flasësh në këtë kanal.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Nuk lejohet të flasësh në këtë dhomë.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>Cilësimet</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Kanalet</translation>
+            <source>Rooms</source>
+            <translation>Dhomat</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Zmadho</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Përshtate me ekranin</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Përfundo fillimisht lojën aktuale.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Leja e njoftimeve nuk mund të kontrollohej.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Magnet</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Koha për raund</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Koha e lojës</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Botët zënë vendet e lira në fillim.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Pushtime</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Qeliza</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Arka</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Përplasje</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Dëm</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Mposhtur</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Barazim</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Duele</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Ar</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Prova</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Goditje</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Ishuj</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Salla</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Më e gjata</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>I lirë</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Pikë</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Impulse</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relikte</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Shpëtime</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Zgjidhur</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Nis lojën</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Luaj përsëri</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Të gjithë kundër të gjithëve</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Ekipe</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>ekipe</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Mbro rrugën %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Dhelpër</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Gjigant</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Rruga %1, vendi %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Hiq</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Filiz</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Erë</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Ajër</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Tokë</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Ajër dhe tokë</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Ndërtimi</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristali %1 · Ar %2 · Pikë %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Zjarr</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Harta e pyllit</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Ngricë</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Niveli %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Rrufe</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Gati</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Shit</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Nis valën</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Stuhi</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Përmirëso · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Vala %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Ndërto kullë</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Stuhi akulli</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Shpejtësi</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Rreze</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Trullosje</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Helm</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Jetë</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Prek + ose tërhiq mes ishujve.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Arka %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Zgjidh tri letra</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dyfish</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Fshih një kurth në arkë.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Shiko fshehurazi një arkë.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Lojtari tjetër hap dy arka.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Hap një arkë ose luaj një letër në fillim.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Shiko</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Vendos kurth</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Kthe</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Ndrysho drejtimin e lojës.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Kalo</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Kalo radhën.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Kurth</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>E sigurt</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Busull</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Bllof</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Shkëmbim</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Fener</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Vulë</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Ryshfet</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Pëshpëritje</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Tregon gjysmën me më pak kurthe. ↔ do të thotë barazim.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Shëno një arkë me pikëpyetje që ta shohin të gjithë.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Ofroji lojtarit tjetër shkëmbim letrash pa i parë.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Numëro kurthet menjëherë majtas dhe djathtas.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Kyç një arkë deri në radhën tënde tjetër.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Paguaj një thesar. Lojtari tjetër hap i pari.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Një lojtar i eliminuar mund të sugjerojë një arkë.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Kur mbeten vetëm kurthe, shfaqen arka të reja.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Zgjidh fjalën e fshehtë</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Pastro</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Gjej vizatimin</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Shkronjë ose fjalë</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Sill dy relikte në bazë</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Vendos anijet</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Mburojë</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Karrem</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Një urdhër për raund</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Fundos flotën armike</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Anije në kutinë ngjitur</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonari drejton një goditje të shokut të ekipit</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Pjesët e paprekura të anijeve dhe karremat</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Kolona në mjegull</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Mbaj bërthamën</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Shoqërim</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Pikë kontrolli</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Të dhëna nga ekipi</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Stafetë vizatimi</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Libër i animuar</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Kodi i radios</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Ura e stuhisë</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Jehonë</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Lojëra</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Roja e reve</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Pylli i muzgut</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Mbretëritë ishullore</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Thesari i fjetur</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Gjurmë e ngatërruar</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Ndjekje neoni</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Gjueti reliktesh</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Shpëto fjalën</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Skicë e shpejtë</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Gjueti me lak</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Territor</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Ndërrim lëkure</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Stafetë</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Shpërblim</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Simbiozë</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Korija e shkëndijave</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Tërhiq një figurë mbi urë</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Roje</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Skaut</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Mjek</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Teknik</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arkivi</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Furnizimet</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Pushoni</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filtrat janë të pastër</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Lexime të larta brenda</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Paralajmërime nga transmetuesi ynë</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Bileta e tragetit të djeshëm</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Litarë të freskët nën urë</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sirena është një sinjal lidhës</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Bimët përputhen me mostrat laboratorike</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Lulet përmbajnë një antidot</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Lulëzimi i parë hapi bllokimin e ajrit</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunkeri</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektori % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Ku ta përdorim energjinë e mbetur?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Kthe rrjedhën e ajrit</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Përgjigju sinjalit</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Furnizo laboratorin</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Nis trenin</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Shinat janë ende të ngrohta</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Zëra në platformën 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Treni i fundit nuk u nis kurrë</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Dy të dhëna përputhen</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Furnizo arkivin me energji</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Shpëtim</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Kopsht</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinikë</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenë</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Çantë</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Ndihma e parë</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Vizor</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Doreza</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Qen · 2 më pak dëme në vizitën e parë</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Dron · mbron vendet e anashkaluara</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Udhërrëfyes · duhet një rele më pak</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Ndihmo</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakuo të mbijetuarit</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Gjej një kurë</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Rivendos furnizimin me ujë</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Rindërto bunkerin</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Shpëto një grup te SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Vizito kampin si mjek</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Sill furnizime në bunker</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Ndërto një dhomë në bunker</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Prek arkivin për të marrë një të dhënë</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Sill tri të dhëna në shtëpi</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Rrotullo kabllot për të lidhur të dy skajet</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Përputh majat e sinjalit</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Shmang zonat e kuqe</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Rreziku ishte brenda bunkerit</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Trageti u kthye për ne</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Lulet përmbajnë kurën</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Treni i fundit është ende këtu</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Të gjithë arritën në shtëpi</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Streha po mban</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Të dhëna</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Rele</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Riparime</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Ushqimi po mbaron. Çfarë na pret jashtë?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Përsërit ndezjet</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Ndizi të gjitha llambat. Çdo çelës ndryshon llambën e vet dhe ato fqinje.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Baraspesho të dyja anët</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Dhelpër · gjen dy racione në kamp</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arkivist · të dhënat nuk zënë vend</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mekanik · pa dëme te reletë</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Rrotullo</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Vendos katër njësi në dy vija</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Betejat zhvillohen vetvetiu</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Shkatërro kështjellën armike</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Anijet ndjekin vetë rrugët e tua</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Mbaj të gjithë ishujt dhe mund flotën e fundit</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Ndërto pranë shtegut</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Dallga nis kur të gjithë janë gati</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Një yll, jetë të veçanta për çdo ekip</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Të mbijetuarit shkojnë në drejtim të akrepave te ekipi tjetër</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Kullat kundërshtare sulmojnë njëra-tjetrën</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Fiton i fundit që mbijeton</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Drejto duke tërhequr ose me shigjetat</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Mblidh fruta dhe shmang bishtat</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Fiton ai me më shumë pikë</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Lëviz, syno dhe prek për të shënuar kundërshtarin</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Mblidh energji dhe shëro aleatët</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Hapat shtesë dhe ndërrimi i elementit kushtojnë mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Zgjidh një fjalë për kundërshtarin</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Më pak gabime sjellin më shumë pikë</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Vizato ndërsa të tjerët hamendësojnë</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Hamendësimi i hershëm jep më shumë pikë</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Fiton ekipi me mesataren më të lartë</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Mbaj urat për pikë</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Ura e artë vlen dyfish</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Përfundo misionin dhe zgjidh gjëegjëzën</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Dy pista zbulojnë përgjigjen</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Fiton ekipi i fundit ose të mbijetuarit me më shumë pikë</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Zgjidhni me radhë bonuse për kullat. Ato mblidhen. Nëse e kaloni radhën, zgjedh loja.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Përputh daljet. Përfundo rrugët ose rretho tokën për të rimarrë rojet.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>D_elpër</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Armik</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Bosi</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristal</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Pika e grumbullimit</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Tokat kufitare</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Kështjellë</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Kazermë</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Stallë</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Mulli</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Kullë</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Punëtor</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Ushtar</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Kalorës</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Ushtri</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Dru</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Prek një fushë të lirë për të ndërtuar</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Stërvitje ose kërkim</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Zgjidh trupat dhe prek destinacionin</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Sharrëtorja</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Farkë</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Kulla e magjistarëve</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Punishte</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Shigjetar</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Magjistar</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Shërues</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Katapultë</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Statujë</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Më shumë</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s pa armiq</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Mbaj një njësi në rreth</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Stilolaps</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Vijë</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Drejtkëndësh</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Elips</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Tekst</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Gomë</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Blu e errët</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Blu</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>E kuqe</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>E gjelbër</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Vjollcë</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Portokalli</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Zhbëj</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Kafshë shtëpiake</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Kthehu</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Të ndahet kjo adresë me të gjithë në këtë dhomë?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reagimet</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Objektet</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Dhomat</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Ndërtuesit</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Kontrollo madhësinë e dhomës, pozicionin dhe lejet</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Mat</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>E lëmuar</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>E ashpër</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Me shkëlqim</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Figura e mëparshme</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Figura tjetër</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Figurë e rastësishme</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Ribëj</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Zgjidh një vend</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Dysheme</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Mur</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Sipër</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Qilim</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Zgjidh zonën</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Pronësia</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Kutia</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Zona</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Mbaj rojën</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Vendos roje</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>E lirë</translation>
         </message>
     </context>
 </TS>

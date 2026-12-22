@@ -1,4 +1,5 @@
 #include "voice_session.hpp"
+#include "channel_game.hpp"
 #include "tls_identity.hpp"
 
 #include <QFile>
@@ -17,6 +18,38 @@
 class SessionTests final : public QObject {
     Q_OBJECT
 private slots:
+    void wordAndDrawingGamesFollowTheSelectedDeckInEveryLanguage() {
+        VoiceSession session;
+        const QString owner(64, 'a'), guest(64, 'b');
+        const auto languages = session.languages();
+        QVERIFY(languages.size() > 2);
+        for (auto language : languages) {
+            const auto code = language.toMap()["code"].toString();
+            for (const auto* mode : {"word", "draw"}) {
+                const bool draw = QString(mode) == "draw";
+                const auto& author = draw ? owner : guest;
+                const auto& reader = draw ? guest : owner;
+                ChannelGame game(17);
+                QVERIFY2(game.start(owner, "Host", 1, 150,
+                            {{"game", mode}, {"capacity", 2}, {"teams", 2}, {"language", code}}), qPrintable(code));
+                const auto id = game.view(owner)["id"].toString();
+                auto act = [&](const QString& who, const QString& op, const QJsonObject& input = {}) {
+                    return game.act(id, game.view(who)["round"].toInt(), who, who == owner ? "Host" : "Guest", op, input, 2).accepted;
+                };
+                QVERIFY(act(guest, "join"));
+                QVERIFY(act(owner, "launch"));
+                auto data = [&](const QString& who) { return game.view(who)["data"].toObject(); };
+                const auto options = data(author)["choices"].toArray();
+                QCOMPARE(options.size(), 3);
+                QVERIFY(data(reader)["choices"].toArray().isEmpty());
+                QVERIFY(act(author, "play", {{"op","select"}, {"index",0}}));
+                QVERIFY(data(reader)["mask"].toString().contains('_'));
+                QVERIFY2(act(reader, "play", {{"op","guess"}, {"text",options.first()}}), qPrintable(code));
+                QCOMPARE(data(reader)["effect"].toString(), "correct");
+            }
+        }
+    }
+
     void initialAvatarCoversFreeCatalogAndNeverReplacesSavedChoices() {
         QTemporaryDir dir;
         const auto free = VoiceSession::avatars().first(10);
@@ -64,6 +97,27 @@ private slots:
         QVERIFY(restored.setUserName("Member"));
         VoiceSession existing(path);
         QCOMPARE(existing.userName(), QString("Member"));
+    }
+
+    void bedRestPublishesOnlyTheEffectiveAudioStateAndKeepsManualChanges() {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("session.json");
+        VoiceSession session(path);
+        QVERIFY(session.setMuted(true));
+        QVERIFY(session.setDeafened(false));
+        QSignalSpy changes(&session, &VoiceSession::presenceChanged);
+        session.setBedRest(true);
+        session.setBedRest(true);
+        QCOMPARE(changes.count(), 1);
+        QVERIFY(session.muted() && session.deafened() && !session.transmissionAllowed());
+        QVERIFY(!VoiceSession(path).deafened());
+        QVERIFY(session.setMuted(false));
+        QCOMPARE(changes.count(), 2);
+        QVERIFY(!session.muted() && session.deafened());
+        session.setBedRest(false);
+        QCOMPARE(changes.count(), 3);
+        QVERIFY(!session.muted() && !session.deafened());
+        QVERIFY(!VoiceSession(path).muted());
     }
 
     void unavailableAudioPreservesIntentAndDoesNotPersistHardwareState() {
@@ -272,6 +326,18 @@ private slots:
         QCOMPARE(failure.palette(), QString("plum"));
     }
 
+    void addressDisplayIsOptInAndLocalToTheProfile() {
+        QTemporaryDir dir;
+        const auto path=dir.filePath("session.json");
+        VoiceSession session(path);
+        QVERIFY(!session.showAddresses());
+        QVERIFY(session.setShowAddresses(true));
+        QVERIFY(VoiceSession(path).showAddresses());
+        QVERIFY(!VoiceSession(dir.filePath("other.json")).showAddresses());
+        QVERIFY(session.setShowAddresses(false));
+        QVERIFY(!VoiceSession(path).showAddresses());
+    }
+
     void profileAndOutputPreferencesRestoreWithoutAffectingMicrophoneIntent() {
         QTemporaryDir folder;
         const auto path = folder.filePath("session.json");
@@ -343,6 +409,20 @@ private slots:
             QCOMPARE(restored.avatar(), QString("future-dragon-v2"));
             QVERIFY(!restored.setAvatar("../arbitrary-file"));
         } catch (const std::exception& error) { QFAIL(error.what()); }
+    }
+    void reducedMotionPersistsIndependentlyOfPortraits() {
+        QTemporaryDir directory;
+        const auto path = directory.filePath("session");
+        VoiceSession session(path);
+        QCOMPARE(session.motionMode(), QString("system"));
+        for (const auto* mode : {"on", "off", "system"}) {
+            QVERIFY(session.setMotionMode(mode));
+            VoiceSession restored(path);
+            QCOMPARE(restored.motionMode(), QString(mode));
+            QCOMPARE(restored.avatarAnimation(), QString("system"));
+        }
+        QVERIFY(!session.setMotionMode("invalid"));
+        QCOMPARE(session.motionMode(), QString("system"));
     }
     void avatarPreferencePersistsWithoutChangingTransmission() {
         QTemporaryDir directory;

@@ -117,7 +117,10 @@ def main():
     parser.add_argument("--sparkle", type=pathlib.Path, required=True)
     parser.add_argument("--sign-update", type=pathlib.Path, required=True)
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="squadspeak-update-proof-") as directory:
+    # Keep the disposable installation on the user's system volume. An external
+    # build TMPDIR can leave the macOS update helper waiting after the app exits.
+    temporary = run("/usr/bin/getconf", "DARWIN_USER_TEMP_DIR").stdout.strip()
+    with tempfile.TemporaryDirectory(prefix="squadspeak-update-proof-", dir=temporary) as directory:
         for fault in (None, "archive", "feed"):
             root = pathlib.Path(directory) / (fault or "replacement")
             root.mkdir()

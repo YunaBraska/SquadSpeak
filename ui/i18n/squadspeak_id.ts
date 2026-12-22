@@ -160,12 +160,8 @@
             <translation>Volume keluaran harus antara 0 dan 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Penguatan audio peserta harus antara 0 dan 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Volume peserta harus antara 0 dan 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Volume peserta harus antara 0 dan 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Konfirmasi</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Host</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Terbaru</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Audio diterima</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Cari kanal</translation>
+            <source>Search rooms</source>
+            <translation>Cari ruangan</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>Bagikan nama DNS seperti my-channel.duckdns.org:%1. Router atau penyedia DDNS memperbarui alamat IP-nya; SquadSpeak mencari alamat nama tersebut lagi saat menyambung ulang.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Pada router host, teruskan port %2 %1 ke host dan izinkan melalui firewall. Tetapkan kata sandi kanal.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Pada router host, teruskan port %2 %1 ke host dan izinkan melalui firewall. Tetapkan kata sandi ruangan.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Rendah</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Laut</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Tambahkan ke favorit</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Hapus dari favorit</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radio</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Tema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Kanal tersimpan</translation>
+            <source>Saved room</source>
+            <translation>Ruangan tersimpan</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanal tidak tersedia</translation>
+            <source>Room unavailable</source>
+            <translation>Ruangan tidak tersedia</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Izinkan kontrol jarak jauh</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Kurangi gerakan</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Animasikan potret</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Belum ada kanal terdekat.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Belum ada ruangan terdekat.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Kata sandi kanal baru</translation>
+            <source>New room password</source>
+            <translation>Kata sandi ruangan baru</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Kata sandi kanal Anda</translation>
+            <source>Your room password</source>
+            <translation>Kata sandi ruangan Anda</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Hapus</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Hapus kanal</translation>
+            <source>Remove room</source>
+            <translation>Hapus ruangan</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>Coba lagi dalam %1 detik</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Tambah kanal</translation>
+            <source>Add room</source>
+            <translation>Tambah ruangan</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanal</translation>
+            <source>Room</source>
+            <translation>Ruangan</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Kontrol perangkat</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Kata sandi kanal</translation>
+            <source>Room password</source>
+            <translation>Kata sandi ruangan</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>Edit stasiun</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Opsi kanal</translation>
+            <source>Room options</source>
+            <translation>Opsi ruangan</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Kata sandi baru berlaku saat gabung berikutnya. Anggota yang terhubung tetap ada.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Tambah kanal</translation>
+            <source>Add a room</source>
+            <translation>Tambah ruangan</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Belum ada kanal</translation>
+            <source>No rooms yet</source>
+            <translation>Belum ada ruangan</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Akses disetujui</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Menunggu kanal Anda</translation>
+            <source>Waiting for your room</source>
+            <translation>Menunggu ruangan Anda</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>Terhubung ke suara</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Info kanal</translation>
+            <source>Room info</source>
+            <translation>Info ruangan</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Nama kanal</translation>
+            <source>Room name</source>
+            <translation>Nama ruangan</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,7 +966,7 @@
             <translation>Nama bot sistem</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
+            <source>Searching nearby rooms...</source>
             <translation>Mencari saluran di sekitar...</translation>
         </message>
         <message>
@@ -1098,24 +1106,24 @@
             <translation>%1 ingin bergabung ke %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>ID kanal</translation>
+            <source>Room ID</source>
+            <translation>ID ruangan</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Buat</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Host kanal</translation>
+            <source>Host a room</source>
+            <translation>Host ruangan</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Hapus kanal Anda?</translation>
+            <source>Remove own room?</source>
+            <translation>Hapus ruangan Anda?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Tindakan ini menghapus riwayat, gambar, izin, dan pengaturan radio kanal ini.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Tindakan ini menghapus riwayat, gambar, izin, dan pengaturan radio ruangan ini.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>Unduh</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Kontrol PTT, obrolan, dan kanal. Mikrofon perangkat yang dikendalikan digunakan.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Kontrol PTT, obrolan, dan ruangan. Mikrofon perangkat yang dikendalikan digunakan.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Hubungkan perangkat lain ke salah satu kanalmu, lalu izinkan di sini.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Hubungkan perangkat lain ke salah satu ruanganmu, lalu izinkan di sini.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Obrolan</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Game</translation>
+            <source>Pin to side</source>
+            <translation>Sematkan di samping</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Stasiun berikutnya</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Hanya tim</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Seluruh ruangan</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Kantor</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Salin tautan undangan</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Hanya jaringan lokal</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Akses dari internet belum diuji</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Undangan</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Publik</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Tampilkan alamat</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me melihat IP Anda. Kode undangan dapat diurai.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Ruangan baru</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Pindahkan</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 dikeluarkan.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 diblokir dari kanal.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 diblokir dari ruangan.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Kirim</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Kanal berubah. Periksa draf sebelum mengirim.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Ruangan berubah. Periksa draf sebelum mengirim.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Direktori pengaturan tidak dapat dibuat.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Kedua profil server bawaan tersedia. Pilih profil asli dengan --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Profil SquadSpeak ini sudah berjalan atau tidak dapat dikunci.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Kontrol jarak jauh terputus. Status tombol terakhir dipertahankan.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Chat dibatalkan karena kanal berubah.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Chat dibatalkan karena ruangan berubah.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Menghubungkan kembali ke target kontrol. Status tombol terakhir dipertahankan.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Siap untuk kanal lokal.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Siap untuk ruangan lokal.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Keluar dari mode jarak jauh sebelum membuka kanal.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Keluar dari mode jarak jauh sebelum membuka ruangan.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Alamat kanal atau identitas perangkat tidak valid.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Alamat ruangan atau identitas perangkat tidak valid.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>Penyimpanan izin lokal penuh.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Izin kanal tidak dapat disimpan: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Izin ruangan tidak dapat disimpan: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Kata sandi dapat berisi paling banyak 1024 byte UTF-8 dan tidak boleh berisi karakter kontrol.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Kata sandi kanal dihapus. Izin perangkat tetap ada.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Kata sandi ruangan dihapus. Izin perangkat tetap ada.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>Verifikasi kata sandi sedang sibuk. Tunggu sebentar.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Menyimpan kata sandi kanal.</translation>
+            <source>Saving room password.</source>
+            <translation>Menyimpan kata sandi ruangan.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Memeriksa kata sandi.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Terhubung, tetapi kata sandi kanal tidak dapat disimpan.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Terhubung, tetapi kata sandi ruangan tidak dapat disimpan.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>Identitas perangkat belum siap.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Penemuan kanal lokal tidak tersedia: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Penemuan ruangan lokal tidak tersedia: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>Akses perangkat pada port %1 tidak tersedia: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Kanal sendiri dibuka.</translation>
+            <source>Own room opened.</source>
+            <translation>Ruangan sendiri dibuka.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Kanal sendiri ditutup.</translation>
+            <source>Own room closed.</source>
+            <translation>Ruangan sendiri ditutup.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanal</translation>
+            <source>Room</source>
+            <translation>Ruangan</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Tambahkan kanal ini sebelum mengaktifkan gabung otomatis.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Tambahkan ruangan ini sebelum mengaktifkan gabung otomatis.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Kanal ini belum disimpan.</translation>
+            <source>This room is not saved.</source>
+            <translation>Ruangan ini belum disimpan.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Identitas perangkat tidak valid.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Mode headless tidak ikut serta dalam kanal pribadi.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Mode headless tidak ikut serta dalam ruangan pribadi.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>Target kontrol tidak terhubung. Status tombol terakhir dipertahankan.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Kanal yang dilihat berubah. Coba lagi.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Ruangan yang dilihat berubah. Coba lagi.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>Peer tidak melaporkan akses perangkat yang valid.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Perangkat dapat dijangkau tetapi belum membuka kanal.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Perangkat dapat dijangkau tetapi belum membuka ruangan.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 diizinkan untuk kanal Anda.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 diizinkan untuk ruangan Anda.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>Memeriksa identitas perangkat di %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Identitas kanal tidak dapat dikonfirmasi.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Identitas ruangan tidak dapat dikonfirmasi.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Identitas kanal tidak cocok.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Identitas ruangan tidak cocok.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>Membuat koneksi terenkripsi.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Belum bergabung ke kanal suara.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Belum bergabung ke ruangan suara.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Kata sandi tidak diterima. Periksa dan masukkan lagi.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Kanal ini memerlukan kata sandi.</translation>
+            <source>This room requires a password.</source>
+            <translation>Ruangan ini memerlukan kata sandi.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>Menunggu persetujuan host.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Anda dikeluarkan dari kanal ini. Anda dapat bergabung lagi.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Anda dikeluarkan dari ruangan ini. Anda dapat bergabung lagi.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Anda diblokir dari kanal ini.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Anda diblokir dari ruangan ini.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Perangkat ini berada di kanal melalui koneksi yang lebih baru.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Perangkat ini berada di ruangan melalui koneksi yang lebih baru.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>Pesan tidak dapat dikirim.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Kanal lokal atau pesan belum siap.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Ruangan lokal atau pesan belum siap.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Peristiwa kanal tidak dapat disimpan: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Peristiwa ruangan tidak dapat disimpan: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>Host sedang sibuk. Coba lagi sebentar lagi.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Semua kanal milik Anda menggunakan port bersama perangkat.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Semua ruangan milik Anda menggunakan port bersama perangkat.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Pass Supporter aktif memungkinkan hingga sepuluh kanal milik sendiri.</translation>
+            <source>Room limit reached.</source>
+            <translation>Batas ruangan telah tercapai.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Pengaturan salah satu kanal Anda tidak ditemukan.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Pengaturan salah satu ruangan Anda tidak ditemukan.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Data kanal tidak dapat disiapkan untuk dihapus.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Data ruangan tidak dapat disiapkan untuk dihapus.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Penyimpanan kanal tidak dapat dibuat.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Penyimpanan ruangan tidak dapat dibuat.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanal tidak tersedia</translation>
+            <source>Room unavailable</source>
+            <translation>Ruangan tidak tersedia</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Pilih kanal dari host ini.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Pilih ruangan dari host ini.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Identitas kanal milik sendiri tidak valid.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Identitas ruangan milik sendiri tidak valid.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Data kanal yang dihapus tidak dapat dibersihkan.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Data ruangan yang dihapus tidak dapat dibersihkan.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Perangkat lain mengirim daftar kanal yang tidak valid.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Perangkat lain mengirim daftar ruangan yang tidak valid.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Izin kanal tidak dapat dibaca.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Izin ruangan tidak dapat dibaca.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,23 +2632,23 @@
             <translation>Masa berlaku pesan tidak valid.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Daftar kanal milik sendiri tidak valid.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Daftar ruangan milik sendiri tidak valid.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Penundaan permintaan tidak valid.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Daftar kanal tersimpan tidak valid.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Daftar ruangan tersimpan tidak valid.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Kanal tersimpan tidak valid.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Ruangan tersimpan tidak valid.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>Blokir perangkat tersimpan tidak valid.</translation>
         </message>
         <message>
@@ -2608,12 +2668,12 @@
             <translation>Pengikatan alamat tersimpan tidak valid.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Kata sandi kanal tersimpan tidak valid.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Kata sandi ruangan tersimpan tidak valid.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Izin kanal tersimpan tidak valid.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Izin ruangan tersimpan tidak valid.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,7 +2716,7 @@
             <translation>Kodek audio tidak didukung</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
+            <source>Speaking is not allowed in this room.</source>
             <translation>Berbicara tidak diizinkan di channel ini.</translation>
         </message>
         <message>
@@ -3135,8 +3195,8 @@
             <translation>Pengaturan</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Kanal</translation>
+            <source>Rooms</source>
+            <translation>Ruangan</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Perbesar</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Sesuaikan dengan layar</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Selesaikan permainanmu saat ini dulu.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Izin notifikasi tidak dapat diperiksa.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Magnet</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Waktu per ronde</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Durasi permainan</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Bot mengisi kursi kosong saat mulai.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Direbut</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Sel</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Peti</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Tabrakan</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Kerusakan</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Dikalahkan</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Seri</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Duel</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Emas</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Tebakan</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Kena</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Pulau</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Lobi</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Terpanjang</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Kosong</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Poin</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Pulsa</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Relik</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Bantuan</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Terjawab</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Mulai permainan</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Main lagi</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Semua lawan semua</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Regu</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>tim</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Pertahankan jalur %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Rubah</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Raksasa</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Jalur %1, posisi %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Hapus</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Tunas</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Angin</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Udara</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Darat</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Udara dan darat</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Tahap membangun</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristal %1 · Emas %2 · Skor %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Api</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Peta hutan</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Embun beku</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Level %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Kilat</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Siap</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Jual</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Mulai gelombang</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Badai</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Tingkatkan · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Gelombang %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Bangun menara</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Badai es</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Kecepatan</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Jangkauan</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Lumpuh</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Racun</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Nyawa</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Ketuk + atau seret antar pulau untuk membuat rute.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Peti %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Pilih tiga kartu</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Ganda</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Sembunyikan jebakan dalam peti.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Periksa peti secara rahasia.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Pemain berikutnya membuka dua peti.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Buka peti atau mainkan satu kartu dahulu.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Intip</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Pasang jebakan</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Balik</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Balik urutan bermain.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Lewati</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Lewati giliranmu.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Jebakan</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Aman</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Kompas</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Gertak</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Tukar</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Lentera</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Segel</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Suap</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Bisikan roh</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Menunjukkan sisi dengan lebih sedikit jebakan. ↔ berarti sama.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Beri peti mana pun tanda tanya yang terlihat oleh semua.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Tawarkan tukar kartu tertutup ke pemain berikutnya.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Hitung jebakan persis di kiri dan kanan.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Kunci satu peti hingga giliranmu berikutnya.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Bayar satu harta. Pemain berikutnya membuka dulu.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Pemain yang tersingkir bisa menyarankan satu peti.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Peti baru muncul saat hanya jebakan yang tersisa.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Pilih kata rahasia</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Bersihkan</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Tebak gambar</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Huruf atau kata</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Bawa pulang dua relik</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Tempatkan kapalmu</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Perisai</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Umpan</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Satu perintah tiap ronde</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Tenggelamkan armada lawan</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Kapal di petak sebelah</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonar memandu satu tembakan rekan tim</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Bagian kapal yang utuh dan umpan</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Konvoi Kabut</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Pertahankan inti</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Pengawalan</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Titik kendali</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Petunjuk tim</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Estafet gambar</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Buku animasi</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Kode radio</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Jembatan Badai</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Gema</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Permainan</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Penjaga Awan</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Hutan Senja</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Kerajaan Pulau</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Harta Terlelap</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Jejak Kusut</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Kejar Neon</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Berburu Relik</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Selamatkan Kata</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Sketsa Kilat</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Berburu dalam lingkaran</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Wilayah</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Ganti kulit</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Estafet</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Hadiah buruan</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Simbiosis</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Hutan Percikan</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Seret unit ke jembatan</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Penjaga</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Pramuka</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medis</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Teknisi</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arsip</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Persediaan</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Istirahat</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Filternya bersih</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Pembacaan tinggi di dalam</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Peringatan dari pemancar kami</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Tiket feri kemarin</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Tali segar di bawah jembatan</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sirene adalah sinyal docking</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Tanaman cocok dengan sampel laboratorium</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Bunga mengandung penawar racun</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Mekar pertama membuka airlock</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>bunker</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektor %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Untuk apa sisa daya digunakan?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Balikkan aliran udara</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Jawab sinyal</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Pasok laboratorium</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Nyalakan kereta</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Rel masih hangat</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Suara di peron 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Kereta terakhir tidak pernah berangkat</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Dua petunjuk cocok</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Alirkan listrik ke arsip</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Penyelamatan</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Kebun</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinik</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antena</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Ransel</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>P3K</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Visor</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Sarung tangan</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Anjing · kerusakan berkurang 2 pada kunjungan pertama</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drone · melindungi lokasi yang dilewati</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Pemandu · perlu satu relai lebih sedikit</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Bantu</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakuasi para penyintas</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Temukan obat</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Pulihkan pasokan air</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Bangun kembali bungker</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Selamatkan kelompok di lokasi SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Kunjungi perkemahan sebagai tenaga medis</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Bawa persediaan ke bungker</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Bangun ruangan di bungker</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Ketuk arsip untuk mengambil petunjuk</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Bawa tiga petunjuk pulang</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Putar kabel untuk menyambungkan kedua ujung</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Cocokkan puncak sinyal</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Hindari zona merah</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Bahaya ada di dalam bungker</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Kapal feri kembali menjemput kita</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Bunga-bunga menyimpan obatnya</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Kereta terakhir masih di sini</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Semua berhasil pulang</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Tempat perlindungan bertahan</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Petunjuk</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Relai</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Perbaikan</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Makanan menipis. Apa yang menanti di luar?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Ulangi kilatan cahaya</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Nyalakan semua lampu. Tiap sakelar mengubah lampunya sendiri dan lampu di sebelahnya.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Seimbangkan kedua sisi</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Rubah · menemukan dua jatah di kamp</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arsiparis · petunjuk tidak memakan tempat</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mekanik · tidak cedera di relai</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Putar</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Tempatkan empat unit di dua jalur</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Pertempuran berjalan otomatis</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Hancurkan kastel musuh</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Kapal mengikuti rute buatanmu secara otomatis</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Pertahankan semua pulau dan kalahkan armada terakhir</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Bangun di samping jalur</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Gelombang dimulai saat semua siap</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Satu bintang, nyawa terpisah untuk tiap tim</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Penyintas bergerak searah jarum jam ke tim berikutnya</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Menara lawan saling menyerang</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Penyintas terakhir menang</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Arahkan dengan menyeret atau tombol panah</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Kumpulkan buah dan hindari ekor</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Poin terbanyak menang</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Bergerak, bidik, lalu ketuk untuk menandai lawan</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Kumpulkan energi dan pulihkan rekan</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Langkah ekstra dan pergantian elemen memakan mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Pilih kata untuk lawan</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Lebih sedikit kesalahan memberi lebih banyak poin</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Menggambarlah saat yang lain menebak</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Tebakan lebih awal memberi lebih banyak poin</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Tim dengan rata-rata tertinggi menang</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Kuasai jembatan untuk mendapat poin</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Jembatan emas bernilai ganda</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Selesaikan misi dan pecahkan teka-teki</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Dua petunjuk mengungkap jawaban</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Tim terakhir atau penyintas dengan poin terbanyak menang</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Pilih bonus menara bergiliran. Bonus menumpuk. Jika dilewati, gim yang memilih.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Cocokkan ujung jalur. Selesaikan jalur atau kelilingi lahan untuk mendapatkan kembali penjaga.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>R_bah</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Musuh</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Bos</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristal</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Titik kumpul</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Negeri Perbatasan</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Kastel</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Barak</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Kandang kuda</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Kincir</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Menara</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Pekerja</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Prajurit</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Kesatria</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Pasukan</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Kayu</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Ketuk lahan kosong untuk membangun</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Pelatihan atau riset</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Pilih pasukan lalu ketuk tujuan</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Penggergajian</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Bengkel besi</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Menara sihir</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Bengkel</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Pemanah</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Penyihir</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Penyembuh</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Ketapel</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Patung</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Lainnya</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 dtk tanpa musuh</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Pertahankan satu unit di dalam lingkaran</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Pena</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Garis</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Persegi panjang</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Elips</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Teks</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Penghapus</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Biru tua</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Biru</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Merah</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Hijau</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Ungu</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Oranye</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Urungkan</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Hewan peliharaan</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Kembali</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Bagikan alamat ini kepada semua orang di ruangan ini?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reaksi</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Objek</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Ruangan</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Pembangun</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Periksa ukuran ruangan, posisi, dan izin</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Kusam</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Halus</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Kasar</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Mengilap</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Gambar sebelumnya</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Gambar berikutnya</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Gambar acak</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Ulangi</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Pilih tempat</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Lantai</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Dinding</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Di atas</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Karpet</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Pilih area</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Kepemilikan</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Petak</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Wilayah</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Simpan penjaga</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Tempatkan penjaga</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Bebas</translation>
         </message>
     </context>
 </TS>
