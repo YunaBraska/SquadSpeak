@@ -35,6 +35,7 @@ class AppcastBuilderTests(unittest.TestCase):
                             plistlib.dumps({"CFBundleIdentifier": "org.sparkle-project.Updater"}))
             bundle.writestr("squadspeak.app/Contents/Info.plist", plistlib.dumps({
                 "CFBundleIdentifier": APP_ID, "SUPublicEDKey": public_key,
+                "LSMinimumSystemVersion": "14.4",
                 "CFBundleVersion": "2026.10.4", "CFBundleShortVersionString": "2026.10.4", **metadata}))
 
     def build(self, *flags, **overrides):
@@ -54,6 +55,7 @@ class AppcastBuilderTests(unittest.TestCase):
         self.assertEqual(list(self.output.glob("*")), [])
 
     def test_builds_architecture_feeds(self):
+        self.write_archive(self.archives["x86_64"], LSMinimumSystemVersion="15.0")
         result = self.build()
         self.assertEqual(result.returncode, 0, result.stderr)
         for architecture, archive in self.archives.items():
@@ -65,7 +67,14 @@ class AppcastBuilderTests(unittest.TestCase):
                              f"https://github.com/YunaBraska/SquadSpeak/releases/download/2026.10.4/{archive.name}")
             self.assertEqual(enclosure.attrib[f"{{{SPARKLE}}}edSignature"], SIGNATURE)
             self.assertEqual(tree.findtext(f"./channel/item/{{{SPARKLE}}}version"), "2026.10.4")
-            self.assertEqual(tree.findtext(f"./channel/item/{{{SPARKLE}}}minimumSystemVersion"), "13.0")
+            self.assertEqual(tree.findtext(f"./channel/item/{{{SPARKLE}}}minimumSystemVersion"),
+                             "15.0" if architecture == "x86_64" else "14.4")
+
+    def test_rejects_unusable_minimum_system(self):
+        for value in ("", "14.x", 14):
+            with self.subTest(value=value):
+                self.write_archive(self.archives["arm64"], LSMinimumSystemVersion=value)
+                self.assert_rejected("LSMinimumSystemVersion")
 
     def test_preflight_fetches_the_same_archive_only_from_the_test_mac(self):
         result = self.build("--preflight")

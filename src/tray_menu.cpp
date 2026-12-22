@@ -65,11 +65,16 @@ void addTrayQuickActions(TrayMenu& menu, VoiceSession& session, LocalChannel& ch
         stopRadio->setEnabled(player && player->active());
         browseStations->setText(QCoreApplication::translate("Channels", "Browse stations"));
         browseStations->setEnabled(player && bool(stationsRequested));
-        auto stations = player ? player->stations() : QVariantList{};
+        auto stations = player ? player->stationShortcuts() : QVariantList{};
         // A catalog station may be playing without having been saved manually.
         if (!selected.isEmpty() && std::none_of(stations.cbegin(), stations.cend(), [&selected](const QVariant& value) {
             return value.toMap().value("id").toString() == selected;
-        })) stations.prepend(QVariantMap{{"id", selected}, {"name", player->stationName()}});
+        })) {
+            const auto firstOther = std::find_if(stations.begin(), stations.end(), [](const QVariant& row) {
+                return !row.toMap().value("favorite").toBool();
+            });
+            stations.insert(firstOther, QVariantMap{{"id", selected}, {"name", player->stationName()}});
+        }
         qsizetype index = 0;
         for (const auto& value : stations) {
             const auto station = value.toMap();

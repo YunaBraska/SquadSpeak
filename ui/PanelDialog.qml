@@ -4,6 +4,9 @@ import QtQuick.Controls.Basic
 Dialog {
     id: root
     property int buttons: Dialog.NoButton
+    palette.windowText: Theme.text
+    palette.text: Theme.text
+    palette.window: "transparent"
     popupType: Popup.Item
     background: Rectangle { radius: Theme.panelRadius; color: Theme.surface; border.color: Theme.border }
     footer: DialogButtonBox {

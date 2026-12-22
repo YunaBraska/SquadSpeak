@@ -28,7 +28,7 @@ ColumnLayout {
         }
         Label { text: qsTr("Filter curve"); color: Theme.warning; font.pixelSize: Theme.fontSize(12) }
     }
-    Canvas {
+    SceneCanvas {
         id: chart
         objectName: "frequencyChart"
         Layout.fillWidth: true

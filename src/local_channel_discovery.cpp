@@ -45,7 +45,7 @@ bool LocalChannel::Discovery::start() {
     heartbeat_.start();
     if (!socket_.bind(QHostAddress::AnyIPv4, discoveryPort,
                          QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint)) {
-        error = LocalChannel::tr("Local channel discovery unavailable: %1").arg(socket_.errorString());
+        error = LocalChannel::tr("Local room discovery unavailable: %1").arg(socket_.errorString());
         emit owner_.hostsChanged(); return false;
     }
     socket_.setSocketOption(QAbstractSocket::MulticastLoopbackOption, 1);
@@ -252,8 +252,10 @@ void LocalChannel::Discovery::announce() {
             hosts.insert(id, {name, "127.0.0.1", owner_.port(), now, false, false, owner_.ownId()});
         }
         if (socket_.state() == QAbstractSocket::BoundState) {
-            const auto data = QJsonDocument(QJsonObject{{"protocol", "squadspeak/1"}, {"id", owner_.ownId()},
-                {"name", owner_.channelName_}, {"port", owner_.port()}, {"channels", owner_.channelDirectory()}}).toJson(QJsonDocument::Compact);
+            auto announcement = owner_.directoryAdvertisement();
+            announcement.insert("protocol", "squadspeak/1"); announcement.insert("id", owner_.ownId());
+            announcement.insert("name", owner_.channelName_); announcement.insert("port", owner_.port());
+            const auto data = QJsonDocument(announcement).toJson(QJsonDocument::Compact);
             bool sentAny = false;
             QString failure;
             for (const auto& interface : interfaces_) {
@@ -266,7 +268,7 @@ void LocalChannel::Discovery::announce() {
                     << (sent < 0 ? socket_.errorString() : QString{}) << "socket" << socket_.error()
                     << "errno" << (sent < 0 ? nativeError : 0);
             }
-            error = sentAny ? QString{} : LocalChannel::tr("Local channel discovery unavailable: %1").arg(failure);
+            error = sentAny ? QString{} : LocalChannel::tr("Local room discovery unavailable: %1").arg(failure);
             if (!sentAny) socket_.close();
         }
     }
@@ -275,7 +277,7 @@ void LocalChannel::Discovery::announce() {
 
 void LocalChannel::Discovery::receive() {
     while (socket_.hasPendingDatagrams()) {
-        const auto datagram = socket_.receiveDatagram(8192);
+        const auto datagram = socket_.receiveDatagram(16384);
         qCDebug(discoveryLog) << "received" << datagram.senderAddress() << datagram.data().size() << "local" << localAddress(datagram.senderAddress());
         if (!localAddress(datagram.senderAddress())) continue;
         const auto object = QJsonDocument::fromJson(datagram.data()).object();

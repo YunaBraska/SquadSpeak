@@ -1,0 +1,236 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+import "ArcadeInfo.js" as Info
+
+// Local reference only. The examples never read private hands or send game actions.
+PanelDialog {
+    id: help
+    objectName: "gameInformation"
+    required property string gameId
+    required property int capacity
+    property string variant: ""
+    required property int duration
+    required property GameBoard elements
+    signal pieceHeard(string kind)
+
+    parent: Overlay.overlay
+    anchors.centerIn: parent
+    width: Math.min(438, parent.width - 24)
+    height: Math.min(implicitHeight, parent.height - 24)
+    padding: 14
+    modal: true
+    focus: true
+    title: gameId==="trail" && variant && variant!=="classic" ?
+           Info.title(gameId)+" · "+Info.variantName(variant,gameId) : Info.title(gameId)
+    header: RowLayout {
+        Label {
+            Layout.fillWidth: true; Layout.minimumWidth: 0
+            Layout.leftMargin: 14; Layout.topMargin: 8
+            font.pixelSize: Theme.fontSize(19); font.bold: true
+            text: help.title; color: Theme.text; wrapMode: Text.Wrap
+        }
+        ActionButton {
+            objectName: "gameHelpClose"
+            implicitWidth: Theme.touchTarget; implicitHeight: Theme.touchTarget
+            Layout.rightMargin: 8; Layout.topMargin: 8
+            text: qsTranslate("Channels","Close")
+            iconOnly: true; glyph: "close"; flat: true
+            onClicked: help.close()
+        }
+    }
+    function rules() {
+        switch (gameId) {
+        case "convoy": return [
+            ["⚓ ×3", qsTranslate("ConvoyBoard","Position your ships")+"    ↻   ⇄"],
+            ["①", qsTranslate("ConvoyBoard","One order per round")],
+            ["✛", qsTranslate("GamePane","Fire")+"   →   1"],
+            ["◉", qsTranslate("ConvoyBoard","Ship in a neighbouring cell")+"   ↑ ↓ ← →"],
+            ["◎ ×2", qsTranslate("ConvoyBoard","Sonar")+"   ✚   ·   1 ⚑   ·   2 ↻"],
+            ["◎ → ✛", qsTranslate("ConvoyBoard","Sonar guides one allied shot")],
+            ["◎ 2", qsTranslate("ConvoyBoard","Intact ship sections and decoys")],
+            ["⬡", qsTranslate("ConvoyBoard","Shield")+"   3×3    −1 ✛   ×2"],
+            ["◉", qsTranslate("ConvoyBoard","Decoy")+"   5×5    ↪ ✛   ×2"],
+            ["⚑", qsTranslate("ConvoyBoard","Sink the enemy fleet")]]
+        case "funken": return [
+            ["▦ → ✓", qsTr("Match exits. Complete routes or surround land to recover guards.")],
+            ["↻", qsTr("Rotate")+"   🛤 ↔ 🛤     🌊 ↔ 🌊"],
+            ["♟ ×5", qsTranslate("FunkenBoard","Place guard")+"  /  "+qsTranslate("FunkenBoard","Keep guard")],
+            ["⚑", "♟♟ > ♟     ·     ♟ = ♟   ★ + ★"],
+            ["★", "🌼🌾🏛 1    🌲🛤🌊💎 2    ⛰🏘 3"],
+            ["🏘", "🛤 × 2   →   ✓   ·   ♟ ↩"],
+            ["✓", "1–3 ▦   +1 ★ / ▦     ·     4⁺ ▦   +2 ★ / ▦"],
+            ["★", "+3  /  +2  /  +2    ·    ↻ 3 × 👤"],
+            ["★", qsTr("Most points wins")]]
+        case "frontier": return [
+            ["◆ ▤", qsTranslate("FrontierBoard","Worker")+" → "+qsTranslate("ArcadePane","Gold")+" / "+qsTranslate("FrontierBoard","Wood")],
+            ["▦", qsTranslate("FrontierBoard","Tap open ground to build")],
+            ["➜", qsTranslate("FrontierBoard","Select troops, then tap a destination")],
+            ["♜ ♞", qsTranslate("FrontierBoard","Training or research")+" · "+qsTranslate("FrontierBoard","Sawmill")+" → "+qsTranslate("FrontierBoard","Archer")],
+            ["★", qsTranslate("FrontierBoard","Training or research")+"  1 · 3 · 5   →   "+qsTranslate("ForestBoard","Upgrade · %1").arg("1 / 2")],
+            ["♜ II", qsTranslate("FrontierBoard","Castle")+"  ✓   +   ♞   →   "+qsTranslate("FrontierBoard","Castle")+" II   ·   ♜ ×  →  ♜ II"],
+            ["⚒", qsTranslate("FrontierBoard","Forge")+" → "+qsTranslate("FrontierBoard","Workshop")+" → "+qsTranslate("FrontierBoard","Catapult")],
+            ["♛", qsTranslate("FrontierBoard","Statue")+" · "+qsTranslate("FrontierBoard","Keep a unit in the circle")+" → +1 "+qsTranslate("ArcadePane","Gold")+" +1 "+qsTranslate("FrontierBoard","Wood")],
+            ["♟ ♥", "♟ 100% → "+qsTranslate("FrontierBoard","8 s without enemies")+"   ·   ♟♟ ≥ 5 s"],
+            ["↩ 75%", qsTranslate("ForestBoard","Sell")],
+            ["◆ / ▤", qsTranslate("ArcadeInfo","Escort")+"   ⛨     ·     ↻  "+qsTranslate("Channels","Move")],
+            ["▥ ↔", qsTranslate("StudioBuilder","Wall")+"  1 … 10    ·    "+qsTranslate("FrontierBoard","Catapult")+"  →  ▥"],
+            ["⚑", qsTr("Destroy the enemy castle")]]
+        case "cloud": return [
+            ["×4", qsTr("Place four units across two lanes")],
+            ["↻", qsTr("Battles run automatically")],
+            ["♜", qsTr("Destroy the enemy castle")]]
+        case "storm": return [
+            ["➜", qsTranslate("StormBoard","Drag a unit onto a bridge")],
+            ["» ⚔", qsTranslate("ForestBoard","Speed")+" ↑ · "+qsTranslate("ArcadePane","Damage")+" ↑"],
+            ["×2", qsTr("Gold counts double")],
+            ["★ 60", qsTr("Hold the bridges to score")]]
+        case "islands": return [
+            ["+ / ×", qsTranslate("IslandBoard","Tap + for a route or drag between islands.")],
+            ["1–3", qsTr("Ships follow your routes automatically")],
+            ["⚑", qsTr("Hold every island and defeat the last fleet")]]
+        case "forest": return [
+            ["♜", qsTr("Build beside the path")],
+            ["1 / 2", qsTr("Take turns choosing tower bonuses. They stack. Skip for an automatic pick.")],
+            ["✓", qsTr("The wave starts when everyone is ready")],
+            ["↻", qsTr("Survivors move clockwise to the next team")],
+            ["↩ 75%", qsTranslate("ForestBoard","Sell")],
+            ["♜ ↔ ♜", qsTr("Rival towers attack each other")],
+            ["⚡", qsTranslate("ForestBoard","Lightning")+"   →   ⛨     ·     "+qsTranslate("ForestBoard","Wind")+"   →   "+qsTranslate("ForestBoard","Air")],
+            ["♥ "+Info.crystalLives, qsTr("One star, separate lives for each team")]]
+        case "loot": return [
+            ["3 / 6", qsTranslate("LootBoard","Choose three cards")],
+            ["!", qsTranslate("LootBoard","Place a trap")],
+            ["chest", qsTranslate("LootBoard","Open a chest or play one card first.")],
+            ["↻", qsTranslate("LootBoard","New chests appear when only traps remain.")],
+            ["♥", qsTr("Last survivor wins")]]
+        case "trail": return [
+            ["↔", qsTr("Steer by dragging or using the arrow keys")],
+            [Info.trailFruitScores(variant)?"+★":"● → 〰", qsTr("Collect fruit and avoid tails")],
+            [Info.clock(duration), qsTr("Most points wins")]]
+        case "neon": return [
+            ["◎", qsTr("Move, aim and tap to tag")],
+            ["ϟ  +", qsTr("Collect energy and heal allies")],
+            [Info.clock(duration), qsTr("Last team standing or most points among survivors")]]
+        case "relic": return [
+            ["↔", qsTr("Extra steps and element changes cost mana")],
+            ["×2", qsTranslate("RelicBoard","Bring two relics home")]]
+        case "word": return [
+            ["?", qsTr("Choose a word for an opponent")],
+            [Info.clock(duration), qsTranslate("PartyBoard","Letter or word")],
+            ["♥ ×6", qsTr("Fewer mistakes earn more points")],
+            ["★", qsTr("Highest team average wins")]]
+        case "draw": if (variant==="relay") return [
+            ["✎  →  ?", qsTranslate("PartyBoard","Guess the drawing")],
+            [Info.clock(duration), Info.variantName("relay",gameId)],
+            ["★", qsTr("Highest team average wins")]]
+        return [
+            ["✎", qsTr("Draw while everyone else guesses")],
+            [Info.clock(duration), qsTr("Guess early for more points")],
+            ["★", qsTr("Highest team average wins")]]
+        case "echo": return [
+            ["⌕", qsTranslate("EchoBoard","Tap the archive to collect a clue")],
+            ["2 / 3", qsTr("Two clues reveal the answer")],
+            ["ϟ", qsTr("Complete the mission and solve the puzzle")],
+            ["×3", qsTranslate("EchoBoard","Bring three clues home")]]
+        default: return []
+        }
+    }
+
+    contentItem: ScrollView {
+        id: scroll
+        objectName: "gameHelpScroll"
+        contentWidth: availableWidth
+        implicitHeight: content.implicitHeight
+        clip: true
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        Loader {
+            id: content
+            width: scroll.availableWidth
+            active: help.visible
+            sourceComponent: ColumnLayout {
+                spacing: 9
+                GameExample {
+                    Layout.fillWidth: true
+                    gameId: help.gameId
+                    capacity: help.capacity
+                    variant: help.variant
+                    elements: help.elements
+                    onPieceHeard: kind => help.pieceHeard(kind)
+                }
+                Label {
+                    visible: !!help.variant && help.gameId!=="trail"
+                    Layout.fillWidth: true; color:Theme.text; font.bold:true; font.pixelSize:Theme.fontSize(18)
+                    horizontalAlignment:Text.AlignHCenter
+                    text: Info.variantName(help.variant,help.gameId)+"\n"+(({core:"◆ + 3.5 s → ★", escort:"◆ → ⚑  +3 ★", control:"◎  3 s → ★   ↻ 18 s",
+                            rescue:"♥ → ★    ♥ + ♟ → ★★", hints:"A + A → ×     B → ✓     × → ⇄",
+                            radio:"◖ ◆ 1,3   +   ◗ ● 2,4   →   ◆ ● ◆ ●", relay:"✎ → ? → ✎ → ?",
+                            flip:"✎ 1 ⇄ ✎ 2"})[help.variant] || "")
+                }
+                Repeater {
+                    id: instructions
+                    readonly property var steps: help.rules()
+                    // Put the objective first. A short guide fits in one glance.
+                    readonly property bool detailed: steps.length>5
+                    model: detailed && !more.checked ? 4 : steps.length
+                    RowLayout {
+                        id: rule
+                        required property int index
+                        readonly property bool goal: index===0
+                        readonly property int number: goal ? instructions.steps.length-1 : index-1
+                        readonly property var modelData: instructions.steps[number] || []
+                        Layout.fillWidth: true
+                        spacing: 12
+                        Rectangle {
+                            implicitWidth: Math.max(59,mark.implicitWidth+10)
+                            implicitHeight: Math.max(32,mark.implicitHeight+8)
+                            radius: Theme.controlRadius
+                            color: rule.goal ? Theme.accent : "transparent"
+                            Text {
+                                id: mark
+                                objectName: "gameRuleMark_"+rule.number
+                                anchors.centerIn: parent
+                                text: rule.modelData[0]==="chest" ? "" : rule.modelData[0]
+                                font.bold: true
+                                color: rule.goal ? Theme.accentText : help.gameId==="convoy" && rule.number===3 ? (Theme.dark ? "#ffc879" : "#a25800") : Theme.accent
+                                font.pixelSize: Theme.fontSize(14)
+                            }
+                            ArcadeToken {
+                                anchors.centerIn: parent; width: 30; height: width
+                                visible: rule.modelData[0]==="chest"; kind:"chest"
+                            }
+                        }
+                        Label {
+                            objectName: "gameRule_"+rule.number
+                            Layout.fillWidth: true; Layout.minimumWidth: 0
+                            text: rule.modelData[1]
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap; color: Theme.text
+                            font.pixelSize: Theme.fontSize(14); font.bold: rule.goal
+                        }
+                    }
+                }
+                ActionButton {
+                    id: more
+                    objectName: "gameMoreRules"
+                    visible: instructions.detailed
+                    Layout.fillWidth:true; Layout.minimumHeight: Theme.touchTarget
+                    text:qsTranslate("FrontierBoard","More")
+                    flat:true; checkable:true
+                    contentItem: Row {
+                        spacing: 6
+                        leftPadding:Math.max(0,(width-label.implicitWidth-arrow.width-spacing)/2)
+                        Glyph {
+                            id:arrow; anchors.verticalCenter:parent.verticalCenter
+                            symbol:"down"; color:Theme.accent; rotation:more.checked?180:0
+                        }
+                        Label { id:label; anchors.verticalCenter:parent.verticalCenter; text:more.text; color:Theme.accent }
+                    }
+                    onCheckedChanged: if(!checked) scroll.contentItem.contentY=0
+                }
+            }
+        }
+    }
+    onAboutToShow: scroll.contentItem.contentY = 0
+}

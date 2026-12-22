@@ -1,4 +1,5 @@
 #include "headless.hpp"
+#include "server_runtime.hpp"
 
 #include "local_channel.hpp"
 #include "radio_player.hpp"
@@ -100,6 +101,7 @@ void addHeadlessOptions(QCommandLineParser& parser) {
     parser.addOption({"private-message-ttl", QCoreApplication::translate("Channels", "Messages") + QStringLiteral(" (24h, 7d, 30d; Supporter: 90d, 180d, 360d)"), "duration"});
     parser.addOption({"message-ttl", QCoreApplication::translate("Channels", "New message lifetime") + QStringLiteral(" (24h, 7d, 30d; Supporter: 90d, 180d, 360d)"), "duration"});
     parser.addOption({"requests", QCoreApplication::translate("Headless", "Headless admission is always on; only 'on' or 'true' is accepted."), "mode"});
+    parser.addOption({"owner-id", "TLS device ID of the management client.", "id"});
     parser.addOption({"approve", QCoreApplication::translate("Headless", "Preapprove a device ID; repeat for several devices. Existing bans remain."), "id"});
     parser.addOption({"ban", QCoreApplication::translate("Headless", "Block a device ID; repeat for several devices."), "id"});
     parser.addOption({"password-file", QCoreApplication::translate("Headless", "Read a UTF-8 channel password from a file before listening. An empty file removes it."), "path"});
@@ -187,6 +189,78 @@ QString executableConfigurationDirectory() {
     return directory.absolutePath();
 }
 
+}
+
+ServerProfile::ServerProfile(const QString& requested)
+    : default_(requested.isEmpty()), clientPath_(default_
+        ? QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/audio.ini" : requested),
+      serverPath_(clientPath_), lock_(clientPath_ + ".instance.lock") {}
+
+bool ServerProfile::acquire() {
+    if (!QDir().mkpath(QFileInfo(clientPath_).absolutePath())) {
+        error_ = QT_TRANSLATE_NOOP("Headless", "The settings directory could not be created.");
+        return false;
+    }
+    if (!lock_.tryLock(0)) {
+        error_ = QT_TRANSLATE_NOOP("Headless", "This SquadSpeak profile is already running or cannot be locked.");
+        return false;
+    }
+    if (!default_) return true;
+
+    const auto legacy = QFileInfo(clientPath_).absoluteDir().filePath("server");
+    const auto hasStorage = [](const QString& path) {
+        for (const auto* suffix : {".channel.json", ".channel.json.chat", ".channel.json.chat.sqlite",
+                ".channel.json.chat.images", ".channel.json.private", ".channel.json.hosts", ".radio.json"}) {
+            const QFileInfo file(path + suffix);
+            if (file.exists() || file.isSymLink()) return true;
+        }
+        return false;
+    };
+    // A previous headless release used this prefix. Take its lock before
+    // choosing it, including when a previous process has not saved state yet.
+    if (!hasStorage(legacy) && !QFileInfo::exists(legacy + ".instance.lock")) return true;
+    legacyLock_ = std::make_unique<QLockFile>(legacy + ".instance.lock");
+    if (!legacyLock_->tryLock(0)) {
+        error_ = QT_TRANSLATE_NOOP("Headless", "This SquadSpeak profile is already running or cannot be locked.");
+        return false;
+    }
+    if (!hasStorage(legacy)) {
+        legacyLock_.reset();
+        return true;
+    }
+    if (hasStorage(clientPath_)) {
+        error_ = QT_TRANSLATE_NOOP("Headless", "Both default server profiles exist. Choose the original profile with --settings-file.");
+        return false;
+    }
+    serverPath_ = legacy;
+    return true;
+}
+
+QString ServerProfile::diagnostic() const {
+    return error_ ? QCoreApplication::translate("Headless", error_) : QString{};
+}
+
+std::optional<TlsIdentity> ServerProfile::loadIdentity(const QString& path) {
+    if (path.isEmpty()) return std::nullopt;
+    const bool fresh = !QFileInfo::exists(serverPath_ + ".channel.json")
+        && !QFileInfo::exists(serverPath_ + ".channel.json.chat")
+        && !QFileInfo::exists(serverPath_ + ".channel.json.chat.sqlite");
+    auto identity = TlsIdentity::loadFile(path, fresh);
+    identityLock_ = std::make_unique<QLockFile>(QFileInfo(path).canonicalFilePath() + ".lock");
+    if (!identityLock_->tryLock(0))
+        throw std::runtime_error(qUtf8Printable(QCoreApplication::translate("Headless", "This identity file is already in use or cannot be locked.")));
+    return identity;
+}
+
+ServerRuntime::ServerRuntime(VoiceSession& session, ServerProfile& profile, const QString& identityPath, bool hostOnly)
+    : ServerRuntime(session, profile.serverPath(), identityPath, profile.loadIdentity(identityPath), hostOnly) {}
+
+ServerRuntime::ServerRuntime(VoiceSession& session, const QString& path, const QString& identityPath,
+                             std::optional<TlsIdentity> identity, bool hostOnly)
+    : license(License::storageDirectory(), License::distributionProduct(), QUrl("https://api.github.com/graphql"), {}, {}, identityPath),
+      channel(session, path + ".channel.json", std::move(identity), QDateTime::currentMSecsSinceEpoch, nullptr, hostOnly), radio(path + ".radio.json") {
+    QObject::connect(&license, &License::changed, &session, [&session, this] { session.setSupporterEnabled(license.active()); });
+    if (!radio.bind(channel)) throw std::runtime_error(qUtf8Printable(QCoreApplication::translate("Headless", "Radio channels could not be initialized.")));
 }
 
 HeadlessController::HeadlessController(QCoreApplication& app, LocalChannel& channel,
@@ -471,7 +545,7 @@ void HeadlessController::process(const QJsonObject& request) {
     const auto command = request.value("command").toString();
     if (command == "help") {
         write(response(command, true, QJsonObject{
-            {"commands", QStringLiteral("status, channels, configure, password, requests, approve, reject, kick, ban, unban, history, chat, radio, license, quit")},
+            {"commands", QStringLiteral("status, channels, configure, password, requests, approve, reject, kick, ban, unban, history, chat, meeting, radio, license, quit")},
             {"channelId", QCoreApplication::translate("Headless", "Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.")},
             {"examples", QJsonArray{
                 QJsonObject{{"command", "channels"}, {"action", "list"}},
@@ -552,7 +626,7 @@ void HeadlessController::process(const QJsonObject& request) {
             {"channels", QJsonValue::fromVariant(channel_.ownedChannels())},
             {"configuration", channel.hostConfiguration()},
             {"passwordProtected", channel.passwordProtected()},
-            {"admissionPolicy", "automatic-except-blocked"},
+            {"admissionPolicy", "approval"},
             {"requestsAllowed", channel.requestsAllowed()}, {"hostClients", QJsonValue::fromVariant(channel.hostClients())},
             {"hostParticipants", QJsonValue::fromVariant(channel.hostParticipants())},
             {"blockedClients", QJsonValue::fromVariant(channel.blockedClients())}, {"radio", player ? player->state() : QString("unavailable")},
@@ -594,7 +668,7 @@ void HeadlessController::process(const QJsonObject& request) {
             operation->deleteLater();
             write(response("password", false, QJsonObject{{"channelId", id}}, QCoreApplication::translate("Headless", "The channel was removed while saving the password.")));
         });
-        if (!channel.setHostPassword(request.value("value").toString())) {
+        if (!channel.manageRoom(id,"password",request.value("value").toString())) {
             delete operation;
             write(response(command, false, {}, channel.status()));
         }
@@ -611,9 +685,7 @@ void HeadlessController::process(const QJsonObject& request) {
     if (command == "kick" || command == "ban" || command == "unban") {
         const auto id = request.value("id").toString();
         if (id.isEmpty()) { write(response(command, false, {}, QCoreApplication::translate("Headless", "id is required."))); return; }
-        bool ok = false;
-        if (command == "kick") ok = channel.kick(id);
-        else ok = channel.setBlocked(id, command == "ban");
+        const bool ok = channel.manageRoom(channel.channelId(),command,id);
         write(response(command, ok, {}, ok ? QString{} : channel.status()));
         return;
     }
@@ -624,6 +696,23 @@ void HeadlessController::process(const QJsonObject& request) {
         const auto ok = channel.sendSystemMessage(text);
         write(response(command, ok, ok ? QJsonValue(QJsonObject{{"delivered", true}, {"text", text}}) : QJsonValue{}, channel.status()));
         return;
+    }
+    if (command=="meeting") {
+        const auto action=request["action"].toString("create");
+        const auto id=channel.channelId();
+        if (action=="revoke") {
+            write(response(command,channel.manageRoom(id,"revoke")));return;
+        }
+        if (action=="dyndns" && request["address"].isString()) {
+            write(response(command,channel.manageRoom(id,"dyndns",request["address"].toString())));return;
+        }
+        auto endpoints=channel.channelAddresses(id);
+        if (request.contains("address")) endpoints.prepend(request["address"].toString());
+        if (action!="create" || request.contains("days") || channel.roomInvitation(id,endpoints).isEmpty()
+            || !channel.manageRoom(id,"meeting")) {
+            write(response(command,false,{},"Invalid meeting request."));return;
+        }
+        write(response(command,true,channel.roomInvitation(id,endpoints)["meeting"].toString()));return;
     }
     if (command == "radio") {
         if (!player) { write(response(command, false, {}, QCoreApplication::translate("Headless", "The channel's radio is unavailable."))); return; }
@@ -827,31 +916,17 @@ int Headless::run(int argc, char** argv) {
     if (!identityPath.isUndefined() && (!identityPath.isString() || identityPath.toString().isEmpty())) {
         qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "identityFile must be a non-empty path."))); return 2;
     }
-    if (settingsFile.isEmpty()) settingsFile = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/server";
-    if (!QDir().mkpath(QFileInfo(settingsFile).absolutePath())) { qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "The settings directory could not be created."))); return 1; }
-    QLockFile lock(settingsFile + ".instance.lock");
-    if (!lock.tryLock(0)) { qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "This SquadSpeak profile is already running or cannot be locked."))); return 1; }
+    ServerProfile profile(settingsFile);
+    if (!profile.acquire()) { qCritical("%s", qUtf8Printable(profile.diagnostic())); return 1; }
     QFile input;
     if (!input.open(stdin, QIODevice::ReadOnly)) { qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "Standard input could not be opened."))); return 1; }
     QFile output;
     if (!output.open(stdout, QIODevice::WriteOnly)) { qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "Standard output could not be opened."))); return 1; }
     try {
-        std::optional<TlsIdentity> identity;
-        std::unique_ptr<QLockFile> identityLock;
-        if (!identityPath.isUndefined()) {
-            const bool fresh = !QFileInfo::exists(settingsFile + ".channel.json")
-                && !QFileInfo::exists(settingsFile + ".channel.json.chat")
-                && !QFileInfo::exists(settingsFile + ".channel.json.chat.sqlite");
-            identity = TlsIdentity::loadFile(identityPath.toString(), fresh);
-            identityLock = std::make_unique<QLockFile>(QFileInfo(identityPath.toString()).canonicalFilePath() + ".lock");
-            if (!identityLock->tryLock(0)) throw std::runtime_error(QT_TRANSLATE_NOOP("Headless", "This identity file is already in use or cannot be locked."));
-        }
-        License license(License::storageDirectory(),
-            License::distributionProduct(), QUrl("https://api.github.com/graphql"), {}, {}, identityPath.toString());
-        QObject::connect(&license, &License::changed, &session, [&] { session.setSupporterEnabled(license.active()); });
-        LocalChannel channel(session, settingsFile + ".channel.json", std::move(identity));
-        RadioPlayer radio(settingsFile + ".radio.json");
-        if (!radio.bind(channel)) throw std::runtime_error(QT_TRANSLATE_NOOP("Headless", "Radio channels could not be initialized."));
+        ServerRuntime server(session, profile, identityPath.toString(), true);
+        auto& license = server.license;
+        auto& channel = server.channel;
+        auto& radio = server.radio;
         HeadlessController controller(app, channel, radio, license, input, output);
         bool startupReady = false, startupAttempted = false;
         const auto startHost = [&] {
@@ -862,7 +937,7 @@ int Headless::run(int argc, char** argv) {
                 qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "Invalid host configuration: %1").arg(channel.status())));
                 app.exit(2); return;
             }
-            if (!channel.initialize(true)) {
+            if (!channel.initialize() || (parser.isSet("owner-id") && !channel.setHeadlessOwner(parser.value("owner-id")))) {
                 qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "Headless host could not start: %1").arg(channel.status())));
                 app.exit(1);
             }

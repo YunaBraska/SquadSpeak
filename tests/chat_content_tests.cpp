@@ -44,7 +44,7 @@ private slots:
         ChatContent content;
         for (const auto& entry : std::array<std::pair<QString, QString>, 4>{{
                 {"joined", "Ari joined."}, {"left", "Ari left."},
-                {"kicked", "Ari was kicked."}, {"banned", "Ari was banned from the channel."}}}) {
+                {"kicked", "Ari was kicked."}, {"banned", "Ari was banned from the room."}}}) {
             QCOMPARE(content.plainText({{"text", "old host wording"},
                 {"event", QVariantMap{{"kind", entry.first}, {"name", "Ari"}}}}), entry.second);
         }
@@ -623,6 +623,28 @@ private slots:
         if (format == "PNG" || format == "WEBP") QCOMPARE(clean.pixelColor(0, 0).alpha(), 128);
         content.clearImage(); QVERIFY(content.preparedImage().isEmpty()); QVERIFY(!content.hasImage());
     }
+#ifndef Q_OS_IOS
+    void closingImageViewCancelsDecodeWithoutBlockingTheNextImage() {
+        QTest::failOnWarning(QRegularExpression("QProcess: Destroyed while process"));
+        QImage image(32, 32, QImage::Format_RGB32);
+        image.fill(Qt::blue);
+        QByteArray png;
+        QBuffer output(&png);
+        QVERIFY(output.open(QIODevice::WriteOnly));
+        QVERIFY(image.save(&output, "PNG"));
+        bool stale = false;
+        {
+            QObject view;
+            QVERIFY(ChatContent::prepare(png, &view, [&](QByteArray, QString) { stale = true; }));
+        }
+        QByteArray decoded;
+        QObject nextView;
+        QVERIFY(ChatContent::prepare(png, &nextView, [&](QByteArray data, QString) { decoded = data; }));
+        QTRY_VERIFY(!decoded.isEmpty());
+        QCOMPARE(ChatContent::sanitizedImageSize(decoded), image.size());
+        QVERIFY(!stale);
+    }
+#endif
     void encodedClipboardImagesRemainOpaqueUntilSentToTheHost() {
         auto* mime = new QMimeData;
         mime->setData("image/png", "invalid PNG source");

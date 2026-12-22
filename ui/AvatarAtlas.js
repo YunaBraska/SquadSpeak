@@ -6,7 +6,7 @@ const speechHold = 240
 function layout(edges, stride = 229, frames = [2, 2, 2]) {
     return { stride: stride, rows: edges.slice(0, -1).map(function(top, row) {
         return { top: top, bottom: edges[row + 1], frames: frames,
-                 duration: row === 1 ? 560 : 700,
+                 duration: row === 1 ? 760 : 900,
                  repeats: row === 1 ? 3 : 1,
                  pause: row === 1 ? 0 : 3800 }
     }) }

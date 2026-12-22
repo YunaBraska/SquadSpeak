@@ -16,15 +16,28 @@ case "$mode" in
         server_pid=
         trap 'if test -n "$server_pid"; then kill "$server_pid" 2>/dev/null || true; fi; rm -rf "$work"' EXIT
         tar -xzf "/output/squadspeak-linux-$(uname -m).tar.gz" -C "$work"
-        ldd "$work/bin/squadspeak" > "$work/runtime-libraries.txt"
-        cat "$work/runtime-libraries.txt"
-        for module in Multimedia Qml Network; do
-            library="libQt6$module.so.6"
+        # Check the whole deployed Qt/FFmpeg closure without development
+        # libraries or an SDK path. Dynamic plugins must resolve too.
+        test ! -e /opt/squad-qt/sdk
+        for library in libQt6Core.so.6.12.1 libQt6Network.so.6.12.1 \
+            libQt6Qml.so.6.12.1 libQt6Multimedia.so.6.12.1 libQt6DBus.so.6 \
+            libavcodec.so.63 libavformat.so.63 libavutil.so.61 libswscale.so.10 libswresample.so.7; do
             test -s "$work/lib/$library"
-            resolved=$(awk -v library="$library" '$1 == library && $2 == "=>" { print $3 }' "$work/runtime-libraries.txt")
-            # The loader may retain bin/../lib from $ORIGIN in its output.
-            test "$(readlink -f "$resolved")" = "$(readlink -f "$work/lib/$library")"
         done
+        for plugin in platforms/libqxcb.so platforms/libqwayland.so platforms/libqoffscreen.so \
+            platformthemes/libqxdgdesktopportal.so multimedia/libffmpegmediaplugin.so sqldrivers/libqsqlite.so; do
+            test -s "$work/plugins/$plugin"
+        done
+        check_libraries() {
+            ldd "$1" > "$work/runtime-libraries.txt"
+            cat "$work/runtime-libraries.txt"
+            if grep -q 'not found' "$work/runtime-libraries.txt"; then return 1; fi
+            awk -v root="$work/" '$1 ~ /^lib(Qt6|avcodec|avformat|avutil|swscale|swresample|icu)/ && $2 == "=>" && index($3, root) != 1 { print "Unbundled runtime:", $0; status=1 } END { exit status }' "$work/runtime-libraries.txt"
+        }
+        check_libraries "$work/bin/squadspeak"
+        check_libraries "$work/bin/squad_image_worker"
+        find "$work/lib" "$work/plugins" "$work/qml" -type f -name '*.so*' > "$work/elf-files"
+        while IFS= read -r library; do check_libraries "$library"; done < "$work/elf-files"
         export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_QUICK_CONTROLS_STYLE=Basic
         export XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" XDG_RUNTIME_DIR="$work/runtime"
         mkdir -m 700 "$XDG_RUNTIME_DIR"
@@ -103,7 +116,9 @@ printf '%s' isolated-ci-keyring | gnome-keyring-daemon --unlock --components=sec
 # Qt excludes sink monitors from microphone enumeration. Remap the silent
 # monitor as an input device so settings tests exercise both device directions.
 pulseaudio --start --exit-idle-time=-1
-pactl load-module module-null-sink sink_name=ci_audio rate=48000 channels=2
+# Use PulseAudio's 50 ms null-sink blocks. The default 2 s blocks can keep a
+# short effect playing past the UI test deadline. PipeWire runs separately.
+pactl load-module module-null-sink sink_name=ci_audio rate=48000 channels=2 norewinds=1
 pactl load-module module-remap-source master=ci_audio.monitor source_name=ci_microphone
 pactl set-default-sink ci_audio
 pactl set-default-source ci_microphone
@@ -203,6 +218,16 @@ until dbus-send --session --print-reply --reply-timeout=1000 --dest=org.freedesk
     sleep 1
 done
 /usr/libexec/xdg-desktop-portal-wlr --loglevel=DEBUG > "$reports/portal-wlr.log" 2>&1 & backend=$!
+# Do not let the desktop portal activate a second wlr process while the
+# explicitly launched backend is still acquiring its D-Bus name.
+attempt=0
+until dbus-send --session --print-reply --reply-timeout=1000 --dest=org.freedesktop.DBus \
+    /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.freedesktop.impl.portal.desktop.wlr | grep -q 'boolean true'; do
+    attempt=$((attempt + 1))
+    test "$attempt" -lt 10 || { cat "$reports/portal-wlr.log"; exit 1; }
+    kill -0 "$backend"
+    sleep 1
+done
 /usr/libexec/xdg-desktop-portal --verbose > "$reports/portal.log" 2>&1 & portal=$!
 attempt=0
 # Checking the name does not activate a competing portal during startup.
@@ -266,13 +291,9 @@ SQUADSPEAK_TEST_INPUT=absent PULSE_SERVER=unix:/tmp/nonexistent-squadspeak-ci \
     > /output/no-input-device.log 2>&1 || result=$?
 cat /output/no-input-device.log
 test "$result" -eq 0
-python3 - <<'CHECK'
-from pathlib import Path
-import re
-for name in ("test-details.log", "no-input-device.log"):
-    if re.search(r"^SKIP\s+:", (Path("/output") / name).read_text(), re.MULTILINE):
-        raise SystemExit(f"A contract was skipped; inspect {name} before accepting this run.")
-CHECK
+set -- /output/test-details.log /output/no-input-device.log
+if test "$mode" = store; then set -- --store "$@"; fi
+python3 /source/tests/check_contracts.py "$@"
 
 # Instrumented and Store test builds are verification artifacts, never direct packages.
 if test "$mode" != release; then exit 0; fi
@@ -281,13 +302,27 @@ cmake --install /tmp/squadspeak-ci-build --prefix /tmp/squadspeak-ci-install
 cmp /source/LICENSE /tmp/squadspeak-ci-install/share/squadspeak/LICENSE
 cmp /source/ui/app.squadspeak.desktop /tmp/squadspeak-ci-install/share/applications/app.squadspeak.desktop
 cmp /source/ui/icons/app.png /tmp/squadspeak-ci-install/share/icons/hicolor/256x256/apps/app.squadspeak.png
-diff -r /source/docs/third-party /tmp/squadspeak-ci-install/share/squadspeak/THIRD_PARTY_NOTICES
+notices=/tmp/squadspeak-ci-install/share/squadspeak/THIRD_PARTY_NOTICES
+# The static notices are shared; the packaged SPDX records come from the
+# exact Linux SDK, as on Windows.
+diff -r --exclude='*.spdx' /source/docs/third-party "$notices"
+for record in "$notices/QT-SBOM/"*.spdx; do
+    cmp "$record" "$SQUADSPEAK_QT_ROOT/sbom/${record##*/}"
+done
+set --
+for library in /tmp/squadspeak-ci-install/lib/libQt6*.so.6.12.1; do
+    module=${library##*/libQt6}; module=${module%.so.6.12.1}
+    set -- "$@" "$module"
+done
+python3 /source/tests/check_dependency_notices.py "$notices" --qt-modules "$@"
 archive="/output/squadspeak-linux-$(uname -m).tar.gz"
 tar -C /tmp/squadspeak-ci-install -czf "$archive" .
-archive_root=/tmp/squadspeak-ci-archive-check
-rm -rf "$archive_root"
-mkdir -p "$archive_root"
-tar -xzf "$archive" -C "$archive_root"
+# The separate Snap job tests a published release. Stage this candidate too,
+# and use that extraction for the installed application checks below.
+snap_project=/tmp/squadspeak-ci-archive-check
+rm -rf "$snap_project"
+sh /source/snap/prepare.sh "${SQUADSPEAK_VERSION:-local}" "$archive" "$snap_project"
+archive_root="$snap_project/package"
 # Exercise the exact published archive with no build-tree library search path.
 env -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH PATH=/usr/bin:/bin \
     XDG_CONFIG_HOME=/tmp/squadspeak-ci-archive-config \

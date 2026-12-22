@@ -8,7 +8,9 @@ planned_channels: [apple-store, fdroid, flathub, google-play, winget]
 <header class="page-heading">
   <p class="eyebrow">Release availability</p>
   <h1>Install SquadSpeak on macOS, Windows or Linux.</h1>
-  <p>Use the Microsoft Store, Scoop or Chocolatey on Windows, Homebrew or OpenDMG on macOS, and Snap or Homebrew on Linux. Direct downloads are available on GitHub.</p>
+  <p>One app lets you open a room or join friends. Download the package for your computer and keep its files together.</p>
+  <p class="actions"><a class="button" href="{{ site.repository }}/releases/latest">Download the latest desktop release</a></p>
+  <p>Looking for the Office and Arcade? Releases through {{ site.last_classic_release }} predate these features. Check the release notes before installing.</p>
 </header>
 
 <section id="microsoft-store" class="install-step">

@@ -160,12 +160,8 @@
             <translation>Изходният обем трябва да е между 0 и 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Усилването на участника трябва да бъде между 0 и 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Силата на звука на участника трябва да бъде между 0 и 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Силата на звука на участника трябва да бъде между 0 и 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Потвърди</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Хостове</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Скорошни</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Получен звук</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Търсене на канали</translation>
+            <source>Search rooms</source>
+            <translation>Търсене на стаи</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>Въведете DNS име, например my-channel.duckdns.org:%1. Вашият рутер или DDNS доставчик поддържа актуален IP адрес; SquadSpeak ще разреши името отново при повторно свързване.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>На рутера на хоста, пренасочете %2 порт %1 към хоста и го разрешете през защитната стена. Задайте парола за канала.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>На рутера на хоста, пренасочете %2 порт %1 към хоста и го разрешете през защитната стена. Задайте парола за стаята.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Ниско</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 д</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 ч</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Океан</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Добавяне в любими</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Премахване от любими</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Радио</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Тема</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Запазен канал</translation>
+            <source>Saved room</source>
+            <translation>Запазен стая</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Каналът е недостъпен</translation>
+            <source>Room unavailable</source>
+            <translation>Стаяът е недостъпен</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Разрешете дистанционно управление</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Намаляване на движението</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Анимирайте портретите</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Все още няма налични канали наблизо.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Все още няма налични стаи наблизо.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Парола за нов канал</translation>
+            <source>New room password</source>
+            <translation>Парола за нов стая</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Вашата парола за канал</translation>
+            <source>Your room password</source>
+            <translation>Вашата парола за стая</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Премахни</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Премахни канал</translation>
+            <source>Remove room</source>
+            <translation>Премахни стая</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>Опитайте отново след %1 секунди</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Добавяне на канал</translation>
+            <source>Add room</source>
+            <translation>Добавяне на стая</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Канал</translation>
+            <source>Room</source>
+            <translation>Стая</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Управление на устройство</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Парола за канала</translation>
+            <source>Room password</source>
+            <translation>Парола за стаята</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>Редактиране на станцията</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Опции за канала</translation>
+            <source>Room options</source>
+            <translation>Опции за стаята</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Новата парола ще влезе в сила при следващото свързване. Свързаните потребители ще запазят връзката си.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Добавяне на канал</translation>
+            <source>Add a room</source>
+            <translation>Добавяне на стая</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Все още няма канали</translation>
+            <source>No rooms yet</source>
+            <translation>Все още няма стаи</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Достъп разрешен</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Очаква се канал</translation>
+            <source>Waiting for your room</source>
+            <translation>Очаква се стая</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>Свързан към гласов чат</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Информация за канала</translation>
+            <source>Room info</source>
+            <translation>Информация за стаята</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Име на канала</translation>
+            <source>Room name</source>
+            <translation>Име на стаята</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>Име на системния бот</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Търсене на близки канали...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Търсене на близки стаи...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1 иска да се присъедини към %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>Идентификатор на канала</translation>
+            <source>Room ID</source>
+            <translation>Идентификатор на стаята</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Създай</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Създайте канал</translation>
+            <source>Host a room</source>
+            <translation>Създайте стая</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Премахване на собствения канал?</translation>
+            <source>Remove own room?</source>
+            <translation>Премахване на собствения стая?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Това изтрива историята, изображенията, разрешенията и настройките за радио на този канал.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Това изтрива историята, изображенията, разрешенията и настройките за радио на тази стая.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>Изтегляне</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Управление на PTT, чата и каналите. Използва се микрофонът на управляваното устройство.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Управление на PTT, чата и стаите. Използва се микрофонът на управляваното устройство.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Свържете другото устройство към някой от каналите си, след което го разрешете тук.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Свържете другото устройство към някой от стаите си, след което го разрешете тук.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Чат</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Игра</translation>
+            <source>Pin to side</source>
+            <translation>Закачане отстрани</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Следваща станция</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Само отборът</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Целият стая</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Офис</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Копиране на покана</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Само локална мрежа</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Достъпът през интернет не е проверен</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Покана</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Публичен</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Покажи адреса</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me вижда вашия IP адрес. Поканите могат да се декодират.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Нова стая</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Премести</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 беше изритан.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 беше блокиран от канала.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 беше блокиран от стаята.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Изпрати</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Каналът е променен. Проверете черновата преди изпращане.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Стаяът е променен. Проверете черновата преди изпращане.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Директорията с настройки не може да се създаде.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Налични са и двата стандартни сървърни профила. Изберете първоначалния профил с --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Този профил на SquadSpeak вече работи или не може да се заключи.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Дистанционното управление беше прекъснато. Последното състояние на бутона е запазено.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Разговорът беше прекъснат, тъй като каналът се промени.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Разговорът беше прекъснат, тъй като стаяът се промени.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Свързвам се отново с устройството, което се управлява. Последното състояние на бутона ще бъде запазено.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Готов за локални канали.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Готов за локални стаи.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Излезте от режима на дистанционно управление, преди да отворите канал.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Излезте от режима на дистанционно управление, преди да отворите стая.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Адресът на канала или идентификаторът на устройството е невалиден.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Адресът на стаята или идентификаторът на устройството е невалиден.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>Локалната памет за разрешения е запълнена.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Неуспешно запазване на разрешенията за канала: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Неуспешно запазване на разрешенията за стаята: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Паролата може да съдържа най-много 1024 байта в кодировка UTF-8 и не трябва да съдържа управляващи символи.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Паролата за канала беше премахната. Разрешенията за устройството остават.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Паролата за стаята беше премахната. Разрешенията за устройството остават.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>Проверката на паролата е в процес. Моля, изчакайте.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Запаметяване на паролата на канала.</translation>
+            <source>Saving room password.</source>
+            <translation>Запаметяване на паролата на стаята.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Проверка на паролата.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Свързано, но не успях да запазя паролата на канала.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Свързано, но не успях да запазя паролата на стаята.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>Идентификацията на устройството все още не е готова.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Не е възможно откриване на локални канали: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Не е възможно откриване на локални стаи: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>Достъпът до устройството на порт %1 е недостъпен: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Личен канал отворен.</translation>
+            <source>Own room opened.</source>
+            <translation>Личен стая отворен.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Личен канал затворен.</translation>
+            <source>Own room closed.</source>
+            <translation>Личен стая затворен.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Канал</translation>
+            <source>Room</source>
+            <translation>Стая</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Добавете този канал, преди да активирате автоматичното присъединяване.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Добавете тази стая, преди да активирате автоматичното присъединяване.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Този канал не е запазен.</translation>
+            <source>This room is not saved.</source>
+            <translation>Тази стая не е запазен.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Невалиден идентификатор на устройство.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Режимът без графичен интерфейс не позволява участие в лични канали.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Режимът без графичен интерфейс не позволява участие в лични стаи.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>Устройството, което се контролира, не е свързано. Последното състояние на бутона е запазено.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Каналът, който се гледа, се е променил. Моля, опитайте отново.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Стаяът, който се гледа, се е променил. Моля, опитайте отново.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>Устройството не предостави валидна информация за достъп.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Устройството е достъпно, но все още не е отворило канал.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Устройството е достъпно, но все още не е отворило стая.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 е разрешен за вашия канал.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 е разрешен за вашия стая.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>Проверява се самоличността на устройството на %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Не може да бъде потвърдена самоличността на канала.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Не може да бъде потвърдена самоличността на стаята.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Самоличността на канала не съвпада.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Самоличността на стаята не съвпада.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>Установява се криптирана връзка.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Не сте свързани към гласов канал.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Не сте свързани към гласов стая.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Паролата не е приета. Моля, проверете я и я въведете отново.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Този канал изисква парола.</translation>
+            <source>This room requires a password.</source>
+            <translation>Тази стая изисква парола.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>Изчаква се одобрение от администратора.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Бяхте премахнати от този канал. Можете да се присъедините отново.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Бяхте премахнати от тази стая. Можете да се присъедините отново.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Блокирани сте от този канал.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Блокирани сте от тази стая.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Това устройство е свързано към канала чрез по-нова връзка.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Това устройство е свързано към стаята чрез по-нова връзка.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>Съобщението не може да бъде изпратено.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Местният канал или съобщението не е готов.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Местният стая или съобщението не е готов.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Събитието на канала не може да бъде запазено: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Събитието на стаята не може да бъде запазено: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>Хостът е зает. Опитай отново след малко.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Всички лични канали използват споделения порт на устройството.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Всички лични стаи използват споделения порт на устройството.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Активен пропуск Supporter позволява до десет собствени канала.</translation>
+            <source>Room limit reached.</source>
+            <translation>Достигнат е лимитът за стаи.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Настройките на личен канал липсват.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Настройките на личен стая липсват.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Данните на канала не можаха да бъдат подготвени за премахване.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Данните на стаята не можаха да бъдат подготвени за премахване.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Не можаха да бъдат създадени данни за съхранение на канала.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Не можаха да бъдат създадени данни за съхранение на стаята.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Каналът е недостъпен</translation>
+            <source>Room unavailable</source>
+            <translation>Стаяът е недостъпен</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Изберете канал от този хост.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Изберете стая от този хост.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Невалиден идентификатор на канал, който притежавате.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Невалиден идентификатор на стая, който притежавате.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Неуспешно изтриване на данните за канала.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Неуспешно изтриване на данните за стаята.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Потребителят съобщи за невалиден списък с канали.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Потребителят съобщи за невалиден списък с стаи.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Разрешенията на канала не могат да бъдат прочетени.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Разрешенията на стаята не могат да бъдат прочетени.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,23 +2632,23 @@
             <translation>Невалидна продължителност на съобщението.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Невалиден списък със собствени канали.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Невалиден списък със собствени стаи.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Невалидно забавяне на заявката.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Невалиден запазен списък с канали.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Невалиден запазен списък с стаи.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Невалиден запазен канал.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Невалиден запазен стая.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>Невалидни запазени блокирания на устройства.</translation>
         </message>
         <message>
@@ -2608,12 +2668,12 @@
             <translation>Невалидни запазени свързвания на адреси.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Невалидна запазена парола за канала.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Невалидна запазена парола за стаята.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Невалидни запазени разрешения на канала.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Невалидни запазени разрешения на стаята.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>Неподдържан аудиокодек</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Говоренето в този канал не е разрешено.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Говоренето в тази стая не е разрешено.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>Настройки</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Канали</translation>
+            <source>Rooms</source>
+            <translation>Стаи</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Увеличаване</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Побиране в екрана</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Първо завърши текущата си игра.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Разрешението за известия не можа да бъде проверено.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Магнит</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Време за рунд</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Време за игра</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Ботовете заемат свободните места при старт.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Завладени</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Клетки</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Сандъци</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Сблъсъци</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Щети</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Победени</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Равенство</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Дуели</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Злато</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Опити</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Попадения</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Острови</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Лоби</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Най-дълга</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Свободно</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Точки</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Импулси</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Реликви</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Спасявания</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Познати</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Започни игра</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Играй отново</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Всеки срещу всеки</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Отбори</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>отбора</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Защити път %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Лисица</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Гигант</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Път %1, място %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Премахни</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Кълн</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Вятър</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Въздух</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Земя</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Въздух и земя</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Строеж</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Кристал %1 · Злато %2 · Точки %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Огън</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Карта на гората</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Скреж</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Ниво %1 · Живот %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Мълния</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Готово</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Продай</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Започни вълна</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Буря</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Подобри · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Вълна %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Построй кула</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Ледена буря</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Скорост</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Обсег</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Зашеметяване</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Отрова</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Здраве</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Докосни + или плъзни между островите.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Сандък %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Избери три карти</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Двойно</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Скрий капан в сандък.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Провери тайно сандък.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Следващият играч отваря два сандъка.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Отвори сандък или първо изиграй карта.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Надникни</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Постави капан</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Обърни</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Обърни реда на игра.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Пропусни</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Пропусни своя ход.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Капан</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Безопасен</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Компас</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Блъф</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Размяна</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Фенер</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Печат</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Подкуп</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Шепот</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Показва половината с по-малко капани. ↔ значи равенство.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Сложи на сандък въпросителна, видима за всички.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Предложи на следващия размяна на карти на сляпо.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Преброй капаните непосредствено вляво и вдясно.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Заключи сандък до следващия си ход.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Плати едно съкровище. Следващият отваря пръв.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Отпаднал играч може да предложи сандък.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Когато останат само капани, се появяват нови сандъци.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Избери тайна дума</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Изчисти</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Познай рисунката</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Буква или дума</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Донеси две реликви у дома</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Разположи корабите си</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Сонар</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Щит</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Примамка</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Една заповед на рунд</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Потопи вражеския флот</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Кораб в съседно поле</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Сонарът насочва един съюзнически изстрел</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Здрави части от кораби и примамки</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Конвой в мъглата</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Задръж ядрото</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Ескорт</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Контролна точка</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Подсказки от отбора</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Щафетно рисуване</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Анимация в две картинки</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Радиокод</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Мост на бурята</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Ехо</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Игри</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Облачна стража</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Здрачна гора</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Островни царства</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Спящо съкровище</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Заплетена следа</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Неонова гоненица</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Лов на реликви</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Спаси думата</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Бърза скица</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Лов с примка</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Територия</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Смяна на кожа</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Щафета</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Награда</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Симбиоза</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Гора на искрите</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Плъзни фигура върху мост</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Пазач</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Скаут</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Медик</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>техник</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Архив</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Консумативи</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>почивка</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Филтрите са чисти</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Високи показания вътре</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Предупреждения от нашия предавател</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Вчерашният билет за ферибот</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Свежи въжета под моста</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Сирената е сигнал за докинг станция</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Растенията отговарят на лабораторни проби</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Цветята съдържат противоотрова</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Първото разцвет отвори въздушния шлюз</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Бункер</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Сектор %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>За какво да използваме останалата енергия?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Обърни въздушния поток</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Отговори на сигнала</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Снабди лабораторията</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Пусни влака</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Релсите още са топли</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Гласове на перон 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Последният влак не потегли</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Две следи съвпадат</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Подай ток към архива</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Спасяване</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Градина</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Клиника</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Антена</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Раница</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Аптечка</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Визьор</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Ръкавици</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Куче · 2 по-малко щети при първо посещение</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Дрон · пази пропуснатите места</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Водач · нужно е едно реле по-малко</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Помогни</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Евакуирай оцелелите</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Намери лек</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Възстанови водоснабдяването</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Възстанови бункера</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Спаси група при SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Посети лагера като медик</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Донеси припаси в бункера</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Построй стая в бункера</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Докосни архива, за да вземеш следа</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Донеси три следи у дома</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Завърти кабелите, за да свържеш двата края</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Подравни върховете на сигнала</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Избягвай червените зони</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Опасността беше в бункера</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Фериботът се върна за нас</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Цветята крият лек</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Последният влак е още тук</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Всички се прибраха</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Убежището издържа</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Следи</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Релета</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Поправки</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Храната свършва. Какво ни чака навън?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Повтори проблясъците</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Запали всички лампи. Всеки ключ променя своята и съседните лампи.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Балансирай двете страни</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Лисица · намира две дажби в лагера</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Архивар · следите не заемат място</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Механик · без щети при релетата</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Завърти</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Постави четири отряда в две линии</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Битките се водят автоматично</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Разруши вражеския замък</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Корабите сами следват маршрутите ти</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Задръж всички острови и победи последния флот</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Строй до пътеката</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Вълната започва, когато всички са готови</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Една звезда, отделни животи за всеки отбор</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Оцелелите вървят по часовниковата стрелка към следващия отбор</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Вражеските кули се нападат взаимно</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Печели последният оцелял</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Управлявай с влачене или стрелките</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Събирай плодове и избягвай опашките</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Печели най-големият резултат</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Движи се, прицели се и натисни, за да маркираш враг</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Събирай енергия и лекувай съюзници</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Допълнителните стъпки и смяната на стихия струват мана</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Избери дума за противник</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>По-малко грешки носят повече точки</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Рисувай, докато другите познават</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Ранният отговор носи повече точки</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Печели отборът с най-висок среден резултат</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Дръж мостовете за точки</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Златният мост носи двойно</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Изпълни мисията и реши загадката</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Две подсказки разкриват отговора</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Печели последният отбор или оцелелите с най-много точки</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Избирайте бонуси за кулите поред. Те се натрупват. Ако пропуснете, играта избира.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Свържи изходите. Завърши път или огради земя, за да си върнеш пазачите.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>Л_с_ца</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Враг</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Бос</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Кристал</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Сборен пункт</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Погранични земи</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Замък</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Казарма</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Конюшня</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Мелница</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Кула</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Работник</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Войник</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Рицар</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Армия</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Дърво</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Докосни свободно поле за строеж</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Обучение или проучване</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Избери войски и докосни целта</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Дъскорезница</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Ковачница</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Магическа кула</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Работилница</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Стрелец</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Маг</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Лечител</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Катапулт</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Статуя</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Още</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 сек. без врагове</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Оставете единица в кръга</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Молив</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Линия</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Правоъгълник</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Елипса</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Текст</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Гума</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Тъмносиньо</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Синьо</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Червено</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Зелено</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Лилаво</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Оранжево</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Отмяна</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Домашни любимци</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Назад</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Да се сподели ли този адрес с всички в тази стая?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Реакции</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Предмети</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Стаи</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Строители</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Проверете размера на стаята, позицията и разрешенията</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Матов</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Гладък</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Грапав</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Гланцов</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Предишна картина</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Следваща картина</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Случайна картина</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Повтори</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Изберете място</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Под</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Стена</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Отгоре</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Килим</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Избор на област</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Владения</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Поле</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Област</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Запази пазача</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Постави пазач</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Свободно</translation>
         </message>
     </context>
 </TS>

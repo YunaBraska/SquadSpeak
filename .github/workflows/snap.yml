@@ -1,4 +1,4 @@
-name: Snap package
+name: "📦 CI · Snap"
 
 on:
   workflow_call:
@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   package:
+    name: "📦 Snap"
     uses: YunaBraska/YunaBraska/.github/workflows/wc_snap_package.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:
       snap_name: squadspeak

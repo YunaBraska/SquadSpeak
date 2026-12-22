@@ -160,12 +160,8 @@
             <translation>Lähtöäänenvoimakkuuden on oltava välillä 0-1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Osallistujan vahvistuksen on oltava välillä 0-2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Osallistujan äänenvoimakkuuden on oltava välillä 0-2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Osallistujan äänenvoimakkuuden on oltava välillä 0-5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Vahvista</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Isännät</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Viimeisimmät</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Vastaanotettu ääni</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Etsi kanavia</translation>
+            <source>Search rooms</source>
+            <translation>Etsi huoneita</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>Jaa DNS-nimi, kuten esimerkiksi my-channel.duckdns.org:%1. Reitittimesi tai DDNS-palveluntarjoajasi pitää IP-osoitteen ajan tasalla; SquadSpeak selvittää nimen uudelleen yhteyden uudelleen muodostamisen yhteydessä.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Isäntäpöytätietokoneen reitittimessä, ohjaa %2-portti %1 isäntäpöytätietokoneeseen ja salli se palomuurin läpi. Aseta kanavalle salasana.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Isäntäpöytätietokoneen reitittimessä, ohjaa %2-portti %1 isäntäpöytätietokoneeseen ja salli se palomuurin läpi. Aseta huonelle salasana.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Matala</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 tuntia</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Meri</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Lisää suosikkeihin</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Poista suosikeista</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radio</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Teema</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Tallennettu kanava</translation>
+            <source>Saved room</source>
+            <translation>Tallennettu huone</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanava ei ole saatavilla</translation>
+            <source>Room unavailable</source>
+            <translation>Huone ei ole saatavilla</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Salli etäkäyttö</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Vähennä liikettä</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Animaatioprofiilit</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Ei lähellä olevia kanavia vielä.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Ei lähellä olevia huoneita vielä.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Uuden kanavan salasana</translation>
+            <source>New room password</source>
+            <translation>Uuden huoneen salasana</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Oman kanavasi salasana</translation>
+            <source>Your room password</source>
+            <translation>Oman huonesi salasana</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Poista</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Poista kanava</translation>
+            <source>Remove room</source>
+            <translation>Poista huone</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>Yritä uudelleen %1 s kuluttua</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Lisää kanava</translation>
+            <source>Add room</source>
+            <translation>Lisää huone</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanava</translation>
+            <source>Room</source>
+            <translation>Huone</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Ohjaa laitetta</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Kanavan salasana</translation>
+            <source>Room password</source>
+            <translation>Huoneen salasana</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>Muokkaa asemaa</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Kanavavaihtoehdot</translation>
+            <source>Room options</source>
+            <translation>Huonevaihtoehdot</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Uusi salasana astuu voimaan seuraavalla yhteydenotolla. Yhdistetyt käyttäjät pysyvät yhteydessä.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Lisää kanava</translation>
+            <source>Add a room</source>
+            <translation>Lisää huone</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Ei kanavia vielä</translation>
+            <source>No rooms yet</source>
+            <translation>Ei huoneita vielä</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Pääsy myönnetty</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Odota kanavaa</translation>
+            <source>Waiting for your room</source>
+            <translation>Odota huonea</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>Yhdistetty äänitoimintoon</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Kanavatiedot</translation>
+            <source>Room info</source>
+            <translation>Huoneetiedot</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Kanavan nimi</translation>
+            <source>Room name</source>
+            <translation>Huoneen nimi</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>Järjestelmän bottinimi</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Etsitään lähellä olevia kanavia...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Etsitään lähellä olevia huoneita...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1 haluaa liittyä %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>Kanavan tunnus</translation>
+            <source>Room ID</source>
+            <translation>Huoneen tunnus</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Luo</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Aloita kanava</translation>
+            <source>Host a room</source>
+            <translation>Aloita huone</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Poista oma kanava?</translation>
+            <source>Remove own room?</source>
+            <translation>Poista oma huone?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Tämä poistaa kanavan historiallisen tiedon, kuvat, käyttöoikeudet ja radiasetukset.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Tämä poistaa huoneen historiallisen tiedon, kuvat, käyttöoikeudet ja radiasetukset.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>Lataa</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT-, chat- ja kanavaohjaimet. Käytössä on ohjattavan laitteen mikrofoni.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT-, chat- ja huoneohjaimet. Käytössä on ohjattavan laitteen mikrofoni.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Yhdistä toinen laite johonkin kanavaasi ja salli se sitten täällä.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Yhdistä toinen laite johonkin huoneasi ja salli se sitten täällä.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Keskustelu</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Peli</translation>
+            <source>Pin to side</source>
+            <translation>Kiinnitä sivulle</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Seuraava asema</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Vain joukkue</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Koko huone</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Toimisto</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Kopioi kutsulinkki</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Vain lähiverkko</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Yhteyttä internetistä ei ole testattu</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Kutsu</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Julkinen</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Näytä osoite</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me näkee IP-osoitteesi. Kutsun koodin voi purkaa.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Uusi huone</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Siirrä</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 potkittiin ulos.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 estettiin kanavalta.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 estettiin huonelta.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Lähetä</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Kanavaa on muutettu. Tarkista luonnos ennen lähettämistä.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Huonea on muutettu. Tarkista luonnos ennen lähettämistä.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Asetuskansiota ei voitu luoda.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Molemmat palvelimen oletusprofiilit ovat olemassa. Valitse alkuperäinen profiili valitsimella --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Tämä SquadSpeak-profiili on jo käynnissä tai sitä ei voi lukita.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Etäohjaus keskeytyi. Viimeinen näppäintila on säilytetty.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Chat-istunto peruttiin, koska kanava muuttui.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Chat-istunto peruttiin, koska huone muuttui.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Yhdistetään ohjattavaan laitteeseen. Viimeinen näppäintila säilytetään.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
+            <source>Ready for local rooms.</source>
             <translation>Valmis paikallisiin kanaviin.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Poistu etäkäyttötilasta ennen kanavan avaamista.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Poistu etäkäyttötilasta ennen huoneen avaamista.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Kanavan osoite tai laitteen tunnistetieto on virheellinen.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Huoneen osoite tai laitteen tunnistetieto on virheellinen.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,7 +1972,7 @@
             <translation>Paikallinen käyttöoikeustietovarasto on täynnä.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
+            <source>Room permissions could not be saved: %1</source>
             <translation>Käyttöoikeuksia ei voitu tallentaa: %1</translation>
         </message>
         <message>
@@ -1920,7 +1980,7 @@
             <translation>Salasana voi sisältää enintään 1024 UTF-8 -tavua, eikä siinä saa olla ohjausmerkkejä.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
+            <source>Room password removed. Device permissions remain.</source>
             <translation>Salasana poistettu. Laitteen käyttöoikeudet säilyvät.</translation>
         </message>
         <message>
@@ -1932,8 +1992,8 @@
             <translation>Salasanan tarkistus on käynnissä. Odota hetki.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Kanavan salasanaa tallennetaan.</translation>
+            <source>Saving room password.</source>
+            <translation>Huoneen salasanaa tallennetaan.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Salasanaa tarkistetaan.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Yhteys muodostettu, mutta kanavan salasanaa ei voitu tallentaa.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Yhteys muodostettu, mutta huoneen salasanaa ei voitu tallentaa.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>Laitteen tunnistus ei ole vielä valmis.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Paikallinen kanavan haku ei ole saatavilla: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Paikallinen huoneen haku ei ole saatavilla: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>Laitteen käyttö portissa %1 ei ole mahdollista: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Oma kanava on avattu.</translation>
+            <source>Own room opened.</source>
+            <translation>Oma huone on avattu.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Oma kanava on suljettu.</translation>
+            <source>Own room closed.</source>
+            <translation>Oma huone on suljettu.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kanava</translation>
+            <source>Room</source>
+            <translation>Huone</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Lisää tämä kanava ennen automaattisen liittymisen käyttöönottoa.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Lisää tämä huone ennen automaattisen liittymisen käyttöönottoa.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Tätä kanavaa ei ole tallennettu.</translation>
+            <source>This room is not saved.</source>
+            <translation>Tätä huonea ei ole tallennettu.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Virheellinen laitteen tunnistetieto.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Päättömtila ei mahdollista henkilökohtaista kanavaan osallistumista.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Päättömtila ei mahdollista henkilökohtaista huonean osallistumista.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>Etäohjattava laite ei ole yhteydessä. Näppäimen viimeinen tila säilytetään.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Kanava on muuttunut. Yritä uudelleen.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Huone on muuttunut. Yritä uudelleen.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>Laite ei raportoinut kelvollista käyttöliittymää.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Laite on tavoitettavissa, mutta se ei ole vielä avannut kanavaa.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Laite on tavoitettavissa, mutta se ei ole vielä avannut huonea.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 on sallittu kanavallesi.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 on sallittu huonellesi.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>Tarkistetaan laitteen tunnistetietoja osoitteessa %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Kanavan tunnistetietoja ei voitu varmistaa.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Huoneen tunnistetietoja ei voitu varmistaa.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Kanavan tunnistetiedot eivät täsmää.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Huoneen tunnistetiedot eivät täsmää.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>Luodaan salattu yhteys.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Et ole liittynyt äänikanavalle.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Et ole liittynyt äänihuonelle.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Salasanaa ei hyväksytty. Tarkista se ja syötä se uudelleen.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Tämä kanava vaatii salasanan.</translation>
+            <source>This room requires a password.</source>
+            <translation>Tämä huone vaatii salasanan.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>Odottetaan isännän hyväksyntää.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Sinut on poistettu tästä kanavasta. Voit liittyä uudelleen.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Sinut on poistettu tästä huonesta. Voit liittyä uudelleen.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Sinut on estetty tältä kanavalta.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Sinut on estetty tältä huonelta.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Tämä laite on kanavassa uudemman yhteyden kautta.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Tämä laite on huonessa uudemman yhteyden kautta.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>Viesti ei voitu lähettää.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Paikallinen kanava tai viesti ei ole vielä valmis.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Paikallinen huone tai viesti ei ole vielä valmis.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Kanavatapahtumaa ei voitu tallentaa: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Huoneetapahtumaa ei voitu tallentaa: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>Isäntä on varattu. Yritä hetken kuluttua uudelleen.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Kaikki omat kanavat käyttävät laitteen jaettua porttia.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Kaikki omat huoneet käyttävät laitteen jaettua porttia.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Aktiivinen Supporter-tilaus mahdollistaa jopa kymmenen omaa kanavaa.</translation>
+            <source>Room limit reached.</source>
+            <translation>Kanavien enimmäismäärä on saavutettu.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Oman kanavan asetukset puuttuvat.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Oman huoneen asetukset puuttuvat.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Kanavatiedot eivät voineet valmistella poistamista.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Huoneetiedot eivät voineet valmistella poistamista.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Kanavan tallennustilaa ei voitu luoda.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Huoneen tallennustilaa ei voitu luoda.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kanava ei ole saatavilla</translation>
+            <source>Room unavailable</source>
+            <translation>Huone ei ole saatavilla</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Valitse kanava tältä palvelimelta.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Valitse huone tältä palvelimelta.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Virheellinen kanava-identiteetti omistajalle.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Virheellinen huone-identiteetti omistajalle.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Kanavan tietoja ei voitu poistaa.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Huoneen tietoja ei voitu poistaa.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Käyttäjä raportoi virheellisen kanavalistan.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Käyttäjä raportoi virheellisen huonelistan.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Kanavan käyttöoikeuksia ei voitu lukea.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Huoneen käyttöoikeuksia ei voitu lukea.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,7 +2632,7 @@
             <translation>Virheellinen viestin voimassaoloaika.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
+            <source>Invalid owned room list.</source>
             <translation>Virheellinen omien kanavien luettelo.</translation>
         </message>
         <message>
@@ -2580,16 +2640,16 @@
             <translation>Virheellinen pyyntöviive.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Virheellinen tallennettu kanavaluettelo.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Virheellinen tallennettu huoneluettelo.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Virheellinen tallennettu kanava.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Virheellinen tallennettu huone.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Virheelliset tallennetut kanavaestot.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Virheelliset tallennetut huoneestot.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2608,12 +2668,12 @@
             <translation>Tallennetut osoitekytkennät ovat virheellisiä.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Tallennettu kanavasalasana on virheellinen.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Tallennettu huonesalasana on virheellinen.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Tallennetut kanavan käyttöoikeudet ovat virheellisiä.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Tallennetut huoneen käyttöoikeudet ovat virheellisiä.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>Äänikoodekkia ei tueta</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Tällä kanavalla ei saa puhua.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Tällä huoneessa ei saa puhua.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>Asetukset</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Kanavat</translation>
+            <source>Rooms</source>
+            <translation>Huoneet</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Lähennä</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Sovita näyttöön</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Pelaa nykyinen pelisi ensin loppuun.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Ilmoituslupaa ei voitu tarkistaa.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Magneetti</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Kierrosaika</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Peliaika</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Botit täyttävät vapaat paikat alussa.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Valtaukset</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Kennot</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Arkkuja</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Törmäykset</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Vahinko</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Voitettu</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Tasapeli</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Kaksintaistelut</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Kulta</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Arvaukset</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Osumat</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Saaret</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Aula</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Pisin</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Vapaa</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Pisteet</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Pulssit</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Jäänteet</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Pelastukset</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Ratkaistu</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Aloita peli</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Pelaa uudelleen</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Kaikki vastaan kaikki</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Joukkueet</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>joukkuetta</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Puolusta reittiä %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Kettu</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Jätti</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Reitti %1, paikka %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Poista</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Verso</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Tuuli</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Ilma</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Maa</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Ilma ja maa</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Rakennusvaihe</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Kristalli %1 · Kulta %2 · Pisteet %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Tuli</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Metsäkartta</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Pakkanen</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Taso %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Salama</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Valmis</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Myy</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Aloita aalto</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Myrsky</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Paranna · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Aalto %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Rakenna torni</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Jäämyrsky</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Nopeus</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Kantama</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Tainnutus</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Myrkky</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Terveys</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Napauta + tai vedä saarten välillä.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Arkku %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Valitse kolme korttia</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Tupla</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Kätke ansa arkkuun.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Tutki arkku salaa.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Seuraava pelaaja avaa kaksi arkkua.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Avaa arkku tai pelaa ensin kortti.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Kurkista</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Aseta ansa</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Käännä</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Käännä pelisuunta.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Ohita</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Ohita vuorosi.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Ansa</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Turvallinen</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Kompassi</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Hämäys</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Vaihto</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Lyhty</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Sinetti</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Lahjus</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Kuiskaus</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Näyttää puolen, jolla on vähemmän ansoja. ↔ on tasapeli.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Merkitse arkku kaikille näkyvällä kysymysmerkillä.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Tarjoa seuraavalle sokkona tehtävää kortinvaihtoa.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Laske ansat heti vasemmalla ja oikealla.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Lukitse arkku seuraavaan vuoroosi asti.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Maksa yksi aarre. Seuraava avaa ensin.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Pudonnut pelaaja voi suositella arkkua.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Kun jäljellä on vain ansoja, saat uudet arkut.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Valitse salainen sana</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Tyhjennä</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Arvaa piirros</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Kirjain tai sana</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Tuo kaksi muinaisjäännöstä kotiin</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Sijoita laivasi</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Kaikuluotain</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Kilpi</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Harhautin</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Yksi käsky kierroksessa</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Upota vihollisen laivasto</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Laiva viereisessä ruudussa</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Kaikuluotain ohjaa yhden joukkuetoverin laukauksen</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Ehjät laivanosat ja harhauttimet</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Sumusaattue</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Pidä ydin hallussa</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Saatto</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Hallintapiste</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Joukkueen vihjeet</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Piirustusviesti</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Plärä</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Radiokoodi</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Myrskysilta</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Kaiku</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Pelit</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Pilvivahti</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Hämärämetsä</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Saarivaltakunnat</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Nukkuva aarre</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Sotkupolku</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Neonhippa</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Muinaisjahti</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Pelasta sana</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Pikapiirros</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Silmukkajahti</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Aluevaltaus</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Nahanluonti</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Viesti</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Palkkio</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Symbioosi</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Kipinälehto</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Vedä hahmo sillalle</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Vartija</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Scout</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Medic</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Teknikko</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Arkisto</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Tarvikkeet</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Lepo</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Suodattimet puhtaat</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Korkeat lukemat sisällä</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Varoitukset lähettimeltämme</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Eilisen lauttalippu</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Tuoreet köydet sillan alla</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Sireeni on telakointisignaali</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Kasvit vastaavat laboratorionäytteitä</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Kukat sisältävät vastalääkettä</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Ensimmäinen kukinta avasi ilmalukon</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Bunkkeri</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Sektori %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Mihin käytetään jäljellä oleva sähkö?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Käännä ilmavirta</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Vastaa signaaliin</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Huolla laboratorio</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Käynnistä juna</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Kiskot ovat yhä lämpimät</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Ääniä laiturilla 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Viimeinen juna ei koskaan lähtenyt</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Kaksi vihjettä sopii yhteen</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Kytke arkistoon virta</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Pelastus</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Puutarha</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Klinikka</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Antenni</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Reppu</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Ensiapu</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Visiiri</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Käsineet</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Koira · 2 vähemmän vahinkoa ensi käynnillä</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drooni · suojaa ohitettuja paikkoja</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Opas · yksi rele vähemmän tarvitaan</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Auta</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Evakuoi selviytyjät</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Löydä parannuskeino</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Palauta vedenjakelu</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Rakenna bunkkeri uudelleen</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Pelasta ryhmä SOS-paikasta</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Käy leirillä lääkärinä</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Tuo tarvikkeet bunkkeriin</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Rakenna huone bunkkeriin</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Kerää vihje napauttamalla arkistoa</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Tuo kolme vihjettä kotiin</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Käännä kaapeleita yhdistääksesi molemmat päät</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Sovita signaalin huiput yhteen</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Vältä punaisia alueita</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Vaara oli bunkkerin sisällä</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Lautta palasi hakemaan meitä</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Kukissa on parannuskeino</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Viimeinen juna on yhä täällä</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Kaikki pääsivät kotiin</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Suoja kestää</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Vihjeet</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Releet</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Korjaukset</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Ruoka loppuu pian. Mikä meitä odottaa ulkona?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Toista valonvälähdykset</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Sytytä kaikki lamput. Jokainen kytkin vaihtaa oman ja viereisten lamppujen tilan.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Tasapainota molemmat puolet</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Kettu · löytää kaksi annosta leiriltä</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Arkistonhoitaja · vihjeet eivät vie tilaa</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Mekaanikko · ei vahinkoa releillä</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Kierrä</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Aseta neljä yksikköä kahdelle kaistalle</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Taistelut käydään automaattisesti</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Tuhoa vihollisen linna</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Laivat seuraavat reittejäsi automaattisesti</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Pidä kaikki saaret ja kukista viimeinen laivasto</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Rakenna polun viereen</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Aalto alkaa, kun kaikki ovat valmiita</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Yksi tähti, omat elämät jokaisella joukkueella</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Selviytyjät kulkevat myötäpäivään seuraavan joukkueen luo</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Vihollistornit hyökkäävät toistensa kimppuun</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Viimeinen selviytyjä voittaa</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Ohjaa vetämällä tai nuolinäppäimillä</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Kerää hedelmiä ja vältä häntiä</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Eniten pisteitä saanut voittaa</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Liiku, tähtää ja merkitse vastustaja napauttamalla</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Kerää energiaa ja paranna liittolaisia</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Lisäaskeleet ja elementtien vaihdot maksavat manaa</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Valitse sana vastustajalle</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Vähemmät virheet tuovat enemmän pisteitä</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Piirrä, kun muut arvaavat</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Arvaa aikaisin saadaksesi enemmän pisteitä</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Suurimman keskiarvon joukkue voittaa</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Pidä sillat saadaksesi pisteitä</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Kultainen silta lasketaan kaksinkertaisena</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Suorita tehtävä ja ratkaise pulma</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Kaksi vihjettä paljastaa vastauksen</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Viimeinen joukkue tai eniten pisteitä saanut selviytyjä voittaa</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Valitkaa tornibonukset vuorotellen. Ne kasautuvat. Jos ohitat vuorosi, peli valitsee.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Yhdistä sopivat päät. Viimeistele reitit tai ympäröi maa-alueet saadaksesi vartijat takaisin.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>K_ttu</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Vihollinen</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Pomo</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Kristalli</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Kokoontumispaikka</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Rajamaat</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Linna</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Kasarmi</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Talli</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Mylly</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Torni</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Työläinen</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Sotilas</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Ritari</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Armeija</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Puu</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Rakenna napauttamalla vapaata ruutua</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Koulutus tai tutkimus</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Valitse joukot ja napauta kohdetta</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Saha</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Paja</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Velhotorni</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Verstas</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Jousiampuja</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Velho</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Parantaja</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Katapultti</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Patsas</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Lisää</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s ilman vihollisia</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Pidä yksikkö ympyrässä</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Kynä</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Viiva</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Suorakulmio</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Ellipsi</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Teksti</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Pyyhekumi</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Tummansininen</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Sininen</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Punainen</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Vihreä</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Violetti</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Oranssi</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Kumoa</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Lemmikit</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Takaisin</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Jaetaanko tämä osoite kaikille tässä huoneessa?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Reaktiot</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Esineet</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Huoneet</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Rakentajat</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Tarkista huoneen koko, sijainti ja käyttöoikeudet</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Matta</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Sileä</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Karhea</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Kiiltävä</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Edellinen kuva</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Seuraava kuva</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Satunnainen kuva</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Tee uudelleen</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Valitse paikka</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Lattia</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Seinä</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Päälle</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Matto</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Valitse alue</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Omistus</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Ruutu</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Alue</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Säästä vartija</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Aseta vartija</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Vapaa</translation>
         </message>
     </context>
 </TS>

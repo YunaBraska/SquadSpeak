@@ -1,3 +1,4 @@
 "NSMicrophoneUsageDescription" = "SquadSpeak yana amfani da makirufo da ka zaba don tattaunawar murya da dubawar makirufo.";
 "NSLocalNetworkUsageDescription" = "SquadSpeak yana gano tashoshi kuma yana hade da su a cibiyar sadarwarka ta gida.";
 "NSAudioCaptureUsageDescription" = "SquadSpeak yana amfani da sautin lasifika a cikin na'ura don rage amon makirufo. Ba a taɓa adana ko raba wannan abin tunani ba.";
+"NSMotionUsageDescription" = "SquadSpeak yana amfani da karkatar na’urar a cikin na’urar don motsa haske da bango a wasanni.";

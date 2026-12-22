@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import "ArcadeInfo.js" as Info
 
 Pane {
     id: root
@@ -11,6 +12,44 @@ Pane {
     property string hostId: ""
     property string gameId: ""
     property var game: ({})
+    // Bind the live roles so a loaded lobby follows a change of game.
+    readonly property color surface: {
+        switch(root.game.arcade ? root.game.game : "elements") {
+        case "convoy":return "#0c2536"
+        case "islands":return "#0f303b"
+        case "forest":case "frontier":case "funken":return "#122e2b"
+        case "loot":case "relic":case "word":return "#291d34"
+        case "neon":case "trail":case "storm":return "#181c36"
+        default:return Theme.gameBar
+        }
+    }
+    readonly property color accent: {
+        switch(root.game.arcade ? root.game.game : "elements") {
+        case "convoy":return "#72efdf"
+        case "echo":case "frontier":case "loot":return "#ffcf84"
+        case "word":case "relic":return "#ffb586"
+        case "neon":case "trail":case "storm":return "#ceaaff"
+        case "elements":case "cloud":case "islands":return "#85d7ff"
+        default:return "#81e7ba"
+        }
+    }
+    readonly property color ink: "#f0f7fa"
+    readonly property color muted: "#b9ced9"
+    readonly property color divider: Qt.tint(surface,Qt.alpha(accent,.35))
+    palette.window: surface
+    palette.windowText: ink
+    palette.buttonText: ink
+    palette.text: ink
+    palette.alternateBase: surface
+    palette.base: Qt.tint(surface, "#38000a13")
+    palette.button: Qt.tint(surface,Qt.alpha(accent,.12))
+    palette.mid: divider
+    palette.light: divider
+    palette.highlight: accent
+    palette.highlightedText: "#0c1a28"
+    palette.placeholderText: muted
+    palette.dark: muted
+    palette.link: accent
     property string identity: ""
     property int selected: -1
     property int core: -1
@@ -18,17 +57,26 @@ Pane {
     property string actionError: ""
     property var pendingDeparture: null
     property var cancelledDeparture: null
-    property bool departureHasOpponent: false
     property bool dismissOnFinish: false
+    property string pendingResultId: ""
     property var gameMembers: ({})
     property bool animatedAvatars: true
     property double animationTime: 0
     property var memberLevel: function(id) { return 0 }
     signal activated()
     signal closed()
-    signal feedbackRequested(string kind)
+    signal feedbackRequested(string kind, real pan)
+    function feedback(kind, pan=0) { feedbackRequested(kind,pan) }
+    function elementContact(field, kind, point) {
+        if (!visible || !participant || width <= 0) return
+        const local = field.mapToItem(root, point.x, point.y)
+        feedback(kind, Math.max(-1, Math.min(1, 2 * local.x / width - 1)))
+    }
+    readonly property alias speakerSlot: speakerSlot
+    property bool canControlRadio: false
+    signal radioRequested(string channelId)
     readonly property bool shortWide: width > height * 1.5 && height < 430
-    readonly property bool canAddComputer: game.phase === "waiting" && players.length === 1 && game.owner === identity
+    readonly property bool canAddComputer: !game.arcade && game.phase === "waiting" && players.length === 1 && game.owner === identity
     component PlayerAvatar: VoiceAvatar {
         readonly property var profile: root.member(identity)
         systemMessage: !!(root.players.find(p => p.id === identity) || {}).computer
@@ -42,7 +90,8 @@ Pane {
         music: !!profile.music; provider: profile.provider || ""
     }
     readonly property var players: game.players || []
-    readonly property var me: players.find(p => p.id === identity) || ({})
+    readonly property int localSeat: players.findIndex(p => p.id === identity)
+    readonly property var me: players[localSeat] || ({})
     readonly property bool participant: !!me.id
     readonly property bool playing: ["waiting", "preparing", "playing", "duel"].includes(game.phase)
     readonly property bool settingUp: participant && !me.ready && ["waiting", "preparing"].includes(game.phase)
@@ -63,17 +112,17 @@ Pane {
         : myTurn ? qsTranslate("GamePane", "Your turn") : game.phase === "playing" ? qsTranslate("GamePane", "%1's turn").arg(name(game.turn)) : qsTranslate("GamePane", "Waiting for the other player")
     implicitWidth: 320; implicitHeight: 0
     padding: 0
-    background: Rectangle {
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.dark ? "#132d32" : "#f4ecd9" }
-            GradientStop { position: 1; color: Theme.dark ? "#102220" : "#dbe5d7" }
-        }
-    }
-    function name(id) { if ((players.find(p => p.id === id) || {}).computer) return qsTranslate("GamePane", "Computer"); return member(id).name || (players.find(p => p.id === id) || {}).name || "" }
+    background: Rectangle {color: root.surface}
+    function name(id) { if (!game.arcade && (players.find(p => p.id === id) || {}).computer) return qsTranslate("GamePane", "Computer"); return member(id).name || (players.find(p => p.id === id) || {}).name || "" }
     function member(id) { return roster.find(p => p.id === id) || gameMembers[id] || ({}) }
     function avatar(id) { const p = member(id); return p.avatarId || p.avatar || (id === network.ownId ? voice.avatar : "mossling") }
     function remaining(id) { return (game.board || []).filter(p => p.owner === id).length }
     function captured(id) { const opponent = players.find(p => p.id !== id); return opponent ? 14 - remaining(opponent.id) : 0 }
+    function marksTurn(player, field) {
+        if (!player?.id) return false
+        if (game.phase === "duel") return needsChoice(player.id) && !player.chosen
+        return game.phase === "playing" && (field.effectRunning ? field.motion.attacker : game.turn) === player.id
+    }
     function needsChoice(id) {
         const piece = attacker.owner === id ? attacker : defender.owner === id ? defender : ({})
         return game.phase === "duel" && (piece.kind === "neutral"
@@ -89,6 +138,8 @@ Pane {
         if (!gameId) return
         const previous = game
         game = network.gameView(hostId, gameId, identity)
+        if (previous.arcade && !participant) { clearView(); closed(); return }
+        if (game.arcade && previous.phase === "playing" && game.phase === "playing" && game.game !== "elements") return
         const known = Object.assign({}, gameMembers)
         // Qt's list-backed maps can refer to another row after a participant leaves.
         for (const player of players) { const profile = roster.find(p => p.id === player.id); if (profile) known[player.id] = Object.assign({}, profile) }
@@ -97,20 +148,26 @@ Pane {
         else if (game.error) core = -1
         if (!myTurn) selected = -1
         const battle = game.lastBattle || ({})
-        const outcome = JSON.stringify(battle), newBattle = battle.number && outcome !== JSON.stringify(previous.lastBattle || ({}))
+        const newBattle = battle.number && (battle.number !== previous.lastBattle?.number
+                                             || battle.effect !== previous.lastBattle?.effect)
         if (visible && participant && previous.id === game.id) {
-            if (newBattle) {
-                if (["tie", "choose"].includes(battle.effect)) { if (choosing) feedbackRequested("game-choose") }
-                else feedbackRequested(battle.effect === "capture" ? "piece-core" : "game-" + battle.effect)
-            }
-            if (game.phase !== previous.phase && ["finished", "cancelled"].includes(game.phase))
-                feedbackRequested(game.phase === "finished" && game.winner === identity ? "game-win" : "game-end")
-            else if (!newBattle && game.phase === "playing" && (previous.phase !== "playing" || game.round !== previous.round))
-                feedbackRequested("game-move")
+            if (game.arcade && previous.phase === "waiting" && game.phase !== "waiting" && playing)
+                feedback("game-start")
+            if (newBattle && choosing && ["tie", "choose"].includes(battle.effect)) feedback("game-choose")
+            if (game.phase !== previous.phase && game.phase === "finished") {
+                pendingResultId = game.id
+            } else if (game.game === "elements" && !newBattle && game.phase === "playing" && (previous.phase !== "playing" || game.round !== previous.round))
+                feedback("game-move")
         }
         if (dismissOnFinish && !playing) finishClose()
     }
+    onVisibleChanged: {
+        if (!visible) { pendingResultId = ""; help.close() }
+        else if (game.arcade) Qt.callLater(refresh)
+    }
+    onPlayingChanged: if (!playing) help.close()
     function clearView() {
+        pendingResultId = ""
         if (computerConfirmation.opened) computerConfirmation.reject()
         if (departure.opened) departure.reject()
         help.close()
@@ -127,16 +184,16 @@ Pane {
         refresh()
         activated()
     }
-    function pick(cell) {
+    function pick(cell, sourceBoard) {
         const piece = (game.board || [])[cell] || ({})
         if (settingUp) {
             if (piece.owner !== identity || core >= 0 || cell === trap) return
-            if (trap < 0) { trap = cell; feedbackRequested("piece-trap") }
-            else { core = cell; feedbackRequested("piece-core"); if (!act("setup", {core: core, trap: trap})) core = -1 }
+            if (trap < 0) { trap = cell; feedback("piece-trap") }
+            else { core = cell; feedback("piece-core"); if (!act("setup", {core: core, trap: trap})) core = -1 }
         } else if (myTurn) {
             if (piece.owner === identity && ["neutral", "fire", "water", "ice"].includes(piece.kind)) {
-                selected = cell; feedbackRequested("piece-" + piece.kind)
-            } else if (board.legal(cell)) { act("move", {from: selected, to: cell}); selected = -1 }
+                selected = cell; feedback("piece-" + piece.kind)
+            } else if ((sourceBoard || board).legal(cell)) { act("move", {from: selected, to: cell}); selected = -1 }
         }
     }
     function confirmDeparture(action, cancelled, activity, actor) {
@@ -145,10 +202,16 @@ Pane {
         if (!["waiting", "preparing", "playing", "duel"].includes(target.phase)
             || !participants.some(p => p.id === player)) { action(); return }
         if (cancelledDeparture) cancelledDeparture()
-        departureHasOpponent = participants.length > 1
+        // A voice switch may concern a different match than the one in this pane.
+        // Set the prompt once, while closed, instead of relaying every board resize.
+        departure.contentItem.text = target.arcade ? "" : participants.length>1 ?
+            qsTranslate("GamePane", "Leaving gives the other player the win.") :
+            qsTranslate("GamePane", "Cancel this invitation?")
         pendingDeparture = action
         cancelledDeparture = cancelled || null
-        activated(); if (!departure.opened) departure.open()
+        // This may come from another room's chat. Navigation belongs to the
+        // accepted action, so cancelling never has to reconstruct that view.
+        if (!departure.opened) departure.open()
     }
     function finishClose() {
         if (playing) return
@@ -166,6 +229,7 @@ Pane {
     }
     Connections {
         target: root.network
+        function onGameUpdated() { if (root.game.arcade && root.visible) root.refresh() }
         function onChatChanged() { root.refresh() }
         function onRemoteChanged() {
             const actor = root.network.remoteMode ? root.network.remoteView.ownId : root.network.ownId
@@ -178,14 +242,184 @@ Pane {
         }
     }
     Item {
-        anchors.fill: parent; anchors.margins: 8
+        anchors.fill: parent
+        Rectangle {
+            id:headerWash
+            width: parent.width; height: gameHeader.height
+            // The same space carries turn ownership in every turn-based game.
+            // Simultaneous games keep the scene colour until a turn is assigned.
+            readonly property color cue: actorRow.visible ? (actorIcon.mine ? "#ffd582" : Info.playerColor(gameHeader.actor))
+                                                         : root.palette.highlight
+            gradient:Gradient {
+                orientation:Gradient.Horizontal
+                GradientStop { position:0; color:Qt.tint(root.palette.window,Qt.alpha(headerWash.cue,actorRow.visible?.22:.12)) }
+                GradientStop { position:.66; color:root.palette.window }
+                GradientStop { position:1; color:root.palette.base }
+            }
+            Rectangle {
+                anchors.bottom:parent.bottom
+                width:parent.width;height:actorRow.visible?2:1
+                gradient:Gradient {
+                    orientation:Gradient.Horizontal
+                    GradientStop {position:0;color:Qt.alpha(headerWash.cue,.22)}
+                    GradientStop {position:.14;color:headerWash.cue}
+                    GradientStop {position:1;color:"transparent"}
+                }
+            }
+        }
+        component GameAction: StudioButton {
+            id: button
+            implicitHeight: root.height<410 && root.width<360 ? 38 : Theme.touchTarget
+            implicitWidth: implicitHeight
+            quiet: true
+            contentItem: Glyph {
+                symbol: button.glyph
+                color: button.destructive ? "#ffacac" : root.ink
+            }
+            padding: (implicitHeight-18)/2
+            background: Rectangle {
+                radius:Theme.controlRadius
+                color:button.down || button.hovered ? Qt.alpha(root.ink,.14) : "transparent"
+                border.width:button.visualFocus?2:0; border.color:root.ink
+            }
+        }
         RowLayout {
             id: gameHeader
+            spacing: 2
             width: parent.width
             z: 2
-            ActionButton { objectName: "gameInfo"; text: qsTranslate("GamePane", "Information"); glyph: "info"; iconOnly: true; flat: true; onClicked: help.open() }
-            Item { Layout.fillWidth: true }
-            ActionButton { objectName: "gameLeave"; destructive: root.playing; text: root.playing ? qsTranslate("GameCard", "Leave") : qsTranslate("Channels", "Close"); glyph: "leave"; iconOnly: true; flat: true; onClicked: root.close() }
+            GameAction {
+                objectName: "gameInfo"
+                visible: !!root.network.arcadeRules[root.game.game]?.board
+                text: qsTranslate("GamePane", "Information")
+                glyph: "info"; iconOnly: true; flat: true
+                focusPolicy: Qt.TabFocus
+                onClicked: help.open()
+            }
+            readonly property int actor: {
+                if (!root.game.arcade || root.game.phase!=="playing") return -1
+                const d=root.game.data || {}
+                switch (root.game.game) {
+                case "elements": return root.players.findIndex(p=>p.id===root.game.turn)
+                case "loot": return Info.lootActor(d)
+                case "forest": {
+                    const offer=d.offers?.[root.me.team]
+                    return d.phase==="build" && offer?.[3]<0 ? offer[0] : -1
+                }
+                case "echo": case "funken": case "relic": return d.turn ?? -1
+                default: return -1 // Simultaneous play or roles shown together above the board.
+                }
+            }
+            Label {
+                visible: !actorRow.visible || root.width>=625
+                color: root.ink; font.bold: true
+                Layout.maximumWidth: Math.max(50,root.width*(actorRow.visible ? .33 : .55))
+                elide:Text.ElideRight; text: Info.title(root.game.arcade ? root.game.game : "elements")
+            }
+            RowLayout {
+                id: actorRow
+                visible:gameHeader.actor>=0 && gameHeader.actor<root.players.length
+                Layout.fillWidth:true; Layout.minimumWidth:36
+                Layout.leftMargin:5; spacing:9
+                ArcadeAvatar {
+                    id: actorIcon
+                    objectName:"arcadeTurnAvatar"
+                    pane:root; seat:gameHeader.actor
+                    turnMarker:actorRow.visible
+                    Accessible.name:Info.turnLabel(root.players,root.localSeat,seat)
+                    Layout.preferredWidth:root.height<410 ? 22 : 26
+                    Layout.preferredHeight:Layout.preferredWidth
+                    onSeatChanged: if(seat>=0 && visible && !Theme.reducedMotion) handover.restart()
+                    NumberAnimation {id:handover; target:actorIcon; property:"scale"; from:.72; to:1; duration:320; easing.type:Easing.OutBack}
+                }
+                Label {
+                    color:actorIcon.mine ? "#ffdc76" : root.ink
+                    text:actorIcon.name; font.bold:true; textFormat:Text.PlainText
+                    Layout.fillWidth:true; Layout.minimumWidth:0; elide:Text.ElideRight
+                }
+            }
+            Label {
+                visible: !!root.game.arcade && root.game.game==="elements" && (root.game.phase==="duel" || root.game.phase==="preparing")
+                Layout.fillWidth:true; elide:Text.ElideRight; color:root.ink
+                textFormat:Text.PlainText; text:root.statusText
+            }
+            Item { visible:!actorRow.visible; Layout.fillWidth: true }
+            // The vacant turn slot in simultaneous games carries the live score.
+            // Keep the full playfield and use the same units as the result table.
+            Glyph {
+                objectName:"arcadeObjective"
+                visible:progress.visible && (progress.squad || root.game.game==="islands")
+                symbol:"flag";color:root.ink;Accessible.ignored:true
+                Layout.preferredWidth:progress.font.pixelSize;Layout.preferredHeight:progress.font.pixelSize
+            }
+            Label {
+                id: progress
+                objectName:"arcadeProgress"
+                visible:text.length>0
+                Layout.rightMargin:4; Layout.minimumWidth:implicitWidth
+                color:root.ink; font.bold:true
+                font.pixelSize:Theme.fontSize(root.width<440 ? 13 : 15)
+                textFormat:Text.PlainText
+                readonly property bool squad:root.game.game==="neon"
+                readonly property bool cloud:root.game.game==="cloud"
+                readonly property int defeated:cloud ? root.game.data?.kills?.[root.localSeat] ?? 0 : 0
+                readonly property int points:!visibleGame ? 0 : squad ?
+                    root.players.reduce((n,p)=>p.team===root.me.team?n+p.score:n,0) : (root.me.score||0)
+                readonly property bool visibleGame:root.game.phase==="playing" &&
+                    ["cloud","storm","frontier","neon","islands"].includes(root.game.game)
+                text:{
+                    if(!visibleGame)return ""
+                    const d=root.game.data
+                    if(squad)return d?.goal ? points+"/"+d.goal : ""
+                    if(root.game.game==="islands")return points+"/"+(d?.ports?.length||0)
+                    return cloud ? "♜ "+points+"   ⚔ "+defeated : "★ "+points
+                }
+                Accessible.name:cloud ? qsTranslate("ArcadePane","Damage")+" "+points+", "+
+                    qsTranslate("ArcadePane","Defeated")+" "+defeated :
+                    (squad?Info.teamName(root.game.id,root.me.team)+" ":"")+
+                    (root.game.game==="islands"?qsTranslate("ArcadePane","Islands"):
+                    qsTranslate("ArcadePane","Points"))+" "+text
+                onPointsChanged:if(visible && !Theme.reducedMotion)scorePulse.restart()
+                SequentialAnimation {
+                    id:scorePulse
+                    NumberAnimation {target:progress;property:"scale";to:1.13;duration:110;easing.type:Easing.OutQuad}
+                    NumberAnimation {target:progress;property:"scale";to:1;duration:230;easing.type:Easing.InOutQuad}
+                }
+            }
+            GameAction {
+                objectName: "gameRadio"
+                visible: root.canControlRadio
+                text: qsTranslate("Channels","Radio")
+                glyph: "music"; iconOnly: true; flat: true
+                onClicked: root.radioRequested(root.hostId)
+            }
+            GameAction {
+                objectName: "arcadeZoom"
+                readonly property var camera: (arcade.item as ArcadePane)?.camera
+                visible: !!camera
+                iconOnly: true; flat: true
+                glyph: camera?.enlarged ? "fit" : "magnify"
+                text: camera?.enlarged ? qsTr("Fit to screen") : qsTr("Zoom in")
+                onClicked: camera.toggle()
+            }
+            GameAction { objectName: "gameLeave"; destructive: root.playing; text: root.playing ? qsTranslate("GameCard", "Leave") : qsTranslate("Channels", "Close"); glyph: "leave"; iconOnly: true; flat: true; onClicked: root.close() }
+        }
+        Loader {
+            id: arcade
+            active: !!root.game.arcade
+            focus: active
+            anchors { top: gameHeader.bottom; topMargin: 0; left: parent.left; right: parent.right; bottom: gameError.visible ? gameError.top : parent.bottom }
+            sourceComponent: ArcadePane { pane: root }
+        }
+        Item {
+            id: speakerSlot
+            // Overlay the playfield without stealing taps, camera gestures or keyboard focus.
+            z: 10
+            enabled: false
+            x: 8
+            y: arcade.y + 4 + ((arcade.item as ArcadePane)?.speakerTop ?? 40)
+            width: Math.max(0, parent.width - 16)
+            height: Math.max(0, parent.height - y)
         }
         RowLayout {
             id: gamePlayers
@@ -193,17 +427,16 @@ Pane {
             y: root.shortWide ? (parent.height - height) / 2 : gameHeader.height + 4
             spacing: root.shortWide ? board.width + 20 : 12
             z: 1
-            visible: !["finished", "cancelled"].includes(root.game.phase) || board.effectRunning
+            visible: !root.game.arcade && (!["finished", "cancelled"].includes(root.game.phase) || board.effectRunning)
             Repeater {
-                model: 2
+                model: root.game.arcade ? 0 : 2
                 ColumnLayout {
                     id: playerHud
                     required property int index
                     objectName: "gamePlayer_" + index
                     readonly property var player: root.players[index] || ({})
-                    readonly property bool highlighted: !!player.id && (root.game.phase === "playing" ? root.game.turn === player.id
-                        : root.game.phase === "duel" ? root.needsChoice(player.id) && !player.chosen
-                        : ["waiting", "preparing"].includes(root.game.phase) && !!player.ready)
+                    readonly property bool acting: root.marksTurn(player, board)
+                    readonly property bool highlighted: acting || (["waiting", "preparing"].includes(root.game.phase) && !!player.ready)
                     Layout.fillWidth: true; spacing: 4
                     Item {
                         Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: root.height < 430 ? 52 : 70; Layout.preferredHeight: Layout.preferredWidth
@@ -211,19 +444,23 @@ Pane {
                             anchors.fill: parent; radius: playerHud.player.id === root.identity ? width / 2 : 12
                             property color team: playerHud.player.id === root.identity ? board.selfColor : board.opponentColor
                             color: playerHud.highlighted ? Qt.rgba(team.r, team.g, team.b, 0.25) : "transparent"
-                            border.color: playerHud.player.id ? team : Theme.border; border.width: playerHud.highlighted ? 3 : 1
+                            border.color: playerHud.player.id ? team : root.palette.mid; border.width: playerHud.highlighted ? 3 : 1
+                        }
+                        SceneMotion.TurnMarker {
+                            visible: playerHud.acting
+                            radius: playerHud.player.id === root.identity ? width / 2 : 15
                         }
                         PlayerAvatar { objectName: "gameAvatar_" + playerHud.index; anchors.fill: parent; anchors.margins: 5; visible: !!playerHud.player.id; identity: playerHud.player.id || "" }
-                        ActionButton {
+                        ActionButton { hints:false
                             objectName: visible ? "gameAddComputer" : ""
                             anchors.fill: parent; visible: !playerHud.player.id && root.canAddComputer
                             text: qsTranslate("GamePane", "Computer"); glyph: "plus"; iconOnly: true; flat: true
                             onClicked: computerConfirmation.open()
                         }
-                        Glyph { anchors.centerIn: parent; symbol: "person"; color: Theme.muted; visible: !playerHud.player.id && !root.canAddComputer }
-                        Glyph { anchors.right: parent.right; anchors.bottom: parent.bottom; symbol: "check"; color: Theme.accent; visible: !!playerHud.player.ready && ["waiting","preparing"].includes(root.game.phase) }
+                        Glyph { anchors.centerIn: parent; symbol: "person"; color: root.palette.placeholderText; visible: !playerHud.player.id && !root.canAddComputer }
+                        Glyph { anchors.right: parent.right; anchors.bottom: parent.bottom; symbol: "check"; color: root.palette.highlight; visible: !!playerHud.player.ready && ["waiting","preparing"].includes(root.game.phase) }
                     }
-                    Label { text: root.name(playerHud.player.id); textFormat: Text.PlainText; font.weight: Font.DemiBold; color: Theme.text; elide: Text.ElideRight; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter }
+                    Label { text: root.name(playerHud.player.id); textFormat: Text.PlainText; font.weight: Font.DemiBold; color: root.palette.windowText; elide: Text.ElideRight; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter }
                     Accessible.role: Accessible.Grouping
                     Accessible.name: player.name || qsTranslate("GamePane", "Waiting for the other player")
                     Accessible.description: highlighted ? root.statusText : ""
@@ -232,6 +469,7 @@ Pane {
         }
         Item {
             id: boardArea
+            visible: !root.game.arcade
             width: parent.width
             y: root.shortWide ? 0 : gameHeader.height + gamePlayers.height + 8
             height: Math.max(0, parent.height - y - (gameError.visible ? gameError.implicitHeight + 4 : 0))
@@ -240,11 +478,12 @@ Pane {
                 objectName: "gameBoard"
                 anchors.centerIn: parent
                 width: Math.max(0, Math.min(parent.width - (root.shortWide ? 190 : 10), parent.height * 7 / 6 - 10)); height: width * 6 / 7
-                game: root.game; identity: root.identity; core: root.core; trap: root.trap
+                game: root.game.arcade ? ({}) : root.game; identity: root.identity; core: root.core; trap: root.trap
                 settingUp: root.settingUp; selected: root.selected; myTurn: root.myTurn; choosing: root.choosing
                 onCellPicked: cell => root.pick(cell)
                 onElementPicked: kind => root.act("choose", {choice: kind})
-                onPieceHeard: kind => root.feedbackRequested("piece-" + kind)
+                onPieceHeard: kind => root.feedback("piece-" + kind)
+                onImpactCue: (kind, point) => root.elementContact(board, kind, point)
                 Accessible.role: Accessible.Grouping; Accessible.name: root.statusText
             }
             Rectangle {
@@ -252,11 +491,16 @@ Pane {
                 objectName: "gameResult"
                 anchors.fill: parent; radius: 16
                 visible: ["finished","cancelled"].includes(root.game.phase) && !board.effectRunning
-                color: Theme.dark ? "#ef102624" : "#eff3edda"
+                color: "#ef102624"
                 property real reveal: 1
-                onVisibleChanged: if (visible) celebration.restart()
+                function playOutcome() {
+                    if (!visible || !root.pendingResultId || root.pendingResultId !== root.game.id) return
+                    root.pendingResultId = ""
+                    root.feedback(!root.game.winner ? "game-draw" : root.game.winner === root.identity ? "game-win" : "game-end")
+                }
+                onVisibleChanged: if (visible) { celebration.restart(); Qt.callLater(playOutcome) }
                 NumberAnimation { id: celebration; target: result; property: "reveal"; from: 0; to: 1; duration: 800 }
-                Canvas {
+                SceneCanvas {
                     anchors.fill: parent
                     property real frame: result.reveal
                     onFrameChanged: requestPaint()
@@ -274,89 +518,86 @@ Pane {
                 }
                 ColumnLayout {
                     anchors.centerIn: parent; width: parent.width - 24; spacing: 12
-                    Glyph { Layout.alignment: Qt.AlignHCenter; implicitWidth: 42; implicitHeight: 42; symbol: root.game.winner ? "trophy" : "close"; color: Theme.warning }
-                    Label { text: root.game.winner ? (root.game.winner === root.identity ? qsTranslate("GamePane", "Victory") : qsTranslate("GamePane", "Defeat")) : qsTranslate("GameCard", "Game ended"); color: Theme.text; font.pixelSize: Theme.fontSize(26); font.weight: Font.Bold; Layout.alignment: Qt.AlignHCenter }
-                    Item {
-                        Layout.fillWidth: true; implicitHeight: resultsRow.implicitHeight
-                    Row {
-                        id: resultsRow
-                        anchors.left: parent.left; anchors.right: parent.right; spacing: 16
-                        Repeater {
-                            model: root.players
-                            Column {
-                                id: resultPlayer
-                                required property var modelData
-                                width: Math.max(0, (resultsRow.width - resultsRow.spacing) / 2); spacing: 6
-                                PlayerAvatar { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(90, root.height / 5); height: width; identity: resultPlayer.modelData.id; opacity: root.game.winner && root.game.winner !== identity ? 0.55 : 1 }
-                                Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: root.name(resultPlayer.modelData.id); textFormat: Text.PlainText; color: Theme.text; font.weight: resultPlayer.modelData.id === root.game.winner ? Font.Bold : Font.Normal }
-                                Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.remaining(resultPlayer.modelData.id) + " / 14"; color: Theme.muted }
-                                Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: qsTranslate("GamePane", "Remaining"); font.pixelSize: Theme.fontSize(11); color: Theme.muted }
-                                Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "✦ " + root.captured(resultPlayer.modelData.id); color: Theme.accent }
-                                Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: qsTranslate("GamePane", "Captured"); font.pixelSize: Theme.fontSize(11); color: Theme.muted }
-                            }
-                        }
-                    }
+                    Glyph { Layout.alignment: Qt.AlignHCenter; implicitWidth: 42; implicitHeight: 42; symbol: root.game.winner ? "trophy" : "close"; color: "#ffda77" }
+                    Label { text: root.game.winner ? (root.game.winner === root.identity ? qsTranslate("GamePane", "Victory") : qsTranslate("GamePane", "Defeat")) : qsTranslate("GameCard", "Game ended"); color: root.palette.windowText; font.pixelSize: Theme.fontSize(26); font.weight: Font.Bold; Layout.alignment: Qt.AlignHCenter }
+                    ArcadeResults {
+                        pane: root
+                        Layout.fillWidth: true
+                        definitions: [{label:qsTranslate("GamePane","Remaining")+" / 14",direction:1},
+                                      {label:qsTranslate("GamePane","Captured"),direction:1}]
+                        rows: !visible ? [] : root.players.map((p,i)=>({
+                            player:{name:root.name(p.id)},pos:i,won:p.id===root.game.winner,
+                            stats:[root.remaining(p.id),root.captured(p.id)]
+                        })).sort((a,b)=>Number(b.won)-Number(a.won))
                     }
                 }
             }
         }
         Label { objectName: "boardStatus"; visible: false; text: root.statusText }
-        Label { id: gameError; anchors.bottom: parent.bottom; width: parent.width; visible: !!root.actionError || !!root.game.error; text: root.actionError || root.game.error || ""; color: Theme.danger; textFormat: Text.PlainText; wrapMode: Text.Wrap; Layout.fillWidth: true }
+        Label { id: gameError; anchors.bottom: parent.bottom; width: parent.width; visible: !!root.actionError || !!root.game.error; text: root.actionError || root.game.error || ""; color: "#ffacac"; textFormat: Text.PlainText; wrapMode: Text.Wrap; Layout.fillWidth: true }
     }
-    Dialog {
+    component GamePrompt: Dialog {
+        id: prompt
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(360,parent.width-24)
+        modal: true
+        focus: true
+        palette: root.palette
+        contentHeight: contentItem.visible ? contentItem.implicitHeight : 0
+        padding: 14; topPadding: contentItem.visible ? 10 : 0
+        spacing: 0
+        background: Rectangle {
+            radius: Theme.panelRadius
+            color: root.surface
+            border.color: root.divider
+        }
+        header: Label {
+            text: prompt.title
+            padding: 16; bottomPadding: 0
+            color: root.ink; font.bold: true; font.pixelSize: Theme.fontSize(18)
+            wrapMode: Text.Wrap
+        }
+        contentItem: Label { visible: !!text; color: root.muted; wrapMode: Text.Wrap }
+        footer: DialogButtonBox {
+            background: null
+            padding: 12; topPadding: 0; spacing: 8
+            delegate: ActionButton {
+                id: choice
+                implicitHeight: Math.max(Theme.touchTarget,contentItem.implicitHeight+16)
+                readonly property bool proceed: DialogButtonBox.buttonRole===DialogButtonBox.AcceptRole
+                                              || DialogButtonBox.buttonRole===DialogButtonBox.YesRole
+                destructive: proceed && !!(prompt.standardButtons & Dialog.Ok)
+                glyph: destructive ? "leave" : ""
+                Binding {
+                    target: choice; property: "text"
+                    value: !choice.proceed ? qsTranslate("Channels","Cancel")
+                         : choice.destructive ? qsTranslate("Channels","Leave") : qsTranslate("Channels","Play")
+                }
+            }
+        }
+    }
+    GamePrompt {
         id: computerConfirmation; objectName: "gameComputerConfirmation"
-        anchors.centerIn: parent; width: Math.min(340, root.width - 24); modal: true
         title: qsTranslate("GamePane", "Play against the computer?")
         standardButtons: Dialog.Yes | Dialog.No
         onAccepted: if (root.canAddComputer) root.act("computer")
     }
-    Dialog {
+    GamePrompt {
         id: departure; objectName: "gameDepartureConfirmation"
-        anchors.centerIn: parent; width: Math.max(240, Math.min(360, root.width - 32)); modal: true
         contentWidth: width - leftPadding - rightPadding
         title: qsTranslate("GamePane", "Leave game?")
         standardButtons: Dialog.Ok | Dialog.Cancel
-        contentItem: Label { text: root.departureHasOpponent ? qsTranslate("GamePane", "Leaving gives the other player the win.") : qsTranslate("GamePane", "Cancel this invitation?"); color: Theme.text; wrapMode: Text.Wrap }
         onAccepted: { const action = root.pendingDeparture; root.pendingDeparture = null; root.cancelledDeparture = null; if (action) action() }
         onRejected: { const action = root.cancelledDeparture; root.pendingDeparture = null; root.cancelledDeparture = null; if (action) action() }
     }
-    Dialog {
-        id: help; objectName: "gameInformation"
-        parent: Overlay.overlay; anchors.centerIn: parent
-        width: Math.min(430, parent.width - 24)
-        height: Math.min(implicitHeight, parent.height - 24)
-        modal: true
-        title: qsTranslate("GamePane", "Information")
-        standardButtons: Dialog.Close
-        contentItem: ScrollView {
-            id: helpScroll; objectName: "gameHelpScroll"
-            contentWidth: availableWidth; clip: true
-            implicitHeight: helpContent.implicitHeight
-            ColumnLayout {
-                id: helpContent
-                width: helpScroll.availableWidth
-                spacing: 8
-                ElementsIcon { objectName: "gameHelpElements"; Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 100; Layout.preferredHeight: 100 }
-                Label { text: qsTranslate("GamePane", "Water beats Fire. Fire beats Ice. Ice beats Water."); color: Theme.text; wrapMode: Text.Wrap; Layout.fillWidth: true }
-                GridLayout {
-                    columns: 3; Layout.fillWidth: true
-                    Repeater {
-                        model: ["neutral","trap","core","water","fire","ice"]
-                        Button {
-                            id: helpPiece
-                            required property string modelData
-                            Layout.fillWidth: true; implicitHeight: 78; padding: 4; hoverEnabled: true
-                            Accessible.name: board.label(modelData)
-                            onClicked: { helpDetail.text = modelData === "neutral" ? qsTranslate("GamePane", "Choose its element in its first fight. Ties let you choose again.") : modelData === "trap" ? qsTranslate("GamePane", "Stays put. Defeats every attacker.") : modelData === "core" ? qsTranslate("GamePane", "Stays put. Protect it to stay in the game.") : modelData === "water" ? qsTranslate("GamePane", "Water extinguishes Fire") : modelData === "fire" ? qsTranslate("GamePane", "Fire melts Ice") : qsTranslate("GamePane", "Ice freezes Water"); root.feedbackRequested("piece-" + modelData) }
-                            contentItem: ColumnLayout {
-                                Image { source: board.art(helpPiece.modelData); sourceSize: Qt.size(128,128); fillMode: Image.PreserveAspectFit; Layout.preferredWidth: 48; Layout.preferredHeight: 48; Layout.alignment: Qt.AlignHCenter }
-                                Label { text: board.label(helpPiece.modelData); color: Theme.text; Layout.alignment: Qt.AlignHCenter }
-                            }
-                        }
-                    }
-                }
-                Label { id: helpDetail; text: qsTranslate("GamePane", "Choose Trap, then Core. Move one square. Capture the other Core to win."); color: Theme.text; wrapMode: Text.Wrap; Layout.fillWidth: true }
-            }
-        }
+    GameHelp {
+        id: help
+        gameId: root.game.game || ""
+        capacity: root.game.capacity || 0
+        variant: root.game.mode || ""
+        duration: root.game.duration || 0
+        elements: board
+        onPieceHeard: kind => root.feedback("piece-" + kind)
     }
 }

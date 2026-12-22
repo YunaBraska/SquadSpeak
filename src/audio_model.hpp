@@ -12,6 +12,7 @@
 #include <QAudioSink>
 #include <QAudioSource>
 #include <QSoundEffect>
+#include <QOperatingSystemVersion>
 #include <QBuffer>
 #include <QMediaDevices>
 #include <QObject>
@@ -57,7 +58,10 @@ class AudioModel final : public QObject {
     Q_PROPERTY(double transmitLevel READ transmitLevel NOTIFY activityChanged)
     Q_PROPERTY(double musicVolume READ musicVolume NOTIFY profileChanged)
     Q_PROPERTY(double outputVolume READ outputVolume NOTIFY profileChanged)
+    Q_PROPERTY(double maxParticipantGain READ maxParticipantGain CONSTANT)
     Q_PROPERTY(double notificationVolume READ notificationVolume NOTIFY profileChanged)
+    Q_PROPERTY(bool roomVisible MEMBER roomVisible_)
+    Q_PROPERTY(bool roomTransfer MEMBER roomTransfer_)
     Q_PROPERTY(bool readBotMessages READ readBotMessages NOTIFY profileChanged)
     Q_PROPERTY(bool speechAvailable READ speechAvailable CONSTANT)
     Q_PROPERTY(QVariantMap botVoice READ botVoice NOTIFY profileChanged)
@@ -79,6 +83,14 @@ class AudioModel final : public QObject {
     Q_PROPERTY(QVariantList outputSpectrum READ outputSpectrum NOTIFY levelsChanged)
 public:
     explicit AudioModel(const QString& settingsFile, QObject* parent = nullptr);
+#if defined(QT_TESTLIB_LIB) && defined(Q_OS_DARWIN)
+    // Muting a stream still wakes Core Audio. Only device tests should open it.
+    const bool deviceAudioEnabled = qEnvironmentVariable("SQUADSPEAK_TEST_AUDIO_IO") == "1"
+        || (QOperatingSystemVersion::currentType() == QOperatingSystemVersion::IOS
+            && qEnvironmentVariable("SQUADSPEAK_TEST_INPUT") == "present");
+#else
+    static constexpr bool deviceAudioEnabled = true;
+#endif
     bool observeContacts(const QStringList& ids);
 public slots:
     bool setPreviewActive(bool enabled) { return enabled ? start() : stop(); }
@@ -128,6 +140,7 @@ public:
     Q_INVOKABLE bool setChannelMusicVolume(const QString& source, double value);
     Q_INVOKABLE bool resetChannelMusicVolume(const QString& source);
     [[nodiscard]] double outputVolume() const { return outputVolume_; }
+    [[nodiscard]] double maxParticipantGain() const { return squad::VoiceMixer::maxParticipantGain; }
     [[nodiscard]] bool deafened() const { return deafened_; }
     bool setDeafened(bool deafened);
     [[nodiscard]] bool eventAudioEnabled() const { return outputReady() && notificationVolume_ > 0; }
@@ -144,7 +157,9 @@ public:
     bool readBotMessage(const QString& text);
     void cancelBotMessages();
     void cancelNotifications();
-    Q_INVOKABLE bool playEvent(const QString& kind, const QString& text = {});
+    Q_INVOKABLE bool playOfficeCue(const QString& kind, double gain);
+    Q_INVOKABLE bool stopOfficeCue();
+    Q_INVOKABLE bool playEvent(const QString& kind, const QString& text = {}, const QString& material = {});
     [[nodiscard]] bool notificationsActive() const { return !notifications_.empty(); }
     Q_INVOKABLE bool previewOutput(double volume, bool sessionAudio = true);
     [[nodiscard]] double maximumFrequency() const;
@@ -239,6 +254,7 @@ private:
     double outputVolume_ = 0.5;
     double musicVolume_ = 0.175;
     double notificationVolume_ = 0.5;
+    bool roomVisible_ = false, roomTransfer_ = false;
     bool readBotMessages_ = false;
     QString botLanguage_;
     QString botVoiceId_;
@@ -249,6 +265,8 @@ private:
     std::deque<Notification> notifications_;
     enum class NotificationPhase { Idle, Tone, Speech, Drain };
     NotificationPhase notificationPhase_ = NotificationPhase::Idle;
+    qint64 nextOfficeCue_ = 0;
+    bool talking() const;
     qint64 notificationStartedAt_ = 0;
     qint64 notificationPlaybackEnd_ = 0;
     bool deafened_ = false;

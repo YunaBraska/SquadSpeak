@@ -160,12 +160,8 @@
             <translation>అవుట్‌పుట్ వాల్యూమ్ తప్పనిసరిగా 0 మరియు 1 మధ్య ఉండాలి</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>పాల్గొనేవారి ఆడియో విస్తరణ తప్పనిసరిగా 0 మరియు 2 మధ్య ఉండాలి</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>పాల్గొనేవారి వాల్యూమ్ తప్పనిసరిగా 0 మరియు 2 మధ్య ఉండాలి</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>పాల్గొనేవారి వాల్యూమ్ తప్పనిసరిగా 0 మరియు 5 మధ్య ఉండాలి</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>నిర్ధారించండి</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>హోస్ట్‌లు</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>ఇటీవలి</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>అందుకున్న ఆడియో</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>ఛానెళ్లను వెతకండి</translation>
+            <source>Search rooms</source>
+            <translation>గదులను వెతకండి</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>my-channel.duckdns.org:%1 వంటి DNS పేరును ఉపయోగించండి. మీ రూటర్ లేదా DDNS ప్రొవైడర్ దాని IP చిరునామాను నవీకరిస్తుంది; SquadSpeak మళ్లీ కనెక్ట్ అయినప్పుడు పేరును తిరిగి పరిష్కరిస్తుంది.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>హోస్ట్ యొక్క రూటర్‌లో, %2 పోర్ట్ %1ని హోస్ట్‌కు ఫార్వర్డ్ చేయండి మరియు ఫైర్‌వాల్ ద్వారా అనుమతించండి. ఒక ఛానెల్ పాస్‌వర్డ్‌ను సెట్ చేయండి.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>హోస్ట్ యొక్క రూటర్‌లో, %2 పోర్ట్ %1ని హోస్ట్‌కు ఫార్వర్డ్ చేయండి మరియు ఫైర్‌వాల్ ద్వారా అనుమతించండి. ఒక గది పాస్‌వర్డ్‌ను సెట్ చేయండి.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>తక్కువ</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 రోజులు</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 గంటలు</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>సముద్రం</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>ఇష్టమైన వాటికి జోడించండి</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>ఇష్టమైన వాటి నుండి తీసివేయండి</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>రేడియో</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>థీమ్</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>సేవ్ చేసిన ఛానెల్</translation>
+            <source>Saved room</source>
+            <translation>సేవ్ చేసిన గది</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>ఛానెల్ అందుబాటులో లేదు</translation>
+            <source>Room unavailable</source>
+            <translation>గది అందుబాటులో లేదు</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>దూర నియంత్రణకు అనుమతించు</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>చలనాన్ని తగ్గించు</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>చిత్రాలను యానిమేట్ చేయండి</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>ఇప్పుడు దగ్గరలో ఎటువంటి ఛానెల్‌లు లేవు.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>ఇప్పుడు దగ్గరలో ఎటువంటి గది‌లు లేవు.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>కొత్త ఛానెల్ పాస్‌వర్డ్</translation>
+            <source>New room password</source>
+            <translation>కొత్త గది పాస్‌వర్డ్</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>మీ ఛానెల్ పాస్‌వర్డ్</translation>
+            <source>Your room password</source>
+            <translation>మీ గది పాస్‌వర్డ్</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>తీసివేయి</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>ఛానెల్‌ను తొలగించు</translation>
+            <source>Remove room</source>
+            <translation>గదిని తొలగించు</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>%1 సెకన్లలో మళ్లీ ప్రయత్నించండి</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>ఛానెల్ జోడించు</translation>
+            <source>Add room</source>
+            <translation>కొత్త గదిని జోడించు</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>ఛానెల్</translation>
+            <source>Room</source>
+            <translation>గది</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>ఒక పరికరాన్ని నియంత్రించండి</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>ఛానెల్ పాస్‌వర్డ్</translation>
+            <source>Room password</source>
+            <translation>గది పాస్‌వర్డ్</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>స్టేషన్‌ను సవరించు</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>ఛానెల్ ఎంపికలు</translation>
+            <source>Room options</source>
+            <translation>గది ఎంపికలు</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>కొత్త పాస్‌వర్డ్ తదుపరి లాగిన్ అయినప్పుడు అమలవుతుంది. ఇప్పటికే కనెక్ట్ అయి ఉన్న సభ్యులు అలాగే ఉంటారు.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>కొత్త ఛానెల్‌ను జోడించు</translation>
+            <source>Add a room</source>
+            <translation>కొత్త గదిని జోడించు</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>ప్రస్తుతం ఛానెల్స్ లేవు</translation>
+            <source>No rooms yet</source>
+            <translation>ప్రస్తుతం గదిస్ లేవు</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>అనుమతి పొందిన యాక్సెస్</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>మీ ఛానెల్ కోసం వేచి ఉంది</translation>
+            <source>Waiting for your room</source>
+            <translation>మీ గది కోసం వేచి ఉంది</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>వాయిస్‌కు కనెక్ట్ అయింది</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>ఛానెల్ సమాచారం</translation>
+            <source>Room info</source>
+            <translation>గది సమాచారం</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>ఛానెల్ పేరు</translation>
+            <source>Room name</source>
+            <translation>గది పేరు</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>సిస్టమ్ బాట్ పేరు</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>సమీపంలోని ఛానెల్‌ల కోసం వెతుకుతున్నాము...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>సమీపంలోని గది‌ల కోసం వెతుకుతున్నాము...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1, %2 లో చేరాలనుకుంటున్నారు</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>ఛానెల్ ఐడీ</translation>
+            <source>Room ID</source>
+            <translation>గది ఐడీ</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>సృష్టించు</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>ఒక ఛానెల్‌ను నిర్వహించండి</translation>
+            <source>Host a room</source>
+            <translation>ఒక గదిని నిర్వహించండి</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>మీ సొంత ఛానెల్‌ను తొలగించాలా?</translation>
+            <source>Remove own room?</source>
+            <translation>మీ సొంత గదిని తొలగించాలా?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>ఇది మీ ఛానెల్ యొక్క చరిత్ర, చిత్రాలు, అనుమతులు మరియు రేడియో సెట్టింగ్‌లను పూర్తిగా తొలగిస్తుంది.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>ఇది మీ గది యొక్క చరిత్ర, చిత్రాలు, అనుమతులు మరియు రేడియో సెట్టింగ్‌లను పూర్తిగా తొలగిస్తుంది.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>డౌన్‌లోడ్</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>PTT, చాట్ మరియు ఛానెల్ నియంత్రణలు. నియంత్రిత పరికరం యొక్క మైక్రోఫోన్ ఉపయోగించబడుతుంది.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>PTT, చాట్ మరియు గది నియంత్రణలు. నియంత్రిత పరికరం యొక్క మైక్రోఫోన్ ఉపయోగించబడుతుంది.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>ఇతర పరికరాన్ని మీ ఛానెల్‌లలో ఒకదానికి కనెక్ట్ చేసి, ఆపై ఇక్కడ అనుమతించండి.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>ఇతర పరికరాన్ని మీ గది‌లలో ఒకదానికి కనెక్ట్ చేసి, ఆపై ఇక్కడ అనుమతించండి.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>చాట్</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>ఆట</translation>
+            <source>Pin to side</source>
+            <translation>పక్కకు పిన్ చేయండి</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>తదుపరి స్టేషన్</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>జట్టు మాత్రమే</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>ఛానల్ మొత్తం</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>కార్యాలయం</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>ఆహ్వాన లింక్‌ను కాపీ చేయండి</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>స్థానిక నెట్‌వర్క్ మాత్రమే</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>ఇంటర్నెట్ నుండి యాక్సెస్ పరీక్షించలేదు</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>ఆహ్వానం</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>పబ్లిక్</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>చిరునామా చూపించు</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me మీ IPని చూస్తుంది. ఆహ్వానాలను డీకోడ్ చేయవచ్చు.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>కొత్త గది</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>కదల్చు</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 వెళ్లగొట్టబడ్డారు.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 ఛానెల్ నుంచి నిషేధించబడ్డారు.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 గది నుంచి నిషేధించబడ్డారు.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>పంపించు</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>ఛానెల్ మార్చబడింది. పంపే ముందు ముసాయిదాను పరిశీలించండి.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>గది మార్చబడింది. పంపే ముందు ముసాయిదాను పరిశీలించండి.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>సెట్టింగ్ల డైరెక్టరీని సృష్టించలేకపోయాము.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>సర్వర్‌కు రెండు డిఫాల్ట్ ప్రొఫైళ్లు ఉన్నాయి. --settings-file తో అసలు ప్రొఫైల్‌ను ఎంచుకోండి.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>ఈ SquadSpeak ప్రొఫైల్ ఇప్పటికే నడుస్తోంది లేదా లాక్ చేయలేకపోయాము.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>దూర నియంత్రణకు అంతరాయం ఏర్పడింది. చివరి కీ స్థితిని నిలుపుకున్నారు.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>చాట్ రద్దు చేయబడింది, ఎందుకంటే ఛానెల్ మార్పు జరిగింది.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>చాట్ రద్దు చేయబడింది, ఎందుకంటే గది మార్పు జరిగింది.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>నియంత్రణ లక్ష్యంతో మళ్లీ అనుసంధానం జరుగుతోంది. చివరి కీ స్థితి అలాగే ఉంచబడుతుంది.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>స్థానిక ఛానెల్‌ల కోసం సిద్ధంగా ఉంది.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>స్థానిక గది‌ల కోసం సిద్ధంగా ఉంది.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>ఛానెల్ తెరవడానికి ముందు రిమోట్ మోడ్ నుంచి బయటకు రండి.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>గది తెరవడానికి ముందు రిమోట్ మోడ్ నుంచి బయటకు రండి.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>ఛానెల్ చిరునామా లేదా పరికర గుర్తింపు సరైనది కాదు.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>గది చిరునామా లేదా పరికర గుర్తింపు సరైనది కాదు.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>స్థానిక అనుమతుల నిల్వ పూర్తిగా నిండిపోయింది.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>%1: ఛానెల్ అనుమతులను సేవ్ చేయడం సాధ్యం కాలేదు</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>%1: గది అనుమతులను సేవ్ చేయడం సాధ్యం కాలేదు</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>పాస్‌వర్డ్‌లో గరిష్టంగా 1024 UTF-8 బైట్‌లు మాత్రమే ఉండవచ్చు మరియు నియంత్రణ అక్షరాలు ఉండకూడదు.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>ఛానెల్ పాస్‌వర్డ్ తొలగించబడింది. పరికర అనుమతులు అలాగే ఉంటాయి.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>గది పాస్‌వర్డ్ తొలగించబడింది. పరికర అనుమతులు అలాగే ఉంటాయి.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>పాస్‌వర్డ్ ధ్రువీకరణ జరుగుతోంది. కొద్దిసేపు వేచి ఉండండి.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>ఛానెల్ పాస్‌వర్డ్‌ను సేవ్ చేస్తోంది.</translation>
+            <source>Saving room password.</source>
+            <translation>గది పాస్‌వర్డ్‌ను సేవ్ చేస్తోంది.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>పాస్‌వర్డ్‌ను తనిఖీ చేస్తోంది.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>కనెక్ట్ అయింది, కానీ ఛానెల్ పాస్‌వర్డ్‌ను సేవ్ చేయలేకపోయింది.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>కనెక్ట్ అయింది, కానీ గది పాస్‌వర్డ్‌ను సేవ్ చేయలేకపోయింది.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>పరికర గుర్తింపు ఇంకా సిద్ధంగా లేదు.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>స్థానిక ఛానెల్ కనుగొనడం సాధ్యం కాదు: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>స్థానిక గది కనుగొనడం సాధ్యం కాదు: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>%1 పోర్ట్‌లో పరికరానికి ప్రాప్యత లేదు: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>మీ సొంత ఛానెల్ తెరవబడింది.</translation>
+            <source>Own room opened.</source>
+            <translation>మీ సొంత గది తెరవబడింది.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>మీ సొంత ఛానెల్ మూసివేయబడింది.</translation>
+            <source>Own room closed.</source>
+            <translation>మీ సొంత గది మూసివేయబడింది.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>ఛానెల్</translation>
+            <source>Room</source>
+            <translation>గది</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>ఆటో-జాయిన్ చేయడానికి ముందు ఈ ఛానెల్‌ను జోడించండి.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>ఆటో-జాయిన్ చేయడానికి ముందు ఈ గదిని జోడించండి.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>ఈ ఛానెల్ నిల్వ చేయబడలేదు.</translation>
+            <source>This room is not saved.</source>
+            <translation>ఈ గది నిల్వ చేయబడలేదు.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>చెల్లని పరికర గుర్తింపు.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>హెడ్‌లెస్ మోడ్‌లో వ్యక్తిగత ఛానెల్‌లో పాల్గొనడం సాధ్యం కాదు.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>హెడ్‌లెస్ మోడ్‌లో వ్యక్తిగత గదిలో పాల్గొనడం సాధ్యం కాదు.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>నిర్వహించబడుతున్న పరికరం కనెక్ట్ కాలేదు. చివరి కీ స్థితి అలాగే ఉంచబడుతుంది.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>ప్రస్తుతం చూస్తున్న ఛానెల్ మార్చబడింది. దయచేసి మళ్లీ ప్రయత్నించండి.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>ప్రస్తుతం చూస్తున్న గది మార్చబడింది. దయచేసి మళ్లీ ప్రయత్నించండి.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>పరికరానికి సంబంధించిన సరైన ప్రాప్యత సమాచారాన్ని అందించలేదు.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>పరికరం అందుబాటులో ఉంది, కానీ ఇంకా ఛానెల్‌ను తెరవలేదు.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>పరికరం అందుబాటులో ఉంది, కానీ ఇంకా గదిని తెరవలేదు.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 మీ ఛానల్‌కు అనుమతించబడింది.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 మీ గదికి అనుమతించబడింది.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,11 +2348,11 @@
             <translation>%1 వద్ద పరికర గుర్తింపును పరిశీలిస్తున్నాము.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
+            <source>Room identity could not be confirmed.</source>
             <translation>ఛానల్ గుర్తింపును నిర్ధారించలేకపోయాము.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
+            <source>The room identity does not match.</source>
             <translation>ఛానల్ గుర్తింపు సరిపోలడం లేదు.</translation>
         </message>
         <message>
@@ -2308,7 +2368,7 @@
             <translation>గుప్తీకరించిన కనెక్షన్‌ను ఏర్పాటు చేస్తున్నాము.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
+            <source>Not joined to a voice room.</source>
             <translation>మీరు వాయిస్ ఛానల్‌లో చేరలేదు.</translation>
         </message>
         <message>
@@ -2320,8 +2380,8 @@
             <translation>పాస్‌వర్డ్ ఆమోదించబడలేదు. దాన్ని తనిఖీ చేసి మళ్లీ నమోదు చేయండి.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>ఈ ఛానల్‌కు పాస్‌వర్డ్ అవసరం.</translation>
+            <source>This room requires a password.</source>
+            <translation>ఈ గదికి పాస్‌వర్డ్ అవసరం.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,15 +2392,15 @@
             <translation>హోస్ట్ అనుమతి కోసం వేచి ఉంది.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
+            <source>You were removed from this room. You can join again.</source>
             <translation>మీరు ఈ ఛానల్ నుండి తొలగించబడ్డారు. మీరు మళ్లీ చేరవచ్చు.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>మీరు ఈ ఛానెల్ నుంచి నిరోధించబడ్డారు.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>మీరు ఈ గది నుంచి నిరోధించబడ్డారు.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
+            <source>This device is in the room through a newer connection.</source>
             <translation>ఈ పరికరం కొత్త కనెక్షన్ ద్వారా ఛానల్‌లో ఉంది.</translation>
         </message>
         <message>
@@ -2372,12 +2432,12 @@
             <translation>సందేశాన్ని పంపలేము.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>స్థానిక ఛానెల్ లేదా సందేశం ఇంకా సిద్ధంగా లేదు.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>స్థానిక గది లేదా సందేశం ఇంకా సిద్ధంగా లేదు.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>ఛానెల్ ఈవెంట్‌ను సేవ్ చేయలేకపోయాము: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>గది ఈవెంట్‌ను సేవ్ చేయలేకపోయాము: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,47 +2452,47 @@
             <translation>హోస్ట్ బిజీగా ఉంది. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>మీరు ఉపయోగించే అన్ని ఛానెల్‌లు పరికరం యొక్క ఉమ్మడి పోర్ట్‌ను ఉపయోగిస్తాయి.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>మీరు ఉపయోగించే అన్ని గది‌లు పరికరం యొక్క ఉమ్మడి పోర్ట్‌ను ఉపయోగిస్తాయి.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>యాక్టివ్ సపోర్టర్ పాస్ ద్వారా మీరు పది వరకు సొంత ఛానెల్‌లను ఉపయోగించవచ్చు.</translation>
+            <source>Room limit reached.</source>
+            <translation>ఛానళ్ల పరిమితిని చేరుకున్నారు.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>ఒక సొంత ఛానెల్ యొక్క సెట్టింగ్‌లు కనిపించడం లేదు.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>ఒక సొంత గది యొక్క సెట్టింగ్‌లు కనిపించడం లేదు.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>ఛానెల్ డేటాను తొలగించడానికి సిద్ధం చేయలేకపోయాము.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>గది డేటాను తొలగించడానికి సిద్ధం చేయలేకపోయాము.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>ఛానెల్ నిల్వను సృష్టించలేకపోయాము.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>గది నిల్వను సృష్టించలేకపోయాము.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>ఛానెల్ అందుబాటులో లేదు</translation>
+            <source>Room unavailable</source>
+            <translation>గది అందుబాటులో లేదు</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
+            <source>Choose a room from this host.</source>
             <translation>ఈ హోస్ట్ నుండి ఒక ఛానల్‌ను ఎంచుకోండి.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
+            <source>Invalid owned room identity.</source>
             <translation>చెల్లని సొంతం చేసుకున్న ఛానల్ గుర్తింపు.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
+            <source>Removed room data could not be deleted.</source>
             <translation>తొలగించబడిన ఛానల్ డేటాను తొలగించలేకపోయాము.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
+            <source>The peer reported an invalid room list.</source>
             <translation>ఈ యూజర్, చెల్లని ఛానల్ జాబితాను నివేదించారు.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
+            <source>Room permissions could not be read.</source>
             <translation>ఛానల్ అనుమతులను చదవడం సాధ్యపడలేదు.</translation>
         </message>
         <message>
@@ -2572,7 +2632,7 @@
             <translation>చెల్లని సందేశ గడువు.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
+            <source>Invalid owned room list.</source>
             <translation>చెల్లని స్వంత ఛానళ్ల జాబితా.</translation>
         </message>
         <message>
@@ -2580,15 +2640,15 @@
             <translation>చెల్లని అభ్యర్థన ఆలస్యం.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
+            <source>Invalid saved room list.</source>
             <translation>చెల్లని భద్రపరచిన ఛానల్ జాబితా.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
+            <source>Invalid saved room.</source>
             <translation>చెల్లని భద్రపరచిన ఛానల్.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>చెల్లని భద్రపరచిన నిరోధిత పరికరాలు.</translation>
         </message>
         <message>
@@ -2608,11 +2668,11 @@
             <translation>చెల్లని భద్రపరచిన చిరునామా బంధాలు.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
+            <source>Saved room password is invalid.</source>
             <translation>చెల్లని భద్రపరచిన ఛానల్ పాస్వర్డ్.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
+            <source>Saved room permissions are invalid.</source>
             <translation>చెల్లని భద్రపరచిన ఛానల్ అనుమతులు.</translation>
         </message>
         <message>
@@ -2656,8 +2716,8 @@
             <translation>మద్దతు లేని ఆడియో కోడెక్</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>ఈ ఛానెల్‌లో మాట్లాడటానికి అనుమతి లేదు.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>ఈ గదిలో మాట్లాడటానికి అనుమతి లేదు.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>సెట్టింగ్‌లు</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>ఛానెల్‌లు</translation>
+            <source>Rooms</source>
+            <translation>గదులు</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>జూమ్ ఇన్ చేయండి</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>స్క్రీన్‌కు సరిపోల్చండి</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>ముందు నీ ప్రస్తుత ఆటను పూర్తి చేయి.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>నోటిఫికేషన్ అనుమతిని తనిఖీ చేయడం సాధ్యపడలేదు.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>అయస్కాంతం</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>ప్రతి రౌండ్ సమయం</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>ఆట సమయం</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>ఆట మొదలయ్యేటప్పుడు బాట్‌లు ఖాళీ స్థానాలను నింపుతాయి.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>ఆక్రమణలు</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>సెల్‌లు</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>పెట్టెలు</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>ఢీకొనడం</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>నష్టం</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>ఓడించినవి</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>సమం</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>ద్వంద్వాలు</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>బంగారం</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>అంచనాలు</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>దెబ్బలు</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>దీవులు</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>లాబీ</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>గరిష్ఠ పొడవు</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>ఖాళీ</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>పాయింట్లు</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>పల్స్‌లు</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>అవశేషాలు</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>రక్షణలు</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>పరిష్కరించినవి</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>ఆట ప్రారంభించండి</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>మళ్లీ ఆడండి</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>అందరితో పోటీ</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>జట్లు</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>జట్లు</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>%1 మార్గాన్ని కాపాడండి</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>నక్క</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>రాక్షసుడు</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>దారి %1, స్థానం %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>తీసివేయండి</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>మొలక</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>గాలి</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>ఆకాశం</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>నేల</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>ఆకాశం మరియు నేల</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>నిర్మాణ దశ</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>స్ఫటికం %1 · బంగారం %2 · పాయింట్లు %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>అగ్ని</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>అడవి పటం</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>మంచు</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>స్థాయి %1 · ఆరోగ్యం %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>మెరుపు</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>సిద్ధం</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>అమ్మండి</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>అల ప్రారంభించండి</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>తుఫాను</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>మెరుగుపరచండి · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>అల %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>గోపురం నిర్మించండి</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>మంచు తుఫాను</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>వేగం</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>పరిధి</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>స్తంభన</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>విషం</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>ఆరోగ్యం</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>దారి కోసం + నొక్కండి లేదా దీవుల మధ్య లాగండి.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>పెట్టె %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>మూడు కార్డులు ఎంచుకోండి</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>రెట్టింపు</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>పెట్టెలో ఉచ్చు దాచండి.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>పెట్టెను రహస్యంగా చూడండి.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>తర్వాతి ఆటగాడు రెండు పెట్టెలు తెరవాలి.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>పెట్టె తెరవండి లేదా ముందు ఒక కార్డు ఆడండి.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>తొంగిచూడు</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>ఉచ్చు పెట్టండి</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>తిప్పండి</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>ఆట క్రమాన్ని తిప్పండి.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>వదలండి</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>మీ వంతు వదులుకోండి.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>ఉచ్చు</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>సురక్షితం</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>దిక్సూచి</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>మోసం</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>మార్పిడి</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>దీపం</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>ముద్ర</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>లంచం</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>గుసగుస</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>తక్కువ ఉచ్చులున్న వైపు చూపుతుంది. ↔ అంటే సమానం.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>ఏదైనా పెట్టెపై అందరికీ కనిపించేలా ప్రశ్న గుర్తు పెట్టండి.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>తర్వాతి ఆటగాడికి చూడకుండా కార్డుల మార్పిడి సూచించండి.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>పక్కనే ఎడమ, కుడి వైపుల ఉచ్చులను లెక్కించండి.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>మీ తదుపరి వంతు వరకు ఒక పెట్టెకు తాళం వేయండి.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>ఒక నిధి ఇవ్వండి. తర్వాతి ఆటగాడు ముందు తెరుస్తాడు.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>ఆట నుంచి తప్పుకున్న వ్యక్తి పెట్టెను సూచించవచ్చు.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>ఉచ్చులు మాత్రమే మిగిలితే కొత్త పెట్టెలు వస్తాయి.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>రహస్య పదం ఎంచుకోండి</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>తుడవండి</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>బొమ్మను ఊహించండి</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>అక్షరం లేదా పదం</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>రెండు అవశేషాలను ఇంటికి తేండి</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>మీ ఓడలను అమర్చండి</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>సోనార్</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>కవచం</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>ఎర</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>ఒక్కో రౌండ్‌కు ఒక ఆదేశం</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>శత్రు నౌకాదళాన్ని ముంచండి</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>పక్క గడిలో ఓడ ఉంది</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>సోనార్ జట్టు సభ్యుడి ఒక షాట్‌కు దిశ చూపుతుంది</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>దెబ్బతినని ఓడ భాగాలు మరియు ఎరలు</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>పొగమంచులో నౌకాదళం</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>కోర్‌ను కాపాడండి</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>తోడుగా వెళ్లండి</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>నియంత్రణ స్థానం</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>జట్టు సూచనలు</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>వంతులవారీగా చిత్రాలు</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>ఫ్లిప్‌బుక్</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>రేడియో కోడ్</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>తుఫాను వంతెన</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>ప్రతిధ్వని</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>ఆటలు</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>మేఘాల కాపలా</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>సంధ్యా వనం</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>దీవుల రాజ్యాలు</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>నిద్రించే నిధి</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>చిక్కుల దారి</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>నియాన్ దొంగాట</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>పురావస్తు వేట</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>పదాన్ని కాపాడు</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>వేగంగా గీయి</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>వలయ వేట</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>ప్రాంతం</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>కుబుసం విడవడం</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>రిలే</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>బహుమతి</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>సహజీవనం</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>నిప్పురవ్వల వనం</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>ఒక బొమ్మను వంతెనపైకి లాగండి</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>గార్డ్</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>స్కౌట్</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>వైద్యుడు</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>సాంకేతిక నిపుణుడు</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>ఆర్కైవ్</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>సరఫరా</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>విశ్రాంతి</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>ఫిల్టర్లు శుభ్రంగా ఉన్నాయి</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>లోపల అధిక రీడింగులు</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>మా ట్రాన్స్‌మిటర్ నుండి హెచ్చరికలు</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>నిన్నటి ఫెర్రీ టికెట్</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>వంతెన కింద తాజా తాళ్లు</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>సైరన్ ఒక డాకింగ్ సిగ్నల్</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>మొక్కలు ల్యాబ్ నమూనాలకు సరిపోతాయి</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>పువ్వులలో విరుగుడు ఉంటుంది</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>మొదటి బ్లూమ్ ఎయిర్‌లాక్‌ను తెరిచింది</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>బంకర్</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>సెక్టార్% 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>మిగిలిన విద్యుత్తును దేనికి వాడాలి?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>గాలి ప్రవాహాన్ని తిప్పండి</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>సంకేతానికి జవాబివ్వండి</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>ప్రయోగశాలకు సరఫరా చేయండి</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>రైలును ప్రారంభించండి</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>పట్టాలు ఇంకా వేడిగా ఉన్నాయి</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>మూడో ప్లాట్‌ఫారంపై గొంతులు</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>చివరి రైలు బయలుదేరలేదు</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>రెండు ఆధారాలు సరిపోతున్నాయి</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>ఆర్కైవ్‌కు విద్యుత్ ఇవ్వండి</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>రక్షణ</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>తోట</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>క్లినిక్</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>యాంటెనా</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>సంచి</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>వైద్య కిట్</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>ముఖ కవచం</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>చేతి తొడుగులు</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>కుక్క · మొదటి సందర్శనలో నష్టం 2 తగ్గుతుంది</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>డ్రోన్ · దాటవేసిన ప్రదేశాలను కాపాడుతుంది</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>మార్గదర్శి · ఒక రిలే తక్కువ అవసరం</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>సాయం చేయి</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>ప్రాణాలతో బయటపడినవారిని తరలించు</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>చికిత్సను కనుగొను</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>నీటి సరఫరాను పునరుద్ధరించు</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>బంకర్‌ను మళ్లీ నిర్మించు</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>SOS వద్ద ఉన్న బృందాన్ని కాపాడు</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>వైద్యుడిగా శిబిరాన్ని సందర్శించు</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>సామగ్రిని బంకర్‌కు తీసుకురా</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>బంకర్‌లో గది నిర్మించు</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>ఆధారం కోసం ఆర్కైవ్‌ను తాకండి</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>మూడు ఆధారాలను ఇంటికి తీసుకురా</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>రెండు చివరలను కలపడానికి కేబుళ్లను తిప్పు</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>సిగ్నల్ శిఖరాలను సరిపోల్చు</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>ఎరుపు ప్రాంతాలను తప్పించు</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>ప్రమాదం బంకర్ లోపల ఉంది</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>మమ్మల్ని తీసుకెళ్లడానికి ఫెర్రీ తిరిగి వచ్చింది</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>పూలలో చికిత్స ఉంది</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>చివరి రైలు ఇంకా ఇక్కడే ఉంది</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>అందరూ ఇంటికి చేరారు</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>ఆశ్రయం నిలిచి ఉంది</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>ఆధారాలు</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>రిలేలు</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>మరమ్మతులు</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>ఆహారం అయిపోతోంది. బయట ఏముంది?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>కాంతి మెరుపులను పునరావృతం చేయండి</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>అన్ని దీపాలను వెలిగించండి. ప్రతి స్విచ్ తన దీపంతో పాటు పక్క దీపాల స్థితినీ మారుస్తుంది.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>రెండు వైపులా సమతుల్యం చేయండి</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>నక్క · శిబిరంలో రెండు ఆహార రేషన్‌లు కనుగొంటుంది</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>ఆర్కైవిస్ట్ · ఆధారాలకు స్థలం అవసరం లేదు</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>మెకానిక్ · రిలేల వద్ద నష్టం లేదు</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>తిప్పండి</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>రెండు దారుల్లో నాలుగు దళాలను ఉంచు</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>పోరాటాలు వాటంతట అవే జరుగుతాయి</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>శత్రువు కోటను ధ్వంసం చేయి</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>ఓడలు నీ మార్గాలను వాటంతట అవే అనుసరిస్తాయి</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>అన్ని ద్వీపాలను నిలబెట్టి చివరి నౌకాదళాన్ని ఓడించు</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>బాట పక్కన నిర్మించు</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>అందరూ సిద్ధమైతే అల మొదలవుతుంది</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>ఒక నక్షత్రం, ప్రతి జట్టుకూ వేరు ప్రాణాలు</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>బతికిన శత్రువులు గడియారం దిశలో తదుపరి జట్టు వైపు వెళ్తారు</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>ప్రత్యర్థుల టవర్లు ఒకదానిపై ఒకటి దాడి చేస్తాయి</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>చివరగా బతికినవారు గెలుస్తారు</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>లాగడం లేదా బాణం కీలతో నడిపించు</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>పండ్లు సేకరించి తోకలను తప్పించు</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>ఎక్కువ పాయింట్లు ఉన్నవారు గెలుస్తారు</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>కదులు, గురిపెట్టి ప్రత్యర్థిని గుర్తించడానికి తాకు</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>శక్తిని సేకరించి మిత్రులను స్వస్థపరచు</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>అదనపు అడుగులు, మూలకం మార్పుకు మానా ఖర్చవుతుంది</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>ప్రత్యర్థికి ఒక పదం ఎంచుకో</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>తక్కువ తప్పులకు ఎక్కువ పాయింట్లు</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>ఇతరులు ఊహిస్తుండగా గీయి</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>త్వరగా ఊహిస్తే ఎక్కువ పాయింట్లు</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>అత్యధిక సగటు గల జట్టు గెలుస్తుంది</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>పాయింట్ల కోసం వంతెనలను పట్టుకో</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>బంగారు వంతెనకు రెట్టింపు విలువ</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>మిషన్ పూర్తి చేసి పొడుపుకథను పరిష్కరించు</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>రెండు సూచనలు సమాధానాన్ని వెల్లడిస్తాయి</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>చివరి జట్టు లేదా బతికినవారిలో ఎక్కువ పాయింట్లు ఉన్నవారు గెలుస్తారు</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>వంతులవారీగా టవర్ బోనస్‌లను ఎంచుకోండి. అవి కలుస్తాయి. దాటవేస్తే ఆట ఎంచుకుంటుంది.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>సరిపోయే చివరలను కలపండి. కాపలాదారులు తిరిగి రావాలంటే మార్గాలను పూర్తి చేయండి లేదా భూమిని చుట్టుముట్టండి.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>న_</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>శత్రువు</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>బాస్</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>స్ఫటికం</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>సమావేశ స్థలం</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>సరిహద్దు రాజ్యాలు</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>కోట</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>సైనిక శిబిరం</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>గుర్రపుశాల</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>మర</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>గోపురం</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>కార్మికుడు</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>సైనికుడు</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>అశ్వికుడు</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>సైన్యం</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>కలప</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>నిర్మించడానికి ఖాళీ స్థలాన్ని తాకండి</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>శిక్షణ లేదా పరిశోధన</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>దళాలను ఎంచుకుని గమ్యాన్ని తాకండి</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>కలప మిల్లు</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>కమ్మరి కొలిమి</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>మాంత్రికుల గోపురం</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>పనిశాల</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>విలుకాడు</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>మాంత్రికుడు</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>వైద్యుడు</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>రాతి ఫిరంగి</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>విగ్రహం</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>మరిన్ని</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>శత్రువులు లేకుండా 8 సెకన్లు</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>వృత్తంలో ఒక యూనిట్‌ను ఉంచండి</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>పెన్ను</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>గీత</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>దీర్ఘచతురస్రం</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>దీర్ఘవృత్తం</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>వచనం</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>రబ్బరు</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>ముదురు నీలం</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>నీలం</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>ఎరుపు</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>ఆకుపచ్చ</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>ఊదా</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>నారింజ</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>చర్యరద్దు</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>పెంపుడు జంతువులు</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>వెనుకకు</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>ఈ గదిలో అందరితో ఈ చిరునామాను పంచుకోవాలా?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>ప్రతిస్పందనలు</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>వస్తువులు</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>గదులు</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>నిర్మాతలు</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>గది పరిమాణం, స్థానం మరియు అనుమతులను తనిఖీ చేయండి</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>మెరుపు లేని</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>నునుపైన</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>గరుకైన</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>మెరిసే</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>మునుపటి చిత్రం</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>తదుపరి చిత్రం</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>యాదృచ్ఛిక చిత్రం</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>మళ్లీ చేయి</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>స్థలాన్ని ఎంచుకోండి</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>నేల</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>గోడ</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>పైన</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>తివాచీ</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>ప్రాంతాన్ని ఎంచుకోండి</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>యాజమాన్యం</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>గడి</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>ప్రాంతం</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>కాపలాదారుని ఉంచుకోండి</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>కాపలాదారుని పెట్టండి</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>ఖాళీ</translation>
         </message>
     </context>
 </TS>

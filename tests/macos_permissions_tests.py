@@ -43,7 +43,7 @@ class MacBundleFixture(unittest.TestCase):
     def check(self, success):
         report = self.root / "report.json"
         result = subprocess.run([sys.executable, str(self.repo / "tests/check_macos_bundle.py"),
-                                 str(self.app), "--minimum-system", "13.0", "--architecture",
+                                 str(self.app), "--minimum-system", "14.4", "--architecture",
                                  os.uname().machine, "--report", str(report), "--permissions-only"],
                                 text=True, capture_output=True, timeout=30)
         self.assertEqual(result.returncode, 0 if success else 1, result.stdout + result.stderr)

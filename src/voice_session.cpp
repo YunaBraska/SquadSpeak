@@ -1,3 +1,4 @@
+#include "display_name.hpp"
 #include "voice_session.hpp"
 
 #include <QCoreApplication>
@@ -70,7 +71,7 @@ VoiceSession::VoiceSession(QString settingsFile, QObject* parent)
     preferences_.insert("userName", savedName(object.value("userName").toString(), "userName"));
     if (object.contains("channelName")) legacyChannelName_ = savedName(object.value("channelName").toString(), "channelName");
     preferences_.insert("muted", object.value("muted"));
-    for (const auto* key : {"deafened", "eventSounds", "showInDock", "desktopNotifications"}) {
+    for (const auto* key : {"deafened", "eventSounds", "showInDock", "desktopNotifications", "showAddresses"}) {
         if (!object.contains(key)) continue;
         if (!object.value(key).isBool()) throw invalid(key);
         preferences_.insert(key, object.value(key));
@@ -97,11 +98,13 @@ VoiceSession::VoiceSession(QString settingsFile, QObject* parent)
             throw invalid("textScale");
         preferences_.insert("textScale", value);
     }
-    if (object.contains("avatarAnimation")) {
-        const auto mode = object.value("avatarAnimation").toString();
-        if (mode != "on" && mode != "off" && mode != "system") throw invalid("avatarAnimation");
-        preferences_.insert("avatarAnimation", mode);
-    } else if (object.contains("animatedAvatars")) {
+    for (const auto* key : {"motionMode", "avatarAnimation"}) {
+        if (!object.contains(key)) continue;
+        const auto mode = object.value(key).toString();
+        if (mode != "on" && mode != "off" && mode != "system") throw invalid(key);
+        preferences_.insert(key, mode);
+    }
+    if (!object.contains("avatarAnimation") && object.contains("animatedAvatars")) {
         if (!object.value("animatedAvatars").isBool()) throw invalid("animatedAvatars");
         preferences_.insert("avatarAnimation", object.value("animatedAvatars").toBool() ? "system" : "off");
     }
@@ -194,28 +197,7 @@ VoiceSession::VoiceSession(QString settingsFile, QObject* parent)
     }
 }
 
-QString VoiceSession::suggestedName(bool channel) {
-    // Display names only. Device identity and access never depend on these words.
-    static constexpr std::array adjectives{
-        "Cosmic", "Dancing", "Dapper", "Dreamy", "Fluffy", "Gentle", "Glowing", "Jolly",
-        "Lucky", "Lunar", "Mellow", "Mighty", "Mischievous", "Moonlit", "Mossy", "Nebulous",
-        "Nimble", "Plucky", "Pocket", "Polka", "Quiet", "Sleepy", "Sneaky", "Snug",
-        "Solar", "Sparkling", "Starry", "Sunny", "Velvet", "Wandering", "Whimsical", "Wobbly"};
-    static constexpr std::array members{
-        "Axolotl", "Badger", "Bumblebee", "Capybara", "Chameleon", "Dragon", "Duck", "Firefly",
-        "Fox", "Gecko", "Gnome", "Griffin", "Hedgehog", "Jellyfish", "Kiwi", "Kraken",
-        "Lemur", "Lynx", "Moth", "Narwhal", "Otter", "Owl", "Panda", "Penguin",
-        "Puffin", "Quokka", "Raccoon", "Robot", "Salamander", "Turtle", "Walrus", "Wombat"};
-    static constexpr std::array places{
-        "Airship", "Arcade", "Attic", "Bakery", "Cabin", "Cafe", "Campfire", "Castle",
-        "Clubhouse", "Conservatory", "Cove", "Den", "Garden", "Grotto", "Hammock", "Harbor",
-        "Hideout", "Igloo", "Island", "Lighthouse", "Loft", "Meadow", "Observatory", "Orchard",
-        "Outpost", "Parlor", "Planetarium", "Porch", "Station", "Teahouse", "Treehouse", "Workshop"};
-    auto* random = QRandomGenerator::global();
-    const auto& nouns = channel ? places : members;
-    return QString::fromLatin1(adjectives[random->bounded(quint32(adjectives.size()))]) + ' '
-        + QString::fromLatin1(nouns[random->bounded(quint32(nouns.size()))]);
-}
+QString VoiceSession::suggestedName(bool channel) { return displayNameSuggestion(channel); }
 
 QString VoiceSession::validatedName(const QString& value) {
     const auto name = value.trimmed();
@@ -278,6 +260,34 @@ bool VoiceSession::edit(const QString& key, const QJsonValue& value) {
     return save(std::move(next));
 }
 
+QJsonObject VoiceSession::portablePreferences() const {
+    return {{"userName", userName()}, {"theme", theme()}, {"palette", palette()}, {"language", language()},
+            {"textScale", textScale()}, {"avatar", avatar()}, {"motionMode", motionMode()}, {"avatarAnimation", avatarAnimation()}, {"eventSounds", eventSounds()}};
+}
+
+bool VoiceSession::applyPreferences(const QJsonObject& values) {
+    // Use the ordinary setters on an in-memory session. Only one validated preference change reaches disk and the UI.
+    VoiceSession candidate;
+    candidate.setSupporterEnabled(supporterEnabled_);
+    auto next = preferences_;
+    for (const auto& key : portablePreferences().keys()) {
+        if (!values.contains(key)) continue;
+        const auto v = values[key];
+        const bool ok = key == "userName" ? candidate.setUserName(v.toString())
+            : key == "avatar" ? candidate.setAvatar(v.toString())
+            : key == "theme" ? candidate.setTheme(v.toString())
+            : key == "palette" ? candidate.setPalette(v.toString())
+            : key == "language" ? candidate.setLanguage(v.toString())
+            : key == "motionMode" ? candidate.setMotionMode(v.toString())
+            : key == "avatarAnimation" ? candidate.setAvatarAnimation(v.toString())
+            : key == "textScale" ? candidate.setTextScale(v.toInt(-1))
+            : key == "eventSounds" && v.isBool() && candidate.setEventSounds(v.toBool());
+        if (!ok) return false;
+        next.insert(key, candidate.portablePreferences().value(key));
+    }
+    return save(std::move(next));
+}
+
 bool VoiceSession::setUserName(const QString& name) {
     try { return edit("userName", validatedName(name)); }
     catch (const std::invalid_argument& error) { return fail(QString::fromUtf8(error.what())); }
@@ -327,10 +337,38 @@ bool VoiceSession::setPalette(const QString& palette) {
     return edit("palette", palette);
 }
 
-bool VoiceSession::setMuted(bool muted) {
-    return edit("muted", muted);
+// A bed pauses both directions without writing temporary state to the profile.
+// Explicit changes to one direction take precedence for the rest of this stay.
+void VoiceSession::setBedRest(bool resting) {
+    if (inBed_ == resting) return;
+    inBed_ = restInput_ = restOutput_ = resting;
+    emit preferencesChanged();
+    emit presenceChanged();
 }
 
+bool VoiceSession::setMutePreference(const QString& key, bool value, bool& temporary) {
+    if (!temporary) return edit(key, value);
+    temporary = false;
+    if (preferences_.value(key).toBool() == value) {
+        // Only the effective state changed. Do not write the profile.
+        emit preferencesChanged();
+        emit presenceChanged();
+        return true;
+    }
+    if (edit(key, value)) return true;
+    temporary = true;
+    return false;
+}
+
+bool VoiceSession::setMuted(bool muted) {
+    return setMutePreference("muted", muted, restInput_);
+}
+
+bool VoiceSession::setMotionMode(const QString& mode) {
+    if (mode != "on" && mode != "off" && mode != "system")
+        return fail(tr("Saved setting is invalid: %1").arg("motionMode"));
+    return edit("motionMode", mode);
+}
 bool VoiceSession::setAvatarAnimation(const QString& mode) {
     if (mode != "on" && mode != "off" && mode != "system")
         return fail(tr("Saved setting is invalid: %1").arg("avatarAnimation"));
@@ -381,7 +419,10 @@ bool VoiceSession::setAvatar(const QString& avatar) {
     if (!supporterEnabled_ && avatars().indexOf(avatar) >= 10) return fail(tr("This avatar requires Supporter."));
     return edit("avatar", avatar);
 }
-bool VoiceSession::setDeafened(bool deafened) { return edit("deafened", deafened); }
+bool VoiceSession::setDeafened(bool deafened) {
+    return setMutePreference("deafened", deafened, restOutput_);
+}
+bool VoiceSession::setShowAddresses(bool enabled) { return edit("showAddresses", enabled); }
 bool VoiceSession::setEventSounds(bool enabled) { return edit("eventSounds", enabled); }
 bool VoiceSession::setDesktopNotifications(bool enabled) { return edit("desktopNotifications", enabled); }
 bool VoiceSession::setShowInDock(bool enabled) { return edit("showInDock", enabled); }

@@ -1,3 +1,4 @@
 "NSMicrophoneUsageDescription" = "SquadSpeak gebruikt je geselecteerde microfoon voor spraakchats en microfoontests.";
 "NSLocalNetworkUsageDescription" = "SquadSpeak zoekt kanalen op je lokale netwerk en maakt er verbinding mee.";
 "NSAudioCaptureUsageDescription" = "SquadSpeak gebruikt luidsprekergeluid lokaal om microfoonecho te verminderen. Deze referentie wordt nooit opgeslagen of gedeeld.";
+"NSMotionUsageDescription" = "SquadSpeak gebruikt de kanteling van je apparaat lokaal om licht en achtergronden in spellen te bewegen.";

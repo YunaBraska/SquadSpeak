@@ -160,12 +160,8 @@
             <translation>Излезната јачина мора да биде помеѓу 0 и 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Засилувањето на учесникот мора да биде помеѓу 0 и 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Јачината на звукот на учесниците мора да биде помеѓу 0 и 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Јачината на звукот на учесниците мора да биде помеѓу 0 и 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Потврди</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Домаќини</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Неодамнешни</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Примен звук</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Пребарај канали</translation>
+            <source>Search rooms</source>
+            <translation>Пребарај соби</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>Споделете име на DNS како што е my-channel.duckdns.org:%1. Вашиот рутер или провајдер на DDNS ја ажурира својата IP адреса; SquadSpeak повторно го решава името при повторно поврзување.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>На рутерот на домаќинот, препратете го %2-портата %1 до домаќинот и дозволете ја преку заштитниот ѕид. Поставете лозинка за канал.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>На рутерот на домаќинот, препратете го %2-портата %1 до домаќинот и дозволете ја преку заштитниот ѕид. Поставете лозинка за соба.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Ниско</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 ч</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Океан</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Додај во омилени</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Отстрани од омилени</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Радио</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Тема</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Зачуван канал</translation>
+            <source>Saved room</source>
+            <translation>Зачуван соба</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Каналот е недостапен</translation>
+            <source>Room unavailable</source>
+            <translation>Собата е недостапен</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Дозволете далечински управувач</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Намали движење</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Анимирајте портрети</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Сè уште нема канали во близина.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Сè уште нема соби во близина.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Нова лозинка за каналот</translation>
+            <source>New room password</source>
+            <translation>Нова лозинка за собата</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Лозинка за вашиот канал</translation>
+            <source>Your room password</source>
+            <translation>Лозинка за вашиот соба</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Отстрани</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Отстранете го каналот</translation>
+            <source>Remove room</source>
+            <translation>Отстранете го собата</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>Обидете се повторно за %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Додај канал</translation>
+            <source>Add room</source>
+            <translation>Додајте соба</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Канал</translation>
+            <source>Room</source>
+            <translation>Соба</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Контролирајте уред</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Лозинка за каналот</translation>
+            <source>Room password</source>
+            <translation>Лозинка за собата</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>Станица за уредување</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Опции за канали</translation>
+            <source>Room options</source>
+            <translation>Опции за соби</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>На следното приклучување се применува нова лозинка. Поврзани членови остануваат.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Додајте канал</translation>
+            <source>Add a room</source>
+            <translation>Додајте соба</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Сè уште нема канали</translation>
+            <source>No rooms yet</source>
+            <translation>Сè уште нема соби</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Пристапот е одобрен</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Го чекам вашиот канал</translation>
+            <source>Waiting for your room</source>
+            <translation>Го чекам вашиот соба</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>Поврзан со глас</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Информации за каналот</translation>
+            <source>Room info</source>
+            <translation>Информации за собата</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Име на каналот</translation>
+            <source>Room name</source>
+            <translation>Име на собата</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>Име на системскиот бот</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Пребарување канали во близина...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Пребарување соби во близина...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1 сака да се придружи на %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>ИД на каналот</translation>
+            <source>Room ID</source>
+            <translation>ИД на собата</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Креирај</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Домаќин на канал</translation>
+            <source>Host a room</source>
+            <translation>Домаќин на соба</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Да се отстрани сопствениот канал?</translation>
+            <source>Remove own room?</source>
+            <translation>Да се отстрани сопствениот соба?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Ова ја брише историјата, сликите, дозволите и поставките за радио на овој канал.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Ова ја брише историјата, сликите, дозволите и поставките за радио на оваа соба.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>Преземи</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Контроли за PTT, разговор и канали. Се користи микрофонот на управуваниот уред.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Контроли за PTT, разговор и соби. Се користи микрофонот на управуваниот уред.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Поврзи го другиот уред со еден од твоите канали, па дозволи му пристап овде.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Поврзи го другиот уред со еден од твоите соби, па дозволи му пристап овде.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Разговор</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Игра</translation>
+            <source>Pin to side</source>
+            <translation>Закачи странично</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Следна станица</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Само тимот</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Целиот соба</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Канцеларија</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Копирај врска за покана</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Само локална мрежа</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Пристапот преку интернет не е проверен</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Покана</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Јавна</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Прикажи адреса</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me ја гледа твојата IP-адреса. Поканите може да се декодираат.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Нова соба</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Премести</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 беше избркан.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 беше забранет од каналот.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 беше забранет од собата.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Испрати</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Каналот се смени. Проверете го нацртот пред да го испратите.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Собата се смени. Проверете го нацртот пред да го испратите.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Директориумот со поставки не може да се создаде.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Постојат двата стандардни профила на серверот. Изберете го првичниот профил со --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Овој SquadSpeak профил е веќе стартуван или не може да се заклучи.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Далечинскиот управувач е прекинат. Последната состојба на копчето за притискање за разговор е задржана.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Разговорот е откажан бидејќи се смени каналот.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Разговорот е откажан бидејќи се смени собата.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Повторно поврзување со контролната цел. Последната состојба на копчето за притискање за разговор е задржана.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Подготвен за локални канали.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Подготвен за локални соби.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Излезете од далечинскиот режим пред да отворите канал.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Излезете од далечинскиот режим пред да отворите соба.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Адресата на каналот или идентитетот на уредот е неважечки.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Адресата на собата или идентитетот на уредот е неважечки.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>Локалната продавница за дозволи е полна.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Дозволите за каналот не можеа да се зачуваат: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Дозволите за собата не можеа да се зачуваат: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Лозинката може да содржи најмногу 1024 UTF-8 бајти и без контролни знаци.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Лозинката за каналот е отстранета. Остануваат дозволите за уредот.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Лозинката за собата е отстранета. Остануваат дозволите за уредот.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>Потврдата на лозинката е зафатена. Ве молиме почекајте кратко.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Зачувување на лозинката за каналот.</translation>
+            <source>Saving room password.</source>
+            <translation>Зачувување на лозинката за собата.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Проверка на лозинка.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Поврзано, но лозинката на каналот не може да се зачува.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Поврзано, но лозинката на собата не може да се зачува.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>Идентитетот на уредот сè уште не е подготвен.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Откривањето на локалниот канал недостапно: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Откривањето на локалниот соба недостапно: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>Пристапот до уредот на портата %1 е недостапен: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Отворен сопствен канал.</translation>
+            <source>Own room opened.</source>
+            <translation>Отворен сопствен соба.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Сопствениот канал е затворен.</translation>
+            <source>Own room closed.</source>
+            <translation>Сопствениот соба е затворен.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Канал</translation>
+            <source>Room</source>
+            <translation>Соба</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Додајте го овој канал пред да овозможите автоматско приклучување.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Додајте го оваа соба пред да овозможите автоматско приклучување.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Овој канал не е зачуван.</translation>
+            <source>This room is not saved.</source>
+            <translation>Оваа соба не е зачуван.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Неважечки идентитет на уредот.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Режимот без глава нема лично учество на каналот.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Режимот без глава нема лично учество на собата.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>Контролираниот уред не е поврзан. Последната состојба на копчето за притискање за разговор е задржана.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Гледаниот канал се смени. Обидете се повторно.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Гледаниот соба се смени. Обидете се повторно.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>Врсникот не пријави важечки пристап до уредот.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Уредот е достапен, но не отворил канал.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Уредот е достапен, но не отворил соба.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 е дозволено за вашиот канал.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 е дозволено за вашиот соба.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>Проверка на идентитетот на уредот на %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Идентитетот на каналот не може да се потврди.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Идентитетот на собата не може да се потврди.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Идентитетот на каналот не се совпаѓа.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Идентитетот на собата не се совпаѓа.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>Воспоставување шифрирана врска.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Не е поврзан со гласовен канал.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Не е поврзан со гласовен соба.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Лозинката не е прифатена. Проверете го и внесете го повторно.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Овој канал бара лозинка.</translation>
+            <source>This room requires a password.</source>
+            <translation>Оваа соба бара лозинка.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>Се чека одобрение од домаќинот.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Бевте отстранети од овој канал. Можете повторно да се придружите.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Бевте отстранети од оваа соба. Можете повторно да се придружите.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Блокирани сте од овој канал.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Блокирани сте од оваа соба.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Овој уред е во каналот преку понова врска.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Овој уред е во собата преку понова врска.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>Пораката не може да се испрати.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Локалниот канал или порака не се подготвени.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Локалниот соба или порака не се подготвени.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Настанот на каналот не може да се зачува: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Настанот на собата не може да се зачува: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>Хостот е зафатен. Обиди се повторно наскоро.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Сите сопствени канали ја користат споделената порта на уредот.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Сите сопствени соби ја користат споделената порта на уредот.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Активната пропусница Supporter дозволува до десет сопствени канали.</translation>
+            <source>Room limit reached.</source>
+            <translation>Достигнат е лимитот за соби.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Недостасуваат поставки на сопственикот на каналот.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Недостасуваат поставки на сопственикот на собата.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Податоците за каналот не може да се подготват за отстранување.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Податоците за собата не може да се подготват за отстранување.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Меморијата за канали не може да се создаде.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Меморијата за соби не може да се создаде.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Каналот е недостапен</translation>
+            <source>Room unavailable</source>
+            <translation>Собата е недостапен</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Изберете канал од овој домаќин.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Изберете соба од овој домаќин.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Неважечки идентитет на канал во сопственост.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Неважечки идентитет на соба во сопственост.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Отстранетите податоци за каналот не може да се избришат.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Отстранетите податоци за собата не може да се избришат.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Врсникот пријави неважечки список на канали.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Врсникот пријави неважечки список на соби.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Дозволите на каналот не може да се прочитаат.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Дозволите на собата не може да се прочитаат.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,23 +2632,23 @@
             <translation>Невалидно траење на пораката.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Невалидна листа на сопствени канали.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Невалидна листа на сопствени соби.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Невалидно доцнење на барањето.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Невалидна зачувана листа на канали.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Невалидна зачувана листа на соби.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Невалиден зачуван канал.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Невалиден зачуван соба.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>Невалидни зачувани блокирања на уреди.</translation>
         </message>
         <message>
@@ -2608,12 +2668,12 @@
             <translation>Невалидни зачувани врзувања на адреси.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Невалидна зачувана лозинка за каналот.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Невалидна зачувана лозинка за собата.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Невалидни зачувани дозволи за каналот.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Невалидни зачувани дозволи за собата.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>Неподдржан аудиокодек</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Зборувањето во овој канал не е дозволено.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Зборувањето во оваа соба не е дозволено.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>Поставки</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Канали</translation>
+            <source>Rooms</source>
+            <translation>Соби</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Зголеми</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Приспособи на екранот</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Прво заврши ја тековната игра.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Дозволата за известувања не може да се провери.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Магнет</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Време по рунда</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Време за игра</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Ботовите ги пополнуваат слободните места на почеток.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Освоено</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Ќелии</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Ковчези</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Судири</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Штета</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Победени</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Нерешено</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Дуели</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Злато</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Обиди</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Погодоци</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Острови</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Чекалница</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Најдолга</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Слободно</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Поени</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Импулси</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Реликвии</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Спасувања</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Погодено</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Почни игра</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Играј повторно</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Сите против сите</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Тимови</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>тимови</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Одбрани ја патеката %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Лисица</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Џин</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Пат %1, место %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Отстрани</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Никулец</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Ветер</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Воздух</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Земја</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Воздух и земја</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Градење</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Кристал %1 · Злато %2 · Поени %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Оган</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Мапа на шумата</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Мраз</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Ниво %1 · Здравје %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Молња</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Подготвено</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Продај</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Почни бран</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Бура</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Надгради · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Бран %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Изгради кула</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Ледена бура</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Брзина</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Досег</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Зашеметување</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Отров</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Здравје</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Допрете + или повлечете меѓу островите.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Ковчег %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Избери три карти</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Двојно</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Скриј стапица во ковчег.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Тајно провери ковчег.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Следниот играч отвора два ковчега.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Отвори ковчег или прво одиграј карта.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Ѕирни</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Постави стапица</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Обрати</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Обрати го редоследот на игра.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Прескокни</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Прескокни го својот потег.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Стапица</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Безбедно</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Компас</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Блеф</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Размена</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Фенер</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Печат</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Поткуп</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Шепот</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Ја покажува половината со помалку стапици. ↔ значи еднакво.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Стави прашалник на ковчег за сите да го видат.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Понуди му на следниот играч размена на карти наслепо.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Изброј ги стапиците веднаш лево и десно.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Заклучи ковчег до следниот потег.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Плати едно богатство. Следниот отвора прв.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Исфрлен играч може да предложи ковчег.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Кога ќе останат само стапици, се појавуваат нови ковчези.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Избери таен збор</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Исчисти</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Погоди го цртежот</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Буква или збор</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Донеси две реликвии дома</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Распореди ги бродовите</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Сонар</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Штит</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Мамка</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Една наредба по рунда</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Потопи ја непријателската флота</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Брод на соседно поле</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Сонарот насочува еден истрел на соиграч</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Неоштетени делови од бродови и мамки</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Конвој во магла</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Задржи го јадрото</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Придружба</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Контролна точка</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Тимски совети</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Цртачка штафета</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Анимирана книшка</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Радиокод</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Мост на бурата</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Одек</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Игри</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Стража на облаците</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Шума на самракот</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Островски царства</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Заспаното богатство</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Заплеткана трага</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Неонска брканица</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Лов на реликвии</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Спаси го зборот</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Брза скица</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Лов со јамка</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Територија</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Менување кожа</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Штафета</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Награда</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Симбиоза</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Шума на искрите</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Повлечи фигура на мост</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Чувар</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Извидник</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>Медицина</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Техничар</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Архива</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Залихи</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Одмор</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Филтрите се чисти</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Високи отчитувања внатре</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Предупредувања од нашиот предавател</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Вчерашниот билет за траект</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Свежи јажиња под мостот</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Сирената е сигнал за приклучување</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Растенијата одговараат на лабораториските примероци</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Цветовите содржат противотров</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Првото цут ја отвори воздушната брава</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Бункер</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Сектор % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>За што да ја искористиме преостанатата струја?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Свртете го протокот на воздух</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Одговорете на сигналот</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Снабдете ја лабораторијата</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Стартувај го возот</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Шините сè уште се топли</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Гласови на перон 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Последниот воз не тргна</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Две траги се совпаѓаат</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Пушти струја во архивата</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Спасување</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Градина</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Клиника</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Антена</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Ранец</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Прва помош</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Визир</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Ракавици</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Куче · 2 помалку штета при првата посета</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Дрон · ги штити прескокнатите места</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Водич · потребно е едно реле помалку</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Помогни</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Евакуирај ги преживеаните</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Најди лек</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Обнови го снабдувањето со вода</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Обнови го бункерот</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Спаси група кај SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Посети го кампот како лекар</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Донеси залихи во бункерот</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Изгради соба во бункерот</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Допри го архивот за да земеш трага</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Донеси три траги дома</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Свртете ги каблите за да ги споите двата краја</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Усогласи ги врвовите на сигналот</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Избегнувај ги црвените зони</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Опасноста беше во бункерот</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Траектот се врати по нас</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Цвеќињата го кријат лекот</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Последниот воз е сè уште тука</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Сите стигнаа дома</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Засолништето издржува</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Траги</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Релеи</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Поправки</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Храната се троши. Што нè чека надвор?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Повтори ги светлосните блесоци</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Запали ги сите светилки. Секој прекинувач ја менува својата и соседните светилки.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Урамнотежи ги двете страни</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Лисица · наоѓа две порции во кампот</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Архивар · трагите не зафаќаат простор</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Механичар · без штета кај релеите</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Заврти</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Постави четири единици на две линии</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Битките се одвиваат автоматски</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Уништи го непријателскиот замок</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Бродовите автоматски ги следат твоите рути</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Задржи ги сите острови и победи ја последната флота</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Гради покрај патеката</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Бранот почнува кога сите се подготвени</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Една ѕвезда, посебни животи за секој тим</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Преживеаните одат во насока на стрелките кон следниот тим</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Противничките кули се напаѓаат меѓусебно</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Победува последниот преживеан</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Управувај со влечење или стрелките</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Собирај овошје и избегнувај опашки</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Победува најголемиот број поени</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Движи се, нишани и допри за да означиш противник</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Собирај енергија и лекувај сојузници</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Дополнителните чекори и менувањето елемент трошат мана</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Избери збор за противник</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Помалку грешки носат повеќе поени</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Цртај додека другите погодуваат</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Раното погодување носи повеќе поени</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Победува тимот со највисок просек</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Држи ги мостовите за поени</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Златниот мост вреди двојно</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Заврши ја мисијата и реши ја загатката</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Две насоки го откриваат одговорот</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Победува последниот тим или преживеаните со најмногу поени</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Наизменично избирајте бонуси за кулите. Тие се собираат. Ако прескокнете, избира играта.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Спој ги излезите. Заврши ги патиштата или опколи ја земјата за да ги вратиш чуварите.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>Л_с_ца</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Непријател</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Бос</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Кристал</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Собирно место</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Погранични земји</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Замок</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Касарна</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Штала</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Мелница</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Кула</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Работник</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Војник</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Витез</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Војска</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Дрво</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Допрете празно поле за градба</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Обука или истражување</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Изберете војска и допрете ја целта</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Пилана</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Ковачница</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Кула на магови</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Работилница</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Стрелец</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Маг</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Исцелител</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Катапулт</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Статуа</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Повеќе</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 с без непријатели</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Остави единица во кругот</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Молив</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Линија</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Правоаголник</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Елипса</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Текст</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Гума за бришење</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Темносина</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Сина</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Црвена</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Зелена</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Виолетова</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Портокалова</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Врати</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Миленичиња</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Назад</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Да се сподели адресава со сите во оваа соба?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Реакции</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Предмети</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Соби</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Градители</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Провери ги големината на собата, положбата и дозволите</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Мат</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Мазно</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Рапаво</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Сјајно</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Претходна слика</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Следна слика</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Случајна слика</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Повтори</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Избери место</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Под</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Ѕид</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Одозгора</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Тепих</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Избери област</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Сопственост</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Поле</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Област</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Задржи го чуварот</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Постави чувар</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Слободно</translation>
         </message>
     </context>
 </TS>

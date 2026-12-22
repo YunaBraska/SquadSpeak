@@ -325,6 +325,28 @@ private slots:
         QVERIFY(!leave->isVisible());
     }
 
+    void catalogFavoritesAppearFirstInTheJoinedHostsRadioMenu() {
+        QTemporaryDir directory;
+        VoiceSession session(directory.filePath("session"));
+        LocalChannel channel(session, directory.filePath("channel"), TlsIdentity::create());
+        RadioPlayer radio(directory.filePath("radio"));
+        QVERIFY(radio.bind(channel));
+        QVERIFY(channel.listen(QHostAddress::LocalHost, 0));
+        QVERIFY2(joinSavedVoice(channel, channel.ownId()), qPrintable(channel.status()));
+        TrayMenu menu;
+        addTrayQuickActions(menu, session, channel, radio, {}, {}, {});
+        auto* submenu = menu.findChild<QMenu*>("trayRadio");
+        QVERIFY(submenu);
+        const auto entries = radio.searchStations("", 0, 3).value("items").toList();
+        QCOMPARE(entries.size(), 3);
+        const auto id = entries.last().toMap().value("id").toString();
+        QVERIFY(radio.setFavorite(id, true));
+        QCOMPARE(submenu->actions().first()->data().toString(), id);
+        QVERIFY(radio.stations().isEmpty());
+        QVERIFY(radio.setFavorite(id, false));
+        QVERIFY(submenu->actions().first()->data().toString() != id);
+    }
+
     void radioMenuFollowsOnlyTheJoinedOwnChannel() {
         QTemporaryDir directory;
         VoiceSession session(directory.filePath("session"));

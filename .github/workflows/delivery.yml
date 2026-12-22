@@ -1,4 +1,4 @@
-name: Build and deliver app
+name: "📦 CD · Common Delivery"
 
 on:
   workflow_call:
@@ -15,12 +15,14 @@ on:
 
 jobs:
   plan:
+    name: "📋 Plan delivery"
     uses: YunaBraska/YunaBraska/.github/workflows/wc_app_plan.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
     with:
       mode: ${{ inputs.mode }}
       force: ${{ inputs.force }}
 
   verify:
+    name: "🧪 Verify packages"
     needs: plan
     if: needs.plan.outputs.mode != ''
     uses: ./.github/workflows/verify.yml
@@ -30,6 +32,7 @@ jobs:
     secrets: inherit
 
   prepare:
+    name: "📦 Prepare release"
     needs: [plan, verify]
     if: needs.plan.outputs.mode == 'release' && needs.verify.outputs.release_mode == 'release'
     runs-on: ubuntu-24.04
@@ -77,8 +80,8 @@ jobs:
           cat > release-assets/release-notes.md <<'NOTES'
           Desktop packages:
 
-          - macOS 13 or newer, Apple Silicon and Intel. The macOS build signs and verifies the packaged app. Without configured Apple distribution credentials it uses an ad-hoc signature, which does not identify a verified publisher.
-          - Ubuntu 26.04, ARM64 and x86_64. Packages use the distribution's Qt 6.10, OpenSSL, Opus, libsamplerate and Secret Service libraries, plus fonts-noto-core and fonts-noto-cjk for language coverage.
+          - macOS 14.4 or newer, Apple Silicon and Intel. The macOS build signs and verifies the packaged app. Without configured Apple distribution credentials it uses an ad-hoc signature, which does not identify a verified publisher.
+          - Ubuntu 26.04, ARM64 and x86_64. Packages bundle Qt 6.12.1 and FFmpeg 9.0.2. Native Ubuntu libraries, including OpenSSL, Opus, libsamplerate and Secret Service, plus fonts-noto-core and fonts-noto-cjk, are listed in the installation instructions.
 
           - Windows 10 version 1903 or newer, x86_64. Extract the archive, run bin/vc_redist.x64.exe once, then bin/squadspeak.exe. Screen audio requires Windows 11 or Server 2022. CI uses Server 2022; Windows 10 runtime verification and publisher signing are pending.
 
@@ -103,6 +106,7 @@ jobs:
           compression-level: 0
 
   delivery:
+    name: "🚀 Deliver packages"
     needs: [plan, verify, prepare]
     if: >-
       !cancelled() && needs.verify.result == 'success' &&

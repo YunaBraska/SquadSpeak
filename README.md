@@ -1,28 +1,34 @@
 # SquadSpeak
 
-Small voice chat. Your channels. Your computers.
+A place to hang out with friends and coworkers. Build a room together, talk,
+send messages, sketch on the whiteboard and start one of 15 games without
+leaving the call.
 
-SquadSpeak keeps voice, Markdown chat and animated portraits in one compact window.
-Run it with friends on your local network, or connect directly to a host by name or IP address.
-No chat account is required. Each running app can provide a channel while its owner talks somewhere else.
+One desktop app hosts and joins rooms. No separate server or chat account is
+required. Play on the same local network without internet, or invite people
+online when they can reach the host. For an always-on room, the same
+executable can run headless.
 
 **[Product site](https://yunabraska.github.io/SquadSpeak/)** | **[User documentation](https://yunabraska.github.io/SquadSpeak/documentation.html)** | **[Install](https://yunabraska.github.io/SquadSpeak/install.html)**
 
-![SquadSpeak, TeamSpeak and Mumble channel trees with private messages and a Markdown conversation](docs/Page/assets/screenshots/workspace-light.png)
+[Open release work](docs/roadmap.md#release-work-with-explicit-exit-conditions) · [Office and game ideas](docs/roadmap.md#office-and-game-ideas)
+
+![Robin and Mira in their garden with a Spark Grove game invitation](docs/Page/assets/screenshots/garden-invitation.png)
 
 ## Try it
 
 Download the desktop packages from [Releases](https://github.com/YunaBraska/SquadSpeak/releases).
+Versions through 2026.12.20 predate the walkable Office and Arcade shown here.
 The release notes distinguish automated package checks from device tests that
 still need real hardware. See the [user documentation](https://yunabraska.github.io/SquadSpeak/documentation.html) for feature status and setup.
 
-- **macOS:** Native Apple Silicon and Intel builds target macOS 13 or newer. Apple Silicon does not need Rosetta. Snapshot packages use an ad-hoc signature. The published `2026.10.19` archives are also ad-hoc signed and not notarized. A replacement is pending. New stable publication requires Developer ID signing, notarization and signed architecture-specific update feeds.
+- **macOS:** Native Apple Silicon and Intel builds target macOS 14.4 or newer. Apple Silicon does not need Rosetta. Snapshot packages use an ad-hoc signature. Stable publication requires Developer ID signing, notarization and signed architecture-specific update feeds.
 - **Linux:** The current package targets Ubuntu 26.04. Under Wayland, screen sharing currently captures the whole screen; individual windows follow later. Global push-to-talk depends on desktop support; voice activation and the app's own push-to-talk control remain available.
 - **Windows:** Native x86_64 archive for Windows 10 version 1903 or newer, with runtime libraries included. Screen audio requires Windows 11 or Server 2022; Windows 10 retains screen video. CI currently runs on Server 2022; Windows 10 runtime verification and publisher signing are pending.
-- **Android, iPhone and iPad:** Follow the desktop release; mobile packages are not ready yet.
+- **Android, iPhone and iPad:** Mobile packages are still in development. Apple mobile builds target iOS and iPadOS 18 or newer.
 
-Homebrew installation is pending publication in the tap. Use the release
-archives for now. Snapshots are previews and do not replace stable installations.
+See the [installation options](https://yunabraska.github.io/SquadSpeak/install.html) for Homebrew and other package managers.
+Snapshots are previews and do not replace stable installations.
 
 <details>
 <summary>Install the Windows archive</summary>
@@ -48,17 +54,20 @@ Install the runtime libraries once:
 sudo apt update
 sudo apt install --no-install-recommends \
   ca-certificates libssl3t64 libopus0 libsamplerate0 libpulse0 libsecret-1-0 \
-  libavcodec62 libavformat62 libavutil60 libswscale9 libswresample6 \
-  libqt6widgets6 libqt6quickcontrols2-6 libqt6sql6-sqlite \
-  qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript \
-  qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
-  qml6-module-qtquick-layouts qml6-module-qtquick-templates qml6-module-qtquick-window \
-  qml6-module-qtmultimedia qt6-image-formats-plugins qt6-translations-l10n \
-  qt6-qpa-plugins qt6-wayland fonts-noto-core fonts-noto-cjk libx11-6 libxi6 libxtst6
+  fonts-noto-core fonts-noto-cjk libx11-6 libxi6 libxtst6 libx11-xcb1 \
+  libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 \
+  libxcb-shape0 libxcb-xinerama0 libxcb-xinput0 libxcb-xkb1 libxcb-util1 \
+  libxkbcommon0 libxkbcommon-x11-0 libxrender1 libxrandr2 libxext6 libsm6 libice6 \
+  libgl1 libegl1 libopengl0 libvulkan1 libfontconfig1 libfreetype6 libharfbuzz0b \
+  libdbus-1-3 dbus libglib2.0-0t64 libgtk-3-0t64 \
+  libpipewire-0.3-0t64 libwayland-client0 libwayland-egl1 libwayland-cursor0 \
+  libva2 libva-drm2 libva-x11-2 libvdpau1 libgbm1 libdrm2 xdg-desktop-portal
 ```
 
 Extract the archive for your architecture and run `bin/squadspeak` from the
-extracted folder. Keep its `bin`, `lib` and `share` folders together. A desktop
+extracted folder. Keep the entire extracted directory together. Qt 6.12.1 and
+FFmpeg 9.0.2 are included. Wayland screen sharing uses the desktop compositor
+ScreenCast portal. A desktop
 Secret Service, such as GNOME Keyring, stores the device identity. For servers
 without one, use the protected identity-file option documented below.
 
@@ -124,13 +133,13 @@ Received voices are levelled locally. **Settings > Output** has separate control
 
 Choose your language in **Settings > Profile**. The interface offers 55 languages, including English, with one written standard per language. Language changes apply immediately.
 
-Push-to-talk accepts a key or key combination. Remote control must first be allowed by the target device. While controlling it, the same shortcut operates its microphone. Your own microphone is not sent.
+**Allow remote control** on your personal device gives the other device access to your session, including private messages, profile, games, room actions and push-to-talk. Your shortcut operates the target microphone. Audio from the controlling microphone stays on that device. Only grant this to a device you trust.
 
 ## Chat and hosting
 
 - Markdown, tables, links and images live with their channel. History loads in pages as you scroll.
 - The host keeps history across restarts and chooses whether new messages expire after 24 hours, 7 days or 30 days. Supporter adds 90, 180 and 360 days; readers do not need a pass.
-- The host can approve, kick, block and unblock devices. A headless host accepts new devices after any password check; its block list still applies.
+- In the member list, select the shield beside a person to manage access, building, radio, game creation, moderation and room settings. [Room and server permissions](docs/development.md#remote-room-administration) also apply to headless hosting and [invitations](docs/Page/help/index.md#invite-someone).
 - The system bot announces joins and departures and can play radio. Each listener controls music volume independently.
 - Hosting and personal participation are separate. A headless server has no microphone, speaker output or personal member.
 
@@ -150,7 +159,7 @@ If you would like to support development, [buy Yuna a coffee](https://buymeacoff
 Voice, chat, radio, remote control and screen sharing are free. Yuna Supporter uses GitHub sign-in and adds more own channels, avatars and longer chat history. The one-time 12 USD tier is being prepared and is not available for purchase yet. It will cover one year across participating apps, with no device limit and up to seven days between online checks.
 
 On macOS, use `make build`, `make test`, `make run`, `make check` (full local checks) or `make package` (local package only).
-See [development](docs/development.md) for toolchains and other platforms.
+[Build and test](docs/development.md) · [Later features](docs/roadmap.md#explicitly-after-the-first-release)
 
 ## License
 

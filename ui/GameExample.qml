@@ -1,0 +1,520 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+import "ArcadeInfo.js" as Info
+import "ArcadeScenery.js" as Scenery
+import "StormScenery.js" as Bridges
+import "IslandScenery.js" as Harbour
+import "FrontierArt.js" as Village
+import "ArcadeFunkenArt.js" as Sparks
+import "ConvoyArt.js" as Convoy
+
+ColumnLayout {
+    id: example
+    required property string gameId
+    required property int capacity
+    required property string variant
+    required property GameBoard elements
+    signal pieceHeard(string kind)
+    objectName: "gameExample_"+gameId
+    spacing: 8
+    readonly property bool pieces: gameId==="elements"
+    readonly property bool cards: gameId==="loot"
+    readonly property bool units: gameId==="cloud" || gameId==="storm"
+    readonly property var names: cards ? Info.lootLabels() : []
+    readonly property var hints: cards ? Info.lootHints() : []
+    property int selected: cards ? 0 : -1
+
+    // Fixed examples use the actual board artwork. No session state, timers or hidden solutions.
+    Item {
+        id: scene
+        visible: !example.pieces && !example.cards
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.round(width*120/340)
+        clip: true
+        LayoutMirroring.enabled: false
+        LayoutMirroring.childrenInherit: true
+        // A figure kind or token name, followed by centre and size in board coordinates.
+        readonly property var objects: {
+            switch(example.gameId) {
+            case "cloud": return [[0,62,38,38],[1,102,38,38],[2,62,79,41],[0,102,79,38]]
+            case "storm": return [[1,169,46,44],[1,38,86,39]]
+            case "forest": return [["frost",94,29,48],[3,53,60,37],[1,280,60,37],["fire",243,92,47]]
+            case "trail":
+                if(example.variant==="territory" || example.variant==="baton")return []
+                if(example.variant==="loops")return [[2,108,60,37]]
+                if(example.variant==="symbiosis")return [[2,265,60,39]]
+                if(example.variant==="bounty")return [["star",264,60,42]]
+                if(example.variant==="shed")return [["scale",255,60,36],["scale",284,60,36],["scale",313,60,36]]
+                return [[2,266,60,32],[3,310,28,40],[4,310,92,40]]
+            case "islands": return [["castle",56,55,93],["beacon",279,55,87]]
+            case "relic": {
+                const pieces=[["water",28,31,44],["relic",46,15,23],["water",28,90,44]]
+                if (example.capacity>2)
+                    pieces.push(["water",222,62,47],["relic",240,44,25],["water",303,62,47],["receive",267,94,46])
+                else pieces.push(["relic",213,58,51],["frost",302,58,62])
+                return pieces
+            }
+            case "word": case "draw": return [[1,288,64,73]]
+            default: return []
+            }
+        }
+        SceneCanvas {
+            id: drawing
+            anchors.fill: parent
+            readonly property string game: example.gameId
+            onGameChanged: requestPaint()
+            readonly property string variant: example.variant
+            onVariantChanged: requestPaint()
+            readonly property int seats:example.capacity
+            onSeatsChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                if (!visible || width<1 || height<1) return
+                const c=getContext("2d")
+                c.reset()
+                if(game==="storm") Bridges.paint(c,width,height,1,0,0,3,[0,1,2])
+                else if(["cloud","forest","islands","word","draw"].includes(game))
+                    Scenery.paint(c,width,height,game,0)
+                c.setTransform(width/340,0,0,height/120,0,0)
+                c.lineCap="round"; c.lineJoin="round"
+                const ink="#102037", gold="#ffda71", mint="#8af5d2", paper="#fff3cd", coral="#ff827a"
+                function box(x,y,w,h,color) { c.fillStyle=color; c.fillRect(x,y,w,h) }
+                function dot(x,y,r,color) {
+                    c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fillStyle=color; c.fill()
+                }
+                function line(points,color,weight) {
+                    c.beginPath(); c.moveTo(points[0],points[1])
+                    for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
+                    c.strokeStyle=color; c.lineWidth=weight; c.stroke()
+                }
+                function arrow(x,y,end,color) {
+                    line([x,y,end,y],ink,8); line([end-9,y-7,end,y,end-9,y+7],ink,8)
+                    line([x,y,end,y],color,3); line([end-9,y-7,end,y,end-9,y+7],color,3)
+                }
+                function badge(x,y,w,text,color) {
+                    box(x-w/2,y-13,w,26,ink)
+                    c.fillStyle=color; c.font="bold 17px sans-serif"; c.textAlign="center"
+                    c.fillText(text,x,y+6)
+                }
+                switch(game) {
+                case "convoy":
+                    Convoy.sea(c,340,120,5,1)
+                    Convoy.ship(c,52,55,26,1,false,mint)
+                    arrow(91,56,136,mint)
+                    for(let y=0;y<3;y++) for(let x=0;x<3;x++) {
+                        if(x!==1 && y!==1)continue
+                        box(146+x*22,24+y*22,20,20,"#2b7087")
+                        if((x===1 && y===0) || (x===2 && y===1)) dot(156+x*22,34+y*22,5,gold)
+                    }
+                    badge(176,100,54,"◎ 2",mint)
+                    arrow(219,56,250,gold)
+                    box(278,42,28,28,"#cf6c56")
+                    dot(292,56,7,gold)
+                    badge(292,100,54,"✛ 1",gold)
+                    break
+                case "funken":
+                    box(0,0,340,120,"#183c45")
+                    for(let n=0;n<4;n++){
+                        c.save();c.translate(18+n*76,10);c.scale(.76,.76)
+                        Sparks.tile(c,n===0?9:5,n===3?8:10,0,12+n)
+                        if(n===1)Sparks.guard(c,61,83,.92,0)
+                        c.restore()
+                    }
+                    badge(171,99,124,"✓   +9 ★   ♟ ↩",gold)
+                    break
+                case "frontier":
+                    box(0,0,340,120,"#426d45")
+                    for(let i=0;i<24;i++) Scenery.pine(c,(i*73)%340,10+(i*3)%28,26)
+                    Village.house(c,0,48,62,70,"#59cbf7")
+                    Village.house(c,1,136,68,61,"#59cbf7")
+                    Village.house(c,0,294,57,72,coral)
+                    Village.stone(c,94,105,24)
+                    arrow(165,64,243,paper)
+                    badge(198,32,55,"♟ ♞",gold)
+                    break
+                case "cloud":
+                    for(const y of [40,72]) arrow(135,y,246,paper)
+                    box(272,97,62,7,ink); box(274,99,36,3,coral)
+                    break
+                case "storm": {
+                    // Show the actual crossed approach and pair the fox's
+                    // insignia on the deployment card with its destination.
+                    const path=Bridges.routes(340,120,0,[0,1,2])[1]
+                    dot(38,86,27,ink)
+                    arrow(64,96,path[33].x,mint)
+                    for(let n=33;n>=20;n-=2) {
+                        dot(path[n].x,path[n].y,4,ink)
+                        dot(path[n].x,path[n].y,2.4,mint)
+                    }
+                    dot(170,50,27,gold); dot(170,50,24,ink)
+                    badge(209,28,38,"×2",gold)
+                    for (const [x,y] of [[58,68],[191,67]]) {
+                        dot(x,y,14,ink)
+                        Bridges.seal(c,x,y,22,1)
+                    }
+                    break
+                }
+                case "islands":
+                    arrow(106,62,229,gold)
+                    dot(311,31,14,ink);dot(311,31,12,gold)
+                    line([305,31,317,31],ink,3);line([311,25,311,37],ink,3)
+                    break
+                case "forest":
+                    for(const band of [[26,"#795635"],[19,"#d4aa6b"]]) {
+                        line([0,60,340,60],band[1],band[0])
+                        line([170,0,170,120],band[1],band[0])
+                    }
+                    arrow(88,60,126,Info.color(0))
+                    c.save(); c.translate(170,60); c.rotate(Math.PI); arrow(-82,0,-44,Info.color(2)); c.restore()
+                    c.beginPath(); c.arc(170,60,38,Math.PI,Math.PI*1.86)
+                    c.strokeStyle=paper; c.lineWidth=3; c.stroke()
+                    line([193,28,205,44,189,43],paper,3)
+                    Scenery.forestStar(c,170,60,24)
+                    break
+                case "relic":
+                    box(0,0,340,120,ink)
+                    for(let j=0;j<2;j++) {
+                        for(let i=0;i<3;i++)
+                            box(2+i*57,2+j*59,55,57,i===j+1?"#366058":"#213e55")
+                        arrow(51,30+j*59,84,mint)
+                    }
+                    arrow(97,89,121,mint)
+                    badge(150,90,35,"◆1","#88f6ff")
+                    box(178,2,160,116,"#1d394d")
+                    arrow(245,60,273,gold)
+                    if(example.capacity>2) {
+                        line([202,87,242,87],mint,4)
+                        line([283,87,323,87],mint,4)
+                    } else badge(300,101,44,"×2",gold)
+                    break
+                case "trail": {
+                    box(0,0,340,120,"#141d3c")
+                    for(let x=0;x<340;x+=16) for(let y=0;y<120;y+=16) dot(x,y,1,"#39426a")
+                    function snake(path,body,shine) {
+                        line(path,ink,20)
+                        line(path,body,15)
+                        for(let i=2;i<path.length-2;i+=2)dot(path[i],path[i+1]-2,5,shine)
+                        const x=path[path.length-2],y=path[path.length-1]
+                        dot(x,y,17,ink);dot(x,y,15,shine)
+                        dot(x+6,y-5,3,ink);dot(x+6,y+5,3,ink)
+                    }
+                    if(variant==="loops") {
+                        snake([30,31,49,41,52,61,66,85,94,97,128,95,156,79,167,55,152,32,115,23,80,28,54,49],"#249790",mint)
+                        arrow(197,60,242,mint)
+                        badge(278,60,49,"+5",gold)
+                        break
+                    }
+                    if(variant==="baton") {
+                        snake([15,46,36,49,53,64,69,76,88,75,105,66,116,53],"#249790",mint)
+                        snake([225,66,242,76,265,76,283,66,300,51,317,49],"#8156b2","#e9acff")
+                        arrow(139,55,202,gold)
+                        if(seats>3) {
+                            for(const [x,y] of [[116,53],[317,49]]) {
+                                c.beginPath();c.arc(x,y,20,0,Math.PI*2);c.strokeStyle=gold;c.lineWidth=2;c.stroke()
+                            }
+                            badge(173,92,52,"+3",gold)
+                        } else badge(173,92,99,"1 s   +1",gold)
+                        break
+                    }
+                    if(variant==="symbiosis") {
+                        snake([18,30,39,34,58,43,78,42,99,36,119,30],"#249790",mint)
+                        snake([18,88,40,81,61,76,81,76,100,83,119,90],"#8156b2","#e9acff")
+                        Info.mark(c,"symbiosis",119,60,24,paper)
+                        for(const y of [30,90])badge(176,y,45,"+5",gold)
+                        arrow(202,60,234,mint)
+                        break
+                    }
+                    if(variant==="territory") {
+                        for(let i=0;i<10;i++)box(3+i*18,44+18*Math.round(1.3*Math.sin(i*.74)),17,17,"#247d8a")
+                        box(188,53,17,17,mint)
+                        arrow(218,60,245,mint)
+                        Info.mark(c,"territory",270,60,27,mint)
+                        badge(310,60,38,"+1",gold)
+                    }
+                    const body=[]
+                    for(let i=0;i<15;i++)body.push(12+i*11,59+24*Math.sin(i*.45))
+                    snake(body,"#249790",mint)
+                    if(variant==="shed") {
+                        line([195,60,209,60,234,23,287,23],mint,4)
+                        arrow(276,23,310,mint)
+                        line([205,77,222,94],coral,5)
+                        line([222,77,205,94],coral,5)
+                        Info.mark(c,"shed",262,98,22,mint)
+                        badge(297,98,40,"≥6",paper)
+                    } else if(variant!=="territory") {
+                        arrow(200,60,239,mint)
+                        badge(266,21,42,variant==="bounty"?"+3":"+5",gold)
+                    }
+                    break
+                }
+                case "neon":
+                    box(0,0,340,120,"#18132e")
+                    for(let x=-100;x<510;x+=38)line([170+(x-170)*.1,50,x,120],"#3b306a",1)
+                    for(let y of [56,66,82,109])line([0,y,340,y],"#3b306a",1)
+                    for(let x of [58,170,282]) {
+                        dot(x,60,35,"#3d3365"); dot(x,60,32,ink)
+                    }
+                    line([64,40,47,63,66,60,53,80],gold,6)
+                    dot(170,60,20,coral); dot(170,60,17,ink); dot(170,60,6,coral)
+                    for(let i=0;i<4;i++){c.save();c.translate(170,60);c.rotate(i*Math.PI/2);line([0,13,0,26],paper,3);c.restore()}
+                    line([267,60,297,60],mint,9);line([282,45,282,75],mint,9)
+                    break
+                case "draw": case "word":
+                    box(18,15,144,90,paper)
+                    if(game==="draw") {
+                        line([32,27,73,43,105,42,146,26,134,74,90,94,46,75,32,27],ink,4)
+                        line([44,68,70,73,89,89,108,72,137,67],"#d86226",4)
+                        dot(69,61,4,ink);dot(110,61,4,ink);dot(90,81,6,ink)
+                    }
+                    arrow(184,60,224,paper)
+                    break
+                case "echo":
+                    box(0,0,340,120,"#14313b")
+                    for(let i=0;i<3;i++) {
+                        const y=26+34*i, tint=i===1?coral:mint
+                        box(15,y-14,126,28,ink)
+                        for(let j=0;j<19;j++) {
+                            const a=2+((i===1?j*7+4:j*4)%10)
+                            line([26+j*5.7,y-a,26+j*5.7,y+a],tint,2)
+                        }
+                    }
+                    line([149,26,166,26,166,94,149,94],mint,3)
+                    arrow(172,60,207,mint)
+                    dot(264,60,42,"#315b5e"); dot(264,60,35,ink)
+                    line([246,61,260,74,285,46],mint,7)
+                    break
+                }
+            }
+        }
+        Glyph {
+            objectName:"relayPass"
+            visible:example.gameId==="trail" && example.variant==="baton"
+            x:scene.width*.5-width/2; y:scene.height*.21-height/2
+            width:Math.max(20,scene.width*.088); height:width
+            symbol:"arcade-baton";color:"#ffda71"
+            description:Info.variantName("baton","trail")
+        }
+        Repeater {
+            model:scene.objects
+            Loader {
+                id:sample
+                required property var modelData
+                readonly property var code: modelData[0]
+                width:scene.width*modelData[3]/340; height:width
+                x:scene.width*modelData[1]/340-width/2; y:scene.height*modelData[2]/120-height/2
+                sourceComponent: example.gameId==="trail" ? (typeof code==="number" ? pickup : trailMark) : example.gameId==="islands" ? harbour :
+                                 typeof code==="number" ? figure : code==="water" ? waterPiece : token
+                Component { id:pickup; ArcadeToken.Pickup { kind:sample.code } }
+                Component { id:trailMark; ArcadeToken.TrailMark { prize:sample.code==="star"; own:false; ink:"#ff9484" } }
+                Component {
+                    id: harbour
+                    Item {
+                        SceneCanvas {
+                            anchors.centerIn: parent
+                            width: 200; height: width; scale: sample.width/200
+                            onPaint: Harbour.paint(getContext("2d"),7,sample.code==="castle"?0:3,"#82efd8")
+                        }
+                    }
+                }
+                Component { id:token; ArcadeToken { kind:sample.code; objectName:kind==="receive"?"relicHandoff":"" } }
+                Component {
+                    id:figure
+                    ArcadeFigure {
+                        kind:sample.code; ink:"#6fcae0"
+                        styleName:["word","draw"].includes(example.gameId) ? "cloud" : example.gameId
+                    }
+                }
+                Component {
+                    id:waterPiece
+                    Image { source:example.elements.art(sample.code); fillMode:Image.PreserveAspectFit; sourceSize.width:144 }
+                }
+            }
+        }
+        Repeater {
+            model: example.gameId==="forest" ? 2 : 0
+            CrystalHealth {
+                required property int index
+                width: scene.width*54/340
+                x: scene.width*(index ? .78 : .06)
+                y: scene.height*(index ? .09 : .83)
+                value: index ? to-3 : to-1
+            }
+        }
+        Label {
+            visible:example.gameId==="storm"
+            x:scene.width*.61; y:scene.height*.46
+            text:"» ↑   ⚔ ↑"; color:"#8af5d2"; font.bold:true
+            font.pixelSize:Math.round(scene.width*.048); padding:3
+            background: Rectangle { radius:5; color:"#102037" }
+        }
+        Text {
+            visible:example.gameId==="word"
+            x:scene.width*.065; width:scene.width*.4; height:scene.height
+            horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter
+            objectName:"wordExample"
+            //: Write "fox" with a missing letter or syllable, as in the word game.
+            text: qsTr("F_x")
+            font.letterSpacing: 2
+            font.bold:true; font.pixelSize:Theme.fontSize(22); fontSizeMode:Text.Fit; minimumPixelSize:10
+            color:"#492a61"
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        visible: example.gameId==="forest"
+        spacing: 6
+        Repeater {
+            model: example.gameId==="forest" ? 2 : 0
+            Pane {
+                id: enemy
+                required property int index
+                Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.minimumWidth: 0
+                padding: 0; leftPadding: 3; rightPadding: 5
+                background: Rectangle { radius: Theme.panelRadius; color: Theme.raised }
+                contentItem: RowLayout {
+                    spacing: 4
+                    ArcadeFigure {
+                        Layout.preferredWidth: 34; Layout.preferredHeight: 38
+                        kind: enemy.index ? 4 : 0; styleName: "forest"
+                    }
+                    Label {
+                        objectName: "crystalKind_"+enemy.index
+                        Layout.fillWidth: true; Layout.minimumWidth: 0
+                        text: enemy.index ? qsTr("Boss") : qsTr("Enemy")
+                        color: Theme.text; font.pixelSize: Theme.fontSize(13); wrapMode: Text.Wrap
+                    }
+                    Label {
+                        objectName: "crystalCost_"+enemy.index
+                        font.pixelSize: Theme.fontSize(14); font.bold: true
+                        color: "#fff8de"; padding: 5
+                        text: enemy.index ? "−3 ♥" : "−1 ♥"
+                        background: Rectangle { radius: height/2; color: "#841d39" }
+                    }
+                }
+            }
+        }
+    }
+    // The same elemental cycle applies to both board games.
+    RowLayout {
+        visible:example.pieces || example.gameId==="relic"
+        Layout.fillWidth:true
+        ElementsIcon {
+            objectName:"gameHelpElements"
+            Layout.preferredWidth:78; Layout.preferredHeight:78
+        }
+        Label {
+            Layout.fillWidth:true; Layout.minimumWidth:0
+            text:qsTranslate("GamePane","Water beats Fire. Fire beats Ice. Ice beats Water.")
+            wrapMode:Text.Wrap; color:Theme.text; font.pixelSize:Theme.fontSize(14)
+        }
+    }
+    Row {
+        Layout.alignment:Qt.AlignHCenter
+        visible:example.units
+        LayoutMirroring.enabled:false; LayoutMirroring.childrenInherit:true
+        spacing:4
+        Repeater {
+            model: example.units ? [0,1,2,0] : []
+            Row {
+                required property int index
+                required property int modelData
+                spacing:4
+                Label {
+                    visible:parent.index>0; text:"›"; color:Theme.accent
+                    font.pixelSize:25; font.bold:true; anchors.verticalCenter:parent.verticalCenter
+                }
+                ArcadeFigure {
+                    width:Math.min(43,example.width*.17); height:width
+                    kind:parent.modelData; styleName:example.gameId; ink:"#6fcae0"
+                    Accessible.role:Accessible.Graphic
+                    Accessible.name:[qsTranslate("CloudBoard","Sprout"),qsTranslate("CloudBoard","Fox"),
+                                     qsTranslate("CloudBoard","Giant")][parent.modelData]
+                }
+            }
+        }
+    }
+    GridLayout {
+        Layout.fillWidth:true
+        visible:example.pieces
+        columns:3; columnSpacing:6; rowSpacing:6
+        Repeater {
+            model:example.pieces ? ["neutral","trap","core","water","fire","ice"] : []
+            Button {
+                id: piece
+                required property int index
+                required property string modelData
+                objectName:"examplePiece_"+modelData
+                Layout.fillWidth:true; Layout.minimumWidth:0; Layout.preferredWidth:90
+                Layout.preferredHeight:Math.max(76,pieceLabel.implicitHeight+57); padding:4
+                Accessible.name:example.elements.label(modelData)
+                onClicked: {
+                    example.selected=example.selected===index ? -1 : index
+                    example.pieceHeard(modelData)
+                }
+                background:Rectangle {
+                    radius:Theme.panelRadius; color:piece.down?Theme.input:Theme.raised
+                    border.width:2
+                    border.color:piece.visualFocus || piece.index===example.selected?Theme.accent:"transparent"
+                }
+                contentItem:ColumnLayout {
+                    spacing:2
+                    Image {
+                        source:example.elements.art(piece.modelData); sourceSize:Qt.size(128,128)
+                        fillMode:Image.PreserveAspectFit
+                        Layout.preferredWidth:46; Layout.preferredHeight:46; Layout.alignment:Qt.AlignHCenter
+                    }
+                    Label {
+                        id:pieceLabel
+                        Layout.fillWidth:true; Layout.minimumWidth:0
+                        horizontalAlignment:Text.AlignHCenter
+                        text:example.elements.label(piece.modelData)
+                        color:Theme.text; font.pixelSize:Theme.fontSize(13)
+                        wrapMode:Text.Wrap
+                    }
+                }
+            }
+        }
+    }
+    GridLayout {
+        visible: example.cards
+        Layout.fillWidth:true; Layout.topMargin:example.cards?5:0
+        columns: 4
+        rowSpacing: 7; columnSpacing: 4
+        Repeater {
+            model:example.names
+            LootCard {
+                required property int index
+                required property string modelData
+                objectName:"exampleCard_"+index
+                code:index; text:modelData; hint:example.hints[index]
+                marked:example.selected===index
+                Layout.fillWidth:true; Layout.minimumWidth:0
+                Layout.preferredWidth:78; Layout.preferredHeight:Math.min(106,example.width*.303)
+                onClicked:example.selected=index
+            }
+        }
+    }
+    Label {
+        objectName:"exampleDetail"
+        visible:example.cards || example.pieces
+        Layout.fillWidth:true; Layout.minimumWidth:0
+        horizontalAlignment:Text.AlignHCenter
+        font.pixelSize:Theme.fontSize(14); wrapMode:Text.Wrap; color:Theme.text
+        text: {
+            if(example.cards)
+                return example.names[example.selected]+" · "+example.hints[example.selected]
+            switch(example.selected) {
+            case 0: return qsTranslate("GamePane","Choose its element in its first fight. Ties let you choose again.")
+            case 1: return qsTranslate("GamePane","Stays put. Defeats every attacker.")
+            case 2: return qsTranslate("GamePane","Stays put. Protect it to stay in the game.")
+            case 3: return qsTranslate("GamePane","Water extinguishes Fire")
+            case 4: return qsTranslate("GamePane","Fire melts Ice")
+            case 5: return qsTranslate("GamePane","Ice freezes Water")
+            default: return qsTranslate("GamePane","Choose Trap, then Core. Move one square. Capture the other Core to win.")
+            }
+        }
+    }
+}

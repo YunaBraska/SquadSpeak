@@ -1,3 +1,4 @@
 "NSMicrophoneUsageDescription" = "O SquadSpeak usa o microfone selecionado para conversas por voz e testes do microfone.";
 "NSLocalNetworkUsageDescription" = "O SquadSpeak encontra canais na sua rede local e se conecta a eles.";
 "NSAudioCaptureUsageDescription" = "O SquadSpeak utiliza localmente o áudio do altifalante para reduzir o eco do microfone. Esta referência nunca é guardada nem partilhada.";
+"NSMotionUsageDescription" = "O SquadSpeak usa a inclinação do dispositivo localmente para mover a luz e o cenário nos jogos.";

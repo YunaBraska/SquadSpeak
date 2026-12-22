@@ -160,12 +160,8 @@
             <translation>Âm lượng đầu ra phải nằm trong khoảng từ 0 đến 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Mức khuếch đại của người tham gia phải nằm trong khoảng từ 0 đến 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Số lượng người tham gia phải nằm trong khoảng từ 0 đến 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Số lượng người tham gia phải nằm trong khoảng từ 0 đến 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Xác nhận</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Máy chủ</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Gần đây</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Âm thanh nhận được</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Tìm kênh</translation>
+            <source>Search rooms</source>
+            <translation>Tìm phòng</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>Chia sẻ tên DNS như my-channel.duckdns.org:%1. Bộ định tuyến hoặc nhà cung cấp DDNS cập nhật địa chỉ IP; SquadSpeak phân giải lại tên khi kết nối lại.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Trên bộ định tuyến của máy chủ, chuyển tiếp cổng %2 %1 đến máy chủ và cho phép cổng này qua tường lửa. Đặt mật khẩu cho kênh.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Trên bộ định tuyến của máy chủ, chuyển tiếp cổng %2 %1 đến máy chủ và cho phép cổng này qua tường lửa. Đặt mật khẩu cho phòng.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Thấp</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Đại dương</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Thêm vào mục yêu thích</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Xóa khỏi mục yêu thích</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Radio</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Chủ đề</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Kênh đã lưu</translation>
+            <source>Saved room</source>
+            <translation>Phòng đã lưu</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kênh không khả dụng</translation>
+            <source>Room unavailable</source>
+            <translation>Phòng không khả dụng</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Cho phép điều khiển từ xa</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Giảm chuyển động</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Tạo hoạt ảnh cho chân dung</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
-            <translation>Chưa có kênh gần đây.</translation>
+            <source>No nearby rooms yet.</source>
+            <translation>Chưa có phòng gần đây.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Mật khẩu kênh mới</translation>
+            <source>New room password</source>
+            <translation>Mật khẩu phòng mới</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Mật khẩu kênh của bạn</translation>
+            <source>Your room password</source>
+            <translation>Mật khẩu phòng của bạn</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Xóa</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Xóa kênh</translation>
+            <source>Remove room</source>
+            <translation>Xóa phòng</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>Thử lại sau %1 giây</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Thêm kênh</translation>
+            <source>Add room</source>
+            <translation>Thêm phòng</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kênh</translation>
+            <source>Room</source>
+            <translation>Phòng</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Điều khiển thiết bị</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Mật khẩu kênh</translation>
+            <source>Room password</source>
+            <translation>Mật khẩu phòng</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,28 +910,28 @@
             <translation>Sửa đài</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Tùy chọn kênh</translation>
+            <source>Room options</source>
+            <translation>Tùy chọn phòng</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Mật khẩu mới áp dụng ở lần tham gia tiếp theo. Thành viên đang kết nối vẫn giữ nguyên.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Thêm kênh</translation>
+            <source>Add a room</source>
+            <translation>Thêm phòng</translation>
         </message>
         <message>
-            <source>No channels yet</source>
-            <translation>Chưa có kênh nào</translation>
+            <source>No rooms yet</source>
+            <translation>Chưa có phòng nào</translation>
         </message>
         <message>
             <source>Access approved</source>
             <translation>Đã phê duyệt quyền truy cập</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Đang chờ kênh của bạn</translation>
+            <source>Waiting for your room</source>
+            <translation>Đang chờ phòng của bạn</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,12 +946,12 @@
             <translation>Đã kết nối thoại</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Thông tin kênh</translation>
+            <source>Room info</source>
+            <translation>Thông tin phòng</translation>
         </message>
         <message>
-            <source>Channel name</source>
-            <translation>Tên kênh</translation>
+            <source>Room name</source>
+            <translation>Tên phòng</translation>
         </message>
         <message>
             <source>Hold to talk</source>
@@ -958,8 +966,8 @@
             <translation>Tên bot hệ thống</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Đang tìm các kênh lân cận...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Đang tìm các phòng lân cận...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,24 +1106,24 @@
             <translation>%1 muốn tham gia %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
-            <translation>ID kênh</translation>
+            <source>Room ID</source>
+            <translation>ID phòng</translation>
         </message>
         <message>
             <source>Create</source>
             <translation>Tạo</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Mở kênh riêng</translation>
+            <source>Host a room</source>
+            <translation>Mở phòng riêng</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>Xóa kênh riêng?</translation>
+            <source>Remove own room?</source>
+            <translation>Xóa phòng riêng?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
-            <translation>Thao tác này xóa lịch sử, hình ảnh, quyền truy cập và cài đặt radio của kênh này.</translation>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
+            <translation>Thao tác này xóa lịch sử, hình ảnh, quyền truy cập và cài đặt radio của phòng này.</translation>
         </message>
         <message>
             <source>90 days</source>
@@ -1194,12 +1202,12 @@
             <translation>Tải xuống</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Điều khiển PTT, trò chuyện và kênh. Micrô của thiết bị được điều khiển sẽ được sử dụng.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Điều khiển PTT, trò chuyện và phòng. Micrô của thiết bị được điều khiển sẽ được sử dụng.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
-            <translation>Kết nối thiết bị kia với một trong các kênh của bạn, rồi cho phép thiết bị đó ở đây.</translation>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
+            <translation>Kết nối thiết bị kia với một trong các phòng của bạn, rồi cho phép thiết bị đó ở đây.</translation>
         </message>
         <message>
             <source>On the other device, open Settings &gt; Input &gt; Remote control and allow this device.</source>
@@ -1246,8 +1254,8 @@
             <translation>Trò chuyện</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Trò chơi</translation>
+            <source>Pin to side</source>
+            <translation>Ghim vào bên cạnh</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>Đài tiếp theo</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>Chỉ đội</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>Cả phòng</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Văn phòng</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Sao chép liên kết mời</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Chỉ mạng nội bộ</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Chưa kiểm tra truy cập từ Internet</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Lời mời</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Công khai</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Hiện địa chỉ</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>ifconfig.me thấy IP của bạn. Có thể giải mã lời mời.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Phòng mới</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Di chuyển</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>%1 đã bị đuổi.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>%1 đã bị cấm khỏi kênh.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>%1 đã bị cấm khỏi phòng.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Gửi</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Kênh đã thay đổi. Kiểm tra bản nháp trước khi gửi.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Phòng đã thay đổi. Kiểm tra bản nháp trước khi gửi.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Không thể tạo thư mục cài đặt.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Cả hai hồ sơ máy chủ mặc định đều tồn tại. Chọn hồ sơ ban đầu bằng --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Hồ sơ SquadSpeak này đang chạy hoặc không thể khóa.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Điều khiển từ xa bị gián đoạn. Giữ lại trạng thái phím cuối cùng.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Chat bị hủy vì kênh đã thay đổi.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Chat bị hủy vì phòng đã thay đổi.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,16 +1952,16 @@
             <translation>Đang kết nối lại mục tiêu điều khiển. Giữ lại trạng thái phím cuối cùng.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Sẵn sàng cho các kênh cục bộ.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Sẵn sàng cho các phòng cục bộ.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Rời chế độ từ xa trước khi mở kênh.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Rời chế độ từ xa trước khi mở phòng.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
-            <translation>Địa chỉ kênh hoặc danh tính thiết bị không hợp lệ.</translation>
+            <source>The room address or device identity is invalid.</source>
+            <translation>Địa chỉ phòng hoặc danh tính thiết bị không hợp lệ.</translation>
         </message>
         <message>
             <source>Loading protected device identity.</source>
@@ -1912,16 +1972,16 @@
             <translation>Kho quyền cục bộ đã đầy.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Không thể lưu quyền kênh: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Không thể lưu quyền phòng: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Mật khẩu tối đa 1024 byte UTF-8 và không được chứa ký tự điều khiển.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
-            <translation>Đã xóa mật khẩu kênh. Quyền thiết bị vẫn giữ nguyên.</translation>
+            <source>Room password removed. Device permissions remain.</source>
+            <translation>Đã xóa mật khẩu phòng. Quyền thiết bị vẫn giữ nguyên.</translation>
         </message>
         <message>
             <source>Password saved. It applies on the next join.</source>
@@ -1932,8 +1992,8 @@
             <translation>Xác minh mật khẩu đang bận. Vui lòng đợi một lát.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Đang lưu mật khẩu kênh.</translation>
+            <source>Saving room password.</source>
+            <translation>Đang lưu mật khẩu phòng.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,8 +2008,8 @@
             <translation>Đang kiểm tra mật khẩu.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
-            <translation>Đã kết nối nhưng không thể lưu mật khẩu kênh.</translation>
+            <source>Connected, but the room password could not be saved.</source>
+            <translation>Đã kết nối nhưng không thể lưu mật khẩu phòng.</translation>
         </message>
         <message>
             <source>Saved password removed. The current connection remains active.</source>
@@ -1960,8 +2020,8 @@
             <translation>Danh tính thiết bị chưa sẵn sàng.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Khám phá kênh cục bộ không khả dụng: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Khám phá phòng cục bộ không khả dụng: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>Quyền truy cập thiết bị trên cổng %1 không khả dụng: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Đã mở kênh của mình.</translation>
+            <source>Own room opened.</source>
+            <translation>Đã mở phòng của mình.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Đã đóng kênh của mình.</translation>
+            <source>Own room closed.</source>
+            <translation>Đã đóng phòng của mình.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Kênh</translation>
+            <source>Room</source>
+            <translation>Phòng</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Thêm kênh này trước khi bật tự động tham gia.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Thêm phòng này trước khi bật tự động tham gia.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Kênh này chưa được lưu.</translation>
+            <source>This room is not saved.</source>
+            <translation>Phòng này chưa được lưu.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Danh tính thiết bị không hợp lệ.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Chế độ headless không tham gia kênh cá nhân.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Chế độ headless không tham gia phòng cá nhân.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>Mục tiêu điều khiển chưa kết nối. Giữ trạng thái phím cuối cùng.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Kênh đang xem đã thay đổi. Hãy thử lại.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Phòng đang xem đã thay đổi. Hãy thử lại.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>Peer không báo cáo quyền truy cập thiết bị hợp lệ.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Có thể truy cập thiết bị nhưng thiết bị chưa mở kênh.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Có thể truy cập thiết bị nhưng thiết bị chưa mở phòng.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>%1 được phép dùng kênh của bạn.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>%1 được phép dùng phòng của bạn.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,12 +2348,12 @@
             <translation>Đang kiểm tra danh tính thiết bị tại %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
-            <translation>Không thể xác nhận danh tính kênh.</translation>
+            <source>Room identity could not be confirmed.</source>
+            <translation>Không thể xác nhận danh tính phòng.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
-            <translation>Danh tính kênh không khớp.</translation>
+            <source>The room identity does not match.</source>
+            <translation>Danh tính phòng không khớp.</translation>
         </message>
         <message>
             <source>Connection interrupted. Retrying.</source>
@@ -2308,8 +2368,8 @@
             <translation>Đang thiết lập kết nối mã hóa.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Chưa tham gia kênh thoại.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Chưa tham gia phòng thoại.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Mật khẩu không được chấp nhận. Kiểm tra và nhập lại.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Kênh này yêu cầu mật khẩu.</translation>
+            <source>This room requires a password.</source>
+            <translation>Phòng này yêu cầu mật khẩu.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>Đang chờ host phê duyệt.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Bạn đã bị xóa khỏi kênh này. Bạn có thể tham gia lại.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Bạn đã bị xóa khỏi phòng này. Bạn có thể tham gia lại.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Bạn bị chặn khỏi kênh này.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Bạn bị chặn khỏi phòng này.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Thiết bị này đang ở kênh qua kết nối mới hơn.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Thiết bị này đang ở phòng qua kết nối mới hơn.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>Không thể gửi tin nhắn.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Kênh cục bộ hoặc tin nhắn chưa sẵn sàng.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Phòng cục bộ hoặc tin nhắn chưa sẵn sàng.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Không thể lưu sự kiện kênh: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Không thể lưu sự kiện phòng: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,48 +2452,48 @@
             <translation>Máy chủ đang bận. Hãy thử lại sau một lát.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Tất cả kênh của bạn dùng chung cổng của thiết bị.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Tất cả phòng của bạn dùng chung cổng của thiết bị.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Thẻ Supporter còn hiệu lực cho phép tạo tối đa mười kênh riêng.</translation>
+            <source>Room limit reached.</source>
+            <translation>Đã đạt giới hạn phòng.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Thiếu cài đặt của một kênh do bạn sở hữu.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Thiếu cài đặt của một phòng do bạn sở hữu.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Không thể chuẩn bị dữ liệu kênh để xóa.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Không thể chuẩn bị dữ liệu phòng để xóa.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Không thể tạo nơi lưu trữ kênh.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Không thể tạo nơi lưu trữ phòng.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Kênh không khả dụng</translation>
+            <source>Room unavailable</source>
+            <translation>Phòng không khả dụng</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Chọn một kênh trên máy chủ này.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Chọn một phòng trên máy chủ này.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Danh tính kênh riêng không hợp lệ.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Danh tính phòng riêng không hợp lệ.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Không thể xóa dữ liệu của kênh đã gỡ.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Không thể xóa dữ liệu của phòng đã gỡ.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Thiết bị kia gửi danh sách kênh không hợp lệ.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Thiết bị kia gửi danh sách phòng không hợp lệ.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
-            <translation>Không thể đọc quyền của kênh.</translation>
+            <source>Room permissions could not be read.</source>
+            <translation>Không thể đọc quyền của phòng.</translation>
         </message>
         <message>
             <source>Chat encryption failed.</source>
@@ -2572,23 +2632,23 @@
             <translation>Thời hạn tin nhắn không hợp lệ.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
-            <translation>Danh sách kênh sở hữu không hợp lệ.</translation>
+            <source>Invalid owned room list.</source>
+            <translation>Danh sách phòng sở hữu không hợp lệ.</translation>
         </message>
         <message>
             <source>Invalid request delay.</source>
             <translation>Độ trễ yêu cầu không hợp lệ.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Danh sách kênh đã lưu không hợp lệ.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Danh sách phòng đã lưu không hợp lệ.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Kênh đã lưu không hợp lệ.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Phòng đã lưu không hợp lệ.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
+            <source>Invalid stored room blocks.</source>
             <translation>Các mục chặn thiết bị đã lưu không hợp lệ.</translation>
         </message>
         <message>
@@ -2608,12 +2668,12 @@
             <translation>Các liên kết địa chỉ đã lưu không hợp lệ.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
-            <translation>Mật khẩu kênh đã lưu không hợp lệ.</translation>
+            <source>Saved room password is invalid.</source>
+            <translation>Mật khẩu phòng đã lưu không hợp lệ.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
-            <translation>Quyền kênh đã lưu không hợp lệ.</translation>
+            <source>Saved room permissions are invalid.</source>
+            <translation>Quyền phòng đã lưu không hợp lệ.</translation>
         </message>
         <message>
             <source>Saved control target is invalid.</source>
@@ -2656,8 +2716,8 @@
             <translation>Bộ mã hóa âm thanh không được hỗ trợ</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Không được phép nói trong kênh này.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Không được phép nói trong phòng này.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>Cài đặt</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Kênh</translation>
+            <source>Rooms</source>
+            <translation>Phòng</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Phóng to</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Vừa màn hình</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Hãy kết thúc trò chơi hiện tại trước.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Không thể kiểm tra quyền thông báo.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Nam châm</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Thời gian mỗi vòng</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Thời gian chơi</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Bot sẽ lấp chỗ trống khi bắt đầu.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Đã chiếm</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Pin</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Rương</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Va chạm</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Sát thương</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Đã hạ</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Hòa</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Đấu tay đôi</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Vàng</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Lượt đoán</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Trúng</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Đảo</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Phòng chờ</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Dài nhất</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Trống</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Điểm</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Xung</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Di vật</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Cứu</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Đoán đúng</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Bắt đầu chơi</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Chơi lại</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Đấu tự do</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Đấu đội</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>đội</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Phòng thủ đường %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Cáo</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Khổng lồ</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Đường %1, ô %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Bỏ</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Chồi non</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Gió</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Trên không</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Mặt đất</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Trên không và mặt đất</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Xây dựng</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Pha lê %1 · Vàng %2 · Điểm %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Lửa</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Bản đồ rừng</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Băng giá</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Cấp %1 · Máu %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Sét</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Sẵn sàng</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Bán</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Bắt đầu đợt</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Bão</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Nâng cấp · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Đợt %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Xây tháp</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Bão băng</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Tốc độ</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Tầm xa</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Choáng</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Độc</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Máu</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Chạm + hoặc kéo giữa các đảo để tạo tuyến.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Rương %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Chọn ba lá bài</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Gấp đôi</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Giấu bẫy trong rương.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Bí mật kiểm tra một rương.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Người kế tiếp mở hai rương.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Mở rương hoặc đánh một lá bài trước.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Xem lén</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Đặt bẫy</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Đảo chiều</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Đảo ngược thứ tự chơi.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Bỏ lượt</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Bỏ qua lượt của bạn.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Bẫy</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>An toàn</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>La bàn</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Đánh lừa</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Trao đổi</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Đèn</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Niêm phong</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Hối lộ</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Lời thì thầm</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Chỉ nửa ít bẫy hơn. ↔ là bằng nhau.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Đánh dấu ? lên một rương cho mọi người thấy.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Mời người kế tiếp đổi một lá bài úp.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Đếm bẫy ở hai rương ngay bên trái và phải.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Khóa một rương đến lượt kế tiếp của bạn.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Trả một báu vật. Người kế tiếp mở trước.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Người đã bị loại có thể gợi ý một rương.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Khi chỉ còn bẫy, rương mới sẽ xuất hiện.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Chọn từ bí mật</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Xóa</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Đoán hình vẽ</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Chữ cái hoặc từ</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Mang hai di vật về căn cứ</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Bố trí tàu</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Lá chắn</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Mồi nhử</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Một lệnh mỗi vòng</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Đánh chìm hạm đội địch</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Có tàu ở ô bên cạnh</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Sonar dẫn đường cho một phát bắn của đồng đội</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Các khoang tàu nguyên vẹn và mồi nhử</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Đoàn tàu trong sương</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Giữ lõi</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Hộ tống</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Điểm kiểm soát</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Gợi ý đồng đội</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Vẽ tiếp sức</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Sách lật</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Mã vô tuyến</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Cầu bão tố</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Tiếng vọng</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Trò chơi</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Canh mây</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Rừng hoàng hôn</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Vương quốc đảo</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Kho báu ngủ say</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Đường mòn rối</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Đuổi bắt neon</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Săn cổ vật</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Giải cứu từ</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Vẽ chớp nhoáng</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Săn theo vòng</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Lãnh thổ</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Lột da</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Tiếp sức</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Tiền thưởng</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Cộng sinh</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Rừng Đom Lửa</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Kéo một đơn vị lên cầu</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>bảo vệ</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>trinh sát</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>y tế</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>kỹ thuật viên</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Lưu trữ</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Vật tư</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>Nghỉ ngơi</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Bộ lọc sạch sẽ</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Số đọc cao bên trong</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Cảnh báo từ máy phát của chúng tôi</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Chiếc vé phà ngày hôm qua</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Dây tươi dưới cầu</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Còi báo động là tín hiệu kết nối</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Thực vật phù hợp với mẫu phòng thí nghiệm</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Hoa có chứa chất giải độc</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>Nụ hoa đầu tiên mở cửa gió</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>hầm trú ẩn</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Lĩnh vực %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Dùng nguồn điện còn lại vào việc gì?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Đảo luồng khí</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Trả lời tín hiệu</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Tiếp tế phòng thí nghiệm</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Khởi động tàu</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Đường ray vẫn còn ấm</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Tiếng người ở sân ga số 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Chuyến tàu cuối chưa hề rời ga</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Hai manh mối trùng khớp</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Cấp điện cho kho lưu trữ</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Giải cứu</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Vườn</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Phòng khám</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Ăng-ten</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Ba lô</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Túi cứu thương</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Kính chắn</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Găng tay</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Chó · giảm 2 sát thương ở lần ghé đầu tiên</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drone · bảo vệ địa điểm bị bỏ qua</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Hướng dẫn viên · cần ít hơn một rơ-le</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Giúp</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Sơ tán những người sống sót</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Tìm phương thuốc</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Khôi phục nguồn cấp nước</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Xây lại hầm trú ẩn</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Cứu một nhóm ở điểm SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Đến trại với vai trò bác sĩ</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Mang vật tư về hầm</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Xây một phòng trong hầm</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Chạm vào kho lưu trữ để lấy manh mối</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Mang ba manh mối về nhà</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Xoay dây cáp để nối hai đầu</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Khớp các đỉnh tín hiệu</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Tránh các vùng đỏ</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Mối nguy ở trong hầm</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Phà đã quay lại đón chúng ta</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Hoa chứa phương thuốc</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Chuyến tàu cuối vẫn ở đây</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Mọi người đã về nhà</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Nơi trú ẩn vẫn trụ vững</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Manh mối</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Rơ le</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Sửa chữa</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Sắp hết thức ăn rồi. Điều gì đang chờ chúng ta bên ngoài?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Lặp lại các nháy sáng</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Bật tất cả đèn. Mỗi công tắc đổi trạng thái của đèn mình và các đèn bên cạnh.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Cân bằng hai bên</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Cáo · tìm hai phần ăn ở trại</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Người lưu trữ · manh mối không chiếm chỗ</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Thợ máy · không bị hại ở trạm tiếp sóng</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Xoay</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Đặt bốn đơn vị trên hai tuyến</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Trận chiến diễn ra tự động</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Phá lâu đài địch</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Tàu tự đi theo tuyến bạn vạch</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Giữ mọi đảo và đánh bại hạm đội cuối</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Xây cạnh đường đi</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Đợt bắt đầu khi mọi người sẵn sàng</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Một ngôi sao, mỗi đội có mạng riêng</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Kẻ sống sót đi theo chiều kim đồng hồ đến đội kế tiếp</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Các tháp đối địch tấn công lẫn nhau</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Người sống sót cuối cùng thắng</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Lái bằng cách kéo hoặc dùng phím mũi tên</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Nhặt trái cây và tránh các đuôi</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Ai nhiều điểm nhất thắng</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Di chuyển, ngắm rồi chạm để đánh dấu đối thủ</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Thu năng lượng và chữa lành đồng đội</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Bước thêm và đổi nguyên tố tốn mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Chọn từ cho đối thủ</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Ít lỗi hơn được nhiều điểm hơn</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Vẽ trong khi mọi người khác đoán</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Đoán sớm được nhiều điểm hơn</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Đội có điểm trung bình cao nhất thắng</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Giữ cầu để ghi điểm</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Cầu vàng tính gấp đôi</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Hoàn thành nhiệm vụ và giải đố</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Hai manh mối tiết lộ đáp án</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Đội cuối cùng hoặc người sống sót có nhiều điểm nhất thắng</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Lần lượt chọn nâng cấp cho tháp. Hiệu ứng cộng dồn. Nếu bỏ qua, trò chơi sẽ chọn.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Ghép các đầu nối tương ứng. Hoàn thành tuyến đường hoặc bao quanh vùng đất để lấy lại lính gác.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>C_o</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Kẻ địch</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Trùm</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Pha lê</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Điểm tập kết</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Miền biên ải</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Lâu đài</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Doanh trại</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Chuồng ngựa</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Cối xay</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Tháp</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Thợ</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Lính</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Kỵ sĩ</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Quân đội</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Gỗ</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Chạm vào ô trống để xây</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Huấn luyện hoặc nghiên cứu</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Chọn quân rồi chạm vào điểm đến</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Xưởng cưa</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Lò rèn</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Tháp pháp sư</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Xưởng máy</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Cung thủ</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Pháp sư</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Thầy thuốc</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Máy bắn đá</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Tượng</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Thêm</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 giây không có địch</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Giữ một đơn vị trong vòng tròn</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Bút</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Đường thẳng</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Hình chữ nhật</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Hình elip</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Văn bản</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Tẩy</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Xanh hải quân</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Xanh dương</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Đỏ</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Xanh lá</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Tím</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Cam</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Hoàn tác</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Thú cưng</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Quay lại</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>Chia sẻ địa chỉ này với mọi người trong phòng này?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Cảm xúc</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Đồ vật</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Phòng</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Người xây dựng</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Kiểm tra kích thước phòng, vị trí và quyền</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Mờ</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Mịn</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Nhám</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Bóng</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>Ảnh trước</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>Ảnh tiếp theo</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Ảnh ngẫu nhiên</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Làm lại</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Chọn vị trí</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Sàn</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Tường</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Bên trên</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Thảm</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Chọn vùng</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Quyền sở hữu</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Ô</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Vùng</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Giữ lính gác</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Đặt lính gác</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Chưa có chủ</translation>
         </message>
     </context>
 </TS>

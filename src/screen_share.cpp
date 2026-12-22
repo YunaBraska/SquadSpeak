@@ -12,6 +12,8 @@
 ScreenShare::ScreenShare(LocalChannel& channel, QObject* parent) : QObject(parent), channel_(channel), captureHost_(&channel) {
     // Native encoder contexts (notably Media Foundation) initialize per-thread
     // state. Retain one encoding thread through use and final destruction.
+    encoderWorker_.setServiceLevel(QThread::QualityOfService::High);
+    workers_.setServiceLevel(QThread::QualityOfService::High);
     encoderWorker_.setMaxThreadCount(1); encoderWorker_.setExpiryTimeout(-1);
     workers_.setMaxThreadCount(1); clock_.start();
 #if defined(Q_OS_MACOS) || defined(Q_OS_WIN) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))

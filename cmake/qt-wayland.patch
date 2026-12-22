@@ -1,6 +1,12 @@
+Qt 6.12.1 PipeWire portal lifecycle repairs. Keep DBus requests scoped to their
+unique paths, cancel pending sessions, handle errors before entering Streaming,
+use direct portal calls (no introspection), and avoid waiting on the capture
+thread from its own session-closed slot. Upstream now includes the original
+CoreEventListener lock and one-shot handler corrections.
+
 --- a/src/multimedia/CMakeLists.txt
 +++ b/src/multimedia/CMakeLists.txt
-@@ -6,6 +6,12 @@
+@@ -7,6 +7,12 @@
  #####################################################################
 
  find_package(Qt6 COMPONENTS ShaderTools)
@@ -11,28 +17,60 @@
 +    set(QT_FEATURE_sanitizer ON)
 +endif()
 
- qt_internal_add_module(Multimedia
-     PLUGIN_TYPES multimedia
+
+ if (QT_FEATURE_gstreamer_qt_api OR FEATURE_gstreamer_qt_api)
+--- a/src/multimedia/pipewire/qpipewire_portal.cpp
++++ b/src/multimedia/pipewire/qpipewire_portal.cpp
+@@ -10,7 +10,7 @@
+ #include <QtCore/qloggingcategory.h>
+ #include <QtCore/quuid.h>
+ #include <QtDBus/qdbusconnection.h>
+-#include <QtDBus/qdbusinterface.h>
++#include <QtDBus/qdbusextratypes.h>
+ #include <QtDBus/qdbusmessage.h>
+
+ #include <atomic>
+@@ -25,11 +25,11 @@
+
+ std::optional<unsigned int> portalInterfaceVersion(QLatin1StringView interface)
+ {
+-    QDBusInterface properties(u"org.freedesktop.portal.Desktop"_s,
+-                              u"/org/freedesktop/portal/desktop"_s,
+-                              u"org.freedesktop.DBus.Properties"_s, QDBusConnection::sessionBus());
+-
+-    QDBusMessage reply = properties.call(u"Get"_s, QString{ interface }, u"version"_s);
++    auto request = QDBusMessage::createMethodCall(u"org.freedesktop.portal.Desktop"_s,
++                  u"/org/freedesktop/portal/desktop"_s, u"org.freedesktop.DBus.Properties"_s,
++                  u"Get"_s);
++    request.setArguments({ QString{ interface }, u"version"_s });
++    QDBusMessage reply = QDBusConnection::sessionBus().call(request, QDBus::Block);
+
+     if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().size() != 1) {
+         qCDebug(lcPipewirePortal) << interface << "not available:" << reply.errorName()
+@@ -38,7 +38,7 @@
+     }
+
+     // The property is a variant, which arrives wrapped in a QDBusVariant.
+-    const uint version = reply.arguments().at(0).toUInt();
++    const uint version = reply.arguments().at(0).value<QDBusVariant>().variant().toUInt();
+     qCDebug(lcPipewirePortal) << interface << "version" << version;
+     return version;
+ }
 --- a/src/multimedia/pipewire/qpipewire_screencapturehelper.cpp
 +++ b/src/multimedia/pipewire/qpipewire_screencapturehelper.cpp
-@@ -9,13 +9,11 @@
- #include <QtCore/qfileinfo.h>
+@@ -12,7 +12,6 @@
  #include <QtCore/qloggingcategory.h>
- #include <QtCore/qmutex.h>
--#include <QtCore/qrandom.h>
- #include <QtCore/qurlquery.h>
- #include <QtCore/quuid.h>
  #include <QtCore/qvariantmap.h>
- #include <QtCore/private/qcore_unix_p.h>
  #include <QtDBus/qdbusconnection.h>
 -#include <QtDBus/qdbusinterface.h>
  #include <QtDBus/qdbusmessage.h>
- #include <QtDBus/qdbuspendingcall.h>
- #include <QtDBus/qdbuspendingreply.h>
-@@ -48,21 +46,28 @@
+ #include <QtDBus/qdbusreply.h>
+ #include <QtDBus/qdbusunixfiledescriptor.h>
+@@ -37,6 +36,15 @@
+ Q_STATIC_LOGGING_CATEGORY(qLcPipeWireCaptureMore, "qt.multimedia.pipewire.capture.more");
 
  namespace QtPipeWire {
-
++
 +static QDBusMessage callScreenCast(const QString &method, const QVariantList &arguments)
 +{
 +    auto message = QDBusMessage::createMethodCall(
@@ -41,115 +79,116 @@
 +    message.setArguments(arguments);
 +    return QDBusConnection::sessionBus().call(message, QDBus::Block);
 +}
+
+ QPipeWireCaptureHelper::QPipeWireCaptureHelper(QPipeWireCapture &capture,
+                                                std::shared_ptr<QPipeWireInstance> instance)
+@@ -62,36 +70,40 @@
+ void QPipeWireCaptureHelper::initializeGrabbingContext()
+ {
+     QSurfaceCaptureGrabber::initializeGrabbingContext();
+-    if (m_state == NoState)
+-        createInterface();
++    if (m_state == NoState) {
++        m_state = Starting;
++        m_operationState = NoOperation;
++        m_err = false;
++        m_processed = false;
++        createSession();
++    }
+ }
+
+ void QPipeWireCaptureHelper::finalizeGrabbingContext()
+ {
++    if (m_state != NoState)
++        destroy();
++    QSurfaceCaptureGrabber::finalizeGrabbingContext();
++}
 +
- struct PipeWireCaptureGlobalState
- {
-     PipeWireCaptureGlobalState() {
-         QDBusConnection bus = QDBusConnection::sessionBus();
--        QDBusInterface *interface = new QDBusInterface(
--                u"org.freedesktop.portal.Desktop"_s, u"/org/freedesktop/portal/desktop"_s,
--                u"org.freedesktop.DBus.Properties"_s, bus, qGuiApp);
--
-         QList<QVariant> args;
-         args << u"org.freedesktop.portal.ScreenCast"_s << u"version"_s;
--
--        QDBusMessage reply = interface->callWithArgumentList(QDBus::Block, u"Get"_s, args);
-+        auto message = QDBusMessage::createMethodCall(
-+                u"org.freedesktop.portal.Desktop"_s, u"/org/freedesktop/portal/desktop"_s,
-+                u"org.freedesktop.DBus.Properties"_s, u"Get"_s);
-+        message.setArguments(args);
-+        QDBusMessage reply = bus.call(message, QDBus::Block, -1);
-         qCDebug(qLcPipeWireCapture) << "v1=" << reply.type()
--                                    << "v2=" << reply.arguments().size()
--                                    << "v3=" << reply.arguments().at(0).toUInt();
-+                                    << "v2=" << reply.arguments().size();
-         if (reply.type() == QDBusMessage::ReplyMessage
-             && reply.arguments().size() == 1
-             // && reply.arguments().at(0).toUInt() >= 2
-@@ -80,9 +85,11 @@
- bool QPipeWireCaptureHelper::setActiveInternal(bool active)
- {
-     if (isSupported()) {
--        if (active && m_state == NoState)
--            createInterface();
--        if (!active && m_state == Streaming)
-+        if (active && m_state == NoState) {
-+            m_state = Starting;
-+            createSession();
-+        }
-+        if (!active && m_state != NoState)
-             destroy();
-
-         return true;
-@@ -110,7 +117,7 @@
-
- QPipeWireCaptureHelper::QPipeWireCaptureHelper(QPipeWireCapture &capture)
-     : m_capture(capture),
--      m_requestTokenPrefix(QUuid::createUuid().toString(QUuid::WithoutBraces).left(8))
-+      m_requestTokenPrefix(QUuid::createUuid().toString(QUuid::Id128))
- {
- }
-
-@@ -133,14 +140,18 @@
-     return globalState->hasScreenCastPortal;
- }
-
--void QPipeWireCaptureHelper::gotRequestResponse(uint result, const QVariantMap &map)
--{
++QVideoFrameFormat QPipeWireCaptureHelper::frameFormat() const
++{
++    return m_videoFrameFormat;
++}
++
 +void QPipeWireCaptureHelper::gotRequestResponse(uint result, const QVariantMap &map,
 +                                               const QDBusMessage &message)
 +{
-+    if (message.path() != m_pendingRequestPath || m_state != Starting) return;
-+    unsubscribeFromRequestResponse();
-     Q_UNUSED(map);
-     qCDebug(qLcPipeWireCapture) << Q_FUNC_INFO << "result=" << result << "map=" << map;
++    // A queued response from a cancelled request must never advance a new session.
++    if (message.path() != m_pendingRequestPath || m_state != Starting)
++        return;
++    qCDebug(qLcPipeWireCapture) << Q_FUNC_INFO << "result=" << result << "map=" << map;
+     unsubscribeFromRequestResponse();
+-    m_operationState = NoOperation;
+-
+-    if (m_state != NoState)
+-        destroy();
+-    QSurfaceCaptureGrabber::finalizeGrabbingContext();
+-}
+-
+-QVideoFrameFormat QPipeWireCaptureHelper::frameFormat() const
+-{
+-    return m_videoFrameFormat;
+-}
+-
+-void QPipeWireCaptureHelper::gotRequestResponse(uint result, const QVariantMap &map)
+-{
+-    qCDebug(qLcPipeWireCapture) << Q_FUNC_INFO << "result=" << result << "map=" << map;
+-
+-    // this is the response to the request we subscribed to, it will not be emitted again
+-    unsubscribeFromRequestResponse();
+
      if (result != 0) {
-         m_operationState = NoOperation;
--        qWarning() << "Failed to capture screen via pipewire, perhaps because user cancelled the operation.";
--        m_requestToken = -1;
+-        m_operationState = NoOperation;
+-        qWarning() << "Failed to capture screen via pipewire, perhaps because user cancelled the "
+-                      "operation.";
 +        destroy();
-+        updateError(QPlatformSurfaceCapture::InternalError,
-+                    u"Screen capture request was cancelled or rejected."_s);
++        updateError(QPlatformSurfaceCapture::Error::InternalError,
++                    u"PipeWire screen capture request was cancelled or failed"_s);
          return;
      }
 
-@@ -153,9 +164,12 @@
+@@ -104,12 +116,12 @@
          break;
      case StartStream:
          updateStreams(map[u"streams"_s].value<QDBusArgument>());
 -        openPipeWireRemote();
-+        if (!openPipeWireRemote()) {
-+            destroy();
-+            break;
-+        }
-         m_operationState = NoOperation;
+-        m_operationState = NoOperation;
 -        m_state = Streaming;
-+        if (m_state == Starting) m_state = Streaming;
+-        break;
+-    case OpenPipeWireRemote:
+-        m_operationState = NoOperation;
++        if (openPipeWireRemote()) {
++            m_operationState = NoOperation;
++            m_state = Streaming;
++        } else {
++            destroy();
++        }
          break;
-     case OpenPipeWireRemote:
-         m_operationState = NoOperation;
-@@ -165,81 +179,113 @@
-     }
+     default:
+         break;
+@@ -126,8 +138,9 @@
+
+     const bool ok = bus.connect(u"org.freedesktop.portal.Desktop"_s, path,
+                                 u"org.freedesktop.portal.Request"_s, u"Response"_s, this,
+-                                SLOT(gotRequestResponse(uint, QVariantMap)));
++                                SLOT(gotRequestResponse(uint,QVariantMap,QDBusMessage)));
+     if (!ok) {
++        destroy();
+         updateError(QPlatformSurfaceCapture::Error::InternalError,
+                     u"Failed to subscribe to org.freedesktop.portal.Request response for "_s
+                             + path);
+@@ -146,62 +159,54 @@
+     QDBusConnection::sessionBus().disconnect(u"org.freedesktop.portal.Desktop"_s,
+                                              m_pendingRequestPath,
+                                              u"org.freedesktop.portal.Request"_s, u"Response"_s,
+-                                             this, SLOT(gotRequestResponse(uint, QVariantMap)));
++                                             this, SLOT(gotRequestResponse(uint,QVariantMap,QDBusMessage)));
+
+     m_pendingRequestPath.clear();
  }
 
--QString QPipeWireCaptureHelper::getRequestToken()
--{
--    if (m_requestToken <= 0)
--        m_requestToken = generateRequestToken();
--    return u"u%1%2"_s.arg(m_requestTokenPrefix).arg(m_requestToken);
--}
--
--int QPipeWireCaptureHelper::generateRequestToken()
--{
--    return QRandomGenerator::global()->bounded(1, 25600);
--}
--
 -void QPipeWireCaptureHelper::createInterface()
 -{
--    if (!globalState)
--        return;
--    if (!globalState->hasScreenCastPortal)
--        return;
+-    Q_ASSERT(m_pwInstance->hasScreenCastPortal());
 -
 -    m_operationState = NoOperation;
 -
@@ -157,170 +196,135 @@
 -        m_screenCastInterface = std::make_unique<QDBusInterface>(
 -                u"org.freedesktop.portal.Desktop"_s, u"/org/freedesktop/portal/desktop"_s,
 -                u"org.freedesktop.portal.ScreenCast"_s, QDBusConnection::sessionBus());
--        bool ok = m_screenCastInterface->connection().connect(
--                u"org.freedesktop.portal.Desktop"_s, u""_s, u"org.freedesktop.portal.Request"_s,
--                u"Response"_s, this, SLOT(gotRequestResponse(uint,QVariantMap)));
--
--        if (!ok) {
--            updateError(
--                    QPlatformSurfaceCapture::InternalError,
--                    u"Failed to connect to org.freedesktop.portal.ScreenCast dbus interface."_s);
--            return;
--        }
 -    }
 -    createSession();
-+QString QPipeWireCaptureHelper::allocateToken()
-+{
-+    return u"qtmm_%1_%2"_s.arg(m_requestTokenPrefix).arg(++m_tokenCounter);
-+}
-+
-+bool QPipeWireCaptureHelper::subscribeToRequestResponse(const QString &handleToken)
-+{
-+    Q_ASSERT(m_pendingRequestPath.isEmpty());
-+    auto bus = QDBusConnection::sessionBus();
-+    QString sender = bus.baseService();
-+    if (sender.startsWith(u':')) sender.remove(0, 1);
-+    sender.replace(u'.', u'_');
-+    const auto path = u"/org/freedesktop/portal/desktop/request/%1/%2"_s.arg(sender, handleToken);
-+    if (!bus.connect(u"org.freedesktop.portal.Desktop"_s, path,
-+                     u"org.freedesktop.portal.Request"_s, u"Response"_s,
-+                     this, SLOT(gotRequestResponse(uint,QVariantMap,QDBusMessage)))) {
-+        destroy();
-+        updateError(QPlatformSurfaceCapture::InternalError,
-+                    u"Failed to subscribe to portal request response"_s);
-+        return false;
-+    }
-+    m_pendingRequestPath = path;
-+    return true;
-+}
-+
-+void QPipeWireCaptureHelper::unsubscribeFromRequestResponse()
-+{
-+    if (m_pendingRequestPath.isEmpty()) return;
-+    QDBusConnection::sessionBus().disconnect(
-+            u"org.freedesktop.portal.Desktop"_s, m_pendingRequestPath,
-+            u"org.freedesktop.portal.Request"_s, u"Response"_s,
-+            this, SLOT(gotRequestResponse(uint,QVariantMap,QDBusMessage)));
-+    m_pendingRequestPath.clear();
-+}
-+
-+void QPipeWireCaptureHelper::closeSession(bool closeRemote)
-+{
-+    if (m_sessionHandle.isEmpty()) return;
-+    auto bus = QDBusConnection::sessionBus();
-+    bus.disconnect(u"org.freedesktop.portal.Desktop"_s, m_sessionHandle,
-+                   u"org.freedesktop.portal.Session"_s, u"Closed"_s,
-+                   this, SLOT(sessionClosed(QVariantMap,QDBusMessage)));
-+    if (closeRemote) {
-+        auto close = QDBusMessage::createMethodCall(u"org.freedesktop.portal.Desktop"_s,
-+                m_sessionHandle, u"org.freedesktop.portal.Session"_s, u"Close"_s);
-+        bus.asyncCall(close);
-+    }
-+    m_sessionHandle.clear();
-+}
-+
-+void QPipeWireCaptureHelper::sessionClosed(const QVariantMap &, const QDBusMessage &message)
-+{
-+    if (m_sessionHandle.isEmpty() || message.path() != m_sessionHandle) return;
-+    closeSession(false);
-+    destroy();
-+    updateError(QPlatformSurfaceCapture::InternalError,
-+                u"PipeWire screen capture session was closed"_s);
- }
-
+-}
+-
  void QPipeWireCaptureHelper::createSession()
  {
 -    if (!m_screenCastInterface)
 -        return;
 -
-+    const auto handleToken = allocateToken();
-+    if (!subscribeToRequestResponse(handleToken)) return;
-+    const auto sessionToken = allocateToken();
+     const QString handleToken = allocatePortalRequestToken();
+     if (!subscribeToRequestResponse(handleToken))
+         return;
+
++    const QString sessionToken = allocatePortalRequestToken();
 +    // The portal defines this path from our bus name and chosen token. Retain
-+    // it before the reply so an early stop can close an already-created session.
-+    m_sessionHandle = m_pendingRequestPath.left(m_pendingRequestPath.lastIndexOf(u'/') + 1)
-+                              + sessionToken;
-+    m_sessionHandle.replace(u"/request/"_s, u"/session/"_s);
++    // it before the reply so cancelling can close an already-created session.
++    QString sessionPath = portalRequestPath(QDBusConnection::sessionBus(), sessionToken);
++    sessionPath.replace(u"/request/"_s, u"/session/"_s);
++    m_sessionHandle = QDBusObjectPath(sessionPath);
      QVariantMap options{
--        //{u"handle_token"_s        , getRequestToken()},
--        { u"session_handle_token"_s, getRequestToken() },
+         { u"handle_token"_s, handleToken },
+-        { u"session_handle_token"_s, allocatePortalRequestToken() },
 -    };
 -    QDBusMessage reply = m_screenCastInterface->call(u"CreateSession"_s, options);
-+        { u"handle_token"_s, handleToken },
+-    if (!reply.errorMessage().isEmpty()) {
+-        unsubscribeFromRequestResponse();
 +        { u"session_handle_token"_s, sessionToken },
 +    };
++    m_operationState = CreateSession;
 +    QDBusMessage reply = callScreenCast(u"CreateSession"_s, { options });
-     if (!reply.errorMessage().isEmpty()) {
++    if (reply.type() == QDBusMessage::ErrorMessage) {
 +        destroy();
-         updateError(QPlatformSurfaceCapture::InternalError,
+         updateError(QPlatformSurfaceCapture::Error::InternalError,
                      u"Failed to create session for org.freedesktop.portal.ScreenCast. Error: "_s
                              + reply.errorName() + u": "_s + reply.errorMessage());
-         return;
-     }
+-        return;
+-    }
 -
-     m_operationState = CreateSession;
+-    m_operationState = CreateSession;
++    }
  }
 
- void QPipeWireCaptureHelper::selectSources(const QString &sessionHandle)
+ void QPipeWireCaptureHelper::selectSources(const QDBusObjectPath &sessionHandle)
  {
 -    if (!m_screenCastInterface)
 -        return;
 -
-     m_sessionHandle = sessionHandle;
-+    if (!QDBusConnection::sessionBus().connect(u"org.freedesktop.portal.Desktop"_s, sessionHandle,
-+            u"org.freedesktop.portal.Session"_s, u"Closed"_s, this, SLOT(sessionClosed(QVariantMap,QDBusMessage)))) {
+-    m_sessionHandle = sessionHandle;
+-    m_sessionInterface = std::make_unique<QDBusInterface>(
+-            u"org.freedesktop.portal.Desktop"_s, sessionHandle.path(),
+-            u"org.freedesktop.portal.Session"_s, QDBusConnection::sessionBus());
+-    m_sessionInterface->connection().connect(
+-            u"org.freedesktop.portal.Desktop"_s, sessionHandle.path(),
+-            u"org.freedesktop.portal.Session"_s, u"Closed"_s, this, SLOT(sessionClosed()));
++    if (sessionHandle.path() != m_sessionHandle.path()) {
 +        destroy();
-+        updateError(QPlatformSurfaceCapture::InternalError,
++        updateError(QPlatformSurfaceCapture::Error::InternalError,
++                    u"PipeWire screen capture returned an unexpected session handle"_s);
++        return;
++    }
++    if (!QDBusConnection::sessionBus().connect(
++            u"org.freedesktop.portal.Desktop"_s, m_sessionHandle.path(),
++            u"org.freedesktop.portal.Session"_s, u"Closed"_s, this,
++            SLOT(sessionClosed(QVariantMap,QDBusMessage)))) {
++        destroy();
++        updateError(QPlatformSurfaceCapture::Error::InternalError,
 +                    u"Failed to subscribe to portal session closure"_s);
 +        return;
 +    }
-+    const auto handleToken = allocateToken();
-+    if (!subscribeToRequestResponse(handleToken)) return;
-     QVariantMap options{
--        { u"handle_token"_s, getRequestToken() },
-+        { u"handle_token"_s, handleToken },
-         { u"types"_s, (uint)1 },
-         { u"multiple"_s, false },
+
+     const QString handleToken = allocatePortalRequestToken();
+     if (!subscribeToRequestResponse(handleToken))
+@@ -214,23 +219,19 @@
          { u"cursor_mode"_s, (uint)1 },
          { u"persist_mode"_s, (uint)0 },
      };
--    QDBusMessage reply = m_screenCastInterface->call(u"SelectSources"_s,
--                                                     QDBusObjectPath(sessionHandle), options);
+-    QDBusMessage reply = m_screenCastInterface->call(u"SelectSources"_s, sessionHandle, options);
+-    if (!reply.errorMessage().isEmpty()) {
+-        unsubscribeFromRequestResponse();
++    m_operationState = SelectSources;
 +    QDBusMessage reply = callScreenCast(u"SelectSources"_s,
-+            { QVariant::fromValue(QDBusObjectPath(sessionHandle)), options });
-     if (!reply.errorMessage().isEmpty()) {
++                                      { QVariant::fromValue(sessionHandle), options });
++    if (reply.type() == QDBusMessage::ErrorMessage) {
 +        destroy();
-         updateError(QPlatformSurfaceCapture::InternalError,
+         updateError(QPlatformSurfaceCapture::Error::InternalError,
                      u"Failed to select sources for org.freedesktop.portal.ScreenCast. Error: "_s
                              + reply.errorName() + u": "_s + reply.errorMessage());
-@@ -251,20 +297,20 @@
+-        return;
+-    }
+-
+-    m_operationState = SelectSources;
++    }
+ }
 
  void QPipeWireCaptureHelper::startStream()
  {
 -    if (!m_screenCastInterface)
 -        return;
 -
-+    const auto handleToken = allocateToken();
-+    if (!subscribeToRequestResponse(handleToken)) return;
+     const QString handleToken = allocatePortalRequestToken();
+     if (!subscribeToRequestResponse(handleToken))
+         return;
+@@ -238,19 +239,15 @@
      QVariantMap options{
--        { u"handle_token"_s, getRequestToken() },
-+        { u"handle_token"_s, handleToken },
+         { u"handle_token"_s, handleToken },
      };
-
-     const auto unixServices = dynamic_cast<QDesktopUnixServices *>(QGuiApplicationPrivate::platformIntegration()->services());
-     const QString parentWindow = QGuiApplication::focusWindow() && unixServices
-             ? unixServices->portalWindowIdentifier(QGuiApplication::focusWindow())
-             : QString();
+-
+-    const QString parentWindow = QtPipeWire::portalParentWindowIdentifier();
 -    QDBusMessage reply = m_screenCastInterface->call("Start"_L1, QDBusObjectPath(m_sessionHandle),
 -                                                     parentWindow, options);
+-    if (!reply.errorMessage().isEmpty()) {
+-        unsubscribeFromRequestResponse();
++    m_operationState = StartStream;
 +    QDBusMessage reply = callScreenCast(u"Start"_s,
-+            { QVariant::fromValue(QDBusObjectPath(m_sessionHandle)), parentWindow, options });
-     if (!reply.errorMessage().isEmpty()) {
++            { QVariant::fromValue(m_sessionHandle), portalParentWindowIdentifier(), options });
++    if (reply.type() == QDBusMessage::ErrorMessage) {
 +        destroy();
-         updateError(QPlatformSurfaceCapture::InternalError,
+         updateError(QPlatformSurfaceCapture::Error::InternalError,
                      u"Failed to start stream for org.freedesktop.portal.ScreenCast. Error: "_s
                              + reply.errorName() + u": "_s + reply.errorMessage());
-@@ -323,20 +369,17 @@
+-        return;
+-    }
+-
+-    m_operationState = StartStream;
++    }
+ }
+
+ void QPipeWireCaptureHelper::updateStreams(const QDBusArgument &streamsInfo)
+@@ -302,31 +299,25 @@
 
  }
 
@@ -332,48 +336,39 @@
 +bool QPipeWireCaptureHelper::openPipeWireRemote()
 +{
      QVariantMap options;
--    QDBusReply<QDBusUnixFileDescriptor> reply = m_screenCastInterface->call(
--            u"OpenPipeWireRemote"_s, QDBusObjectPath(m_sessionHandle), options);
+-    QDBusReply<QDBusUnixFileDescriptor> reply =
+-            m_screenCastInterface->call(u"OpenPipeWireRemote"_s, m_sessionHandle, options);
 +    QDBusReply<QDBusUnixFileDescriptor> reply = callScreenCast(u"OpenPipeWireRemote"_s,
-+            { QVariant::fromValue(QDBusObjectPath(m_sessionHandle)), options });
++            { QVariant::fromValue(m_sessionHandle), options });
      if (!reply.isValid()) {
          updateError(
-                 QPlatformSurfaceCapture::InternalError,
+                 QPlatformSurfaceCapture::Error::InternalError,
                  u"Failed to open pipewire remote for org.freedesktop.portal.ScreenCast. Error: name="_s
                          + reply.error().name() + u", message="_s + reply.error().message());
 -        return;
+-    }
+-
+-    bool ok = open(reply.value());
 +        return false;
-     }
-
-     m_pipewireFd = reply.value().fileDescriptor();
-@@ -345,10 +388,11 @@
-     if (!ok) {
-         updateError(QPlatformSurfaceCapture::InternalError,
++    }
++
++    const bool ok = open(reply.value());
+     qCDebug(qLcPipeWireCapture) << "open() result=" << ok;
+-    if (!ok) {
++    if (!ok)
+         updateError(QPlatformSurfaceCapture::Error::InternalError,
                      u"Failed to open pipewire remote file descriptor"_s);
 -        return;
-+        return false;
-     }
-
-     m_operationState = OpenPipeWireRemote;
-+    return true;
+-    }
+-
+-    m_operationState = OpenPipeWireRemote;
++    return ok;
  }
 
- namespace {
-@@ -698,7 +742,6 @@
-     m_ignoreStateChange = false;
+ bool QPipeWireCaptureHelper::open(QDBusUnixFileDescriptor portalFd)
+@@ -620,46 +611,50 @@
+     Q_ASSERT(m_pwInstance->hasScreenCastPortal());
 
-     m_stream = nullptr;
--    m_requestToken = -1;
- }
-
- void QPipeWireCaptureHelper::signalLoop(bool onProcessDone, bool err)
-@@ -774,18 +817,27 @@
-
- void QPipeWireCaptureHelper::destroy()
- {
--    if (!globalState)
-+    if (m_state == NoState || m_state == Stopping)
-         return;
      m_state = Stopping;
 +    m_operationState = NoOperation;
 +    if (!m_pendingRequestPath.isEmpty()) {
@@ -384,104 +379,115 @@
 +    unsubscribeFromRequestResponse();
      destroyStream(false);
 -
--    pw_thread_loop_stop(m_threadLoop.get());
+     m_pwInstance->runWithEventLoopLock([&] {
+         m_registry = {};
+         m_core = {};
+     });
 -
--    m_registry = {};
--    m_core = {};
--    m_context = {};
--    m_threadLoop = {};
+-    unsubscribeFromRequestResponse();
+     closeSession();
 -
-+    if (m_threadLoop) pw_thread_loop_stop(m_threadLoop.get());
-+    m_registry = {}; m_core = {}; m_context = {}; m_threadLoop = {};
-+    closeSession();
-+
-+    m_pipewireFd = -1;
-+    m_currentFrame = {};
 +    m_streams.clear();
-+    m_err = m_hasSource = m_initDone = m_ignoreStateChange = false;
-+    m_streamPaused = m_silence = m_processed = false;
-+    m_coreInitSeq = 0;
++    m_currentFrame = {};
      m_state = NoState;
  }
 
+-void QPipeWireCaptureHelper::closeSession()
++void QPipeWireCaptureHelper::closeSession(bool closeRemote)
+ {
+     if (m_sessionHandle.path().isEmpty())
+         return;
+-
+-    if (m_sessionInterface) {
+-        m_sessionInterface->connection().disconnect(
+-                u"org.freedesktop.portal.Desktop"_s, m_sessionHandle.path(),
+-                u"org.freedesktop.portal.Session"_s, u"Closed"_s, this, SLOT(sessionClosed()));
+-        m_sessionInterface->asyncCall(u"Close"_s);
+-        m_sessionInterface.reset();
+-    }
+-
++    auto bus = QDBusConnection::sessionBus();
++    bus.disconnect(u"org.freedesktop.portal.Desktop"_s, m_sessionHandle.path(),
++                   u"org.freedesktop.portal.Session"_s, u"Closed"_s, this,
++                   SLOT(sessionClosed(QVariantMap,QDBusMessage)));
++    if (closeRemote) {
++        auto close = QDBusMessage::createMethodCall(u"org.freedesktop.portal.Desktop"_s,
++                m_sessionHandle.path(), u"org.freedesktop.portal.Session"_s, u"Close"_s);
++        bus.asyncCall(close);
++    }
+     m_sessionHandle = {};
+ }
+
+-void QPipeWireCaptureHelper::sessionClosed()
+-{
+-    if (m_sessionHandle.path().isEmpty())
+-        return;
+-
++void QPipeWireCaptureHelper::sessionClosed(const QVariantMap &, const QDBusMessage &message)
++{
++    if (m_sessionHandle.path().isEmpty() || message.path() != m_sessionHandle.path())
++        return;
+     qCWarning(qLcPipeWireCapture) << "org.freedesktop.portal.Session was closed externally";
+-    m_sessionHandle = {};
+-    m_sessionInterface.reset();
++    closeSession(false);
++    // This slot executes on the capture thread. stop() would wait on that same thread.
++    destroy();
+     updateError(QPlatformSurfaceCapture::Error::InternalError,
+                 u"PipeWire screen capture session was closed"_s);
+-    stop();
+ }
+
+ void QPipeWireCaptureHelper::onParamChanged(uint32_t id, const struct spa_pod *param)
 --- a/src/multimedia/pipewire/qpipewire_screencapturehelper_p.h
 +++ b/src/multimedia/pipewire/qpipewire_screencapturehelper_p.h
-@@ -31,7 +31,7 @@
+@@ -30,7 +30,7 @@
  QT_BEGIN_NAMESPACE
 
  class QDBusArgument;
 -class QDBusInterface;
 +class QDBusMessage;
+ class QDBusUnixFileDescriptor;
 
  namespace QtPipeWire {
+@@ -69,17 +69,16 @@
 
-@@ -74,17 +74,19 @@
-     static QVideoFrameFormat::PixelFormat toQtPixelFormat(spa_video_format spaVideoFormat);
-     static spa_video_format toSpaVideoFormat(QVideoFrameFormat::PixelFormat pixelFormat);
-
--    QString getRequestToken();
--    int generateRequestToken();
+     bool subscribeToRequestResponse(const QString &handleToken);
+     void unsubscribeFromRequestResponse();
 -    void createInterface();
      void createSession();
-+    QString allocateToken();
-+    bool subscribeToRequestResponse(const QString &handleToken);
-+    void unsubscribeFromRequestResponse();
-+    void closeSession(bool closeRemote = true);
-     void selectSources(const QString &sessionHandle);
+     void selectSources(const QDBusObjectPath &sessionHandle);
      void startStream();
      void updateStreams(const QDBusArgument &streamsInfo);
 -    void openPipeWireRemote();
+-    void closeSession();
 +    bool openPipeWireRemote();
++    void closeSession(bool closeRemote = true);
 
  private Q_SLOTS:
 -    void gotRequestResponse(uint result, const QVariantMap &map);
+-    void sessionClosed();
 +    void gotRequestResponse(uint result, const QVariantMap &map, const QDBusMessage &message);
 +    void sessionClosed(const QVariantMap &details, const QDBusMessage &message);
 
  private:
-     std::shared_ptr<QPipeWireInstance> m_instance;
-@@ -119,9 +121,10 @@
+     const std::shared_ptr<QPipeWireInstance> m_pwInstance;
+@@ -105,7 +104,6 @@
 
-     int m_coreInitSeq = 0;
-
--    int m_requestToken = -1;
-+    quint64 m_tokenCounter = 0;
-     QString m_requestTokenPrefix;
-     QString m_sessionHandle;
-+    QString m_pendingRequestPath;
+     QString m_pendingRequestPath;
+     QDBusObjectPath m_sessionHandle;
+-    std::unique_ptr<QDBusInterface> m_sessionInterface;
 
      struct StreamInfo
      {
-@@ -132,8 +135,6 @@
+@@ -115,9 +113,8 @@
+     };
      QVector<StreamInfo> m_streams;
 
-     int m_pipewireFd = -1;
--
 -    std::unique_ptr<QDBusInterface> m_screenCastInterface;
 
-     enum OperationState { NoOperation, CreateSession, SelectSources, StartStream, OpenPipeWireRemote };
+-    enum OperationState { NoOperation, CreateSession, SelectSources, StartStream, OpenPipeWireRemote };
++    enum OperationState { NoOperation, CreateSession, SelectSources, StartStream };
      OperationState m_operationState = NoOperation;
---- a/src/multimedia/pipewire/qpipewire_async_support.cpp
-+++ b/src/multimedia/pipewire/qpipewire_async_support.cpp
-@@ -82,7 +82,9 @@
 
- CoreEventListener::~CoreEventListener()
- {
--    removeHooks();
-+    QAudioContextManager::withEventLoopLock([&] {
-+        removeHooks();
-+    });
- }
-
- ///////////////////////////////////////////////////////////////////////////////////////////////////
-@@ -96,8 +98,8 @@
-         CoreEventDoneListener *listener = reinterpret_cast<CoreEventDoneListener *>(self);
-         if (id == PW_ID_CORE && listener->m_seqnum == seq) {
-             listener->m_seqnum = -1;
--            if (listener->m_handler)
--                listener->m_handler();
-+            if (auto handler = std::exchange(listener->m_handler, {}))
-+                handler();
-         }
-     };
- }
+     enum State { NoState, Starting, Streaming, Stopping };

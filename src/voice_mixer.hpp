@@ -58,6 +58,10 @@ public:
     // Processes each decoded 48 kHz peer frame before normalization and mixing.
     // The borrowed frame cannot escape the callback. Empty queues provide silence.
     [[nodiscard]] std::vector<float> render(int sampleRate, qint64 now, const PlaybackFilter& filter = {});
+    static constexpr double maxParticipantGain = 5.0;
+    [[nodiscard]] static constexpr bool validGain(double gain) noexcept {
+        return gain >= 0 && gain <= maxParticipantGain;
+    }
     VoiceMixer& setGain(const QString& peer, double gain);
     // A peer override survives playback resets. An empty peer sets the default.
     VoiceMixer& setAutomatic(bool enabled, const QString& peer = {});

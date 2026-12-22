@@ -17,6 +17,10 @@ TestCase {
         }
     }
 
+    function init() {
+        if (!deviceAudioTests) skip("Set SQUADSPEAK_TEST_AUDIO_IO=1 for native device tests")
+    }
+
     function test_startJoinLeaveAndQuitSpeakAfterTheirCue() {
         verify(audio.outputAvailable && audio.speechAvailable)
         const volume = audio.notificationVolume

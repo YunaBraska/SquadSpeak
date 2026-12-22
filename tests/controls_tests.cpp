@@ -6,6 +6,7 @@
 #include "voice_session.hpp"
 #include "identity_fixture.hpp"
 #include "local_channel.hpp"
+#include "channel_game.hpp"
 #include "voice_join.hpp"
 #include "chat_content.hpp"
 #include "ptt_key.hpp"
@@ -92,6 +93,13 @@ class AudioFixtures final : public QObject {
     std::unique_ptr<PushToTalkKey> pttKey_;
     std::unique_ptr<VoiceSession> remoteSession_;
     std::unique_ptr<LocalChannel> remoteChannel_;
+    struct Guest {
+        VoiceSession session;
+        LocalChannel channel;
+        explicit Guest(const QString& path)
+            : session(path+".ini"), channel(session, path+".channel", TlsIdentity::create()) {}
+    };
+    std::vector<std::unique_ptr<Guest>> officeGuests_;
     std::vector<std::unique_ptr<QSslSocket>> members_;
     QMetaObject::Connection memberAdmission_;
     ChatContent chatContent_;
@@ -258,10 +266,27 @@ public slots:
             {"cleared", model.setParticipants({})}, {"status", model.outputStatus()}};
     }
 
+    QVariantList officeGuests(int count) {
+        officeGuests_.clear();
+        QVariantList clients;
+        for (int i=0; i<count; ++i) {
+            auto& guest=*officeGuests_.emplace_back(std::make_unique<Guest>(folder_.filePath(QString("guest-%1").arg(i))));
+            if (!guest.session.setUserName(QString("Guest %1").arg(i+1))) return {};
+            QQmlEngine::setObjectOwnership(&guest.channel, QQmlEngine::CppOwnership);
+            clients.append(QVariant::fromValue(static_cast<QObject*>(&guest.channel)));
+        }
+        return clients;
+    }
     bool populateMembers(int count) {
-        if (count < 0 || count > 63) return false;
+        if (count < 0 || count > 128) return false;
         disconnect(memberAdmission_);
+        // The permission store outlives the sockets and the next GUI test.
+        QStringList previous;
+        for (const auto& member : members_)
+            previous.append(TlsIdentity::peerId(member->localCertificate()));
         members_.clear();
+        for (const auto& id : previous)
+            if (!channel_->decide(id, false)) return false;
         const auto frame = [](const QJsonObject& object) {
             const auto data = QJsonDocument(object).toJson(QJsonDocument::Compact);
             QByteArray result(4, '\0');
@@ -540,6 +565,14 @@ public slots:
                    << "image" << image.size() << "visible" << view->isVisible() << "exposed" << view->isExposed();
         return false;
     }
+    bool wheelWithPixels(QObject* object, int delta) {
+        auto* item=qobject_cast<QQuickItem*>(object);
+        if (!item || !item->window()) return false;
+        const auto pos=item->mapToScene(QPointF(item->width()/2,item->height()/2));
+        QWheelEvent event(pos,item->window()->mapToGlobal(pos),QPoint(0,delta/3),QPoint(0,delta),
+                          Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false);
+        return QCoreApplication::sendEvent(item->window(),&event);
+    }
     bool scrollPixels(QObject* object, int x, int y) {
         auto* item = qobject_cast<QQuickItem*>(object);
         if (!item || !item->window()) return false;
@@ -685,6 +718,21 @@ public slots:
         return owner && owner->setMusicState(name, state, active);
     }
     QString botId() const { return channel_ ? channel_->musicId() : QString{}; }
+    // Run the real host to completion without waiting minutes for its wall clock.
+    Q_INVOKABLE QVariantMap stormResult() const {
+        ChannelGame match(57);
+        const auto host = channel_->ownId();
+        if (!match.start(host,"Host",0,500,{{"game","storm"},{"capacity",12},{"teams",2}})) return {};
+        const auto id = match.view(host)["id"].toString();
+        const auto play = [&](QString action, QJsonObject data, int time) {
+            return match.act(id,match.view(host)["round"].toInt(),host,"Host",action,data,time).accepted;
+        };
+        if (!play("launch",{},1) || !play("play",{{"op","deploy"},{"lane",1},{"kind",1}},2)) return {};
+        for (int tick=1; tick<=4500 && match.active(); ++tick)
+            if (!match.advanceComputer(2+200*tick).accepted) return {};
+        return match.view(host).toVariantMap();
+    }
+
     Q_INVOKABLE bool startHost() { return channel_->listen(QHostAddress::LocalHost); }
     bool waitForVoiceJoin(const QString& hostId) { return ::waitForVoiceJoin(*channel_, hostId); }
     bool joinSavedVoice(const QString& hostId) { return ::joinSavedVoice(*channel_, hostId); }
@@ -699,6 +747,7 @@ public slots:
         engine->rootContext()->setContextProperty("fixtures", this);
         systemAppearance_.insert("reducedMotion", false);
         systemAppearance_.insert("textScale", 1.0);
+        systemAppearance_.insert("arcadeTilt", QVariant::fromValue<QObject*>(nullptr));
         engine->rootContext()->setContextProperty("systemAppearance", &systemAppearance_);
         session_ = std::make_unique<VoiceSession>(folder_.filePath("session.json"));
         notifications_ = std::make_unique<DesktopNotifications>(*session_, DesktopNotifications::Platform{
@@ -776,6 +825,7 @@ public slots:
                 || (expectedInput == "absent" && audio_->inputAvailable()))
             qFatal("The test input device does not match SQUADSPEAK_TEST_INPUT.");
         engine->rootContext()->setContextProperty("audio", audio_.get());
+        engine->rootContext()->setContextProperty("deviceAudioTests", audio_->deviceAudioEnabled);
         engine->rootContext()->setContextProperty("nativeCaptureAcceptance",
             qEnvironmentVariable("SQUADSPEAK_TEST_INPUT") == "present");
         squad::AudioProcessor processor(48000, {0, 0, 300});
@@ -811,6 +861,7 @@ public slots:
 #endif
         if (!imageDirectory.isEmpty()) QDir().mkpath(imageDirectory);
         engine->rootContext()->setContextProperty("imageDirectory", imageDirectory);
+        engine->rootContext()->setContextProperty("officeOnline", qEnvironmentVariableIsSet("SQUAD_TEST_OFFICE_ONLINE"));
         engine->rootContext()->setContextProperty("providerShowcase", QVariantMap{
             {"teamspeak", qEnvironmentVariable("SQUAD_SHOWCASE_TEAMSPEAK_ENDPOINT")},
             {"teamspeakPassword", qEnvironmentVariable("SQUAD_SHOWCASE_TEAMSPEAK_PASSWORD")},
@@ -836,6 +887,9 @@ int main(int argc, char** argv) {
     previousMessageHandler = qInstallMessageHandler(failOnQuickTestStartupWarning);
     // Audio and network fixtures must be destroyed before Qt's application services.
     AudioFixtures setup;
-    return quick_test_main_with_setup(argc, argv, "audio_controls", nullptr, &setup);
+    const int result = quick_test_main_with_setup(argc, argv, "audio_controls", nullptr, &setup);
+    // Qt Quick defers Canvas texture disposal beyond the lifetime of the engine.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    return result;
 }
 #include "controls_tests.moc"

@@ -1,0 +1,1887 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+import "ArcadeInfo.js" as Info
+import "ArcadeScenery.js" as Scenery
+
+ArcadeBoard {
+    id: root
+    readonly property real speakerTop: mapFrame.y + mapFrame.parent.y
+    readonly property alias camera: viewport
+
+    readonly property var defenseState: d
+    readonly property var towers: defenseState.towers || []
+    property var roads: []
+    property var approaches: []
+    property int danger: 0
+    property int vanguard: -1
+    readonly property var lives: defenseState.lives || []
+    readonly property var gold: defenseState.gold || []
+    readonly property var ready: defenseState.ready || []
+    readonly property int teams: Math.max(1, defenseState.teams || 1)
+    readonly property int team: Math.max(0, seat) % teams
+    readonly property bool building: defenseState.phase === "build"
+    readonly property int shownWave: (defenseState.wave || 0)+(building?1:0)
+    readonly property bool blizzard: shownWave>0 && shownWave%6===0 && shownWave%4!==0
+    readonly property bool fighting: defenseState.phase === "fight"
+    readonly property var builders: building ? (game.players||[]).map((p,i)=>i).filter(i=>{
+        const player=game.players[i]
+        return !player.computer && lives[player.team]>0
+    }) : []
+    readonly property int confirmations: builders.filter(i=>ready[i]).length
+    readonly property bool canAct: (building || fighting) && (lives[team] || 0) > 0
+    readonly property int cooldown: (defenseState.skill || [])[seat] || 0
+    readonly property var kinds: ["frost", "fire", "bolt", "wind"]
+    readonly property var offer: defenseState.offers?.[team] || []
+    readonly property var boosts: defenseState.boosts || []
+    readonly property int built: towers.filter(t=>t.owner===seat).length
+    readonly property var tints: ["#92e8ff","#ffac72","#d8afff","#80ecc5"]
+    readonly property var elements: ["❄","✹","ϟ","≋"]
+    readonly property var threatNames: [qsTranslate("GameExample","Enemy"), qsTr("Speed"),
+                                        qsTranslate("ArcadeInfo","Escort"), qsTr("Air"), qsTranslate("GameExample","Boss")]
+    readonly property var bonusIcons: ["★","ϟ","◎","✷","☠","♥"]
+    readonly property var bonusValues: ["+1","+15%","+½","+0.2s","+1/s","+2"]
+    readonly property var bonusNames: [qsTranslate("ArcadePane","Damage"),qsTr("Speed"),qsTr("Range"),qsTr("Stun"),qsTr("Poison"),qsTr("Health")]
+    function perks(t) {
+        if (!t?.kind) return []
+        const start = kinds.indexOf(t.kind)*6
+        return (boosts[t.owner%teams] || []).slice(start,start+6)
+    }
+    property int selectedCell: -1
+    property int cursorCell: -1
+    property int invalidCell: -1
+    Timer {id:invalidMark;interval:750;onTriggered:root.invalidCell=-1}
+    property string routeKey: ""
+    property int effectTick: -1
+    property int seenEvents: 0
+    property var effects: []
+    readonly property int flightTime: 440
+    readonly property int hitDuration: 1650
+    readonly property int effectLifetime: 960
+    property int previousGold: -1
+    property var impacts: []
+    property var nextContact: null
+    readonly property var formation: defenseState.formation || []
+    property var arriving: []
+    readonly property bool effectRunning: impacts.length>0 || arriving.length>0 || effects.length>0 || coinModel.count>0
+    Timer {id:gainTime;interval:1200}
+    property real effectTime: 0
+    property bool modelsReady: false
+    property bool wasBuilding: false
+    property real gatePhase: 1
+    NumberAnimation {
+        id: opening
+        target:root;property:"gatePhase";from:0;to:1;duration:1100
+    }
+    readonly property real lightBreath: !forestAtmosphere.activeScene || !towers.length ?
+        .88 : .84+.12*Math.sin(forestAtmosphere.phase(5100)*2*Math.PI)
+
+    SceneMotion.Entities { id: towerModel }
+    SceneMotion.Entities { id: mobModel }
+    ListModel { id: coinModel }
+    Repeater {
+        model: coinModel
+        SceneMotion.Handoff {
+            id: flyingCoin
+            required property int index
+            required property int cell
+            required property int amount
+            from: board.mapToItem(root,(root.cellX(cell)+.5)*board.tile,(root.cellY(cell)+.5)*board.tile)
+            to: coins.mapToItem(root,coins.width/2,coins.height/2)
+            z: 20; width: 23; height: width
+            duration: 1100
+            Component.onCompleted: launch()
+            onLanded: if (index>=0 && index<coinModel.count) coinModel.remove(index)
+            ArcadeToken.Coin { anchors.fill: parent }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter; y:-14
+                text:"+"+amount+" ★"; color:"#ffe18a"; style:Text.Outline; styleColor:"#4c2c14"
+                font.bold:true; font.pixelSize:15
+            }
+        }
+    }
+    function mobCourse(m) { return Qt.point(cellX(m.next)-cellX(m.cell),cellY(m.next)-cellY(m.cell)) }
+    function mobScale(type) { return type===4 ? 2.08 : type===2 ? 1.38 : 1.09 }
+    function pose(m) { return {id:m.id, cell:m.cell, next:m.next, part:m.part, type:m.type} }
+    function updateBoard() {
+        if (!modelsReady) return
+        if(wasBuilding && defenseState.phase==="fight" && visible && !Theme.reducedMotion)opening.restart()
+        wasBuilding=defenseState.phase==="build"
+        // Cache only the last directed edges. A survivor leaving the star
+        // traverses them in reverse and must not set off a second warning.
+        if (defenseState.paths?.length && routeKey !== game.id) {
+            routeKey = game.id
+            const occupied = new Array(defenseState.width*defenseState.width).fill(false)
+            approaches = defenseState.paths.map(path=>{
+                const edges=new Map()
+                for (let i=0;i<path.length;++i) {
+                    occupied[path[i]]=true
+                    if(i>0 && i>=path.length-4)edges.set(path[i-1],{next:path[i],steps:path.length-i})
+                }
+                return edges
+            })
+            roads = occupied
+            terrain.routes = defenseState.paths
+        }
+        let dangerMask=0, lead=-1, distance=Infinity
+        const mobs = new Map()
+        for (const m of defenseState.mobs||[]) {
+            mobs.set(m.id,m)
+            const edge=approaches[m.path]?.get(m.cell)
+            if (edge?.next!==m.next) continue
+            const laneTeam=Math.floor(m.path/2)
+            if (!defenseState.lives[laneTeam]) continue
+            dangerMask |= 1<<laneTeam
+            const left=edge.steps*10-m.part
+            if (laneTeam===team && left<distance) { distance=left; lead=m.id }
+        }
+        vanguard = fighting ? lead : -1
+        danger = fighting ? dangerMask : 0
+        const money=gold[seat] ?? 0
+        if (fighting && previousGold>=0 && money>previousGold && visible) {
+            let cell=-1
+            for(let i=0;i<mobModel.count;++i) {
+                const old=mobModel.get(i)
+                if(mobs.has(old.unitId))continue
+                if(cell>=0){cell=-1;break}
+                cell=old.cell
+            }
+            if(cell>=0 && !Theme.reducedMotion) {
+                if(coinModel.count>=9)coinModel.remove(0)
+                coinModel.append({cell,amount:money-previousGold})
+            } else {
+                totalGain.amount=(gainTime.running ? totalGain.amount : 0)+money-previousGold
+                gainTime.restart()
+            }
+        }
+        previousGold=money
+        // A single pass indexes the visible structures for both silhouettes and shots.
+        const byId=new Map(), byCell=new Map(), stride=side
+        for(const t of defenseState.towers || []) {
+            byId.set(t.id,t)
+            byCell.set(t.cell,t)
+        }
+        towerModel.reconcile(byId,t=>{
+            const c=t.cell, x=c%stride
+            const packed=byCell.has(c-stride) || byCell.has(c+stride) ||
+                (x>0 && (byCell.has(c-1) || byCell.has(c-1-stride) || byCell.has(c-1+stride))) ||
+                (x+1<stride && (byCell.has(c+1) || byCell.has(c+1-stride) || byCell.has(c+1+stride)))
+            return {owner:t.owner, cell:c, towerKind:t.kind, level:t.level, range:t.range,
+                    hp:t.hp, maxHp:t.maxHp, packed}
+        })
+        // A skill can append to the current tick. Never play its earlier hits twice.
+        const events = defenseState.events || []
+        const incoming = events.slice(effectTick === defenseState.tick ? seenEvents : 0)
+        effectTick = defenseState.tick ?? -1
+        seenEvents = events.length
+        const now = Date.now()
+        // Follow a running target through the short flight, then leave the burst where it landed.
+        for (const e of effects) {
+            if (!e.target || e.fallen || now-e.born>e.arrival) continue
+            const target = mobs.get(e.target.id)
+            if (target) e.target = pose(target)
+        }
+        if (incoming.length && visible) {
+            if(!effectRunning)effectTime = now
+            // Combat resolves before movement. Match the old cell to the unit, then aim at
+            // its new position. A lethal hit keeps the last pose only until impact.
+            const batch = incoming.map(e=>{
+                // Chain and splash hits start on roads in the same tick as the primary hit.
+                const secondary = (e.kind===1 || e.kind===2) && roads[e.from]
+                const delay = secondary ? 135 : 0
+                return {from:e.from, to:e.to, kind:e.kind, team:e.team, damage:e.damage ?? 1, born:now,
+                        cast:(e.kind<=2 || e.kind===7) && !secondary, delay:delay,
+                        arrival:delay+(e.from===e.to || e.kind===5 ? 0 : secondary ? 105 : flightTime)}
+            })
+            // Raids report the adjacent cells before the attackers move.
+            // Match each contact once, even when scouts share a cell.
+            const raids=batch.filter(e=>e.kind===5)
+            for (let i=0; i<mobModel.count; ++i) {
+                const previous = mobModel.get(i)
+                if(raids.length && mobs.has(previous.unitId)) {
+                    const j=raids.findIndex(e=>e.from===previous.cell)
+                    if(j>=0) {
+                        const attack=raids.splice(j,1)[0]
+                        raiders.itemAt(i)?.attack(attack.to)
+                    }
+                }
+                const hit = batch.find(e=>e.to===previous.cell && !e.target && (e.kind<=2 || e.kind===7)
+                    && (e.kind!==7 || previous.type===3) && (e.kind!==1 || previous.type!==3))
+                if (!hit) continue
+                const current = mobs.get(previous.unitId)
+                hit.target = pose(current || previous)
+                hit.fallen = !current
+                // Net loss is derived from the accepted health report, even when
+                // several towers hit this target together.
+                hit.loss = current ? Math.max(0,previous.hp-current.hp) : 0
+            }
+            for (const e of batch) {
+                if (!e.cast) continue
+                const tower = byCell.get(e.from) || {}
+                e.owner = tower.owner
+                e.strength = Math.min(1, perks(tower).reduce((a,b)=>a+b,0)/5 + ((tower.level||1)-1)*.23)
+            }
+            effects = effects.concat(batch).slice(-72)
+            // Damage labels outlive the sparks, even in a full volley.
+            const hits = batch.filter(e=>e.kind===3)
+            if (hits.length) {
+                // Damage follows the last step into the crystal.
+                arriving=arriving.concat(hits.map(e=>({team:e.team,damage:e.damage,born:now+flightTime})))
+            } else if (batch.some(e=>e.kind===6)) cue("game-freeze")
+            else if (batch.some(e=>e.kind===4)) cue("game-spark")
+            else {
+                // Prefer a local tower when several fire at once.
+                const shot = batch.find(e=>e.cast && e.owner===seat)
+                if (shot && !nextContact) nextContact=shot
+            }
+        }
+        mobModel.reconcile(mobs, m=>({
+            path:m.path, cell:m.cell, next:m.next, part:m.part, hp:m.hp, maxHp:m.maxHp, slow:m.slow, type:m.type, fx:m.fx||0, warn:m.warn||0
+        }))
+        if (selectedCell >= 0 && (defenseState.phase === "finished" || (!building && !towerAt(selectedCell).id))) selectedCell = -1
+    }
+    Component.onCompleted: { modelsReady = true; updateBoard() }
+    onDefenseStateChanged: updateBoard()
+    onVisibleChanged: if (!visible) { opening.stop(); effects = []; impacts = []; arriving=[]; nextContact=null; coinModel.clear(); selectedCell = -1; invalidMark.stop(); invalidCell=-1 }
+    Timer {
+        interval: forestAtmosphere.effectInterval
+        running: forestAtmosphere.exposed && root.effectRunning
+        repeat: true
+        onTriggered: {
+            const now = Date.now()
+            root.effectTime = now
+            // Coalesce a volley at contact, keeping at most one label per team.
+            if(root.arriving.length && root.arriving[0].born<=now) {
+                const due=new Map()
+                for(const hit of root.arriving) {
+                    if(hit.born>now)break
+                    if(now-hit.born>=root.hitDuration)continue
+                    const group=due.get(hit.team)
+                    if(group) group.damage+=hit.damage
+                    else {
+                        // One total per visible burst, shared by the impact and the team bar.
+                        const previous=root.impacts.find(e=>e.team===hit.team)
+                        if(previous && hit.born-previous.born<root.hitDuration)hit.damage+=previous.damage
+                        due.set(hit.team,hit)
+                    }
+                }
+                root.arriving=root.arriving.filter(e=>e.born>now)
+                root.impacts=root.impacts.filter(e=>!due.has(e.team)).concat(Array.from(due.values()))
+                if(due.has(root.team)) root.cue("game-crystal")
+            }
+            const shot=root.nextContact
+            if(shot && now>=shot.born+shot.arrival) {
+                root.nextContact=null
+                if(now-shot.born<root.effectLifetime)
+                    root.cueAt("game-"+root.kinds[shot.kind===7 ? 3 : shot.kind],board,
+                               (root.cellX(shot.to)+.5)*board.tile,(root.cellY(shot.to)+.5)*board.tile,true)
+            }
+            if (root.effects.length && now-root.effects[0].born>=root.effectLifetime)
+                root.effects = root.effects.filter(e => now-e.born<root.effectLifetime)
+            if (root.impacts.length && now-root.impacts[0].born>=root.hitDuration)
+                root.impacts = root.impacts.filter(e => now-e.born<root.hitDuration)
+        }
+    }
+    readonly property int side: Math.max(1, defenseState.width || 1)
+    // Put the two opposing gates at the ends of the long axis in portrait.
+    readonly property bool rotate: teams <= 2 && viewport.height > viewport.width
+    function gateAngle(index) { return (teams<=2 ? 180 : 90)*index - (rotate ? 90 : 0) }
+    function cellX(cell) { return rotate ? Math.floor(cell / side) : cell % side }
+    function cellY(cell) { return rotate ? side - 1 - cell % side : Math.floor(cell / side) }
+    function cellAt(x,y) { return rotate ? x * side + side - 1 - y : y * side + x }
+    function mobX(m) { return cellX(m.cell)+(cellX(m.next)-cellX(m.cell))*m.part/10 }
+    function mobY(m) { return cellY(m.cell)+(cellY(m.next)-cellY(m.cell))*m.part/10 }
+    function towerAt(cell) { return cell<0 ? ({}) : towers.find(t => t.cell === cell) || ({}) }
+    function buildable(cell) {
+        if(roads[cell] || cell<0 || cell>=roads.length) return false
+        if(teams===1) return true
+        let closest=-1, distance=Infinity
+        for(let t=0;t<teams;++t) {
+            const gate=defenseState.paths?.[2*t]?.[0]
+            if(gate===undefined) return false
+            const dx=cell%side-gate%side, dy=Math.floor(cell/side)-Math.floor(gate/side)
+            const d=dx*dx+dy*dy
+            if(d<distance) {distance=d;closest=t}
+            else if(d===distance) closest=-1
+        }
+        return closest<0 || closest===team || !lives[closest]
+    }
+    function targets(kind) { return kind === "wind" ? qsTr("Air") : kind === "fire" ? qsTr("Ground") : qsTr("Air and ground") }
+    function towerName(kind) { return kind === "wind" ? qsTr("Wind") : kind === "fire" ? qsTr("Fire") : kind === "bolt" ? qsTr("Lightning") : qsTr("Frost") }
+    function cost(kind) { return pane.network.arcadeRules.forest.costs[kind] }
+    function canPlace(cell) {
+        return building && canAct && built<(defenseState.limit||0) && buildable(cell) && !towerAt(cell).id
+    }
+    function send(input) {
+        if (!canAct || !play(input)) return false
+        if (input.op !== "ice") cue(input.op==="card" ? "game-fold" : "game-tower")
+        return true
+    }
+    function rejectCell(cell) {
+        selectedCell=-1;invalidCell=cell;invalidMark.restart()
+    }
+    function selectCell(cell) {
+        invalidMark.stop();invalidCell=-1
+        if (cell < 0 || cell >= roads.length) {selectedCell=-1;return}
+        if (!towerAt(cell).id && !canPlace(cell)) {rejectCell(cell);return}
+        selectedCell = selectedCell === cell ? -1 : cell
+    }
+    function build(kind) {
+        if (selectedCell<0 || !canPlace(selectedCell) || (gold[seat]||0)<cost(kind))return
+        if(send({op:"build",cell:selectedCell,kind:kind}))selectedCell=-1
+        else rejectCell(selectedCell)
+    }
+
+    Rectangle { anchors.fill: parent; color: "#10272a" }
+    GridLayout {
+        anchors.fill: parent
+        columns: root.lowLandscape ? 2 : 1
+        rowSpacing: 0; columnSpacing: 0
+        Rectangle {
+            id: hud
+            Layout.columnSpan: parent.columns
+            Layout.fillWidth: true
+            // Reserve the earnings label even while it is blank. Gaining gold must not move the map.
+            readonly property bool wideForecast: stats.implicitWidth + forecast.implicitWidth + 64 <= width
+            Layout.preferredHeight: root.building && !wideForecast ? 72 : 43
+            color: Theme.gameBar
+            RowLayout {
+                id: stats
+                anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                height: 43
+                anchors.leftMargin: 8; anchors.rightMargin: 8
+                spacing: root.width < 550 ? 5 : 10
+                ColumnLayout {
+                    spacing: 0
+                    Label {
+                        text: qsTr("Wave %1").arg(root.shownWave)+(root.shownWave%5===0 ? "  ♢ +5" :
+                            root.blizzard ? " ❄" : root.shownWave%4===0 ? " ϟ" : root.shownWave%3===0 ? " ♛" : "")
+                        color: "#fff1bd"; font.bold: true; font.pixelSize: Theme.fontSize(14)
+                    }
+                    Label {
+                        text: root.defenseState.storm ? qsTr("Storm") : root.building ? qsTr("Build phase")
+                            : String(root.defenseState.remaining || 0) + " / " + String(root.defenseState.total || 0)
+                        color: root.defenseState.storm ? "#9ce5ff" : "#c2d4cb"
+                        font.pixelSize: Theme.fontSize(10)
+                        Accessible.name: root.building || root.defenseState.storm ? text :
+                                         qsTranslate("GamePane","Remaining") + " " + String(root.defenseState.remaining || 0)
+                    }
+                }
+                Row {
+                    spacing: 3
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: qsTr("Crystal %1 · Gold %2 · Score %3").arg(root.lives[root.team] ?? 0).arg(coins.text).arg(score.text)
+                    ArcadeToken.Coin { anchors.verticalCenter: parent.verticalCenter }
+                    Label { id: coins; text: String(root.gold[root.seat] ?? 0); color: "#fff8e4"; font.bold: true; font.pixelSize: Theme.fontSize(14) }
+                }
+                Row {
+                    spacing: 3
+                    Label { text: "★"; color: "#c5e8b3"; font.pixelSize: Theme.fontSize(15) }
+                    Label { id: score; text: String(root.defenseState.scores?.[root.seat] ?? 0); color: "#fff8e4"; font.bold: true; font.pixelSize: Theme.fontSize(14) }
+                }
+                Text {
+                    id:totalGain
+                    Layout.fillWidth:true; Layout.minimumWidth:0; Layout.preferredWidth:0
+                    clip:true; property int amount:0
+                    text:gainTime.running ? "+"+amount : ""
+                    color:"#ffe18a"; font.bold:true; font.pixelSize:15
+                    fontSizeMode:Text.HorizontalFit; minimumPixelSize:9
+                }
+                Button {
+                    id: ice
+                    objectName: "forestIce"
+                    visible: !root.building
+                    implicitWidth: root.cooldown ? 60 : 42
+                    implicitHeight: 32
+                    enabled: root.canAct && root.fighting && root.cooldown === 0
+                    text: root.cooldown > 0 ? "❄ " + Math.ceil(root.cooldown / 10) + "s" : "❄"
+                    Accessible.name: qsTr("Ice storm")
+                    onClicked: root.send({op: "ice"})
+                    contentItem: Label { text: ice.text; color: ice.enabled ? "#d6f8ff" : "#9cbabf"; font.bold: true; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    background: ArcadeKey { control: ice; surface: ice.enabled ? "#24556b" : "#243a40"; ink:"#a9eeff" }
+                }
+                Label {
+                    id: preparation
+                    objectName:"forestPreparation"
+                    visible:root.building
+                    readonly property bool shared:root.builders.length>1
+                    text:shared ? "✓ "+root.confirmations+"/"+root.builders.length : "♜ "+root.built+"/"+root.defenseState.limit
+                    color:root.ready[root.seat] ? "#b3ffb2" : "#d8e6cc"
+                    font.bold:true;font.pixelSize:Theme.fontSize(13)
+                    Accessible.role:Accessible.StaticText
+                    Accessible.name:shared ? qsTr("Ready")+" "+root.confirmations+"/"+root.builders.length : text
+                    Accessible.description:shared ? root.builders.filter(i=>!root.ready[i]).map(i=>root.game.players[i].name).join(", ") : ""
+                }
+            }
+            // The seeded wave composition stays readable even when the map is narrow.
+            Row {
+                id: forecast
+                x: hud.wideForecast ? stats.x+preparation.x-width-8 : (hud.width-width)/2
+                y: hud.wideForecast ? (hud.height-height)/2 : hud.height-height-3
+                spacing: 3; visible: root.building
+                Repeater {
+                    model: [0,1,2,3,4]
+                    Rectangle {
+                        id: threat
+                        required property int modelData
+                        objectName: threat.modelData===3 ? "forestAirPreview" : "forestPreview_"+threat.modelData
+                        visible: root.formation[modelData]>0
+                        readonly property int counter: [1,0,2,3,0][modelData]
+                        readonly property color accent: root.tints[counter]
+                        width: Math.min(74, (hud.width-20)/5); height: 25
+                        radius: 5; color: "#263c3c"; border.color: accent
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: root.threatNames[modelData]+" "+(root.formation[modelData]||0)+
+                            (modelData===3 ? "" : " · "+root.towerName(root.kinds[counter]))
+                        ArcadeFigure {
+                            width: 23; height: width; anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
+                            kind: threat.modelData; styleName: "forest"
+                        }
+                        Label {
+                            anchors.centerIn: parent; anchors.horizontalCenterOffset: 3
+                            text: String(root.formation[threat.modelData]||0)
+                            color: "#fff4d2"; font.pixelSize: Theme.fontSize(12); font.bold: true
+                        }
+                        Label {
+                            anchors.right: parent.right; anchors.rightMargin: 3; anchors.verticalCenter: parent.verticalCenter
+                            text: root.elements[threat.counter]; color: threat.accent
+                            font.bold: true; font.pixelSize: Theme.fontSize(13)
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                anchors.left: parent.left; anchors.bottom: parent.bottom
+                width: parent.width * (root.fighting && root.defenseState.total ? Math.max(0, Math.min(1, 1 - root.defenseState.remaining / root.defenseState.total)) : 0)
+                height: 2; color: root.defenseState.storm ? "#8de9ff" : "#edcd75"
+            }
+        }
+        // Health remains visible while panning. Each arrow matches a gate on the board.
+        RowLayout {
+            z: 9
+            Layout.fillWidth: true
+            Layout.columnSpan: parent.columns
+            Layout.maximumWidth: root.teams*240
+            Layout.alignment: Qt.AlignHCenter
+            spacing: 2
+            Repeater {
+                model: root.teams
+                Rectangle {
+                    id: side
+                    required property int index
+                    objectName: "forestTeam_"+index
+                    readonly property int count: Math.ceil(((root.game.capacity||0)-index)/root.teams)
+                    readonly property color tint: Info.color(index)
+                    // The host has already subtracted impacts still in flight on this client.
+                    readonly property int life: root.arriving.reduce((hp,e)=>e.team===side.index ? hp+e.damage : hp,
+                                                                    root.lives[index] ?? 0)
+                    readonly property bool alive: life>0
+                    readonly property var hit: root.impacts.find(e=>e.team===index)
+                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                    implicitHeight: 34
+                    color: hit ? "#652d3d" : Theme.gameBar
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        width: parent.width; height: side.index===root.team?3:1
+                        color: side.tint; opacity: side.index===root.team?1:.45
+                    }
+                    opacity: alive || hit ? 1 : .55
+                    RowLayout {
+                        anchors.fill: parent; anchors.margins: 3
+                        spacing: 3
+                        Text {
+                            readonly property bool urgent:!!(root.danger & (1<<side.index))
+                            Layout.preferredWidth:16; horizontalAlignment:Text.AlignHCenter
+                            text: urgent ? "!" : root.teams===1 ? "↔" : "➜"
+                            color:urgent ? "#ff9474" : side.tint; font.bold:true; font.pixelSize:13
+                            rotation:urgent ? 0 : root.gateAngle(side.index)
+                        }
+                        Row {
+                            spacing: -5
+                            Repeater {
+                                model: Math.max(0,side.count)
+                                ArcadeAvatar {
+                                    required property int index
+                                    focusBoard:root; pane: root.pane; seat: side.index+index*root.teams; showGain:true
+                                    confirmed: root.builders.length>1 && root.builders.includes(seat) && !!root.ready[seat]
+                                    width: Math.max(14,Math.min(25,(side.width-57)/Math.max(1,side.count)+4))
+                                    height: width
+                                }
+                            }
+                        }
+                        ColumnLayout {
+                            id:lifeColumn
+                            Layout.fillWidth: true
+                            spacing: 0
+                            Row {
+                                Layout.alignment: Qt.AlignHCenter
+                                spacing: 4
+                                Text {
+                                    visible: !side.hit || lifeColumn.width>=62
+                                    text: side.alive ? "♥ "+side.life : "×"
+                                    color: side.hit ? "#ffb2a1" : side.tint
+                                    font.bold: true; font.pixelSize: 11
+                                }
+                                Text {
+                                    objectName: "forestLoss_"+side.index
+                                    visible: !!side.hit
+                                    text: side.hit ? "−"+side.hit.damage : ""
+                                    color: "#ffb2a1"; font.bold: true; font.pixelSize: 12
+                                }
+                            }
+                            CrystalHealth {
+                                objectName: "crystalHealth_"+side.index
+                                Layout.fillWidth: true; Layout.minimumWidth: 16; Layout.preferredWidth: 1
+                                value: side.life
+                                Accessible.name: Info.teamName(root.game.id || "",side.index)+" · "+qsTranslate("CrystalHealth","Crystal")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Item {
+            id: mapFrame
+            // One target per edge. A runner about to hit our crystal takes
+            // precedence over a larger group on the same side of the screen.
+            readonly property var outside: {
+                const groups=[null,null,null,null]
+                if(!visible || !root.fighting || !viewport.enlarged || !viewport.width || !viewport.height)return groups
+                const tile=viewport.mapWidth/root.side
+                for(const m of root.d.mobs||[]) {
+                    const x=(root.mobX(m)+.5)*tile,y=(root.mobY(m)+.5)*tile
+                    const edge=viewport.outsideEdge(x,y)
+                    if(edge<0)continue
+                    const group=groups[edge], urgent=m.id===root.vanguard
+                    if(!group || urgent)groups[edge]={count:(group?.count||0)+1,x,y,urgent}
+                    else group.count++
+                }
+                return groups
+            }
+            Repeater {
+                model: 4
+                ArcadeViewport.Contact {
+                    required property int index
+                    objectName:"forestContact_"+index
+                    readonly property var group: mapFrame.outside[index]
+                    camera: viewport
+                    edge: index
+                    count: group?.count ?? 0
+                    urgent: !!group?.urgent
+                    aim: Qt.point(group?.x ?? 0,group?.y ?? 0)
+                    destination: urgent ? Qt.point(viewport.mapWidth/2,viewport.mapHeight/2) : aim
+                    Accessible.name: (urgent ? qsTranslate("CrystalHealth","Crystal")+" ! · " : "")
+                        +qsTranslate("GameExample","Enemy")+" × "+count
+                }
+            }
+            Layout.fillWidth: true; Layout.fillHeight: true
+            Layout.minimumWidth: 0; Layout.minimumHeight: 0
+            clip: true
+            ArcadeViewport {
+                id: viewport
+                gameId: "forest"
+                anchors.fill: parent
+                mapWidth: Math.min(width,height)
+                mapHeight: mapWidth
+                // Keep the entire route in view when individual cells are still legible.
+                startClose: width<640 || mapWidth<16*root.side
+                home: {
+                    const gate=root.defenseState.paths?.[2*root.team]?.[0]
+                    if (gate===undefined) return Qt.point(.5,.5)
+                    return Qt.point((root.cellX(gate)+.5)/root.side,(root.cellY(gate)+.5)/root.side)
+                }
+                readonly property real crystalTiles: 2.35
+                detailZoom: {
+                    // Frame the gate and the far edge of the crystal together
+                    // when they fit without shrinking build targets below 27 px.
+                    const span = Math.abs(home.x-.5)>Math.abs(home.y-.5) ? width : height
+                    const fit = (span-4)*2/(root.side+crystalTiles)
+                    const tile = width>=640 ? 27 : Math.max(27,Math.min(36,fit))
+                    return Math.max(1.4,tile*root.side/Math.max(1,mapWidth))
+                }
+                onMovementStarted: { root.selectedCell = -1; root.cursorCell = -1; root.invalidCell=-1;invalidMark.stop() }
+                onZoomChanged: root.selectedCell = -1
+                ArcadeLandscape { id:forestAtmosphere; parent: viewport; z: -1; scene: "forest"; match: root.game.id || ""
+                    season: root.blizzard ? 3 : climate.season
+                    weather: root.blizzard ? 3 : root.shownWave%4===0 ? 4 : climate.weather
+                }
+                // Dim only the part of the landscape beyond the playable square.
+                Repeater {
+                    model: board.x>0 || board.y>0 ? 2 : 0
+                    Rectangle {
+                        id: margin
+                        required property int index
+                        x: index && board.x>0 ? board.x+board.width : 0
+                        y: index && board.y>0 ? board.y+board.height : 0
+                        width: board.x>0 ? board.x : viewport.contentWidth
+                        height: board.y>0 ? board.y : viewport.contentHeight
+                        // A cached treeline separates the playable meadow from wide margins.
+                        // Zoom changes the crop without regenerating the forest.
+                        clip:true
+                        Loader {
+                            active:margin.width>48 && board.x>0
+                            anchors.verticalCenter:parent.verticalCenter
+                            x:margin.index ? 0 : margin.width-width
+                            transformOrigin:margin.index ? Item.Left : Item.Right
+                            scale:Math.max(margin.width/288,margin.height/400)
+                            sourceComponent:SceneCanvas {
+                                id:woods
+                                readonly property int season:forestAtmosphere.season
+                                readonly property int seed:forestAtmosphere.seed+margin.index*73
+                                onSeasonChanged:requestPaint()
+                                onSeedChanged:requestPaint()
+                                width:288;height:400
+                                opacity:.63
+                                onPaint:{
+                                    const c=getContext("2d"),r=Scenery.randomFor(seed)
+                                    c.reset()
+                                    const leaves=Scenery.foliage[season]
+                                    for(let row=0;row<14;row++)for(let col=0;col<9;col++) {
+                                        const edge=(col+.45+r()*1.08)/9
+                                        const x=288*(margin.index?edge:1-edge), y=(row+r()*.95)*33
+                                        const h=(33+edge*56)*(.65+.45*r())
+                                        c.globalAlpha=.4+edge*.54
+                                        if(r()<.22)Scenery.broadleaf(c,x,y,h*.71,leaves)
+                                        else Scenery.pine(c,x,y,h,leaves)
+                                    }
+                                }
+                            }
+                        }
+                        gradient: Gradient {
+                            orientation: board.x>0 ? Gradient.Horizontal : Gradient.Vertical
+                            GradientStop { position: 0; color: margin.index ? "#6710212a" : "#b4081825" }
+                            GradientStop { position: 1; color: margin.index ? "#b4081825" : "#6710212a" }
+                        }
+                    }
+                }
+            }
+            Item {
+                id: board
+                parent: viewport.contentItem
+                objectName: "forestMap"
+                readonly property real tile: viewport.mapWidth*viewport.zoom/root.side
+                width: tile*root.side; height: width
+                x: viewport.insetX; y: viewport.insetY
+                clip: true
+                focus: true
+                Accessible.role: Accessible.Table
+                Accessible.name: qsTr("Forest defense map")
+                Keys.onPressed: event => {
+                    const cell = root.cursorCell < 0 ? Math.floor(root.roads.length / 2) : root.cursorCell
+                    let x = root.cellX(cell), y = root.cellY(cell)
+                    if (event.key === Qt.Key_Left && x > 0) --x
+                    else if (event.key === Qt.Key_Right && x < root.side-1) ++x
+                    else if (event.key === Qt.Key_Up && y > 0) --y
+                    else if (event.key === Qt.Key_Down && y < root.side-1) ++y
+                    else if (event.key === Qt.Key_Return || event.key === Qt.Key_Space) {
+                        root.selectCell(cell); event.accepted = true; return
+                    } else if (event.key === Qt.Key_Escape) {
+                        root.selectedCell = -1; root.cursorCell = -1; event.accepted = true; return
+                    } else return
+                    root.selectedCell = -1
+                    root.cursorCell = root.cellAt(x,y)
+                    const px = x*board.tile-viewport.contentX, py = y*board.tile-viewport.contentY
+                    if (px<0 || px+board.tile>viewport.width || py<0 || py+board.tile>viewport.height)
+                        viewport.centerAt(Qt.point((x+.5)/root.side,(y+.5)/root.side))
+                    event.accepted = true
+                }
+                SceneCanvas {
+                    id: terrain
+                    objectName:"forestTerrain"
+                    // Draw the immutable scenery once at a tile resolution that
+                    // fits the inspection zoom. Resizes scale the cached texture.
+                    readonly property real paintTile:32
+                    width:root.side*paintTile;height:width
+                    transformOrigin:Item.TopLeft;scale:board.width/width
+                    property var routes: []
+                    readonly property int season: forestAtmosphere.season
+                    onSeasonChanged: requestPaint()
+                    readonly property bool rotated: root.rotate
+                    onRotatedChanged: requestPaint()
+                    onRoutesChanged: requestPaint()
+                    onWidthChanged: requestPaint()
+                    onHeightChanged: requestPaint()
+                    onPaint: {
+                        const ctx = getContext("2d"), t = terrain.paintTile
+                        if (t <= 0) return
+                        ctx.reset()
+                        // Draw in screen coordinates so the trees stand upright in portrait.
+                        // A seeded scatter avoids bands on maps whose width divides a pattern.
+                        const leaves=Scenery.foliage[season]
+                        const floorSeed=Scenery.seedFor(root.game.id || "", "forest-floor")
+                        const scatter=Scenery.randomFor(floorSeed)
+                        // A cool forest floor with pools of light. This texture stays
+                        // fixed through combat, including the route and gate masonry.
+                        const floor=ctx.createLinearGradient(0,0,width,height)
+                        floor.addColorStop(0,"#99452454");floor.addColorStop(.38,"#78287c74")
+                        floor.addColorStop(.73,"#87144358");floor.addColorStop(1,"#8817284b")
+                        ctx.fillStyle=floor;ctx.fillRect(0,0,width,height)
+                        for(let i=0;i<7;i++) {
+                            Scenery.glow(ctx,width*scatter(),height*scatter(),t*5,t*4,
+                                         season===3 ? "#91edff" : "#b9ed74",.27)
+                        }
+                        for (let cell=0;cell<root.roads.length;++cell) {
+                            const col=cell%root.side, row=Math.floor(cell/root.side)
+                            if (col<1 || col>=root.side-1 || row<1 || row>=root.side-1 || scatter()>.41) continue
+                            if (root.roads[cell] || root.roads[cell-1] || root.roads[cell+1] ||
+                                root.roads[cell-root.side] || root.roads[cell+root.side]) continue
+                            const x=(root.cellX(cell)+.3+scatter()*.4)*t, y=(root.cellY(cell)+.65+scatter()*.22)*t
+                            const size=t*(.82+scatter()*.73)
+                            Scenery.oval(ctx,"#34132922",x+size*.12,y+size*.11,size*.61,size*.2)
+                            Scenery.oval(ctx,"#38173c39",x,y+size*.022,size*.55,size*.18)
+                            if(scatter()<.29) {
+                                Scenery.stone(ctx,x+size*.14,y,size*.28)
+                                Scenery.stone(ctx,x-size*.25,y+size*.06,size*.14)
+                            } else {
+                                ctx.globalAlpha=.89
+                                if(scatter()<.38)Scenery.broadleaf(ctx,x-size*.15,y,size*.9,leaves)
+                                else Scenery.pine(ctx,x-size*.16,y,size,leaves)
+                                if(scatter()>.25)Scenery.pine(ctx,x+size*.19,y+size*.11,size*.64,leaves)
+                                if(scatter()>.7) {
+                                    Scenery.glow(ctx,x,y,t*.91,t*.56,"#c7ff60",.3)
+                                    for(let k=0;k<4;k++)Scenery.oval(ctx,"#ffffab",x+(scatter()-.5)*t,y-scatter()*t*.63,t*.025,t*.04)
+                                }
+                                ctx.globalAlpha=1
+                            }
+                        }
+                        if (rotated) ctx.transform(0,-1,1,0,0,height)
+                        // Give the winding trail recessed shoulders. A shadow offset in
+                        // screen space stays consistent with the lighting as seats rotate.
+                        for(let i=0;i<root.roads.length;++i) {
+                            if(!root.roads[i]) continue
+                            const x=(i%root.side+.5)*t, y=(Math.floor(i/root.side)+.5)*t
+                            for(let j=0;j<2;j++) {
+                                const a=i*2.39+j*2.04, r=t*(.57+(i*j%5)*.036)
+                                const xx=x+r*Math.cos(a), yy=y+r*Math.sin(a)
+                                Scenery.oval(ctx,leaves[1],xx,yy,t*.090,t*.065)
+                                Scenery.oval(ctx,leaves[3],xx-t*.02,yy-t*.025,t*.068,t*.048)
+                            }
+                        }
+                        ctx.lineCap = "round"; ctx.lineJoin = "round"
+                        const shadowX=rotated ? -.11 : .04, shadowY=rotated ? .04 : .11
+                        for (let layer = 0; layer < 5; ++layer) {
+                            ctx.save()
+                            if (layer===0) ctx.translate(shadowX*t,shadowY*t)
+                            ctx.strokeStyle = ["#90152637", "#47364a", "#94625b", "#d1966a", "#ecc38b"][layer]
+                            ctx.lineWidth = t * [.91, .86, .76, .64, .37][layer]
+                            for (const cells of routes) {
+                                if (!cells.length) continue
+                                ctx.beginPath()
+                                ctx.moveTo((cells[0] % root.side + .5) * t, (Math.floor(cells[0] / root.side) + .5) * t)
+                                for (let i = 1; i < cells.length - 1; ++i) {
+                                    const ax = (cells[i-1] % root.side + .5) * t, ay = (Math.floor(cells[i-1] / root.side) + .5) * t
+                                    const bx = (cells[i] % root.side + .5) * t, by = (Math.floor(cells[i] / root.side) + .5) * t
+                                    const cx = (cells[i+1] % root.side + .5) * t, cy = (Math.floor(cells[i+1] / root.side) + .5) * t
+                                    const incoming = cells[i]-cells[i-1], outgoing = cells[i+1]-cells[i]
+                                    if (incoming===outgoing) continue
+                                    // Round inside the corner cell. The visible road still
+                                    // follows the same squares and turns as the enemy route.
+                                    ctx.lineTo(bx+(ax-bx)*.44,by+(ay-by)*.44)
+                                    ctx.quadraticCurveTo(bx,by,bx+(cx-bx)*.44,by+(cy-by)*.44)
+                                }
+                                const last = cells[cells.length - 1]
+                                ctx.lineTo((last % root.side + .5) * t, (Math.floor(last / root.side) + .5) * t)
+                                ctx.stroke()
+                            }
+                            ctx.restore()
+                        }
+                        // Neighbouring road tiles can belong to parallel paths.
+                        // Only actual forks get lamps, never a row of false junctions.
+                        const links=new Map()
+                        for(const cells of routes) for(let j=1;j<cells.length;j++) {
+                            const a=cells[j-1], b=cells[j]
+                            if(!links.has(a))links.set(a,new Set())
+                            if(!links.has(b))links.set(b,new Set())
+                            links.get(a).add(b);links.get(b).add(a)
+                        }
+                        for(const [cell,exits] of links) {
+                            if(exits.size<3 || cell===Math.floor(root.roads.length/2))continue
+                            const x=(cell%root.side+.5)*t,y=(Math.floor(cell/root.side)+.5)*t
+                            for(const side of [-1,1]) {
+                                const px=x+side*t*.38,py=y+t*.36
+                                Scenery.oval(ctx,"#684b38",px,py,t*.085,t*.085)
+                                Scenery.glow(ctx,px,py,t*.32,t*.32,"#ffab3d",.75)
+                                Scenery.oval(ctx,"#fff8bd",px,py,t*.045,t*.045)
+                            }
+                        }
+                        // Small clumps of grass break up the road edge without marking build slots.
+                        for (let cell=0;cell<root.roads.length;++cell) {
+                            if (root.roads[cell] || scatter()>.2) continue
+                            const x=(cell%root.side+.23+scatter()*.54)*t
+                            const y=(Math.floor(cell/root.side)+.27+scatter()*.49)*t
+                            for(let leaf=-1;leaf<=1;leaf++) {
+                                const dx=leaf*t*.15, dy=(leaf===0 ? .21 : .14)*t
+                                ctx.beginPath(); ctx.moveTo(x,y)
+                                ctx.quadraticCurveTo(x+dx*.6-t*.09,y-dy*.48,x+dx,y-dy)
+                                ctx.quadraticCurveTo(x+dx*.7+t*.09,y-dy*.41,x,y)
+                                ctx.fillStyle=leaf===0 ? "#869ac956" : "#99286347"; ctx.fill()
+                            }
+                            if (cell%4===0) {
+                                ctx.fillStyle=cell%3 ? "#ebffde8a" : "#f599eaff"
+                                ctx.beginPath(); ctx.arc(x,y-t*.2,t*.06,0,Math.PI*2); ctx.fill()
+                            }
+                        }
+                        // Mark actual intersections. Neighbouring road cells do not
+                        // necessarily connect, and enemies can traverse the path both ways.
+                        const directions=new Array(root.roads.length).fill(0)
+                        const directionBit=new Map([[1,1],[-1,2],[root.side,4],[-root.side,8]])
+                        for (const route of routes) {
+                            for (let i=1;i<route.length;++i) {
+                                const delta=route[i]-route[i-1]
+                                directions[route[i-1]] |= directionBit.get(delta)
+                                directions[route[i]] |= directionBit.get(-delta)
+                            }
+                        }
+                        // Small worn stones distinguish trail material from grass, with
+                        // inlaid junction stones only where three or four legs connect.
+                        for (let cell=0;cell<root.roads.length;++cell) {
+                            if (!root.roads[cell]) continue
+                            const x = (cell%root.side+.5)*t, y = (Math.floor(cell/root.side)+.5)*t
+                            const exits=[1,2,4,8].filter(bit=>directions[cell]&bit)
+                            if (exits.length===2 && (directions[cell]===3 || directions[cell]===12)) {
+                                ctx.save();ctx.translate(x,y)
+                                if (directions[cell]===12) ctx.rotate(Math.PI/2)
+                                ctx.scale(t,t)
+                                // Worn flagstones along straight sections. Warm light
+                                // on a broken edge separates bends from cross junctions.
+                                for (let j=-1;j<=1;++j) {
+                                    const u=j*.315,v=(cell+j)%2 ? .015 : -.025
+                                    Scenery.polygon(ctx,"#92643733",[u-.145,v-.27,u+.13,-.25,u+.157,.25,u-.087,.29,u-.15,.19])
+                                    Scenery.polygon(ctx,(cell+j)%3 ? "#e5b888" : "#efca95",
+                                                    [u-.145,v-.28,u+.124,-.27,u+.148,.214,u-.08,.246,u-.146,.174])
+                                    Scenery.polygon(ctx,"#a4ffe2a8",[u-.14,v-.28,u+.124,-.27,u+.04,-.212,u-.11,v-.211])
+                                }
+                                ctx.restore()
+                            }
+                            if (exits.length>=3 && cell!==Math.floor(root.roads.length/2)) {
+                                const offsets=[[.23,0],[-.23,0],[0,.23],[0,-.23]]
+                                ctx.fillStyle="#ab916e"
+                                ctx.strokeStyle="#826347"; ctx.lineWidth=t*.035
+                                ctx.beginPath(); ctx.moveTo(x,y-t*.19); ctx.lineTo(x+t*.19,y)
+                                ctx.lineTo(x,y+t*.19); ctx.lineTo(x-t*.19,y); ctx.closePath(); ctx.fill(); ctx.stroke()
+                                for (let i=0;i<offsets.length;++i) {
+                                    if (!(directions[cell] & (1<<i))) continue
+                                    const [dx,dy]=offsets[i]
+                                    Scenery.oval(ctx,"#f1d4a0",x+dx*t,y+dy*t,t*.065,t*.042)
+                                }
+                            }
+                            for (let i=0;i<3;++i) {
+                                const a=cell*2.39+i*2.62, r=t*(.09+((cell*7+i*19)%28)/100)
+                                const w=t*(.028+((cell+i*3)%4)*.009)
+                                ctx.fillStyle = i%2 ? "#4d86502e" : "#99fff2cc"
+                                ctx.beginPath()
+                                ctx.ellipse(x+r*Math.cos(a)-w, y+r*Math.sin(a)-w*.6, w*2, w*1.2)
+                                ctx.fill()
+                            }
+                        }
+                        const stride = root.teams===1 ? 1 : 2
+                        for(let i=0;i<routes.length;i+=stride) {
+                            const gate=routes[i][0]
+                            ctx.save()
+                            ctx.translate((gate%root.side+.5)*t,(Math.floor(gate/root.side)+.5)*t)
+                            ctx.rotate((root.teams===1 ? i*2 : root.teams===2 ? i : i/2)*Math.PI/2)
+                            ctx.beginPath(); ctx.arc(0,0,t*.49,0,Math.PI*2)
+                            ctx.fillStyle="#132936"; ctx.fill()
+                            ctx.strokeStyle=Info.color(Math.floor(i/2)); ctx.lineWidth=Math.max(1,t*.07); ctx.stroke()
+                            ctx.beginPath(); ctx.moveTo(-t*.16,-t*.26); ctx.lineTo(t*.14,0); ctx.lineTo(-t*.16,t*.26)
+                            ctx.lineWidth=Math.max(2,t*.14); ctx.stroke()
+                            ctx.restore()
+                        }
+                    }
+                }
+                Repeater {
+                    model:opening.running ? Math.max(2,root.teams) : 0
+                    Rectangle {
+                        required property int index
+                        readonly property int gate:root.defenseState.paths?.[root.teams===1 ? index : index*2]?.[0] ?? -1
+                        readonly property real t:Math.max(0,Math.min(1,root.gatePhase*1.6-index*.18))
+                        visible:gate>=0 && root.lives[index%root.teams]>0
+                        width:board.tile*(1+t*1.9);height:width;radius:width/2
+                        x:(root.cellX(gate)+.5)*board.tile-width/2
+                        y:(root.cellY(gate)+.5)*board.tile-height/2
+                        color:"transparent";border.width:3;border.color:Info.color(index%root.teams)
+                        opacity:Math.sin(Math.PI*t)
+                    }
+                }
+                // The gates are offscreen at the initial zoom. Show the incoming
+                // directions at the star while placing towers, then clear the road.
+                Repeater {
+                    model: root.building ? Math.max(2,root.teams) : 0
+                    Text {
+                        required property int index
+                        objectName: "forestApproach_"+index
+                        readonly property int team: index%root.teams
+                        readonly property real distance: Math.max(21,board.tile*1.72)
+                        visible: root.lives[team]>0
+                        rotation: root.gateAngle(index)
+                        x: (board.width-width)/2-distance*Math.cos(rotation*Math.PI/180)
+                        y: (board.height-height)/2-distance*Math.sin(rotation*Math.PI/180)
+                        text: "➜"; color: Info.color(team)
+                        style: Text.Outline; styleColor: "#142431"
+                        font.bold: true; font.pixelSize: Math.max(11,board.tile*.77)
+                        Accessible.ignored: true
+                    }
+                }
+                Repeater {
+                    model:root.teams
+                    Rectangle {
+                        required property int index
+                        objectName:index===root.team ? "" : "forestDanger_"+index
+                        visible:index!==root.team && !!(root.danger & (1<<index)) && root.lives[index]>0 &&
+                                !root.impacts.some(hit=>hit.team===index)
+                        readonly property real angle:root.gateAngle(index)*Math.PI/180
+                        width:Math.max(18,Math.min(32,board.tile*.98));height:width;radius:width/2
+                        readonly property real distance:Math.max(21,board.tile*1.32)
+                        x:(board.width-width)/2-distance*Math.cos(angle)
+                        y:(board.height-height)/2-distance*Math.sin(angle)
+                        z:9; color:"#321717"; border.color:Info.color(index); border.width:2
+                        Text { anchors.centerIn:parent; text:"!";color:"#ffdf9a";font.bold:true;font.pixelSize:parent.width*.76 }
+                    }
+                }
+                SceneCanvas {
+                    objectName: "forestStar"
+                    x: (parent.width-width)/2; y: (parent.height-height)/2
+                    width: Math.max(30,board.tile*viewport.crystalTiles); height: width
+                    onWidthChanged: requestPaint()
+                    onPaint: {
+                        const ctx=getContext("2d")
+                        ctx.reset()
+                        Scenery.forestStar(ctx,width/2,height/2,width*.30)
+                    }
+                }
+                Rectangle {
+                    id:coverage
+                    objectName: "forestRange"
+                    readonly property real range: menu.tower.id ? menu.tower.range : menu.previewRange
+                    visible: menu.visible && range>0
+                    width: board.tile*range/5; height: width; radius: width/2
+                    x: (root.cellX(root.selectedCell)+.5)*board.tile-width/2
+                    y: (root.cellY(root.selectedCell)+.5)*board.tile-height/2
+                    z: 2
+                    border.color: root.tints[root.kinds.indexOf(menu.tower.kind || menu.previewKind)] || "#ffdda0"
+                    border.width: 1.5
+                    color: Qt.alpha(border.color,.08)
+                    // Only the selection owns this overlay. The map and its road
+                    // cache do not change as a tower is inspected or upgraded.
+                    Loader {
+                        anchors.fill:parent
+                        active:coverage.visible
+                        sourceComponent: SceneCanvas {
+                            objectName:"forestCoveredPath"
+                            readonly property int focusCell:root.selectedCell
+                            readonly property color ink:coverage.border.color
+                            onFocusCellChanged:requestPaint()
+                            onWidthChanged:requestPaint()
+                            onInkChanged:requestPaint()
+                            onPaint: {
+                                const ctx=getContext("2d"), t=board.tile
+                                ctx.reset()
+                                ctx.translate(width/2,height/2)
+                                ctx.beginPath();ctx.arc(0,0,width/2,0,Math.PI*2);ctx.clip()
+                                ctx.beginPath()
+                                const ox=root.cellX(focusCell),oy=root.cellY(focusCell)
+                                for(const path of terrain.routes) {
+                                    let start=true
+                                    for(const cell of path) {
+                                        const x=(root.cellX(cell)-ox)*t,y=(root.cellY(cell)-oy)*t
+                                        if(start)ctx.moveTo(x,y)
+                                        else ctx.lineTo(x,y)
+                                        start=false
+                                    }
+                                }
+                                ctx.lineJoin="round";ctx.lineCap="round"
+                                ctx.lineWidth=t*.48;ctx.strokeStyle=Qt.alpha(ink,.62);ctx.stroke()
+                                ctx.lineWidth=Math.max(1,t*.10);ctx.strokeStyle="#fff6c1";ctx.stroke()
+                            }
+                        }
+                    }
+                    Loader {
+                        active: parent.visible && !menu.tower.id
+                        anchors.centerIn: parent
+                        width: board.tile; height: width
+                        sourceComponent: ArcadeToken {
+                            kind: menu.previewKind
+                            opacity: .8
+                        }
+                    }
+                }
+                Repeater {
+                    model: towerModel
+                    Item {
+                        id: tower
+                        opacity:root.emphasis(owner)
+                        visible:viewport.inView((x-width*.3)/viewport.zoom,(y-height*.3)/viewport.zoom,width*1.6/viewport.zoom)
+                        objectName: "forestTower_"+cell
+                        required property int unitId
+                        required property int cell
+                        required property int owner
+                        required property string towerKind
+                        required property int level
+                        required property int hp
+                        required property int maxHp
+                        required property int range
+                        required property bool packed
+                        width: board.tile*(packed ? .96 : 1.35); height: width
+                        x: Math.max(0,Math.min(board.width-width,(root.cellX(cell)+.5)*board.tile-width/2))
+                        y: Math.max(0,Math.min(board.height-height,(root.cellY(cell)+.5)*board.tile-height*(packed ? .5 : .6)))
+                        z: 3
+                        Rectangle {
+                            objectName: "forestOwner_"+tower.cell
+                            anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
+                            width: parent.width*.87; height: parent.height*.35; radius: height/2
+                            color: Info.color(tower.owner % root.teams)
+                            border.color: tower.owner===root.seat ? "#fff0ae" : "#162d42"
+                            border.width: Math.max(tower.owner===root.seat?2:1.25,height*.20)
+                        }
+                        Rectangle {
+                            objectName:"forestOwnMark_"+tower.cell
+                            visible:tower.owner===root.seat
+                            anchors.left:parent.left;anchors.bottom:parent.bottom
+                            width:Math.max(5,tower.width*.24);height:width;rotation:45;radius:1
+                            color:"#fff4b7";border.color:"#392b26";border.width:1;z:2
+                        }
+                        // The light texture is static. A single shared phase gently
+                        // varies the illumination without repainting tower canvases.
+                        SceneCanvas {
+                            id:towerLight
+                            anchors.centerIn:parent
+                            width:parent.width*1.42;height:width
+                            opacity:visible ? root.lightBreath : 0
+                            readonly property string element:tower.towerKind
+                            onElementChanged:requestPaint()
+                            onWidthChanged:requestPaint()
+                            onHeightChanged:requestPaint()
+                            onPaint: {
+                                const c=getContext("2d");c.reset()
+                                Scenery.elementLight(c,element,width,height)
+                            }
+                        }
+                        Rectangle {
+                            visible: tower.level===4
+                            anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
+                            width: parent.width*(tower.packed ? 1 : 1.14); height: width*.39; radius: height/2
+                            color: "#29ffe789"; border.color: "#ffe789"; border.width: Math.max(1.5,board.tile*.085)
+                            opacity: root.lightBreath
+                            Rectangle {
+                                anchors.centerIn: parent; width: parent.width*.84; height: parent.height*.78
+                                radius: height/2; color: "transparent"; border.color: "#fff2bb"
+                            }
+                        }
+                        ArcadeToken {
+                            anchors.fill: parent; kind: tower.towerKind; level: tower.level
+                            readonly property var cards: root.boosts[tower.owner%root.teams] || []
+                            readonly property int first: root.kinds.indexOf(kind)*6
+                            poisoned: cards[first+4]>0
+                            enhanced: tower.level===4 || cards[first+2]>0 || cards[first+1]>0 || root.defenseState.charged?.[tower.owner%root.teams]===first/6
+                            damaged: tower.hp*2<=tower.maxHp
+                        }
+                        Loader {
+                            active:tower.visible && tower.hp*3<tower.maxHp
+                            x:tower.width*.16;y:tower.height*.15
+                            width:tower.width*.48;height:width
+                            sourceComponent:SceneMotion.Blaze {sourceIndex:tower.unitId;clock:forestAtmosphere}
+                        }
+                        Label {
+                            anchors.right: parent.right; anchors.bottom: parent.bottom
+                            visible: board.tile>=18
+                            text: "★"+tower.level; color: "#ffe38a"; style: Text.Outline; styleColor: "#32241c"
+                            font.bold: true; font.pixelSize: Math.max(8, board.tile*.30)
+                        }
+                        UnitHealth {
+                            objectName: "forestHealth_"+tower.cell
+                            visible: tower.hp<tower.maxHp
+                            clock:forestAtmosphere
+                            anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter
+                            width: parent.width*.72; height: Math.max(3,board.tile*.105)
+                            fraction: tower.hp/tower.maxHp
+                            tint: Info.color(tower.owner%root.teams)
+                            player:tower.owner; local:tower.owner===root.seat
+                        }
+                    }
+                }
+                Repeater {
+                    id: raiders
+                    model: mobModel
+                    Item {
+                        id: mob
+                        function attack(target) {
+                            if(!visible || warn)return
+                            creature.strike(true,Qt.point(root.cellX(target)-root.cellX(cell),
+                                                         root.cellY(target)-root.cellY(cell)))
+                        }
+                        required property int unitId
+                        required property int path
+                        required property int cell
+                        required property int next
+                        required property int part
+                        required property int hp
+                        required property int maxHp
+                        required property int fx
+                        required property int slow
+                        required property int type
+                        required property int warn
+                        readonly property bool flying: type===3
+                        width: board.tile*root.mobScale(type); height: width
+                        visible:viewport.inView((x-width*.3-(warn?3*board.tile:0))/viewport.zoom,
+                            (y-height*.3-(warn?3*board.tile:0))/viewport.zoom,(width*1.6+(warn?6*board.tile:0))/viewport.zoom)
+                        SceneMotion.Travel {
+                            id:step; stride:mob.flying ? 0 : mob.type===4 ? 1.8 : 1.15
+                            animate:mob.visible
+                            clock:forestAtmosphere; duration:100
+                            destination:Qt.point(root.mobX(mob),root.mobY(mob))
+                        }
+                        x: (step.cx+.5)*board.tile-width/2; y: (step.cy+.5)*board.tile-height/2
+                        // Keep fliers above ground troops, and both under the salvo.
+                        z: 4+(flying?.5:0)+Math.floor(step.cy*2)*.001
+                        // This ring follows the charging enemy instead of expiring with an FX event.
+                        Rectangle {
+                            id: warningRing
+                            objectName: "forestWarning_"+mob.unitId
+                            visible: mob.warn>0
+                            readonly property real progress: mob.warn/(mob.type===4 ? 10 : 5)
+                            readonly property color ink: mob.type===4 ? "#ff9861" : "#95ffb6"
+                            anchors.centerIn: parent
+                            width: board.tile*(mob.type===4 ? 4 : 2.4); height: width; radius: width/2
+                            color: mob.type===4 ? "#20ff6837" : "#1695ffb6"
+                            border.color: ink; border.width: Math.max(1.2,board.tile*.055)
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: parent.width*(Theme.reducedMotion ? .7 : .22+.68*warningRing.progress)
+                                height: width; radius: width/2; color: "transparent"
+                                border.color: warningRing.ink; border.width: warningRing.border.width
+                                opacity: .8
+                            }
+                            Repeater {
+                                model: warningRing.visible ? 4 : 0
+                                Rectangle {
+                                    required property int index
+                                    width: Math.max(3,board.tile*.22); height: width
+                                    x: warningRing.width/2+Math.cos(index*Math.PI/2)*(warningRing.width/2-width/2)-width/2
+                                    y: warningRing.height/2+Math.sin(index*Math.PI/2)*(warningRing.height/2-height/2)-height/2
+                                    color: warningRing.ink; rotation:45
+                                }
+                            }
+                        }
+                        Rectangle {
+                            // The halo follows the threatened team as a survivor changes lanes.
+                            anchors.horizontalCenter: parent.horizontalCenter; y: mob.height*(mob.flying?.79:.65)
+                            anchors.horizontalCenterOffset:mob.flying?mob.width*.16:0
+                            width: parent.width*(mob.flying?.72:.93); height: width*.4; radius: height/2; color: "#79182735"
+                            border.color: Info.color(Math.floor(mob.path/2)); border.width: Math.max(1,board.tile*.065)
+                        }
+                        Loader {
+                            active:mob.visible && root.vanguard===mob.unitId && !root.impacts.some(hit=>hit.team===root.team)
+                            anchors.horizontalCenter:parent.horizontalCenter
+                            y:-height-(mob.fx || mob.warn ? 15 : 2)
+                            z:12
+                            sourceComponent:Rectangle {
+                                objectName:"forestDanger_"+root.team
+                                width:Math.max(33,Math.min(49,board.tile*2));height:width*.56;radius:height*.42
+                                color:"#ef20192d";border.color:root.tints[mob.flying?3:1];border.width:1.6
+                                Text {
+                                    anchors.centerIn:parent;font.bold:true;font.pixelSize:parent.height*.78
+                                    color:parent.border.color;text:"! "+root.elements[mob.flying?3:1]
+                                }
+                                Text { anchors.horizontalCenter:parent.horizontalCenter;y:parent.height-5
+                                    text:"▾";font.pixelSize:12;color:parent.border.color }
+                            }
+                        }
+                        Label {
+                            visible: mob.fx!==0 || mob.warn>0
+                            z: 2; anchors.bottom: parent.top; anchors.horizontalCenter: parent.horizontalCenter
+                            text: (mob.warn ? mob.type===4 ? "!" : "+" : "")+(mob.fx&1 ? "☠" : "")+(mob.fx&2 ? "✷" : "")
+                            color: mob.warn ? warningRing.ink : mob.fx&1 ? "#b1ff60" : "#ffe170"
+                            style: Text.Outline; styleColor: "#142431"; font.pixelSize: Math.max(11,board.tile*.46)
+                        }
+                        Rectangle {
+                            visible: mob.slow > 0 || mob.type === 4
+                            rotation:mob.slow ? 45 : 0
+                            anchors.centerIn: parent; width: parent.width*.94; height: width; radius: mob.slow ? width*.19 : width/2
+                            color: mob.slow ? "#458aeaff" : "#66e15a6a"
+                            border.color: mob.slow ? "#adf3ff" : "#ffbc78"; border.width: 1
+                        }
+                        ArcadeFigure {
+                            id: creature
+                            width: parent.width; height: width
+                            // Use the same rotated path as the board, including
+                            // the first frame after a spawn or a pan.
+                            course: {
+                                // Face halfway around a bend during the step that crosses it.
+                                // A new or previously hidden actor has no incoming step.
+                                const out=root.mobCourse(mob)
+                                if(!step.moving)return out
+                                const leg=step.heading
+                                const lead=out.x ? leg.y : leg.x
+                                return Math.abs(lead)<.05 ? out : Qt.point(out.x || Math.sign(leg.x),out.y || Math.sign(leg.y))
+                            }
+                            preparation: warningRing.progress
+                            onPreparationChanged: {
+                                if (preparation>0) braced=true
+                                else if (braced) {
+                                    braced=false
+                                    if (!(mob.fx&2)) strike(true)
+                                }
+                            }
+                            property bool braced: false
+                            kind: mob.type; styleName:"forest"
+                            strideFrame:mob.flying ? -1 : step.strideFrame
+                            actorId: mob.unitId; clock:forestAtmosphere; moving:step.moving || (mob.flying && mob.slow===0)
+                        }
+                        UnitHealth {
+                            visible: mob.hp<mob.maxHp
+                            clock:forestAtmosphere
+                            anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
+                            width: parent.width*.78; height: Math.max(3, board.tile*.085)
+                            fraction: mob.hp/Math.max(1,mob.maxHp)
+                            tint: mob.slow ? "#79e6ff" : mob.flying ? "#e5a2ff" : "#fb7769"
+                            onHit: creature.hit()
+                        }
+                    }
+                }
+                Rectangle {
+                    visible: cell >= 0
+                    readonly property int cell: root.selectedCell>=0 ? root.selectedCell : root.cursorCell
+                    x: root.cellX(cell)*board.tile
+                    y: root.cellY(cell)*board.tile
+                    width: board.tile; height: width; z: 5
+                    radius: width*.27
+                    color: "#55ffe28b"; border.color: "#ffe995"; border.width: 2
+                }
+                Rectangle {
+                    id:invalidSelection
+                    objectName:"forestInvalidCell"
+                    readonly property int cell:root.invalidCell
+                    visible:cell>=0
+                    x:root.cellX(cell)*board.tile;y:root.cellY(cell)*board.tile
+                    width:board.tile;height:width;z:6;radius:width*.22
+                    color:"#99a93137";border.color:"#ff8176";border.width:Math.max(2,width*.07)
+                    Text {
+                        anchors.centerIn:parent;text:"×";font.bold:true
+                        font.pixelSize:Math.max(12,parent.width*.67);color:"#fff2e4"
+                        style:Text.Outline;styleColor:"#68292d"
+                    }
+                }
+                Item {
+                    objectName:"forestSalvo"; anchors.fill:parent; z:5
+                    visible:root.effects.some(e=>e.cast && root.effectTime-e.born<e.arrival)
+                    Repeater {
+                        // Limit source markers when a whole row fires together.
+                        model: {
+                            const shots=root.effects.filter(e=>e.cast && e.owner===root.seat && e.from!==root.selectedCell).slice(-6)
+                            const focus=projectiles.focusShot
+                            return focus?shots.slice(-5).concat(focus):shots
+                        }
+                        Item {
+                            required property var modelData
+                            objectName:modelData.from===root.selectedCell?"forestAim_"+modelData.from:""
+                            readonly property real age:Math.max(0,root.effectTime-modelData.born)
+                            readonly property real p:Math.min(1,age/Math.max(1,modelData.arrival))
+                            readonly property real dx:root.cellX(modelData.to)-root.cellX(modelData.from)
+                            readonly property real dy:root.cellY(modelData.to)-root.cellY(modelData.from)
+                            visible:p<1
+                            width:board.tile*.65; height:width
+                            x:(root.cellX(modelData.from)+.5)*board.tile-width/2
+                            y:(root.cellY(modelData.from)+.28)*board.tile-height/2
+                            Rectangle {
+                                anchors.centerIn:parent; width:parent.width*(Theme.reducedMotion ? .7 : .35+parent.p*.65)
+                                height:width; radius:width/2; color:"transparent"
+                                border.color:"#fff5c3"; border.width:Math.max(1,board.tile*.065)
+                                opacity:Theme.reducedMotion ? .8 : 1-parent.p*.6
+                            }
+                            Text {
+                                anchors.centerIn:parent; text:"▸"; color:"#fff4bd"
+                                font.pixelSize:Math.max(10,board.tile*.43)
+                                rotation:Math.atan2(parent.dy,parent.dx)*180/Math.PI
+                            }
+                        }
+                    }
+                }
+                Repeater {
+                    model: Theme.reducedMotion ? [] : root.effects.filter(e=>e.fallen)
+                    ArcadeFigure {
+                        objectName: "forestLastHit"
+                        required property var modelData
+                        readonly property var target: modelData.target
+                        kind: target.type; styleName:"forest"
+                        course:root.mobCourse(target)
+                        width: board.tile*root.mobScale(target.type); height: width
+                        x: (root.mobX(target)+.5)*board.tile-width/2
+                        y: (root.mobY(target)+.5)*board.tile-height/2
+                        z: 4
+                        opacity: Math.min(1,Math.max(0,1-(root.effectTime-modelData.born-modelData.arrival)/100))
+                        visible: opacity>0
+                    }
+                }
+                ArcadeViewport.Overlay {
+                    id: projectiles
+                    objectName: "forestProjectiles"
+                    camera: viewport
+                    scaledParent: false
+                    z: 6
+                    visible: root.effects.length > 0
+                    property real frame: root.effectTime
+                    // Track the last real attack of the selected tower, never a predicted hit.
+                    readonly property var focusShot:{
+                        if(root.selectedCell<0)return null
+                        for(let i=root.effects.length-1;i>=0;--i) {
+                            const e=root.effects[i]
+                            if(e.cast && e.from===root.selectedCell)return e
+                        }
+                        return null
+                    }
+                    onFocusShotChanged:if(visible)requestPaint()
+                    onFrameChanged: if (visible) requestPaint()
+                    function halo(c,x,y,r,color) {
+                        const light = c.createRadialGradient(x,y,0,x,y,r)
+                        light.addColorStop(0,"#fffeef"); light.addColorStop(.28,color)
+                        light.addColorStop(1,"transparent")
+                        c.fillStyle = light; c.fillRect(x-r,y-r,2*r,2*r)
+                    }
+                    function gust(c,x,y,r,turn) {
+                        // Three curling blades, with a bright leading edge.
+                        for (let j=0;j<3;++j) {
+                            const a = turn+j*Math.PI*2/3
+                            c.beginPath()
+                            c.arc(x,y,r,a,a+1.75)
+                            c.quadraticCurveTo(x+Math.cos(a+2.55)*r*.9,y+Math.sin(a+2.55)*r*.9,
+                                               x+Math.cos(a+3)*r*.28,y+Math.sin(a+3)*r*.28)
+                            c.strokeStyle = "#18796f"; c.lineWidth = Math.max(3,r*.28); c.stroke()
+                            c.strokeStyle = j===0 ? "#ffffff" : "#91ffdf"
+                            c.lineWidth = Math.max(1.5,r*.17); c.stroke()
+                        }
+                    }
+                    onPaint: {
+                        const c = projectiles.beginFrame(), t = board.tile
+                        if (t <= 0) return
+                        c.lineCap = "round"; c.lineJoin = "round"
+                        const palette = ["#8cecff","#ff9141","#dc9cff","#ff6f80","#acddff","#f6a17b","#b1f5ff","#78ffd1"]
+                        // Keep paths crossing the viewport. Merge only overlapping impact
+                        // decoration, never missile flights, crystal hits or status changes.
+                        const left=x-t*2.7, top=y-t*2.7, right=x+width+t*2.7, bottom=y+height+t*2.7
+                        const crowded=root.effects.length>8, still=Theme.reducedMotion
+                        const lit=crowded ? new Set() : null
+                        let aim=null
+                        for (let i=root.effects.length-1;i>=0;--i) {
+                            const e=root.effects[i]
+                            const age = Math.max(0, frame-e.born)
+                            if (still && e.kind===3) continue
+                            const col = palette[e.kind] || "#ffffff"
+                            const power = e.strength || 0
+                            const ax = (root.cellX(e.from)+.5)*t, ay = (root.cellY(e.from)+(e.cast ? .11 : .5))*t
+                            const bx = ((e.target ? root.mobX(e.target) : root.cellX(e.to))+.5)*t
+                            const by = ((e.target ? root.mobY(e.target) : root.cellY(e.to))+(e.target?.type===3 ? .24 : .5))*t
+                            if(e.kind!==6 && ((ax<left && bx<left) || (ax>right && bx>right) ||
+                                               (ay<top && by<top) || (ay>bottom && by>bottom))) continue
+                            if(e===focusShot)aim={x:bx,y:by,p:age/root.effectLifetime}
+                            if(e.kind>=8) {
+                                const f=Math.min(1,age/610), r=t*(still ? 1.8 : .3+f*2.15)
+                                const ink=["#9aefff","#aeff56","#6fefbd","#68ff99","#ffac46","#ff6135"][e.kind-8]
+                                c.globalAlpha=1-f
+                                c.strokeStyle=ink; c.lineWidth=Math.max(2,t*.115)
+                                c.beginPath(); c.arc(ax,ay,r,0,Math.PI*2); c.stroke()
+                                if(e.kind===10) gust(c,ax,ay,r,still?0:f*4)
+                                if(e.kind===9 || e.kind===13) {
+                                    c.globalAlpha=.46*(1-f); c.fillStyle=ink; c.fill()
+                                }
+                                if(e.kind===13 || e.kind===11) {
+                                    // Expanding radial fragments distinguish destructive and healing pulses.
+                                    c.globalAlpha=1-f; c.strokeStyle=ink; c.lineWidth=Math.max(2,t*.10)
+                                    for(let j=0;j<8;++j) {
+                                        const a=j*Math.PI/4
+                                        const q=t*(still ? 1.15 : .45+f*1.55)
+                                        const d=t*(e.kind===13 ? .45 : .18)
+                                        c.beginPath(); c.moveTo(ax+Math.cos(a)*q,ay+Math.sin(a)*q)
+                                        c.lineTo(ax+Math.cos(a)*(q+d),ay+Math.sin(a)*(q+d)); c.stroke()
+                                    }
+                                    c.beginPath(); c.arc(ax,ay,r*.62,0,Math.PI*2); c.stroke()
+                                }
+                                c.font="bold "+Math.max(14,t)+"px sans-serif"; c.fillStyle=ink; c.textAlign="center"
+                                c.fillText(["❄","☠","≋","+","!","✹"][e.kind-8],ax,ay+t*.25)
+                                c.globalAlpha=1
+                                continue
+                            }
+                            if (e.kind === 6) {
+                                c.globalAlpha = Math.max(0,1-age/root.effectLifetime)
+                                c.strokeStyle = col; c.lineWidth = Math.max(2,t*.12)
+                                c.beginPath(); c.arc(ax,ay,t*(still ? .8 : .6+age/65),0,Math.PI*2); c.stroke()
+                                continue
+                            }
+                            if (age<e.delay) continue
+                            const p = age>=e.arrival ? 1 : (age-e.delay)/(e.arrival-e.delay)
+                            if (p<1) {
+                                c.globalAlpha = focusShot && e.cast && e!==focusShot ? .46 : 1
+                                if (e.cast) {
+                                    if(e.owner===root.seat || e.owner===root.highlightedSeat) {
+                                        c.strokeStyle="#eeffffff";c.lineWidth=Math.max(1.4,t*.08)
+                                        c.beginPath();c.arc(ax,ay,t*(.35+.30*p),0,Math.PI*2);c.stroke()
+                                    }
+                                    halo(c,ax,ay,t*(.55-.24*p+power*.33),col)
+                                    c.strokeStyle = col; c.lineWidth = Math.max(1.5,t*.05)
+                                    c.beginPath(); c.arc(ax,ay,t*(.18+p*.31),0,Math.PI*2); c.stroke()
+                                }
+                                const dx = bx-ax, dy = by-ay
+                                const x = ax+dx*p, y = ay+dy*p - (e.kind===1 ? Math.sin(p*Math.PI)*t*.65 : 0)
+                                c.strokeStyle = col
+                                if (e.kind===2) {
+                                    c.lineWidth = Math.max(4,t*.18)
+                                    c.beginPath(); c.moveTo(ax,ay)
+                                    const bend = Math.min(t*.16/Math.max(1,Math.hypot(dx,dy)),p*.18)
+                                    for (let j=1;j<=6;++j) {
+                                        const u=p*j/6, jitter=j===6 ? 0 : (j%2 ? bend : -bend)
+                                        c.lineTo(ax+dx*u-dy*jitter,ay+dy*u+dx*jitter)
+                                    }
+                                    c.stroke()
+                                    c.strokeStyle = "#fff4ff"; c.lineWidth = Math.max(1.5,t*.06); c.stroke()
+                                } else {
+                                    const tail = Math.max(0,p-.52)
+                                    c.beginPath(); c.moveTo(ax+dx*tail,ay+dy*tail-(e.kind===1 ? Math.sin(tail*Math.PI)*t*.65 : 0))
+                                    const mid = (tail+p)/2
+                                    const lift = e.kind===1 ? t*.65*(2*Math.sin(mid*Math.PI)-.5*(Math.sin(tail*Math.PI)+Math.sin(p*Math.PI))) : 0
+                                    c.quadraticCurveTo(ax+dx*mid,ay+dy*mid-lift,x,y)
+                                    c.lineWidth = Math.max(3,t*.15); c.stroke()
+                                    c.strokeStyle = "#fff9dc"; c.lineWidth = Math.max(1,t*.05); c.stroke()
+                                }
+                                halo(c,x,y,t*(.42+.26*power),col)
+                                if (e.kind===7) gust(c,x,y,t*.30,p*4)
+                                else if (e.kind===0) {
+                                    c.fillStyle = "#e6ffff"; c.strokeStyle = "#409ada"
+                                    c.beginPath(); c.moveTo(x,y-t*.27); c.lineTo(x+t*.18,y)
+                                    c.lineTo(x,y+t*.27); c.lineTo(x-t*.18,y); c.closePath(); c.fill(); c.stroke()
+                                }
+                                continue
+                            }
+                            if (bx<left || bx>right || by<top || by>bottom) continue
+                            if(crowded && e.kind!==3) {
+                                const key=e.to*8+e.kind
+                                if(lit.has(key))continue
+                                lit.add(key)
+                            }
+                            const q = still ? .45 : Math.min(1,(age-e.arrival)/(root.effectLifetime-e.arrival))
+                            const r = t*(.32+q*.72)*(1+.40*power)
+                            c.globalAlpha = still ? .74 : 1-q*q
+                            if(e.kind===5) {
+                                // A short cut across the near face of the tower, never a missile.
+                                if(age>340)continue
+                                const toward=Math.atan2(ay-by,ax-bx)
+                                const angle=toward+(still ? 0 : 1.6*age/340-.8)
+                                c.globalAlpha=still ? .8 : 1-age/340
+                                c.beginPath();c.arc(bx,by,t*.56,angle-1,angle+1)
+                                c.strokeStyle="#b03d20";c.lineWidth=Math.max(4,t*.18);c.stroke()
+                                c.strokeStyle="#ffe9a8";c.lineWidth=Math.max(2,t*.075);c.stroke()
+                                continue
+                            }
+                            halo(c,bx,by,r,col)
+                            if (power>0 && (!crowded || e.owner===root.seat)) {
+                                c.strokeStyle = "#fff4b1"; c.lineWidth = Math.max(1,t*.052)
+                                for (let j=0;j<2+power*7;++j) {
+                                    const a=j*2.4+q, radius=r*(1.12+.32*(j%2))
+                                    c.beginPath(); c.moveTo(bx+Math.cos(a)*radius,by+Math.sin(a)*radius)
+                                    c.lineTo(bx+Math.cos(a)*radius*1.2,by+Math.sin(a)*radius*1.2); c.stroke()
+                                }
+                            }
+                            if(e.loss>0 && (e.owner===root.seat || e.owner===root.highlightedSeat)) {
+                                c.font="bold "+Math.max(11,Math.min(21,t*.46))+"px sans-serif"
+                                c.textAlign="center";c.strokeStyle="#142431";c.lineWidth=3
+                                const y=by-t*(.65+(still ? 0 : q*.35))
+                                c.strokeText("−"+e.loss,bx,y);c.fillStyle="#fff2bd";c.fillText("−"+e.loss,bx,y)
+                            }
+                            if (e.kind===7) {
+                                gust(c,bx,by,r,q*5)
+                                continue
+                            }
+                            if (e.kind===1) {
+                                c.strokeStyle = "#f35427"; c.lineWidth = t*(.04+.11*(1-q))
+                                c.beginPath(); c.arc(bx,by,r,0,Math.PI*2); c.stroke()
+                            }
+                            const rays = crowded && e.owner!==root.seat ? 4 : e.kind===1 ? 10 : e.kind===2 ? 5 : 6
+                            c.lineWidth = Math.max(1.5,t*.065)
+                            for (let j=0;j<rays;++j) {
+                                const a = j*Math.PI*2/rays + e.kind*.27, dx = Math.cos(a)*r, dy = Math.sin(a)*r
+                                const x = bx+dx, y = by+dy
+                                c.beginPath()
+                                if (e.kind===1) {
+                                    c.fillStyle = j%2 ? "#ffe58d" : "#ff672b"
+                                    c.arc(bx+dx*1.25,by+dy*1.25-q*q*t*.45,t*(.12-q*.075),0,Math.PI*2); c.fill()
+                                } else if (e.kind===0) {
+                                    c.fillStyle = "#d5ffff"; c.strokeStyle = "#4cb9ee"
+                                    c.moveTo(bx+dx*.32,by+dy*.32)
+                                    c.lineTo(x-dy*.16,y+dx*.16); c.lineTo(x+dx*.33,y+dy*.33)
+                                    c.lineTo(x+dy*.16,y-dx*.16); c.closePath(); c.stroke(); c.fill()
+                                } else {
+                                    c.strokeStyle = col
+                                    c.moveTo(bx+dx*.28,by+dy*.28)
+                                    if (e.kind===2) {
+                                        c.lineTo(x-dx*.17-dy*.23,y-dy*.17+dx*.23)
+                                        c.lineTo(x-dx*.28+dy*.09,y-dy*.28-dx*.09)
+                                    }
+                                    c.lineTo(x+dx*.26,y+dy*.26); c.stroke()
+                                }
+                            }
+                        }
+                        if(aim && aim.p<1) {
+                            const a=aim
+                            c.globalAlpha=still ? .9 : Math.min(1,(1-a.p)*4)
+                            const r=Math.max(9,t*(still ? .63 : .84-.23*Math.min(1,a.p*2)))
+                            // A dark keyline keeps the focus readable against snow and explosions.
+                            c.beginPath()
+                            for(let i=0;i<4;++i) {
+                                const dx=i&1?r:-r,dy=i&2?r:-r
+                                c.moveTo(a.x+dx*.42,a.y+dy)
+                                c.lineTo(a.x+dx,a.y+dy);c.lineTo(a.x+dx,a.y+dy*.42)
+                            }
+                            c.strokeStyle="#372639";c.lineWidth=4;c.stroke()
+                            c.strokeStyle="#fff19b";c.lineWidth=2;c.stroke()
+                        }
+                        c.globalAlpha = 1
+                    }
+                }
+                Repeater {
+                    model: root.impacts
+                    delegate: Item {
+                        id: impact
+                        required property int index
+                        required property var modelData
+                        readonly property int team: modelData.team
+                        readonly property real angle: ((root.teams===2 ? team*2 : team) - (root.rotate ? 1 : 0))*Math.PI/2
+                        visible:root.effectTime>=modelData.born
+                        readonly property real progress: Math.max(0, (root.effectTime-modelData.born)/root.hitDuration)
+                        readonly property real lift: Theme.reducedMotion ? 0 : 20 * (1-Math.pow(1-Math.min(1,progress),3))
+                        z: 8
+                        width: Math.max(24,board.tile*1.5); height: width
+                        anchors.centerIn: parent
+                        opacity: Theme.reducedMotion ? 1 : Math.min(1,Math.max(0,(1-progress)*4))
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: parent.width*(Theme.reducedMotion ? 1 : .9+impact.progress*.75)
+                            height: width; radius: width/2
+                            color: "#55ff465d"; border.color: "#ffff9e93"; border.width: 2
+                            opacity: Theme.reducedMotion ? .6 : Math.max(0,1-impact.progress*1.8)
+                        }
+                        Rectangle {
+                            width: number.implicitWidth+16; height: number.implicitHeight+4; radius: height/2
+                            color: "#841d39"; border.color: Info.color(impact.team); border.width: 2
+                            readonly property real offset: impact.width*.55+24+impact.lift
+                            x: (impact.width-width)/2-Math.cos(impact.angle)*offset
+                            y: (impact.height-height)/2-Math.sin(impact.angle)*offset
+                            Text {
+                                id: number
+                                objectName: "crystalHit_"+impact.team
+                                anchors.centerIn: parent
+                                text: "−"+impact.modelData.damage
+                                font.bold: true; font.pixelSize: Theme.fontSize(17)
+                                color: "#fff8de"; textFormat: Text.PlainText
+                            }
+                        }
+                    }
+                }
+                MouseArea {
+                    id: picker
+                    objectName: "forestCellPicker"
+                    anchors.fill: parent; z: 7
+                    onClicked: mouse => {
+                        board.forceActiveFocus()
+                        const x = Math.floor(mouse.x/board.tile), y = Math.floor(mouse.y/board.tile)
+                        if (x<0 || x>=root.side || y<0 || y>=root.side) return
+                        root.cursorCell = -1
+                        root.selectCell(root.cellAt(x,y))
+                    }
+                }
+                Rectangle {
+                    id: menu
+                    objectName:"forestTowerDetails"
+                    parent: mapFrame
+                    visible: root.selectedCell >= 0
+                    readonly property var tower: root.towerAt(root.selectedCell)
+                    property string previewKind: ""
+                    onVisibleChanged: if (!visible) previewKind=""
+                    readonly property real previewRange: {
+                        if (!previewKind || !visible || tower.id) return 0
+                        const c=root.pane.network.arcadeRules.forest.costs
+                        const reach=(root.boosts[root.team] || [])[root.kinds.indexOf(previewKind)*6+2] || 0
+                        return Math.min(root.side*c.maxRangePerCell,c.range[previewKind]+c.reachBonus*reach)
+                    }
+                    readonly property real px: board.x-viewport.contentX+(root.cellX(root.selectedCell)+.5)*board.tile
+                    readonly property real py: board.y-viewport.contentY+(root.cellY(root.selectedCell)+.5)*board.tile
+                    readonly property int rowHeight: Math.max(28, Math.min(43, Math.floor((mapFrame.height-60)/3)))
+                    width: Math.min(menu.tower.id ? 264 : 324, mapFrame.width-8)
+                    height: menuContent.implicitHeight+12
+                    // Keep the entire firing circle visible when space allows. An empty
+                    // build slot stays under the pointer even while previewing towers.
+                    readonly property real gap: tower.id ? coverage.width*.5+4 : board.tile*.7
+                    readonly property real above: py-height-4
+                    readonly property real below: mapFrame.height-py-height-4
+                    readonly property bool beside: !!tower.id && Math.max(above,below)<gap &&
+                        Math.max(px,mapFrame.width-px)>=gap+width+4
+                    x: beside ? (px<mapFrame.width/2 ? px+gap : px-gap-width) :
+                        Math.max(4,Math.min(mapFrame.width-width-4,px-width/2))
+                    y: Math.max(4,Math.min(mapFrame.height-height-4,
+                        beside ? py-height/2 : below>=gap || below>=above ? py+gap : py-height-gap))
+                    z: 9
+                    radius: 10; color: "#203538"; border.color: "#b3c998"; border.width: 1
+                    MouseArea { anchors.fill: parent }
+                    ColumnLayout {
+                        id: menuContent
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                        anchors.margins: 6; spacing: 3
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label {
+                                Layout.fillWidth: true
+                                text: menu.tower.id ? root.elements[root.kinds.indexOf(menu.tower.kind)]+" "+root.towerName(menu.tower.kind) + "  ↑ "+menu.tower.level + (menu.tower.hp<menu.tower.maxHp ? "   ♥ "+menu.tower.hp : "") : root.buildable(root.selectedCell) ? qsTr("Build tower") : "🔒"
+                                Accessible.name: menu.tower.id ? root.towerName(menu.tower.kind) + " · " + qsTr("Level %1 · HP %2").arg(menu.tower.level).arg(menu.tower.hp) : text
+                                color: "#fff0bc"; font.bold: true; font.pixelSize: Theme.fontSize(12); elide: Text.ElideRight
+                            }
+                            ToolButton {
+                                id: closeMenu
+                                objectName:"forestCloseSelection"
+                                text: "×"; implicitWidth: 34; implicitHeight: 30
+                                background: Rectangle { radius: 5; color: closeMenu.hovered ? "#466362" : "transparent" }
+                                Accessible.name: qsTranslate("Channels","Close")
+                                onClicked: root.selectedCell = -1
+                                contentItem: Label { text: "×"; color: "#f7e6bf"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                            }
+                        }
+                        RowLayout {
+                            visible: !menu.tower.id
+                            Layout.fillWidth: true; spacing: 5
+                            Repeater {
+                                model: menu.tower.id ? [] : root.kinds
+                                Button {
+                                    id: option
+                                    required property string modelData
+                                    objectName: "forestBuild_" + modelData
+                                    hoverEnabled: true
+                                    readonly property bool aiming: enabled && visible && (pressed || hovered || visualFocus)
+                                    onAimingChanged: {
+                                        if (aiming) menu.previewKind=modelData
+                                        else if (menu.previewKind===modelData) menu.previewKind=""
+                                    }
+                                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                                    implicitHeight: Math.min(103,menu.rowHeight*2.5)
+                                    padding: 3
+                                    enabled: root.canPlace(root.selectedCell) && (root.gold[root.seat] || 0)>=root.cost(modelData)
+                                    Accessible.name: root.towerName(modelData)+" · "+root.targets(modelData)+" · "+root.cost(modelData)
+                                    onClicked: root.build(modelData)
+                                    contentItem: ColumnLayout {
+                                        spacing: 1
+                                        ArcadeToken {
+                                            kind: option.modelData
+                                            Layout.fillHeight: true; Layout.minimumHeight: 20; Layout.fillWidth: true
+                                        }
+                                        Label {
+                                            Layout.fillWidth: true; text: root.elements[root.kinds.indexOf(option.modelData)]+" "+root.towerName(option.modelData)
+                                            color: root.tints[root.kinds.indexOf(option.modelData)]; font.pixelSize: Theme.fontSize(12)
+                                            horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9
+                                        }
+                                        Row {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            Repeater {
+                                                model: option.modelData === "wind" ? [3] : option.modelData === "fire" ? [0] : [0,3]
+                                                ArcadeFigure {
+                                                    required property int modelData
+                                                    width: 21; height: 18
+                                                    kind: modelData
+                                                    styleName:"forest"
+                                                }
+                                            }
+                                        }
+                                        Row {
+                                            Layout.alignment: Qt.AlignHCenter; spacing: 2
+                                            ArcadeToken.Coin { implicitWidth: 13; anchors.verticalCenter: parent.verticalCenter }
+                                            Label {
+                                                text: root.cost(option.modelData)
+                                                color: option.enabled ? "#ffda79" : "#ffada1"; font.bold: true; font.pixelSize: Theme.fontSize(12)
+                                            }
+                                        }
+                                    }
+                                    background: ArcadeKey { control: option; surface: "#243e40"; ink: "#ffde93" }
+                                }
+                            }
+                        }
+                        RowLayout {
+                            visible:!!menu.tower.id
+                            Layout.fillWidth:true;spacing:4
+                            Rectangle {
+                                width:8;height:8;radius:4
+                                color:Info.color((menu.tower.owner||0)%root.teams)
+                                border.color:menu.tower.owner===root.seat?"#fff4b7":"#182330"
+                                border.width:1.5
+                            }
+                            Label {
+                                objectName:"forestTowerOwner"
+                                Layout.fillWidth:true
+                                text:root.game.players?.[menu.tower.owner]?.name||""
+                                color:menu.tower.owner===root.seat?"#fff0ae":"#d3e2d3"
+                                font.bold:true;font.pixelSize:Theme.fontSize(11);elide:Text.ElideRight
+                            }
+                        }
+                        GridLayout {
+                            id:towerStats
+                            objectName:"forestTowerStats"
+                            visible:!!menu.tower.id
+                            Layout.fillWidth:true;columns:2;rowSpacing:1;columnSpacing:4
+                            readonly property var rules:root.pane.network.arcadeRules.forest.costs
+                            readonly property var cards:root.perks(menu.tower)
+                            readonly property string kind:menu.tower.kind||""
+                            readonly property int level:menu.tower.level||1
+                            readonly property int baseDamage:(rules.damage?.[kind]||0)+(level-1)*(rules.damagePerLevel||0)
+                            readonly property int bonusDamage:(cards[0]||0)+(root.defenseState.charged?.[(menu.tower.owner||0)%root.teams]===root.kinds.indexOf(kind)?3:0)+
+                                ((cards[0]||0)>0 && (cards[5]||0)>0 && menu.tower.hp*2<=menu.tower.maxHp ? 2 : 0)
+                            readonly property int baseRange:Math.min(root.side*rules.maxRangePerCell,(rules.range?.[kind]||0)+(level-1)*(rules.rangePerLevel||0))
+                            readonly property int rangeGain:Math.max(0,(menu.tower.range||0)-baseRange)
+                            readonly property real interval:Math.max(1,(rules.interval?.[kind]||1)-(level-1))/10
+                            readonly property int haste:(cards[1]||0)*(rules.hastePercent||0)
+                            function value(base,bonus) {return String(base)+(bonus ? " +"+bonus : "")}
+                            Repeater {
+                                model:[
+                                    ["★",towerStats.value(towerStats.baseDamage,towerStats.bonusDamage),root.bonusNames[0]],
+                                    ["◎",towerStats.value((towerStats.baseRange/10).toFixed(1),towerStats.rangeGain ? (towerStats.rangeGain/10).toFixed(1):0),root.bonusNames[2]],
+                                    ["ϟ",towerStats.interval.toFixed(1)+"s"+(towerStats.haste ? " +"+towerStats.haste+"%":""),root.bonusNames[1]],
+                                    ["♥",(menu.tower.hp||0)+"/"+(menu.tower.maxHp||0),root.bonusNames[5]]
+                                ]
+                                Label {
+                                    required property int index
+                                    required property var modelData
+                                    objectName:"forestStat_"+index
+                                    Layout.fillWidth:true;Layout.preferredWidth:1
+                                    text:modelData[0]+" "+modelData[1]
+                                    color:"#f2e7c7";font.pixelSize:Theme.fontSize(12);font.bold:true
+                                    fontSizeMode:Text.HorizontalFit;minimumPixelSize:9;elide:Text.ElideRight
+                                    Accessible.name:modelData[2]+" "+modelData[1]
+                                }
+                            }
+                        }
+                        Flow {
+                            visible: !!menu.tower.id && root.perks(menu.tower).some(n=>n>0)
+                            Layout.fillWidth:true;spacing:5
+                            Repeater {
+                                model: root.perks(menu.tower)
+                                Label {
+                                    required property int index
+                                    required property int modelData
+                                    objectName:"forestTowerBonus_"+index
+                                    visible: modelData>0
+                                    text: root.bonusIcons[index]+" ×"+modelData; color: "#ffdf89"; font.bold: true
+                                    font.pixelSize:Theme.fontSize(10)
+                                    Accessible.name: root.bonusNames[index]+" ×"+modelData
+                                }
+                            }
+                        }
+                        RowLayout {
+                            visible:!!menu.tower.id && menu.tower.owner===root.seat
+                            Layout.fillWidth:true;spacing:4
+                            Button {
+                                id: upgrade
+                                objectName: "forestUpgrade"
+                                Layout.fillWidth: true;Layout.preferredWidth:1;implicitHeight: menu.rowHeight
+                                readonly property int price: root.defenseState.upgrades?.[menu.tower.level-1] || 0
+                                enabled: root.canAct && price>0 && (root.gold[root.seat] || 0) >= price
+                                text: price ? (menu.tower.level===3 ? "★ " : "")+qsTr("Upgrade · %1").arg(price) : "★ "+menu.tower.level+"  "+root.elements[root.kinds.indexOf(menu.tower.kind)]
+                                onClicked: root.send({op: "upgrade", id: menu.tower.id})
+                                contentItem: Label { text: upgrade.text; color: upgrade.enabled ? "#fff0bc" : "#91a096"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter;fontSizeMode:Text.HorizontalFit;minimumPixelSize:9;elide:Text.ElideRight }
+                                background: ArcadeKey { control: upgrade; surface: "#29483e"; ink: "#ffe599" }
+                            }
+                            Button {
+                                id: sell
+                                objectName: "forestSell"
+                                Layout.fillWidth: true;Layout.preferredWidth:1;implicitHeight: menu.rowHeight
+                                enabled: root.canAct
+                                text: qsTr("Sell")+"  +"+(pane.network.arcadeRules.forest.costs.refund[menu.tower.kind]?.[menu.tower.level-1] || 0)
+                                onClicked: { if(root.send({op: "sell", id: menu.tower.id}))root.selectedCell=-1 }
+                                contentItem: Label { text: sell.text; color: "#ffbcac"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter;fontSizeMode:Text.HorizontalFit;minimumPixelSize:9;elide:Text.ElideRight }
+                                background: ArcadeKey { control: sell; surface: "#422f31"; ink: "#ffac95" }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            visible: root.building && root.offer.length===4 && root.lives[root.team]>0
+            Layout.fillWidth: !root.lowLandscape
+            Layout.fillHeight: root.lowLandscape
+            Layout.preferredWidth: root.lowLandscape ? Math.min(210,root.width*.46) : root.width
+            implicitHeight: root.height<340 ? 54 : 74
+            color: "#15282d"
+            GridLayout {
+                anchors.centerIn: parent
+                height: root.lowLandscape ? Math.min(150,parent.height-8) : parent.height-8
+                width: Math.min(484,parent.width-8)
+                columns: root.lowLandscape ? 1 : 2
+                rowSpacing: 5; columnSpacing: 6
+                Repeater {
+                    model: root.offer.length===4 ? 2 : 0
+                    Button {
+                        id: bonusCard
+                        required property int index
+                        objectName: "forestCard_"+index
+                        readonly property int card: root.offer[1+index] ?? 0
+                        readonly property int bonus: card%6
+                        readonly property int kind: Math.floor(card/6)
+                        readonly property color ink: root.tints[kind]
+                        readonly property int count: root.boosts[root.team]?.[card] || 0
+                        readonly property bool risky: card===root.defenseState.risk
+                        readonly property string trade: risky ? "  ★+3 ♥−4" : ""
+                        readonly property string title: root.bonusNames[bonus]+" "+root.bonusValues[bonus]+trade
+                        Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.fillHeight: true
+                        padding: 5
+                        enabled: root.canAct && root.offer[0]===root.seat && !root.ready[root.seat] && root.offer[3]<0
+                        checked: root.offer[3]===card
+                        Accessible.name: root.towerName(root.kinds[kind])+" · "+title+" · ×"+(count+1)
+                        Accessible.description: qsTranslate("GamePane","%1's turn").arg(root.game.players[root.offer[0]]?.name || "")+" · "+qsTr("Start wave")
+                        onClicked: if (!checked) root.send({op:"card",wave:root.defenseState.wave+1,card:card})
+                        background: CardFrame {
+                            marked: bonusCard.checked; lit: bonusCard.hovered || bonusCard.visualFocus; down: bonusCard.down
+                            ink: Qt.darker(bonusCard.ink,2.7); rim: bonusCard.ink
+                        }
+                        contentItem: RowLayout {
+                            spacing: 3
+                            ArcadeToken {
+                                kind: root.kinds[bonusCard.kind]
+                                Layout.preferredWidth: Math.min(46,bonusCard.width*.28)
+                                Layout.fillHeight: true
+                            }
+                            ColumnLayout {
+                                spacing: 1; Layout.fillWidth: true; Layout.minimumWidth: 0
+                                Label {
+                                    visible: root.height>=340
+                                    text: root.towerName(root.kinds[bonusCard.kind])
+                                    color: bonusCard.ink; font.pixelSize: 11; font.bold: true
+                                    Layout.fillWidth: true; elide: Text.ElideRight
+                                }
+                                Label {
+                                    text: root.bonusNames[bonusCard.bonus]; color: "#fff8e4"
+                                    Layout.fillWidth: true; fontSizeMode: Text.HorizontalFit
+                                    font.bold: true; font.pixelSize: Theme.fontSize(13); minimumPixelSize: 9
+                                    elide: Text.ElideRight
+                                }
+                                Label {
+                                    text: root.bonusIcons[bonusCard.bonus]+" "+root.bonusValues[bonusCard.bonus]+
+                                          (bonusCard.count ? "  ×"+(bonusCard.count+1) : "")+bonusCard.trade
+                                    font.bold: true; font.pixelSize: 12; color: "#ffe39b"
+                                    Layout.fillWidth: true; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9
+                                }
+                            }
+                        }
+                        Row {
+                            anchors.right:parent.right;anchors.top:parent.top
+                            anchors.rightMargin:5;anchors.topMargin:4;spacing:2
+                            Item {
+                                width:14;height:14;visible:bonusCard.enabled
+                                rotation:35
+                                Rectangle {x:6;y:2;width:3;height:12;radius:1;color:"#e9bd7a"}
+                                Rectangle {x:2;y:1;width:11;height:5;radius:1;color:"#dce4e8"}
+                                Rectangle {x:6;y:-2;width:2;height:19;rotation:-80;color:"#ff856d"}
+                            }
+                            Label {
+                                text:bonusCard.checked ? "✓" : "▶"
+                                color:bonusCard.checked ? "#ffe39b" : "#b9f4ab";font.bold:true
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -160,12 +160,8 @@
             <translation>Caithfidh toirt an aschuir a bheith idir 0 agus 1</translation>
         </message>
         <message>
-            <source>Participant gain must be between 0 and 2</source>
-            <translation>Caithfidh aimpliú an rannpháirtí a bheith idir 0 agus 2</translation>
-        </message>
-        <message>
-            <source>Participant volume must be between 0 and 2</source>
-            <translation>Caithfidh toirt na rannpháirtithe a bheith idir 0 agus 2</translation>
+            <source>Participant volume must be between 0 and 5</source>
+            <translation>Caithfidh toirt na rannpháirtithe a bheith idir 0 agus 5</translation>
         </message>
         <message>
             <source>Playback clock must be nonnegative</source>
@@ -422,6 +418,14 @@
     <context>
         <name>Channels</name>
         <message>
+            <source>Confirm</source>
+            <translation>Deimhnigh</translation>
+        </message>
+        <message>
+            <source>Hosts</source>
+            <translation>Óstaigh</translation>
+        </message>
+        <message>
             <source>Recent</source>
             <translation>Le déanaí</translation>
         </message>
@@ -442,8 +446,8 @@
             <translation>Fuaim faighte</translation>
         </message>
         <message>
-            <source>Search channels</source>
-            <translation>Cuardaigh cainéil</translation>
+            <source>Search rooms</source>
+            <translation>Cuardaigh seomraí</translation>
         </message>
         <message>
             <source>No matches</source>
@@ -502,8 +506,8 @@
             <translation>Roinn ainm DNS ar nós my-channel.duckdns.org:%1. Coinníonn do ródaire nó do sholáthraí DDNS a sheoladh IP cothrom le dáta; Réitíonn SquadSpeak an t-ainm arís agus é ag athcheangal.</translation>
         </message>
         <message>
-            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a channel password.</source>
-            <translation>Ar ródaire an óstaigh, cuir port %2 %1 ar aghaidh chuig an óstaigh agus lig tríd an mballa dóiteáin é. Socraigh pasfhocal cainéal.</translation>
+            <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
+            <translation>Ar ródaire an óstaigh, cuir port %2 %1 ar aghaidh chuig an óstaigh agus lig tríd an mballa dóiteáin é. Socraigh pasfhocal seomra.</translation>
         </message>
         <message>
             <source>DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server.</source>
@@ -516,14 +520,6 @@
         <message>
             <source>Low</source>
             <translation>Íseal</translation>
-        </message>
-        <message>
-            <source>%1 d</source>
-            <translation>%1 d</translation>
-        </message>
-        <message>
-            <source>24 h</source>
-            <translation>24 h</translation>
         </message>
         <message>
             <source>Dark</source>
@@ -602,6 +598,14 @@
             <translation>Aigéan</translation>
         </message>
         <message>
+            <source>Add to favorites</source>
+            <translation>Cuir le ceanáin</translation>
+        </message>
+        <message>
+            <source>Remove from favorites</source>
+            <translation>Bain de na ceanáin</translation>
+        </message>
+        <message>
             <source>Radio</source>
             <translation>Raidió</translation>
         </message>
@@ -610,12 +614,12 @@
             <translation>Téama</translation>
         </message>
         <message>
-            <source>Saved channel</source>
-            <translation>Cainéal sábháilte</translation>
+            <source>Saved room</source>
+            <translation>Seomra sábháilte</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Cainéal ar fáil</translation>
+            <source>Room unavailable</source>
+            <translation>Seomra ar fáil</translation>
         </message>
         <message>
             <source>System (automatic)</source>
@@ -646,20 +650,24 @@
             <translation>Ceadaigh cianrialú</translation>
         </message>
         <message>
+            <source>Reduce motion</source>
+            <translation>Laghdaigh gluaiseacht</translation>
+        </message>
+        <message>
             <source>Animate portraits</source>
             <translation>Portráidí beochana</translation>
         </message>
         <message>
-            <source>No nearby channels yet.</source>
+            <source>No nearby rooms yet.</source>
             <translation>Níl aon chainéil in aice láimhe fós.</translation>
         </message>
         <message>
-            <source>New channel password</source>
-            <translation>Focal faire cainéil nua</translation>
+            <source>New room password</source>
+            <translation>Focal faire seomraí nua</translation>
         </message>
         <message>
-            <source>Your channel password</source>
-            <translation>Do phasfhocal cainéal</translation>
+            <source>Your room password</source>
+            <translation>Do phasfhocal seomra</translation>
         </message>
         <message>
             <source>Station name</source>
@@ -734,8 +742,8 @@
             <translation>Bain</translation>
         </message>
         <message>
-            <source>Remove channel</source>
-            <translation>Bain cainéal</translation>
+            <source>Remove room</source>
+            <translation>Bain seomra</translation>
         </message>
         <message>
             <source>Remote control</source>
@@ -810,12 +818,12 @@
             <translation>Bain triail eile as i %1 s</translation>
         </message>
         <message>
-            <source>Add channel</source>
-            <translation>Cuir cainéal leis</translation>
+            <source>Add room</source>
+            <translation>Cuir seomra leis</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Cainéal</translation>
+            <source>Room</source>
+            <translation>Seomra</translation>
         </message>
         <message>
             <source>Reconnecting: %1</source>
@@ -890,8 +898,8 @@
             <translation>Gléas a rialú</translation>
         </message>
         <message>
-            <source>Channel password</source>
-            <translation>Focal faire cainéil</translation>
+            <source>Room password</source>
+            <translation>Focal faire seomraí</translation>
         </message>
         <message>
             <source>Transmitting key held</source>
@@ -902,19 +910,19 @@
             <translation>Stáisiún in eagar</translation>
         </message>
         <message>
-            <source>Channel options</source>
-            <translation>Roghanna cainéal</translation>
+            <source>Room options</source>
+            <translation>Roghanna seomra</translation>
         </message>
         <message>
             <source>A new password applies on the next join. Connected members stay.</source>
             <translation>Tá pasfhocal nua i bhfeidhm ar an gcéad bhall eile. Fanann baill nasctha.</translation>
         </message>
         <message>
-            <source>Add a channel</source>
-            <translation>Cuir cainéal leis</translation>
+            <source>Add a room</source>
+            <translation>Cuir seomra leis</translation>
         </message>
         <message>
-            <source>No channels yet</source>
+            <source>No rooms yet</source>
             <translation>Níl aon chainéil fós</translation>
         </message>
         <message>
@@ -922,8 +930,8 @@
             <translation>Rochtain ceadaithe</translation>
         </message>
         <message>
-            <source>Waiting for your channel</source>
-            <translation>Ag fanacht le do chainéal</translation>
+            <source>Waiting for your room</source>
+            <translation>Ag fanacht le do seomra</translation>
         </message>
         <message>
             <source>Hosting</source>
@@ -938,11 +946,11 @@
             <translation>Ceangailte le guth</translation>
         </message>
         <message>
-            <source>Channel info</source>
-            <translation>Eolas faoin gcainéal</translation>
+            <source>Room info</source>
+            <translation>Eolas faoin gseomra</translation>
         </message>
         <message>
-            <source>Channel name</source>
+            <source>Room name</source>
             <translation>Ainm an chainéil</translation>
         </message>
         <message>
@@ -958,8 +966,8 @@
             <translation>Ainm bot an chórais</translation>
         </message>
         <message>
-            <source>Searching nearby channels...</source>
-            <translation>Ag cuardach cainéil in aice láimhe...</translation>
+            <source>Searching nearby rooms...</source>
+            <translation>Ag cuardach seomraí in aice láimhe...</translation>
         </message>
         <message>
             <source>Name, country or style</source>
@@ -1098,7 +1106,7 @@
             <translation>Tá %1 ag iarraidh dul isteach i %2</translation>
         </message>
         <message>
-            <source>Channel ID</source>
+            <source>Room ID</source>
             <translation>Aitheantas an chainéil</translation>
         </message>
         <message>
@@ -1106,15 +1114,15 @@
             <translation>Cruthaigh</translation>
         </message>
         <message>
-            <source>Host a channel</source>
-            <translation>Óstáil cainéal</translation>
+            <source>Host a room</source>
+            <translation>Óstáil seomra</translation>
         </message>
         <message>
-            <source>Remove own channel?</source>
-            <translation>An bhfuil fonn ort an cainéal féin a bhaint?</translation>
+            <source>Remove own room?</source>
+            <translation>An bhfuil fonn ort an seomra féin a bhaint?</translation>
         </message>
         <message>
-            <source>This deletes this channel's history, images, permissions and radio settings.</source>
+            <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Scriosann sé seo stair, íomhánna, ceadanna agus socruithe raidió an chainéil seo.</translation>
         </message>
         <message>
@@ -1194,11 +1202,11 @@
             <translation>Íoslódáil</translation>
         </message>
         <message>
-            <source>PTT, chat and channel controls. Uses the controlled device's microphone.</source>
-            <translation>Rialuithe PTT, comhrá agus cainéal. Úsáidtear micreafón an ghléis rialaithe.</translation>
+            <source>PTT, chat and room controls. Uses the controlled device's microphone.</source>
+            <translation>Rialuithe PTT, comhrá agus seomra. Úsáidtear micreafón an ghléis rialaithe.</translation>
         </message>
         <message>
-            <source>Connect the other device to one of your channels, then allow it here.</source>
+            <source>Connect the other device to one of your rooms, then allow it here.</source>
             <translation>Ceangail an gléas eile le ceann de do chainéil, ansin ceadaigh é anseo.</translation>
         </message>
         <message>
@@ -1246,8 +1254,8 @@
             <translation>Comhrá</translation>
         </message>
         <message>
-            <source>Game</source>
-            <translation>Cluiche</translation>
+            <source>Pin to side</source>
+            <translation>Pionnáil ar an taobh</translation>
         </message>
         <message>
             <source>Previous station</source>
@@ -1257,7 +1265,55 @@
             <source>Next station</source>
             <translation>An chéad stáisiún eile</translation>
         </message>
-    </context>
+        <message>
+            <source>Team only</source>
+            <translation>An fhoireann amháin</translation>
+        </message>
+        <message>
+            <source>Whole room</source>
+            <translation>An seomra ar fad</translation>
+        </message>
+        <message>
+            <source>Studio</source>
+            <translation>Oifig</translation>
+        </message>
+        <message>
+            <source>Copy invitation link</source>
+            <translation>Cóipeáil an nasc cuiridh</translation>
+        </message>
+        <message>
+            <source>Local network only</source>
+            <translation>Líonra áitiúil amháin</translation>
+        </message>
+        <message>
+            <source>Internet access not verified</source>
+            <translation>Rochtain ón idirlíon gan seiceáil</translation>
+        </message>
+        <message>
+            <source>Invitation</source>
+            <translation>Cuireadh</translation>
+        </message>
+        <message>
+            <source>Public</source>
+            <translation>Poiblí</translation>
+        </message>
+        <message>
+            <source>Show address</source>
+            <translation>Taispeáin seoladh</translation>
+        </message>
+        <message>
+            <source>ifconfig.me sees your IP. Invitations are reversible.</source>
+            <translation>Feiceann ifconfig.me do sheoladh IP. Is féidir cuirí a dhíchódú.</translation>
+        </message>
+            <message>
+            <source>New room</source>
+            <translation>Seomra nua</translation>
+        </message>
+        <message>
+            <source>Move</source>
+            <translation>Bog</translation>
+        </message>
+</context>
     <context>
         <name>ChatContent</name>
         <message>
@@ -1381,8 +1437,8 @@
             <translation>Díbríodh %1.</translation>
         </message>
         <message>
-            <source>%1 was banned from the channel.</source>
-            <translation>Cuireadh cosc ar %1 ón gcainéal.</translation>
+            <source>%1 was banned from the room.</source>
+            <translation>Cuireadh cosc ar %1 ón gseomra.</translation>
         </message>
     </context>
     <context>
@@ -1392,8 +1448,8 @@
             <translation>Seol</translation>
         </message>
         <message>
-            <source>Channel changed. Check the draft before sending.</source>
-            <translation>Cainéal athraithe. Seiceáil an dréacht roimh é a sheoladh.</translation>
+            <source>Room changed. Check the draft before sending.</source>
+            <translation>Seomra athraithe. Seiceáil an dréacht roimh é a sheoladh.</translation>
         </message>
         <message>
             <source>Chat opens after access is approved.</source>
@@ -1766,6 +1822,10 @@
             <translation>Níorbh fhéidir eolaire na socruithe a chruthú.</translation>
         </message>
         <message>
+            <source>Both default server profiles exist. Choose the original profile with --settings-file.</source>
+            <translation>Tá an dá phróifíl réamhshocraithe freastalaí ann. Roghnaigh an phróifíl bhunaidh le --settings-file.</translation>
+        </message>
+        <message>
             <source>This SquadSpeak profile is already running or cannot be locked.</source>
             <translation>Tá an phróifíl SquadSpeak seo ag rith cheana féin nó ní féidir í a ghlasáil.</translation>
         </message>
@@ -1880,8 +1940,8 @@
             <translation>Cuireadh isteach ar chianrialtán. Coinnítear staid dheireanach an chnaipe bhrú-chun-cainte.</translation>
         </message>
         <message>
-            <source>Chat canceled because the channel changed.</source>
-            <translation>Comhrá curtha ar ceal toisc gur athraigh an cainéal.</translation>
+            <source>Chat canceled because the room changed.</source>
+            <translation>Comhrá curtha ar ceal toisc gur athraigh an seomra.</translation>
         </message>
         <message>
             <source>Remote control stopped. Request pairing again or return to your own device.</source>
@@ -1892,15 +1952,15 @@
             <translation>Ag athcheangal leis an sprioc rialaithe. Coinnítear an eochairstát deiridh.</translation>
         </message>
         <message>
-            <source>Ready for local channels.</source>
-            <translation>Réidh le haghaidh cainéil áitiúla.</translation>
+            <source>Ready for local rooms.</source>
+            <translation>Réidh le haghaidh seomraí áitiúla.</translation>
         </message>
         <message>
-            <source>Leave remote mode before opening a channel.</source>
-            <translation>Fág mód cianda roimh oscailt cainéal.</translation>
+            <source>Leave remote mode before opening a room.</source>
+            <translation>Fág mód cianda roimh oscailt seomra.</translation>
         </message>
         <message>
-            <source>The channel address or device identity is invalid.</source>
+            <source>The room address or device identity is invalid.</source>
             <translation>Tá seoladh an chainéil nó aitheantas gléis neamhbhailí.</translation>
         </message>
         <message>
@@ -1912,15 +1972,15 @@
             <translation>Tá an siopa cead áitiúil lán.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be saved: %1</source>
-            <translation>Níorbh fhéidir ceadanna cainéil a shábháil: %1</translation>
+            <source>Room permissions could not be saved: %1</source>
+            <translation>Níorbh fhéidir ceadanna seomraí a shábháil: %1</translation>
         </message>
         <message>
             <source>The password may contain at most 1024 UTF-8 bytes and no control characters.</source>
             <translation>Seans go mbeidh 1024 beart UTF-8 ar a mhéad agus gan aon charachtair rialaithe sa phasfhocal.</translation>
         </message>
         <message>
-            <source>Channel password removed. Device permissions remain.</source>
+            <source>Room password removed. Device permissions remain.</source>
             <translation>Baineadh pasfhocal an chainéil. Fanann ceadanna gléis.</translation>
         </message>
         <message>
@@ -1932,8 +1992,8 @@
             <translation>Tá fíorú pasfhocail gnóthach. Fan go hachomair le do thoil.</translation>
         </message>
         <message>
-            <source>Saving channel password.</source>
-            <translation>Pasfhocal cainéal a shábháil.</translation>
+            <source>Saving room password.</source>
+            <translation>Pasfhocal seomra a shábháil.</translation>
         </message>
         <message>
             <source>Enter a password with at most 1024 UTF-8 bytes.</source>
@@ -1948,7 +2008,7 @@
             <translation>Focal faire á sheiceáil.</translation>
         </message>
         <message>
-            <source>Connected, but the channel password could not be saved.</source>
+            <source>Connected, but the room password could not be saved.</source>
             <translation>Ceangailte, ach níorbh fhéidir focal faire an chainéil a shábháil.</translation>
         </message>
         <message>
@@ -1960,8 +2020,8 @@
             <translation>Níl aitheantas gléis réidh fós.</translation>
         </message>
         <message>
-            <source>Local channel discovery unavailable: %1</source>
-            <translation>Níl fáil ar aimsiú cainéal logánta: %1</translation>
+            <source>Local room discovery unavailable: %1</source>
+            <translation>Níl fáil ar aimsiú seomra logánta: %1</translation>
         </message>
         <message>
             <source>The network does not allow local multicast discovery.</source>
@@ -1988,32 +2048,32 @@
             <translation>Níl rochtain ghléis ar phort %1 ar fáil: %2</translation>
         </message>
         <message>
-            <source>Own channel opened.</source>
-            <translation>Osclaíodh an cainéal féin.</translation>
+            <source>Own room opened.</source>
+            <translation>Osclaíodh an seomra féin.</translation>
         </message>
         <message>
-            <source>Own channel closed.</source>
-            <translation>Cainéal féin dúnta.</translation>
+            <source>Own room closed.</source>
+            <translation>Seomra féin dúnta.</translation>
         </message>
         <message>
-            <source>Channel</source>
-            <translation>Cainéal</translation>
+            <source>Room</source>
+            <translation>Seomra</translation>
         </message>
         <message>
-            <source>Add this channel before enabling auto-join.</source>
-            <translation>Cuir leis an gcainéal seo sula gcumasaítear uathpháirtiú.</translation>
+            <source>Add this room before enabling auto-join.</source>
+            <translation>Cuir leis an gseomra seo sula gcumasaítear uathpháirtiú.</translation>
         </message>
         <message>
-            <source>This channel is not saved.</source>
-            <translation>Níl an cainéal seo sábháilte.</translation>
+            <source>This room is not saved.</source>
+            <translation>Níl an seomra seo sábháilte.</translation>
         </message>
         <message>
             <source>Invalid device identity.</source>
             <translation>Aitheantas gléis neamhbhailí.</translation>
         </message>
         <message>
-            <source>Headless mode has no personal channel participation.</source>
-            <translation>Níl aon rannpháirtíocht cainéal pearsanta ag mód gan cheann.</translation>
+            <source>Headless mode has no personal room participation.</source>
+            <translation>Níl aon rannpháirtíocht seomra pearsanta ag mód gan cheann.</translation>
         </message>
         <message>
             <source>Unknown host setting: %1</source>
@@ -2136,8 +2196,8 @@
             <translation>Níl an gléas rialaithe ceangailte. Coinnítear an staid bhrú-chun-cnaipe deiridh.</translation>
         </message>
         <message>
-            <source>The viewed channel changed. Try again.</source>
-            <translation>Athraíodh an cainéal a breathnaíodh. Bain triail eile as.</translation>
+            <source>The viewed room changed. Try again.</source>
+            <translation>Athraíodh an seomra a breathnaíodh. Bain triail eile as.</translation>
         </message>
         <message>
             <source>The target is in remote mode or the action is invalid.</source>
@@ -2264,12 +2324,12 @@
             <translation>Níor thuairiscigh an piara rochtain bhailí ar ghléis.</translation>
         </message>
         <message>
-            <source>The device is reachable but has not opened a channel.</source>
-            <translation>Tá an gléas insroichte ach níl cainéal oscailte aige.</translation>
+            <source>The device is reachable but has not opened a room.</source>
+            <translation>Tá an gléas insroichte ach níl seomra oscailte aige.</translation>
         </message>
         <message>
-            <source>%1 is permitted for your channel.</source>
-            <translation>Tá %1 ceadaithe do do chainéal.</translation>
+            <source>%1 is permitted for your room.</source>
+            <translation>Tá %1 ceadaithe do do seomra.</translation>
         </message>
         <message>
             <source>Device access failed: %1</source>
@@ -2288,11 +2348,11 @@
             <translation>Aitheantas gléis á seiceáil ag %1.</translation>
         </message>
         <message>
-            <source>Channel identity could not be confirmed.</source>
+            <source>Room identity could not be confirmed.</source>
             <translation>Níorbh fhéidir aitheantas an chainéil a dhearbhú.</translation>
         </message>
         <message>
-            <source>The channel identity does not match.</source>
+            <source>The room identity does not match.</source>
             <translation>Ní hionann céannacht an chainéil.</translation>
         </message>
         <message>
@@ -2308,8 +2368,8 @@
             <translation>Ceangal criptithe a bhunú.</translation>
         </message>
         <message>
-            <source>Not joined to a voice channel.</source>
-            <translation>Gan ceangal le cainéal gutha.</translation>
+            <source>Not joined to a voice room.</source>
+            <translation>Gan ceangal le seomra gutha.</translation>
         </message>
         <message>
             <source>The host is reviewing other joins. Your join will be retried shortly.</source>
@@ -2320,8 +2380,8 @@
             <translation>Ní ghlactar le pasfhocal. Seiceáil é agus cuir isteach arís é.</translation>
         </message>
         <message>
-            <source>This channel requires a password.</source>
-            <translation>Tá pasfhocal ag teastáil ón gcainéal seo.</translation>
+            <source>This room requires a password.</source>
+            <translation>Tá pasfhocal ag teastáil ón seomra seo.</translation>
         </message>
         <message>
             <source>Delivery was not confirmed. The draft is retained.</source>
@@ -2332,16 +2392,16 @@
             <translation>Ag feitheamh le faomhadh óstaigh.</translation>
         </message>
         <message>
-            <source>You were removed from this channel. You can join again.</source>
-            <translation>Baineadh den chainéal seo thú. Is féidir leat páirt a ghlacadh arís.</translation>
+            <source>You were removed from this room. You can join again.</source>
+            <translation>Baineadh den seomra seo thú. Is féidir leat páirt a ghlacadh arís.</translation>
         </message>
         <message>
-            <source>You are blocked from this channel.</source>
-            <translation>Tá bac ort ón gcainéal seo.</translation>
+            <source>You are blocked from this room.</source>
+            <translation>Tá bac ort ón seomra seo.</translation>
         </message>
         <message>
-            <source>This device is in the channel through a newer connection.</source>
-            <translation>Tá an gléas seo sa chainéal trí nasc níos nuaí.</translation>
+            <source>This device is in the room through a newer connection.</source>
+            <translation>Tá an gléas seo sa seomra trí nasc níos nuaí.</translation>
         </message>
         <message>
             <source>Join rejected. A new request is possible in %1 seconds at the earliest.</source>
@@ -2372,12 +2432,12 @@
             <translation>Níorbh fhéidir an teachtaireacht a sheoladh.</translation>
         </message>
         <message>
-            <source>The local channel or message is not ready.</source>
-            <translation>Níl an cainéal nó an teachtaireacht áitiúil réidh.</translation>
+            <source>The local room or message is not ready.</source>
+            <translation>Níl an seomra nó an teachtaireacht áitiúil réidh.</translation>
         </message>
         <message>
-            <source>Channel event could not be saved: %1</source>
-            <translation>Níorbh fhéidir imeacht cainéil a shábháil: %1</translation>
+            <source>Room event could not be saved: %1</source>
+            <translation>Níorbh fhéidir imeacht seomraí a shábháil: %1</translation>
         </message>
         <message>
             <source>Four images are currently being transferred. Please wait briefly.</source>
@@ -2392,47 +2452,47 @@
             <translation>Tá an t-óstach gnóthach. Bain triail eile as go luath.</translation>
         </message>
         <message>
-            <source>All own channels use the device's shared port.</source>
-            <translation>Úsáideann gach cainéal féin port roinnte an ghléis.</translation>
+            <source>All own rooms use the device's shared port.</source>
+            <translation>Úsáideann gach seomra féin port roinnte an ghléis.</translation>
         </message>
         <message>
-            <source>An active Supporter pass allows up to ten own channels.</source>
-            <translation>Ceadaíonn pas gníomhach Supporter suas le deich gcainéal féin.</translation>
+            <source>Room limit reached.</source>
+            <translation>Tá teorainn na gseomra bainte amach.</translation>
         </message>
         <message>
-            <source>An owned channel's settings are missing.</source>
-            <translation>Tá socruithe cainéil faoi úinéireacht in easnamh.</translation>
+            <source>An owned room's settings are missing.</source>
+            <translation>Tá socruithe seomraí faoi úinéireacht in easnamh.</translation>
         </message>
         <message>
-            <source>Channel data could not be prepared for removal.</source>
-            <translation>Níorbh fhéidir sonraí cainéil a ullmhú le baint.</translation>
+            <source>Room data could not be prepared for removal.</source>
+            <translation>Níorbh fhéidir sonraí seomraí a ullmhú le baint.</translation>
         </message>
         <message>
-            <source>Channel storage could not be created.</source>
-            <translation>Níorbh fhéidir stóras cainéal a chruthú.</translation>
+            <source>Room storage could not be created.</source>
+            <translation>Níorbh fhéidir stóras seomra a chruthú.</translation>
         </message>
         <message>
-            <source>Channel unavailable</source>
-            <translation>Cainéal ar fáil</translation>
+            <source>Room unavailable</source>
+            <translation>Seomra ar fáil</translation>
         </message>
         <message>
-            <source>Choose a channel from this host.</source>
-            <translation>Roghnaigh cainéal ón ósta seo.</translation>
+            <source>Choose a room from this host.</source>
+            <translation>Roghnaigh seomra ón ósta seo.</translation>
         </message>
         <message>
-            <source>Invalid owned channel identity.</source>
-            <translation>Aitheantas cainéil faoi úinéireacht neamhbhailí.</translation>
+            <source>Invalid owned room identity.</source>
+            <translation>Aitheantas seomraí faoi úinéireacht neamhbhailí.</translation>
         </message>
         <message>
-            <source>Removed channel data could not be deleted.</source>
-            <translation>Níorbh fhéidir sonraí cainéil bainte a scriosadh.</translation>
+            <source>Removed room data could not be deleted.</source>
+            <translation>Níorbh fhéidir sonraí seomraí bainte a scriosadh.</translation>
         </message>
         <message>
-            <source>The peer reported an invalid channel list.</source>
-            <translation>Thuairiscigh an piara liosta cainéal neamhbhailí.</translation>
+            <source>The peer reported an invalid room list.</source>
+            <translation>Thuairiscigh an piara liosta seomra neamhbhailí.</translation>
         </message>
         <message>
-            <source>Channel permissions could not be read.</source>
+            <source>Room permissions could not be read.</source>
             <translation>Níorbh fhéidir ceadanna an chainéil a léamh.</translation>
         </message>
         <message>
@@ -2572,7 +2632,7 @@
             <translation>Tréimhse bailíochta teachtaireachta neamhbhailí.</translation>
         </message>
         <message>
-            <source>Invalid owned channel list.</source>
+            <source>Invalid owned room list.</source>
             <translation>Liosta neamhbhailí de chainéil de do chuid féin.</translation>
         </message>
         <message>
@@ -2580,16 +2640,16 @@
             <translation>Moill iarratais neamhbhailí.</translation>
         </message>
         <message>
-            <source>Invalid saved channel list.</source>
-            <translation>Liosta cainéal sábháilte neamhbhailí.</translation>
+            <source>Invalid saved room list.</source>
+            <translation>Liosta seomra sábháilte neamhbhailí.</translation>
         </message>
         <message>
-            <source>Invalid saved channel.</source>
-            <translation>Cainéal sábháilte neamhbhailí.</translation>
+            <source>Invalid saved room.</source>
+            <translation>Seomra sábháilte neamhbhailí.</translation>
         </message>
         <message>
-            <source>Invalid stored channel blocks.</source>
-            <translation>Bacainní cainéal sábháilte neamhbhailí.</translation>
+            <source>Invalid stored room blocks.</source>
+            <translation>Bacainní seomra sábháilte neamhbhailí.</translation>
         </message>
         <message>
             <source>Message identifier was reused with different content.</source>
@@ -2608,11 +2668,11 @@
             <translation>Tá na naisc seolta sábháilte neamhbhailí.</translation>
         </message>
         <message>
-            <source>Saved channel password is invalid.</source>
+            <source>Saved room password is invalid.</source>
             <translation>Tá focal faire sábháilte an chainéil neamhbhailí.</translation>
         </message>
         <message>
-            <source>Saved channel permissions are invalid.</source>
+            <source>Saved room permissions are invalid.</source>
             <translation>Tá ceadanna sábháilte an chainéil neamhbhailí.</translation>
         </message>
         <message>
@@ -2656,8 +2716,8 @@
             <translation>Codec fuaime gan tacaíocht</translation>
         </message>
         <message>
-            <source>Speaking is not allowed in this channel.</source>
-            <translation>Ní cheadaítear labhairt sa chainéal seo.</translation>
+            <source>Speaking is not allowed in this room.</source>
+            <translation>Ní cheadaítear labhairt sa seomra seo.</translation>
         </message>
         <message>
             <source>Identity import is unavailable.</source>
@@ -3135,8 +3195,8 @@
             <translation>Socruithe</translation>
         </message>
         <message>
-            <source>Channels</source>
-            <translation>Cainéil</translation>
+            <source>Rooms</source>
+            <translation>Seomraí</translation>
         </message>
         <message>
             <source>New image</source>
@@ -3385,6 +3445,14 @@
     <context>
         <name>GamePane</name>
         <message>
+            <source>Zoom in</source>
+            <translation>Súmáil isteach</translation>
+        </message>
+        <message>
+            <source>Fit to screen</source>
+            <translation>Oiriúnaigh don scáileán</translation>
+        </message>
+        <message>
             <source>Finish your current game first.</source>
             <translation>Críochnaigh do chluiche reatha ar dtús.</translation>
         </message>
@@ -3538,6 +3606,1275 @@
         <message>
             <source>Notification permission could not be checked.</source>
             <translation>Níorbh fhéidir cead na bhfógraí a sheiceáil.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePane</name>
+        <message>
+            <source>Magnet</source>
+            <translation>Maighnéad</translation>
+        </message>
+        <message>
+            <source>Time per round</source>
+            <translation>Am in aghaidh an bhabhta</translation>
+        </message>
+        <message>
+            <source>Game time</source>
+            <translation>Am cluiche</translation>
+        </message>
+        <message>
+            <source>Bots fill empty seats at launch.</source>
+            <translation>Líonann róbait na suíocháin fholmha ag an tús.</translation>
+        </message>
+        <message>
+            <source>Captures</source>
+            <translation>Gabhálacha</translation>
+        </message>
+        <message>
+            <source>Cells</source>
+            <translation>Cealla</translation>
+        </message>
+        <message>
+            <source>Chests</source>
+            <translation>Cistí</translation>
+        </message>
+        <message>
+            <source>Crashes</source>
+            <translation>Tuairteanna</translation>
+        </message>
+        <message>
+            <source>Damage</source>
+            <translation>Damáiste</translation>
+        </message>
+        <message>
+            <source>Defeated</source>
+            <translation>Cloíte</translation>
+        </message>
+        <message>
+            <source>Draw</source>
+            <translation>Comhscór</translation>
+        </message>
+        <message>
+            <source>Duels</source>
+            <translation>Duail</translation>
+        </message>
+        <message>
+            <source>Gold</source>
+            <translation>Ór</translation>
+        </message>
+        <message>
+            <source>Guesses</source>
+            <translation>Tomhais</translation>
+        </message>
+        <message>
+            <source>Hits</source>
+            <translation>Amais</translation>
+        </message>
+        <message>
+            <source>Islands</source>
+            <translation>Oileáin</translation>
+        </message>
+        <message>
+            <source>Lobby</source>
+            <translation>Seomra feithimh</translation>
+        </message>
+        <message>
+            <source>Longest</source>
+            <translation>Is faide</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Saor</translation>
+        </message>
+        <message>
+            <source>Points</source>
+            <translation>Pointí</translation>
+        </message>
+        <message>
+            <source>Pulses</source>
+            <translation>Bíoga</translation>
+        </message>
+        <message>
+            <source>Relics</source>
+            <translation>Iarsmaí</translation>
+        </message>
+        <message>
+            <source>Saves</source>
+            <translation>Tarrthálacha</translation>
+        </message>
+        <message>
+            <source>Solved</source>
+            <translation>Réitithe</translation>
+        </message>
+        <message>
+            <source>Start game</source>
+            <translation>Tosaigh an cluiche</translation>
+        </message>
+        <message>
+            <source>Play again</source>
+            <translation>Imir arís</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadePicker</name>
+        <message>
+            <source>Free for all</source>
+            <translation>Gach duine ina aonar</translation>
+        </message>
+        <message>
+            <source>Squads</source>
+            <translation>Foirne</translation>
+        </message>
+        <message>
+            <source>teams</source>
+            <translation>foireann</translation>
+        </message>
+    </context>
+    <context>
+        <name>CloudBoard</name>
+        <message>
+            <source>Guard lane %1</source>
+            <translation>Cosain bealach %1</translation>
+        </message>
+        <message>
+            <source>Fox</source>
+            <translation>Sionnach</translation>
+        </message>
+        <message>
+            <source>Giant</source>
+            <translation>Fathach</translation>
+        </message>
+        <message>
+            <source>Lane %1, slot %2</source>
+            <translation>Bealach %1, áit %2</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Bain</translation>
+        </message>
+        <message>
+            <source>Sprout</source>
+            <translation>Péacán</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForestBoard</name>
+        <message>
+            <source>Wind</source>
+            <translation>Gaoth</translation>
+        </message>
+        <message>
+            <source>Air</source>
+            <translation>Aer</translation>
+        </message>
+        <message>
+            <source>Ground</source>
+            <translation>Talamh</translation>
+        </message>
+        <message>
+            <source>Air and ground</source>
+            <translation>Aer agus talamh</translation>
+        </message>
+        <message>
+            <source>Build phase</source>
+            <translation>Tógáil</translation>
+        </message>
+        <message>
+            <source>Crystal %1 · Gold %2 · Score %3</source>
+            <translation>Criostal %1 · Ór %2 · Scór %3</translation>
+        </message>
+        <message>
+            <source>Fire</source>
+            <translation>Tine</translation>
+        </message>
+        <message>
+            <source>Forest defense map</source>
+            <translation>Léarscáil na foraoise</translation>
+        </message>
+        <message>
+            <source>Frost</source>
+            <translation>Sioc</translation>
+        </message>
+        <message>
+            <source>Level %1 · HP %2</source>
+            <translation>Leibhéal %1 · HP %2</translation>
+        </message>
+        <message>
+            <source>Lightning</source>
+            <translation>Tintreach</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Réidh</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Díol</translation>
+        </message>
+        <message>
+            <source>Start wave</source>
+            <translation>Tosaigh an tonn</translation>
+        </message>
+        <message>
+            <source>Storm</source>
+            <translation>Stoirm</translation>
+        </message>
+        <message>
+            <source>Upgrade · %1</source>
+            <translation>Feabhsaigh · %1</translation>
+        </message>
+        <message>
+            <source>Wave %1</source>
+            <translation>Tonn %1</translation>
+        </message>
+        <message>
+            <source>Build tower</source>
+            <translation>Tóg túr</translation>
+        </message>
+        <message>
+            <source>Ice storm</source>
+            <translation>Stoirm oighir</translation>
+        </message>
+        <message>
+            <source>Speed</source>
+            <translation>Luas</translation>
+        </message>
+        <message>
+            <source>Range</source>
+            <translation>Raon</translation>
+        </message>
+        <message>
+            <source>Stun</source>
+            <translation>Stangadh</translation>
+        </message>
+        <message>
+            <source>Poison</source>
+            <translation>Nimh</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Sláinte</translation>
+        </message>
+    </context>
+    <context>
+        <name>IslandBoard</name>
+        <message>
+            <source>Tap + for a route or drag between islands.</source>
+            <translation>Tapáil + nó tarraing idir oileáin.</translation>
+        </message>
+    </context>
+    <context>
+        <name>LootBoard</name>
+        <message>
+            <source>Chest %1</source>
+            <translation>Ciste %1</translation>
+        </message>
+        <message>
+            <source>Choose three cards</source>
+            <translation>Roghnaigh trí chárta</translation>
+        </message>
+        <message>
+            <source>Double</source>
+            <translation>Dúbailte</translation>
+        </message>
+        <message>
+            <source>Hide a trap in a chest.</source>
+            <translation>Folaigh gaiste i gciste.</translation>
+        </message>
+        <message>
+            <source>Inspect a chest privately.</source>
+            <translation>Scrúdaigh ciste faoi rún.</translation>
+        </message>
+        <message>
+            <source>Next player opens two chests.</source>
+            <translation>Osclaíonn an chéad imreoir eile dhá chiste.</translation>
+        </message>
+        <message>
+            <source>Open a chest or play one card first.</source>
+            <translation>Oscail ciste nó imir cárta ar dtús.</translation>
+        </message>
+        <message>
+            <source>Peek</source>
+            <translation>Féach</translation>
+        </message>
+        <message>
+            <source>Place a trap</source>
+            <translation>Socraigh gaiste</translation>
+        </message>
+        <message>
+            <source>Reverse</source>
+            <translation>Aisiompaigh</translation>
+        </message>
+        <message>
+            <source>Reverse the turn order.</source>
+            <translation>Athraigh treo na himeartha.</translation>
+        </message>
+        <message>
+            <source>Skip</source>
+            <translation>Scipeáil</translation>
+        </message>
+        <message>
+            <source>Skip your turn.</source>
+            <translation>Scipeáil do sheal.</translation>
+        </message>
+        <message>
+            <source>Trap</source>
+            <translation>Gaiste</translation>
+        </message>
+        <message>
+            <source>Safe</source>
+            <translation>Sábháilte</translation>
+        </message>
+        <message>
+            <source>Compass</source>
+            <translation>Compás</translation>
+        </message>
+        <message>
+            <source>Bluff</source>
+            <translation>Bob</translation>
+        </message>
+        <message>
+            <source>Trade</source>
+            <translation>Malartú</translation>
+        </message>
+        <message>
+            <source>Lantern</source>
+            <translation>Lóchrann</translation>
+        </message>
+        <message>
+            <source>Seal</source>
+            <translation>Séala</translation>
+        </message>
+        <message>
+            <source>Bribe</source>
+            <translation>Breab</translation>
+        </message>
+        <message>
+            <source>Ghost whisper</source>
+            <translation>Cogar taibhse</translation>
+        </message>
+        <message>
+            <source>Find the half with fewer traps. ↔ means equal.</source>
+            <translation>Taispeánann sé an leath le níos lú gaistí. ↔ is ionann iad.</translation>
+        </message>
+        <message>
+            <source>Mark any chest with a public question mark.</source>
+            <translation>Cuir comhartha ceiste ar chófra le feiceáil ag cách.</translation>
+        </message>
+        <message>
+            <source>Offer the next player a blind card swap.</source>
+            <translation>Tairg malartú dall cártaí don chéad imreoir eile.</translation>
+        </message>
+        <message>
+            <source>Count traps immediately left and right.</source>
+            <translation>Comhair na gaistí díreach ar chlé agus ar dheis.</translation>
+        </message>
+        <message>
+            <source>Lock a chest until your next turn.</source>
+            <translation>Cuir cófra faoi ghlas go dtí do chéad seal eile.</translation>
+        </message>
+        <message>
+            <source>Pay one treasure. The next player opens first.</source>
+            <translation>Íoc taisce amháin. Osclaíonn an chéad duine eile ar dtús.</translation>
+        </message>
+        <message>
+            <source>An eliminated player can suggest a chest.</source>
+            <translation>Is féidir le himreoir atá amuigh cófra a mholadh.</translation>
+        </message>
+        <message>
+            <source>New chests appear when only traps remain.</source>
+            <translation>Tagann cófraí nua nuair nach bhfuil fágtha ach gaistí.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PartyBoard</name>
+        <message>
+            <source>Choose the secret word</source>
+            <translation>Roghnaigh an focal rúnda</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Glan</translation>
+        </message>
+        <message>
+            <source>Guess the drawing</source>
+            <translation>Tomhais an líníocht</translation>
+        </message>
+        <message>
+            <source>Letter or word</source>
+            <translation>Litir nó focal</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelicBoard</name>
+        <message>
+            <source>Bring two relics home</source>
+            <translation>Tabhair dhá iarsma abhaile</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConvoyBoard</name>
+        <message>
+            <source>Position your ships</source>
+            <translation>Cuir do longa ina n-áit</translation>
+        </message>
+        <message>
+            <source>Sonar</source>
+            <translation>Sonar</translation>
+        </message>
+        <message>
+            <source>Shield</source>
+            <translation>Sciath</translation>
+        </message>
+        <message>
+            <source>Decoy</source>
+            <translation>Mealladh</translation>
+        </message>
+        <message>
+            <source>One order per round</source>
+            <translation>Ordú amháin sa bhabhta</translation>
+        </message>
+        <message>
+            <source>Sink the enemy fleet</source>
+            <translation>Cuir cabhlach an namhad go tóin poill</translation>
+        </message>
+        <message>
+            <source>Ship in a neighbouring cell</source>
+            <translation>Long i gcearnóg in aice láimhe</translation>
+        </message>
+        <message>
+            <source>Sonar guides one allied shot</source>
+            <translation>Treoraíonn sónar urchar amháin ó chomhghleacaí</translation>
+        </message>
+        <message>
+            <source>Intact ship sections and decoys</source>
+            <translation>Codanna slána de longa agus mealltaí</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArcadeInfo</name>
+        <message>
+            <source>Fog Convoy</source>
+            <translation>Conbhua sa cheo</translation>
+        </message>
+        <message>
+            <source>Hold the core</source>
+            <translation>Coinnigh an croí</translation>
+        </message>
+        <message>
+            <source>Escort</source>
+            <translation>Coimhdeacht</translation>
+        </message>
+        <message>
+            <source>Control point</source>
+            <translation>Pointe rialaithe</translation>
+        </message>
+        <message>
+            <source>Team hints</source>
+            <translation>Leideanna foirne</translation>
+        </message>
+        <message>
+            <source>Sketch relay</source>
+            <translation>Sealaíocht líníochta</translation>
+        </message>
+        <message>
+            <source>Flipbook</source>
+            <translation>Leabhar smeach</translation>
+        </message>
+        <message>
+            <source>Radio code</source>
+            <translation>Cód raidió</translation>
+        </message>
+        <message>
+            <source>Stormbridge</source>
+            <translation>Droichead na Stoirme</translation>
+        </message>
+        <message>
+            <source>Echoes</source>
+            <translation>Macalla</translation>
+        </message>
+        <message>
+            <source>Arcade</source>
+            <translation>Cluichí</translation>
+        </message>
+        <message>
+            <source>Cloudwatch</source>
+            <translation>Garda na Scamall</translation>
+        </message>
+        <message>
+            <source>Duskwood</source>
+            <translation>Coill an Chlapsholais</translation>
+        </message>
+        <message>
+            <source>Island Realms</source>
+            <translation>Ríochtaí Oileáin</translation>
+        </message>
+        <message>
+            <source>Sleeping Treasure</source>
+            <translation>Taisce ina Codladh</translation>
+        </message>
+        <message>
+            <source>Tangletrail</source>
+            <translation>Conair Chasta</translation>
+        </message>
+        <message>
+            <source>Neon Tag</source>
+            <translation>Tóraíocht Neoin</translation>
+        </message>
+        <message>
+            <source>Relic Hunt</source>
+            <translation>Seilg Iarsmaí</translation>
+        </message>
+        <message>
+            <source>Word Rescue</source>
+            <translation>Sábháil an Focal</translation>
+        </message>
+        <message>
+            <source>Quick Sketch</source>
+            <translation>Sceitse Tapa</translation>
+        </message>
+        <message>
+            <source>Loop hunt</source>
+            <translation>Seilg lúibe</translation>
+        </message>
+        <message>
+            <source>Territory</source>
+            <translation>Críoch</translation>
+        </message>
+        <message>
+            <source>Shedding</source>
+            <translation>Feannadh</translation>
+        </message>
+        <message>
+            <source>Relay</source>
+            <translation>Sealaíocht</translation>
+        </message>
+        <message>
+            <source>Bounty</source>
+            <translation>Luaíocht</translation>
+        </message>
+        <message>
+            <source>Symbiosis</source>
+            <translation>Siombóis</translation>
+        </message>
+        <message>
+            <source>Spark Grove</source>
+            <translation>Garrán na Splanc</translation>
+        </message>
+    </context>
+    <context>
+        <name>StormBoard</name>
+        <message>
+            <source>Drag a unit onto a bridge</source>
+            <translation>Tarraing aonad ar dhroichead</translation>
+        </message>
+    </context>
+    <context>
+        <name>EchoBoard</name>
+        <message>
+            <source>Guard</source>
+            <translation>Garda</translation>
+        </message>
+        <message>
+            <source>Scout</source>
+            <translation>Scoltacha</translation>
+        </message>
+        <message>
+            <source>Medic</source>
+            <translation>leighis</translation>
+        </message>
+        <message>
+            <source>Technician</source>
+            <translation>Teicneoir</translation>
+        </message>
+        <message>
+            <source>Archive</source>
+            <translation>Cartlann</translation>
+        </message>
+        <message>
+            <source>Supplies</source>
+            <translation>Soláthairtí</translation>
+        </message>
+        <message>
+            <source>Rest</source>
+            <translation>An chuid eile</translation>
+        </message>
+        <message>
+            <source>Filters are clean</source>
+            <translation>Tá na scagairí glan</translation>
+        </message>
+        <message>
+            <source>High readings inside</source>
+            <translation>Léamha arda istigh</translation>
+        </message>
+        <message>
+            <source>Warnings from our transmitter</source>
+            <translation>Rabhaidh ónár tarchuradóir</translation>
+        </message>
+        <message>
+            <source>Yesterday’s ferry ticket</source>
+            <translation>Ticéad farantóireachta inné</translation>
+        </message>
+        <message>
+            <source>Fresh ropes under the bridge</source>
+            <translation>Rópaí úra faoin droichead</translation>
+        </message>
+        <message>
+            <source>Siren is a docking signal</source>
+            <translation>Is comhartha Á Siren é</translation>
+        </message>
+        <message>
+            <source>Plants match lab samples</source>
+            <translation>Meaitseálann plandaí samplaí saotharlainne</translation>
+        </message>
+        <message>
+            <source>Flowers contain an antidote</source>
+            <translation>Bláthanna go bhfuil an antidote</translation>
+        </message>
+        <message>
+            <source>First bloom opened the airlock</source>
+            <translation>An Chéad bhláth oscail an airlock</translation>
+        </message>
+        <message>
+            <source>Bunker</source>
+            <translation>Buncair</translation>
+        </message>
+        <message>
+            <source>Sector %1</source>
+            <translation>Earnáil % 1 %1</translation>
+        </message>
+        <message>
+            <source>Choose the last use of power</source>
+            <translation>Conas a úsáidfimid an chumhacht atá fágtha?</translation>
+        </message>
+        <message>
+            <source>Reverse airflow</source>
+            <translation>Aisiompaigh an sruth aeir</translation>
+        </message>
+        <message>
+            <source>Answer the signal</source>
+            <translation>Freagair an comhartha</translation>
+        </message>
+        <message>
+            <source>Supply the lab</source>
+            <translation>Soláthair an tsaotharlann</translation>
+        </message>
+        <message>
+            <source>Start the train</source>
+            <translation>Cuir an traein ar siúl</translation>
+        </message>
+        <message>
+            <source>The rails are still warm</source>
+            <translation>Tá na ráillí fós te</translation>
+        </message>
+        <message>
+            <source>Voices on platform 3</source>
+            <translation>Guthanna ar ardán 3</translation>
+        </message>
+        <message>
+            <source>The last train never left</source>
+            <translation>Níor imigh an traein dheireanach riamh</translation>
+        </message>
+        <message>
+            <source>Two clues agree</source>
+            <translation>Tagann dhá leid le chéile</translation>
+        </message>
+        <message>
+            <source>Power the archive</source>
+            <translation>Cuir an chumhacht ar siúl sa chartlann</translation>
+        </message>
+        <message>
+            <source>Rescue</source>
+            <translation>Tarrtháil</translation>
+        </message>
+        <message>
+            <source>Garden</source>
+            <translation>Gairdín</translation>
+        </message>
+        <message>
+            <source>Clinic</source>
+            <translation>Clinic</translation>
+        </message>
+        <message>
+            <source>Antenna</source>
+            <translation>Aeróg</translation>
+        </message>
+        <message>
+            <source>Pack</source>
+            <translation>Mála</translation>
+        </message>
+        <message>
+            <source>Medkit</source>
+            <translation>Garchabhair</translation>
+        </message>
+        <message>
+            <source>Visor</source>
+            <translation>Scáthlán</translation>
+        </message>
+        <message>
+            <source>Gloves</source>
+            <translation>Lámhainní</translation>
+        </message>
+        <message>
+            <source>Dog · 2 less damage on the first visit</source>
+            <translation>Madra · 2 phointe níos lú damáiste ar an gcéad chuairt</translation>
+        </message>
+        <message>
+            <source>Drone · protects skipped sites</source>
+            <translation>Drón · cosnaíonn sé áiteanna a scipeáladh</translation>
+        </message>
+        <message>
+            <source>Guide · one fewer relay</source>
+            <translation>Treoraí · athsheachadán amháin níos lú ag teastáil</translation>
+        </message>
+        <message>
+            <source>Help</source>
+            <translation>Cabhraigh</translation>
+        </message>
+        <message>
+            <source>Evacuate survivors</source>
+            <translation>Aslonnaigh na marthanóirí</translation>
+        </message>
+        <message>
+            <source>Find a cure</source>
+            <translation>Aimsigh leigheas</translation>
+        </message>
+        <message>
+            <source>Restore the water supply</source>
+            <translation>Athchóirigh an soláthar uisce</translation>
+        </message>
+        <message>
+            <source>Rebuild the bunker</source>
+            <translation>Atóg an buncar</translation>
+        </message>
+        <message>
+            <source>Rescue a group at SOS</source>
+            <translation>Tarrtháil grúpa ag SOS</translation>
+        </message>
+        <message>
+            <source>Visit the camp as a medic</source>
+            <translation>Tabhair cuairt ar an gcampa mar dhochtúir</translation>
+        </message>
+        <message>
+            <source>Bring supplies back to the bunker</source>
+            <translation>Tabhair soláthairtí ar ais go dtí an buncar</translation>
+        </message>
+        <message>
+            <source>Build a room in the bunker</source>
+            <translation>Tóg seomra sa bhuncar</translation>
+        </message>
+        <message>
+            <source>Tap the archive to collect a clue</source>
+            <translation>Tapáil an chartlann chun leid a fháil</translation>
+        </message>
+        <message>
+            <source>Bring three clues home</source>
+            <translation>Tabhair trí leid abhaile</translation>
+        </message>
+        <message>
+            <source>Rotate the cables to connect both ends</source>
+            <translation>Cas na cáblaí chun an dá cheann a cheangal</translation>
+        </message>
+        <message>
+            <source>Match the signal peaks</source>
+            <translation>Meaitseáil buaicphointí an chomhartha</translation>
+        </message>
+        <message>
+            <source>Avoid the red zones</source>
+            <translation>Seachain na criosanna dearga</translation>
+        </message>
+        <message>
+            <source>The danger was inside the bunker</source>
+            <translation>Bhí an baol istigh sa bhuncar</translation>
+        </message>
+        <message>
+            <source>The ferry came back for us</source>
+            <translation>Tháinig an bád farantóireachta ar ais ar ár son</translation>
+        </message>
+        <message>
+            <source>The flowers hold the cure</source>
+            <translation>Tá an leigheas sna bláthanna</translation>
+        </message>
+        <message>
+            <source>The last train is still here</source>
+            <translation>Tá an traein dheireanach fós anseo</translation>
+        </message>
+        <message>
+            <source>Everyone made it home</source>
+            <translation>Tháinig gach duine abhaile</translation>
+        </message>
+        <message>
+            <source>The shelter holds</source>
+            <translation>Tá an foscadh ag seasamh</translation>
+        </message>
+        <message>
+            <source>Clues</source>
+            <translation>Leideanna</translation>
+        </message>
+        <message>
+            <source>Relays</source>
+            <translation>Athsheachadáin</translation>
+        </message>
+        <message>
+            <source>Repairs</source>
+            <translation>Deisiúcháin</translation>
+        </message>
+        <message>
+            <source>Food is running out. What awaits us outside?</source>
+            <translation>Tá an bia ag rith amach. Cad atá romhainn amuigh?</translation>
+        </message>
+        <message>
+            <source>Repeat the flashes</source>
+            <translation>Déan na splancanna arís</translation>
+        </message>
+        <message>
+            <source>Light all lamps. Each switch flips its neighbors too.</source>
+            <translation>Las na lampaí go léir. Athraíonn gach lasc a lampa féin agus na lampaí in aice leis.</translation>
+        </message>
+        <message>
+            <source>Balance both sides</source>
+            <translation>Cothromaigh an dá thaobh</translation>
+        </message>
+        <message>
+            <source>Fox · find two rations at camp</source>
+            <translation>Sionnach · aimsíonn sé dhá chuid bia sa champa</translation>
+        </message>
+        <message>
+            <source>Archivist · clues take no space</source>
+            <translation>Cartlannaí · ní thógann leideanna spás</translation>
+        </message>
+        <message>
+            <source>Mechanic · no damage at relays</source>
+            <translation>Meicneoir · gan damáiste ag athsheachadáin</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameHelp</name>
+        <message>
+            <source>Rotate</source>
+            <translation>Rothlaigh</translation>
+        </message>
+        <message>
+            <source>Place four units across two lanes</source>
+            <translation>Cuir ceithre aonad ar dhá líne</translation>
+        </message>
+        <message>
+            <source>Battles run automatically</source>
+            <translation>Ritheann cathanna go huathoibríoch</translation>
+        </message>
+        <message>
+            <source>Destroy the enemy castle</source>
+            <translation>Scrios caisleán an namhad</translation>
+        </message>
+        <message>
+            <source>Ships follow your routes automatically</source>
+            <translation>Leanann longa do bhealaí go huathoibríoch</translation>
+        </message>
+        <message>
+            <source>Hold every island and defeat the last fleet</source>
+            <translation>Coinnigh gach oileán agus cloígh an cabhlach deiridh</translation>
+        </message>
+        <message>
+            <source>Build beside the path</source>
+            <translation>Tóg taobh leis an gcosán</translation>
+        </message>
+        <message>
+            <source>The wave starts when everyone is ready</source>
+            <translation>Tosaíonn an tonn nuair atá gach duine réidh</translation>
+        </message>
+        <message>
+            <source>One star, separate lives for each team</source>
+            <translation>Réalt amháin, saolta ar leith ag gach foireann</translation>
+        </message>
+        <message>
+            <source>Survivors move clockwise to the next team</source>
+            <translation>Téann na marthanóirí deiseal chuig an gcéad fhoireann eile</translation>
+        </message>
+        <message>
+            <source>Rival towers attack each other</source>
+            <translation>Ionsaíonn túir na gcéilí comhraic a chéile</translation>
+        </message>
+        <message>
+            <source>Last survivor wins</source>
+            <translation>Buaileann an duine deireanach a mhaireann</translation>
+        </message>
+        <message>
+            <source>Steer by dragging or using the arrow keys</source>
+            <translation>Stiúir le tarraingt nó leis na saigheadeochracha</translation>
+        </message>
+        <message>
+            <source>Collect fruit and avoid tails</source>
+            <translation>Bailigh torthaí agus seachain eireabaill</translation>
+        </message>
+        <message>
+            <source>Most points wins</source>
+            <translation>Buaitear leis na pointí is mó</translation>
+        </message>
+        <message>
+            <source>Move, aim and tap to tag</source>
+            <translation>Bog, dírigh agus tapáil chun céile comhraic a mharcáil</translation>
+        </message>
+        <message>
+            <source>Collect energy and heal allies</source>
+            <translation>Bailigh fuinneamh agus leigheas comhghuaillithe</translation>
+        </message>
+        <message>
+            <source>Extra steps and element changes cost mana</source>
+            <translation>Cosnaíonn céimeanna breise agus athrú dúile mana</translation>
+        </message>
+        <message>
+            <source>Choose a word for an opponent</source>
+            <translation>Roghnaigh focal do chéile comhraic</translation>
+        </message>
+        <message>
+            <source>Fewer mistakes earn more points</source>
+            <translation>Tugann níos lú botún níos mó pointí</translation>
+        </message>
+        <message>
+            <source>Draw while everyone else guesses</source>
+            <translation>Tarraing pictiúr agus na daoine eile ag tomhas</translation>
+        </message>
+        <message>
+            <source>Guess early for more points</source>
+            <translation>Tugann buille faoi thuairim luath níos mó pointí</translation>
+        </message>
+        <message>
+            <source>Highest team average wins</source>
+            <translation>Buaileann an fhoireann leis an meán is airde</translation>
+        </message>
+        <message>
+            <source>Hold the bridges to score</source>
+            <translation>Coinnigh na droichid le pointí a fháil</translation>
+        </message>
+        <message>
+            <source>Gold counts double</source>
+            <translation>Áirítear an droichead órga faoi dhó</translation>
+        </message>
+        <message>
+            <source>Complete the mission and solve the puzzle</source>
+            <translation>Cuir an misean i gcrích agus réitigh an puzal</translation>
+        </message>
+        <message>
+            <source>Two clues reveal the answer</source>
+            <translation>Nochtann dhá leid an freagra</translation>
+        </message>
+        <message>
+            <source>Last team standing or most points among survivors</source>
+            <translation>Buaileann an fhoireann dheireanach nó na marthanóirí leis na pointí is mó</translation>
+        </message>
+        <message>
+            <source>Take turns choosing tower bonuses. They stack. Skip for an automatic pick.</source>
+            <translation>Roghnaígí bónais túir ar bhonn uainíochta. Carnann siad. Má scipeálann tú, roghnóidh an cluiche.</translation>
+        </message>
+        <message>
+            <source>Match exits. Complete routes or surround land to recover guards.</source>
+            <translation>Ceangail na bealaí amach. Críochnaigh bealaí nó timpeallaigh talamh chun na gardaí a fháil ar ais.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GameExample</name>
+        <message>
+            <source>F_x</source>
+            <translation>S_onnach</translation>
+        </message>
+        <message>
+            <source>Enemy</source>
+            <translation>Namhaid</translation>
+        </message>
+        <message>
+            <source>Boss</source>
+            <translation>Ceannaire</translation>
+        </message>
+    </context>
+    <context>
+        <name>CrystalHealth</name>
+        <message>
+            <source>Crystal</source>
+            <translation>Criostal</translation>
+        </message>
+    </context>
+    <context>
+        <name>FrontierBoard</name>
+        <message>
+            <source>Rally point</source>
+            <translation>Pointe tionóil</translation>
+        </message>
+        <message>
+            <source>Frontier Realms</source>
+            <translation>Críocha na Teorann</translation>
+        </message>
+        <message>
+            <source>Castle</source>
+            <translation>Caisleán</translation>
+        </message>
+        <message>
+            <source>Barracks</source>
+            <translation>Beairic</translation>
+        </message>
+        <message>
+            <source>Stable</source>
+            <translation>Stábla</translation>
+        </message>
+        <message>
+            <source>Mill</source>
+            <translation>Muileann</translation>
+        </message>
+        <message>
+            <source>Tower</source>
+            <translation>Túr</translation>
+        </message>
+        <message>
+            <source>Worker</source>
+            <translation>Oibrí</translation>
+        </message>
+        <message>
+            <source>Soldier</source>
+            <translation>Saighdiúir</translation>
+        </message>
+        <message>
+            <source>Knight</source>
+            <translation>Ridire</translation>
+        </message>
+        <message>
+            <source>Army</source>
+            <translation>Arm</translation>
+        </message>
+        <message>
+            <source>Wood</source>
+            <translation>Adhmad</translation>
+        </message>
+        <message>
+            <source>Tap open ground to build</source>
+            <translation>Tapáil ar spás folamh chun tógáil</translation>
+        </message>
+        <message>
+            <source>Training or research</source>
+            <translation>Oiliúint nó taighde</translation>
+        </message>
+        <message>
+            <source>Select troops, then tap a destination</source>
+            <translation>Roghnaigh trúpaí agus tapáil an ceann scríbe</translation>
+        </message>
+        <message>
+            <source>Sawmill</source>
+            <translation>Muileann sábhadóireachta</translation>
+        </message>
+        <message>
+            <source>Forge</source>
+            <translation>Ceárta</translation>
+        </message>
+        <message>
+            <source>Mage tower</source>
+            <translation>Túr na ndraoithe</translation>
+        </message>
+        <message>
+            <source>Workshop</source>
+            <translation>Ceardlann</translation>
+        </message>
+        <message>
+            <source>Archer</source>
+            <translation>Saighdeoir</translation>
+        </message>
+        <message>
+            <source>Mage</source>
+            <translation>Draoi</translation>
+        </message>
+        <message>
+            <source>Healer</source>
+            <translation>Leigheasóir</translation>
+        </message>
+        <message>
+            <source>Catapult</source>
+            <translation>Crann tabhaill</translation>
+        </message>
+        <message>
+            <source>Statue</source>
+            <translation>Dealbh</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>Tuilleadh</translation>
+        </message>
+        <message>
+            <source>8 s without enemies</source>
+            <translation>8 s gan naimhde</translation>
+        </message>
+        <message>
+            <source>Keep a unit in the circle</source>
+            <translation>Coinnigh aonad sa chiorcal</translation>
+        </message>
+    </context>
+    <context>
+        <name>Studio</name>
+        <message>
+            <source>Pen</source>
+            <translation>Peann</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Líne</translation>
+        </message>
+        <message>
+            <source>Rectangle</source>
+            <translation>Dronuilleog</translation>
+        </message>
+        <message>
+            <source>Ellipse</source>
+            <translation>Éilips</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Téacs</translation>
+        </message>
+        <message>
+            <source>Eraser</source>
+            <translation>Scriosán</translation>
+        </message>
+        <message>
+            <source>Navy</source>
+            <translation>Dúghorm</translation>
+        </message>
+        <message>
+            <source>Blue</source>
+            <translation>Gorm</translation>
+        </message>
+        <message>
+            <source>Red</source>
+            <translation>Dearg</translation>
+        </message>
+        <message>
+            <source>Green</source>
+            <translation>Glas</translation>
+        </message>
+        <message>
+            <source>Purple</source>
+            <translation>Corcra</translation>
+        </message>
+        <message>
+            <source>Orange</source>
+            <translation>Oráiste</translation>
+        </message>
+        <message>
+            <source>Undo</source>
+            <translation>Cealaigh</translation>
+        </message>
+        <message>
+            <source>Pets</source>
+            <translation>Peataí</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Ar ais</translation>
+        </message>
+        <message>
+            <source>Share this address with everyone in this room?</source>
+            <translation>An bhfuil fonn ort an seoladh seo a roinnt le gach duine sa seomra seo?</translation>
+        </message>
+        <message>
+            <source>Reactions</source>
+            <translation>Freagairtí</translation>
+        </message>
+        <message>
+            <source>Objects</source>
+            <translation>Rudaí</translation>
+        </message>
+        <message>
+            <source>Rooms</source>
+            <translation>Seomraí</translation>
+        </message>
+        <message>
+            <source>Builders</source>
+            <translation>Tógálaithe</translation>
+        </message>
+        <message>
+            <source>Check room size, position and permissions</source>
+            <translation>Seiceáil méid an tseomra, an suíomh agus na ceadanna</translation>
+        </message>
+        <message>
+            <source>Matte</source>
+            <translation>Neamhlonrach</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>Mín</translation>
+        </message>
+        <message>
+            <source>Rough</source>
+            <translation>Garbh</translation>
+        </message>
+        <message>
+            <source>Glossy</source>
+            <translation>Snasta</translation>
+        </message>
+        <message>
+            <source>Previous picture</source>
+            <translation>An pictiúr roimhe seo</translation>
+        </message>
+        <message>
+            <source>Next picture</source>
+            <translation>An chéad phictiúr eile</translation>
+        </message>
+        <message>
+            <source>Random picture</source>
+            <translation>Pictiúr randamach</translation>
+        </message>
+    </context>
+    <context>
+        <name>StudioBuilder</name>
+        <message>
+            <source>Redo</source>
+            <translation>Athdhéan</translation>
+        </message>
+        <message>
+            <source>Select a spot</source>
+            <translation>Roghnaigh áit</translation>
+        </message>
+        <message>
+            <source>Floor</source>
+            <translation>Urlár</translation>
+        </message>
+        <message>
+            <source>Wall</source>
+            <translation>Balla</translation>
+        </message>
+        <message>
+            <source>On top</source>
+            <translation>Ar barr</translation>
+        </message>
+        <message>
+            <source>Rug</source>
+            <translation>Ruga</translation>
+        </message>
+        <message>
+            <source>Select area</source>
+            <translation>Roghnaigh limistéar</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunkenBoard</name>
+        <message>
+            <source>Ownership</source>
+            <translation>Úinéireacht</translation>
+        </message>
+        <message>
+            <source>Tile</source>
+            <translation>Tíl</translation>
+        </message>
+        <message>
+            <source>Region</source>
+            <translation>Réigiún</translation>
+        </message>
+        <message>
+            <source>Keep guard</source>
+            <translation>Coinnigh an garda</translation>
+        </message>
+        <message>
+            <source>Place guard</source>
+            <translation>Cuir garda ann</translation>
+        </message>
+        <message>
+            <source>Unclaimed</source>
+            <translation>Saor</translation>
         </message>
     </context>
 </TS>

@@ -2,16 +2,11 @@ FROM rust:1.100.1-slim-trixie@sha256:391b75c3f92c9be38199a8c5b93a4e05394f1b33e28
 
 FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS runtime
 
-# Keep this runtime list aligned with the Ubuntu installation instructions.
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    ca-certificates libssl3t64 libopus0 libsamplerate0 libpulse0 libsecret-1-0 \
-    libavcodec62 libavformat62 libavutil60 libswscale9 libswresample6 \
-    libqt6widgets6 libqt6quickcontrols2-6 libqt6sql6-sqlite \
-    qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript \
-    qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
-    qml6-module-qtquick-layouts qml6-module-qtquick-templates qml6-module-qtquick-window \
-    qml6-module-qtmultimedia qt6-image-formats-plugins qt6-translations-l10n \
-    qt6-qpa-plugins qt6-wayland fonts-noto-core fonts-noto-cjk libx11-6 libxi6 libxtst6 \
+# The Snap and the standalone build use the same native libraries. Only the
+# standalone test environment needs to provide its own desktop services.
+COPY cmake/linux-runtime.txt /tmp/linux-runtime.txt
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive xargs -a /tmp/linux-runtime.txt \
+    apt-get install -y --no-install-recommends dbus xdg-desktop-portal \
     && rm -rf /var/lib/apt/lists/*
 
 FROM runtime AS build
@@ -19,21 +14,26 @@ COPY --from=rust /usr/local/cargo /usr/local/cargo
 COPY --from=rust /usr/local/rustup /usr/local/rustup
 ENV PATH="/usr/local/cargo/bin:${PATH}" RUSTUP_HOME=/usr/local/rustup CARGO_HOME=/usr/local/cargo
 
-# Linux archives use the target distribution's QSQLITE runtime plugin rather
-# than bundling a second Qt runtime; the package smoke verifies create/reopen.
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    build-essential ccache clang llvm libclang-rt-dev cmake ninja-build meson pkg-config ca-certificates python3 git openssl mumble-server protobuf-compiler \
+    build-essential ccache clang llvm libclang-rt-dev cmake ninja-build meson pkg-config ca-certificates python3 python3-venv git openssl curl mumble-server protobuf-compiler \
     libssl-dev libopus-dev libsamplerate0-dev libpulse-dev libsecret-1-dev \
-    libproxy-dev libkrb5-dev libsctp-dev libpsl-dev libzstd-dev \
-    libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev \
-    qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev \
-    qt6-multimedia-dev qt6-shadertools-dev qt6-svg-private-dev qt6-tools-dev qt6-l10n-tools \
-    qt6-image-formats-plugins qt6-translations-l10n libqt6sql6-sqlite \
-    fonts-noto-core fonts-noto-cjk libfontconfig-dev \
-    libx11-dev libxi-dev libxtst-dev xvfb xauth openbox dbus gnome-keyring pulseaudio pulseaudio-utils \
+    libfontconfig-dev libgl-dev libegl-dev libopengl-dev libvulkan-dev libdbus-1-dev \
+    libxkbcommon-dev libxkbcommon-x11-dev libx11-xcb-dev libva-dev libvdpau-dev \
+    libx11-dev libxi-dev libxtst-dev xvfb xauth openbox gnome-keyring pulseaudio pulseaudio-utils \
     pipewire pipewire-pulse wireplumber sway xdg-desktop-portal \
     libpipewire-0.3-dev libwayland-dev wayland-protocols libinih-dev libgbm-dev libdrm-dev libsystemd-dev \
+    patchelf nasm xz-utils \
     && rm -rf /var/lib/apt/lists/*
+
+# Keep the kit in the build image, including for the separate discovery probes.
+# Use the same release manifest and aqt revision as the other desktop builds.
+COPY cmake/source_archives.json /tmp/qt-sources.json
+COPY tests/linux-qt.sh /tmp/linux-qt.sh
+RUN python3 -m venv /opt/aqt \
+    && /opt/aqt/bin/pip install --disable-pip-version-check 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4' \
+    && AQT=/opt/aqt/bin/aqt sh /tmp/linux-qt.sh /tmp/qt-sources.json /opt/squad-qt \
+    && rm -f /tmp/qt-sources.json /tmp/linux-qt.sh
+ENV CMAKE_PREFIX_PATH=/opt/squad-qt/sdk SQUADSPEAK_QT_ROOT=/opt/squad-qt/sdk
 
 # The distro's wlr 0.8.1 maps unreadable buffers with PipeWire 1.6 and crashes
 # capture clients. Pin the upstream release containing the buffer-flags fix.

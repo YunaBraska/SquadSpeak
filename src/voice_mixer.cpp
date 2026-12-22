@@ -417,8 +417,8 @@ double VoiceMixer::playbackLevel(const QString& peer, qint64 now) const {
     return found->second.level;
 }
 VoiceMixer& VoiceMixer::setGain(const QString& peer, double gain) {
-    if (peer.isEmpty() || !std::isfinite(gain) || gain < 0 || gain > 2)
-        throw std::invalid_argument(QT_TRANSLATE_NOOP("AudioModel", "Participant gain must be between 0 and 2"));
+    if (peer.isEmpty() || !validGain(gain))
+        throw std::invalid_argument(QT_TRANSLATE_NOOP("AudioModel", "Participant volume must be between 0 and 5"));
     gains_.insert(peer, gain);
     if (streams_.contains(peer)) streams_.at(peer).gain = gain;
     return *this;

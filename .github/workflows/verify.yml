@@ -62,7 +62,8 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      - id: date
+      - name: "🗓️ Resolve app version"
+        id: date
         uses: YunaBraska/YunaBraska/.github/actions/app-version@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
         with:
           version: ${{ inputs.planned_version }}
@@ -112,7 +113,8 @@ jobs:
           MACOS_DISTRIBUTION_READY: ${{ secrets.MACOS_SIGNING_CERTIFICATE != '' && secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD != '' && secrets.MACOS_NOTARY_KEY != '' && secrets.MACOS_NOTARY_KEY_ID != '' && secrets.MACOS_NOTARY_ISSUER_ID != '' }}
           UPDATE_PUBLIC_KEY: ${{ vars.SQUADSPEAK_UPDATE_PUBLIC_KEY }}
           UPDATE_PRIVATE_KEY: ${{ secrets.SQUADSPEAK_UPDATE_PRIVATE_KEY }}
-      - id: sdk
+      - name: "🧰 Read Qt version"
+        id: sdk
         run: jq -er '"qt_version=" + .qt_version' cmake/source_archives.json >> "$GITHUB_OUTPUT"
       - name: "🛡️ Validate Workflows"
         shell: sh
@@ -156,6 +158,7 @@ jobs:
         run: git diff --exit-code
 
   linux:
+    name: "🐧 Linux"
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' && needs.prepare.outputs.release_mode != 'preflight' }}
     strategy:
@@ -177,22 +180,19 @@ jobs:
       runner: ${{ matrix.runner }}
       mode: ${{ matrix.mode }}
       dockerfile: tests/linux.Dockerfile
-      context: tests
+      context: .
       image: squadspeak-ci
       cache_dependencies: ${{ matrix.mode == 'release' }}
-      cache_inputs: '["tests/linux-ci.sh", "cmake/Dependencies.cmake", "cmake/AudioProcessing.cmake", "cmake/Media.cmake", "cmake/Updates.cmake", "cmake/*.patch", "cmake/source_archives.json", "src/teamspeak_bridge/Cargo.lock", "rust-toolchain.toml", "cmake/TeamSpeak.cmake"]'
+      cache_inputs: '["tests/linux-ci.sh", "tests/linux-qt.sh", "tests/linux.Dockerfile", "cmake/linux-runtime.txt", "cmake/Dependencies.cmake", "cmake/AudioProcessing.cmake", "cmake/Media.cmake", "cmake/Updates.cmake", "cmake/*.patch", "cmake/source_archives.json", "src/teamspeak_bridge/Cargo.lock", "rust-toolchain.toml", "cmake/TeamSpeak.cmake"]'
       dependency_cache_paths: |
         build/native-cache/teamspeak
         build/native-cache/cargo-cache
         build/native-cache/_deps/qt_capture-*
         build/native-cache/_deps/qt_qml-*
-        build/native-cache/_deps/qt_network-*
         build/native-cache/qt-capture
         build/native-cache/qt-qml
-        build/native-cache/qt-network
         build/native-cache/squad_qt_capture_build-prefix
         build/native-cache/squad_qt_qml_build-prefix
-        build/native-cache/squad_qt_network_build-prefix
       build_command: |
         set -eu
         mkdir -p build/ci build/compiler-cache build/native-cache
@@ -214,7 +214,7 @@ jobs:
         set -eu
         if test "$BUILD_MODE" = release; then
           docker buildx build --target runtime --load --tag native-ci:runtime \
-            --cache-from "type=gha,scope=linux-$RUNNER_ARCH" --file tests/linux.Dockerfile tests
+            --cache-from "type=gha,scope=linux-$RUNNER_ARCH" --file tests/linux.Dockerfile .
           docker run --rm --init --user "$(id -u):$(id -g)" \
             --mount "type=bind,src=$PWD,dst=/source,readonly" \
             --mount "type=bind,src=$PWD/build/ci,dst=/output,readonly" \
@@ -230,6 +230,7 @@ jobs:
         !build/ci/squadspeak-linux-*.tar.gz
 
   macos:
+    name: "🍎 macOS"
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' }}
     uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
@@ -290,6 +291,7 @@ jobs:
       UPDATE_PRIVATE_KEY: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.SQUADSPEAK_UPDATE_PRIVATE_KEY || '' }}
 
   windows:
+    name: "🪟 ${{ inputs.windows_store_version && 'Store' || 'Desktop' }}"
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.release_mode != 'preflight' }}
     uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a

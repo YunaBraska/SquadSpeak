@@ -7,7 +7,9 @@ if (german) {
     document.querySelector("h1").textContent = "Raumeinladung";
     document.title = "SquadSpeak · Raumeinladung";
     element("open").textContent = "SquadSpeak öffnen";
-    if (element("compatibility")) element("compatibility").textContent = "Raumlinks funktionieren derzeit nur mit der Testversion.";
+    const compatibility = element("compatibility");
+    compatibility.textContent = compatibility.dataset.de;
+    compatibility.lang = "de";
     element("install").textContent = "SquadSpeak herunterladen";
     element("manual").firstChild.textContent = "Einladung";
 }

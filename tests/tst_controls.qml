@@ -65,6 +65,17 @@ Item {
         function cleanup() {
             fixtures.cancelNotifications()
         }
+        function test_quietRunRejectsPlaybackBeforeOpeningADevice() {
+            if (deviceAudioTests) return
+            // The test build mutes QSoundEffect. Even a muted stream must be rejected.
+            verify(!fixtures.previewOutput(.01,false,false).accepted)
+            verify(!fixtures.playEvent("message",false))
+            verify(!audio.testOutput())
+            verify(!audio.start())
+            verify(!fixtures.setAudioVoiceState(true,true))
+            verify(!audio.running)
+            if (Qt.platform.os==="osx") compare(fixtures.nativeAudioOutputRunning(),0)
+        }
         function test_sliderFeedbackFollowsCompletedUserEdits() {
             verify(editFinished.valid)
             const control = findChild(editor, "valueControl")
@@ -113,8 +124,8 @@ Item {
                     verify(session.setMuted(microphoneMuted))
                     for (const kind of ["join", "memberJoin", "leave", "memberLeave", "kick", "ban", "message", "announcement", "request", "accepted", "rejected", "start", "quit"]) {
                         fixtures.cancelNotifications()
-                        compare(fixtures.playEvent(kind, false), audio.outputAvailable, kind)
-                        compare(fixtures.playEvent(kind, true), audio.outputAvailable, kind + " remains audible while voice is muted")
+                        compare(fixtures.playEvent(kind, false), (audio.outputAvailable && deviceAudioTests), kind)
+                        compare(fixtures.playEvent(kind, true), (audio.outputAvailable && deviceAudioTests), kind + " remains audible while voice is muted")
                     }
                 }
             } finally {
@@ -122,7 +133,7 @@ Item {
             }
             verify(!fixtures.playEvent("future-event", false))
             verify(!fixtures.playEvent("", false))
-            if (audio.outputAvailable) {
+            if (audio.outputAvailable && deviceAudioTests) {
                 const notificationVolume = audio.notificationVolume
                 verify(audio.setNotificationVolume(0))
                 verify(!fixtures.playEvent("message", false), "Zero notification volume suppresses every app cue")
@@ -136,8 +147,98 @@ Item {
             }
         }
 
+        function test_officeCuesAreLocalQuietAndYieldToMessages() {
+            if (!deviceAudioTests || !audio.outputAvailable) skip("Requires device audio")
+            const volume=audio.notificationVolume
+            try {
+                fixtures.cancelNotifications()
+                notifications.clear(); notificationsFinished.clear()
+                verify(audio.setNotificationVolume(.01))
+                verify(!audio.playOfficeCue("game-win",.3))
+                verify(!audio.playOfficeCue("office-rain",0))
+                verify(!audio.playOfficeCue("office-door",1.01))
+                verify(audio.playOfficeCue("office-rain",.25))
+                verify(!audio.playOfficeCue("office-purr",.25))
+                verify(fixtures.playEvent("message",false))
+                tryVerify(()=>notifications.signalArguments.some(args=>args[0]==="message" && args[1]==="tone"),1200)
+                verify(!audio.playOfficeCue("office-jump",.25))
+                tryCompare(notificationsFinished,"count",1,5000)
+                compare(notifications.signalArguments.map(args=>args[0]+"/"+args[1]),
+                        ["office-rain/tone","office-rain/finished","message/tone","message/finished"])
+                verify(!audio.running)
+            } finally {
+                fixtures.cancelNotifications()
+                audio.setNotificationVolume(volume)
+            }
+        }
+
+        function test_resultMusicCannotComeLateAfterAChatNotice() {
+            if (!deviceAudioTests || !audio.outputAvailable) skip("Requires device audio")
+            verify(fixtures.playEvent("message",false))
+            for (const kind of ["game-win","game-triumph","game-draw","game-end"])
+                verify(!fixtures.playEvent(kind,false))
+            verify(!fixtures.playEvent("game-../office-door",false))
+        }
+
+        function test_musicYieldsToMessagesAndCannotOutliveANewRound() {
+            if (!deviceAudioTests || !audio.outputAvailable) skip("Requires device audio")
+            for (const next of ["message","game-start"]) {
+                fixtures.cancelNotifications()
+                notifications.clear()
+                notificationsFinished.clear()
+                verify(fixtures.playEvent("game-win", false))
+                verify(!fixtures.playEvent("game-bolt", false))
+                verify(fixtures.playEvent(next, false))
+                tryVerify(()=>notifications.signalArguments.some(args=>args[0]===next && args[1]==="tone"), 400)
+                tryCompare(notificationsFinished,"count",1,2500)
+                compare(notifications.signalArguments.map(args=>args[0]+"/"+args[1]),
+                        ["game-win/tone","game-win/finished",next+"/tone",next+"/finished"])
+            }
+        }
+
+        function test_crystalCutsThroughAVolleyButNotThroughChat() {
+            if (!deviceAudioTests || !audio.outputAvailable) skip("Requires device audio")
+            notifications.clear()
+            notificationsFinished.clear()
+            verify(fixtures.playEvent("game-wind",false))
+            verify(fixtures.playEvent("game-crystal",false))
+            verify(!fixtures.playEvent("game-crystal",false))
+            tryCompare(notificationsFinished,"count",1,2500)
+            compare(notifications.signalArguments.map(args=>args[0]+"/"+args[1]),
+                    ["game-wind/tone","game-wind/finished","game-crystal/tone","game-crystal/finished"])
+            verify(fixtures.playEvent("message",false))
+            verify(!fixtures.playEvent("game-crystal",false))
+        }
+
+        function test_gameSoundsNeverQueueBehindNotifications() {
+            if (!deviceAudioTests || !audio.outputAvailable) skip("Requires device audio")
+            const volume = audio.notificationVolume
+            try {
+                verify(audio.setNotificationVolume(0.01))
+                for (const kind of ["game-frost", "game-fire", "game-bolt", "game-wind", "game-mist", "game-sprout", "piece-fire"]) {
+                    fixtures.cancelNotifications()
+                    notifications.clear(); notificationsFinished.clear()
+                    verify(fixtures.playEvent(kind, false), kind)
+                    verify(!fixtures.playEvent(kind, false), "A volley must not queue more tones")
+                    verify(fixtures.playEvent("message", false), "A volley cannot suppress notifications")
+                    tryCompare(notificationsFinished, "count", 1, 5000)
+                    compare(audio.outputStatus, "", kind)
+                    compare(notifications.signalArguments.map(args=>args[0]+"/"+args[1]),
+                            [kind+"/tone",kind+"/finished","message/tone","message/finished"])
+                    verify(fixtures.playEvent("message", false))
+                    verify(!fixtures.playEvent(kind, false), "Skip shots during notifications")
+                }
+                fixtures.cancelNotifications()
+                verify(audio.setNotificationVolume(0))
+                verify(!fixtures.playEvent("game-bolt", false))
+            } finally {
+                fixtures.cancelNotifications()
+                verify(audio.setNotificationVolume(volume))
+            }
+        }
+
         function test_notificationBurstsPlayInOrderWithoutInterrupting() {
-            if (!audio.outputAvailable) return
+            if (!deviceAudioTests || !audio.outputAvailable) skip("Requires device audio")
             const volume = audio.notificationVolume
             const readBot = audio.readBotMessages
             try {
@@ -180,7 +281,7 @@ Item {
                     for (const muted of [false, true]) {
                         for (const sessionAudio of [false, true]) {
                             const result = fixtures.previewOutput(volume, muted, sessionAudio)
-                            compare(result.accepted, audio.outputAvailable && !(muted && sessionAudio) && volume > 0 && volume <= 1)
+                            compare(result.accepted, deviceAudioTests && audio.outputAvailable && !(muted && sessionAudio) && volume > 0 && volume <= 1)
                             verify(!result.testing, "Slider feedback does not enter microphone test mode")
                             verify(!result.capturing, "Slider feedback must not start the microphone")
                         }

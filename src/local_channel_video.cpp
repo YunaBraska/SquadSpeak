@@ -37,7 +37,7 @@ bool LocalChannel::screenBusy(const Client* receiver, const LocalChannel* sender
 }
 
 bool LocalChannel::setScreenSharing(bool active) {
-    if (active && (!hosting() || hostOnly_)) return setStatus(tr("Channel unavailable"), false);
+    if (active && (!hosting() || hostOnly_)) return setStatus(tr("Room unavailable"), false);
     if (screenSharing_ == active) return true;
     if (active && screenBusy(nullptr, this))
         return setStatus(QCoreApplication::translate("ScreenShare", "Close a video view before opening another stream."), false);

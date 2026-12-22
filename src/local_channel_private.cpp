@@ -119,6 +119,7 @@ QVariantList LocalChannel::privateChats() const {
 
 bool LocalChannel::canPrivateChat(const QString& host, const QString& peer) const {
     if (remoteMode()) {
+        if (host==remoteView_.value("chatHostId") && remoteView_.value("recipients").toStringList().contains(peer)) return true;
         const auto entries = remoteView_.value("privateChats").toList();
         const auto channels = remoteView_.value("channels").toList();
         QString device;

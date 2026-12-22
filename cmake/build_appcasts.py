@@ -39,7 +39,7 @@ def public_key(value: str) -> str:
     return value
 
 
-def verify_archive(archive: pathlib.Path, expected_key: str, version: str):
+def verify_archive(archive: pathlib.Path, expected_key: str, version: str) -> str:
     try:
         with zipfile.ZipFile(archive) as bundle:
             metadata = plistlib.loads(bundle.read("squadspeak.app/Contents/Info.plist"))
@@ -52,6 +52,10 @@ def verify_archive(archive: pathlib.Path, expected_key: str, version: str):
     embedded = metadata.get("SUPublicEDKey")
     if not isinstance(embedded, str) or public_key(embedded) != expected_key:
         raise ValueError(f"archive SUPublicEDKey does not match signing key: {archive}")
+    minimum = metadata.get("LSMinimumSystemVersion")
+    if not isinstance(minimum, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,2}", minimum):
+        raise ValueError(f"invalid LSMinimumSystemVersion in {archive}")
+    return minimum
 
 
 def make_feed(version: str, repository: str, architecture: str,
@@ -68,7 +72,7 @@ def make_feed(version: str, repository: str, architecture: str,
         raise ValueError(f"archive name must be {expected_name}")
     if not archive.is_file() or archive.stat().st_size <= 0:
         raise ValueError(f"archive is missing or empty: {archive}")
-    verify_archive(archive, expected_public_key, version)
+    minimum = verify_archive(archive, expected_public_key, version)
     signature_value = signature(archive_signature)
     root = ET.Element("rss", {"version": "2.0"})
     channel = ET.SubElement(root, "channel")
@@ -79,7 +83,7 @@ def make_feed(version: str, repository: str, architecture: str,
     ET.SubElement(item, "title").text = f"SquadSpeak {version}"
     ET.SubElement(item, f"{{{SPARKLE}}}version").text = version
     ET.SubElement(item, f"{{{SPARKLE}}}shortVersionString").text = version
-    ET.SubElement(item, f"{{{SPARKLE}}}minimumSystemVersion").text = "13.0"
+    ET.SubElement(item, f"{{{SPARKLE}}}minimumSystemVersion").text = minimum
     # Test the original signed ZIP without uploading it or editing the app bundle.
     archive_root = ("http://127.0.0.1:8765" if preflight else
                     f"https://github.com/{repository}/releases/download/{version}")

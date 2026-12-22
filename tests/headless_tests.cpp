@@ -15,6 +15,7 @@
 #include <QProcessEnvironment>
 #include <QSignalSpy>
 #include <QScopeGuard>
+#include <QStandardPaths>
 #include <QHash>
 #include <QTemporaryDir>
 #include <QTest>
@@ -90,7 +91,10 @@ private slots:
 #ifdef Q_OS_MACOS
             // Delete only this test's item. Unlike reading the secret, the
             // system keychain utility supports cleanup across executables.
+            auto environment=QProcessEnvironment::systemEnvironment();
+            environment.remove("CFFIXED_USER_HOME");
             QProcess remove;
+            remove.setProcessEnvironment(environment);
             remove.start("/usr/bin/security", {"delete-generic-password", "-s", "SquadSpeak", "-a", slot});
             if (!remove.waitForFinished(5000) || remove.exitStatus() != QProcess::NormalExit
                 || (remove.exitCode() != 0 && (created || remove.exitCode() != 44))) {
@@ -98,6 +102,7 @@ private slots:
                 continue;
             }
             QProcess find;
+            find.setProcessEnvironment(environment);
             find.start("/usr/bin/security", {"find-generic-password", "-s", "SquadSpeak", "-a", slot});
             if (!find.waitForFinished(5000) || find.exitStatus() != QProcess::NormalExit || find.exitCode() != 44)
                 failures.append(slot + ": test identity remains in the keychain");
@@ -119,6 +124,81 @@ private slots:
         }
         QVERIFY2(failures.isEmpty(), qPrintable(failures.join('\n')));
     }
+#ifndef Q_OS_WIN
+    void ownerAdmitsInvitedGuestsFromTheRunningServer() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        VoiceSession ownerSession(directory.filePath("owner")), guestSession(directory.filePath("guest"));
+        QVERIFY(ownerSession.setUserName("Owner")); QVERIFY(guestSession.setUserName("Guest"));
+        LocalChannel owner(ownerSession,directory.filePath("owner.json"),TlsIdentity::create());
+        LocalChannel guest(guestSession,directory.filePath("guest.json"),TlsIdentity::create());
+        const auto port=configuredTestPort();
+        QVERIFY(port);
+        const auto endpoint=QString("127.0.0.1:%1").arg(port);
+        QProcess process;
+        process.start(executable_,{"--headless","--settings-file",directory.filePath("host"),
+            "--identity-file",directory.filePath("identity"),"--owner-id",owner.ownId(),
+            "--channel-name","Atrium","--port",QString::number(port),"--password","test-room-only"});
+        QVERIFY(process.waitForStarted());
+        auto stop=qScopeGuard([&]{
+            if (process.state()==QProcess::Running) {
+                process.write("{\"command\":\"quit\"}\n");
+                if (!process.waitForFinished(6000)) { process.kill(); process.waitForFinished(); }
+            }
+        });
+        QJsonObject status;
+        QElapsedTimer startup;
+        startup.start();
+        while (process.state()==QProcess::Running && startup.elapsed()<15000 && !status["hosting"].toBool()) {
+            process.write("{\"command\":\"status\"}\n");
+            QTRY_VERIFY_WITH_TIMEOUT(process.canReadLine() || process.state()==QProcess::NotRunning,5000);
+            status=QJsonDocument::fromJson(process.readLine()).object()["data"].toObject();
+            if (!status["hosting"].toBool()) QTest::qWait(100);
+        }
+        QVERIFY2(status["hosting"].toBool(),process.state()==QProcess::Running?"Host not ready":process.readAllStandardError().constData());
+        const auto id=status["channelId"].toString();
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(([&]{QTcpSocket probe;probe.connectToHost(QHostAddress::LocalHost,port);return probe.waitForConnected(250);})(),10000);
+        QVERIFY(owner.joinAddress(endpoint));
+        QTRY_VERIFY_WITH_TIMEOUT(owner.roomManagement(id).value("owner").toBool(),12000);
+        QVERIFY(owner.manageRoom(id,"dyndns","office.example.org"));
+        QTRY_COMPARE(owner.roomManagement(id).value("dyndns").toString(),"office.example.org");
+        QVERIFY(owner.manageRoom(id,"meeting"));
+        QTRY_VERIFY(!owner.roomManagement(id).value("token").toString().isEmpty());
+        const auto link=owner.roomInvitation(id,{endpoint,QString("[::1]:%1").arg(port)})["meeting"].toString();
+        QVERIFY(link.startsWith("https://"));
+        QVERIFY(guest.joinAddress(link));
+        QTRY_COMPARE(owner.requests().size(),1);
+        QVERIFY(!guest.joined() && !guest.passwordRequired());
+        QVERIFY(owner.manageRoom(id,"approve",guest.ownId()));
+        QTRY_VERIFY(guest.joined());
+        QVERIFY(guest.roomManagement(id).isEmpty());
+        QVERIFY(owner.manageRoom(id,"grant:configure",guest.ownId()));
+        QTRY_VERIFY(guest.roomManagement(id).value("configure").toBool());
+        QVERIFY(guest.manageRoom(id,"rename","Workshop"));
+        QTRY_COMPARE(owner.roomManagement(id).value("name").toString(),"Workshop");
+        QVERIFY(!guest.manageRoom(id,"grant:radio",guest.ownId()));
+        QVERIFY(!guest.manageRoom(id,"admin",guest.ownId()));
+        QVERIFY(owner.manageRoom(id,"deny:configure",guest.ownId()));
+        QTRY_VERIFY(guest.roomManagement(id).isEmpty());
+        QVERIFY(!guest.manageRoom(id,"rename","No longer allowed"));
+        QVERIFY(owner.manageRoom(id,"admin",guest.ownId()));
+        QTRY_VERIFY(!guest.roomManagement(id).isEmpty());
+        QVERIFY(!guest.manageRoom(id,"delete",id));
+        QVERIFY(!guest.manageRoom(id,"dyndns","not-owner.example.org"));
+        QVERIFY(guest.manageRoom(id,"create","Courtyard"));
+        QTRY_COMPARE(guest.office().value("rooms").toList().size(),2);
+        QVERIFY(owner.manageRoom(id,"demote",guest.ownId()));
+        QTRY_VERIFY(guest.roomManagement(id).isEmpty());
+        QVERIFY(!guest.manageRoom(id,"create","Forbidden"));
+        QVERIFY(owner.manageRoom(id,"revoke"));
+        QTRY_VERIFY(owner.roomManagement(id).value("token").toString().isEmpty());
+        process.write("{\"command\":\"quit\"}\n");
+        QVERIFY(process.waitForFinished(10000));
+        QCOMPARE(process.exitCode(),0);
+    }
+#endif
+
     void commandLineHelpListsServerSettingsWithoutStartingServices() {
         QTemporaryDir directory;
         const auto profile = directory.filePath("server");
@@ -314,7 +394,7 @@ private slots:
         QTest::addColumn<QString>("suffix"); QTest::addColumn<QString>("expected"); QTest::addColumn<QByteArray>("contents");
         QTest::newRow("audio") << QString() << QString::fromUtf8("Audioeinstellungen konnten nicht gelesen werden") << QByteArray("[invalid");
         QTest::newRow("radio") << QString(".radio.json") << QString::fromUtf8("Gespeicherte Radiosender sind ungültig.") << QByteArray("{");
-        QTest::newRow("channel") << QString(".channel.json") << QString::fromUtf8("Ungültige gespeicherte Kanalberechtigungen.") << QByteArray("{");
+        QTest::newRow("channel") << QString(".channel.json") << QString::fromUtf8("Ungültige gespeicherte Raumberechtigungen.") << QByteArray("{");
     }
     void desktopStartupUsesSelectedLanguage() {
         QFETCH(QString, suffix); QFETCH(QString, expected); QFETCH(QByteArray, contents);
@@ -437,6 +517,195 @@ private slots:
         for (const auto* suffix : {"", ".instance.lock", ".channel.json", ".radio.json"})
             QVERIFY(!QFile::exists(profile + suffix));
     }
+#ifndef Q_OS_WIN
+    void defaultHeadlessUsesDesktopProfileLock() {
+        QProcess probe;
+        probe.start(QCoreApplication::applicationFilePath(), {"--test-default-profile"});
+        QVERIFY(probe.waitForFinished(5000));
+        QCOMPARE(probe.exitCode(), 0);
+        const auto profile = QString::fromUtf8(probe.readAllStandardOutput()).trimmed();
+        QVERIFY(profile.startsWith(processHome_.path() + '/'));
+        QVERIFY(QDir().mkpath(QFileInfo(profile).absolutePath()));
+        QLockFile desktop(profile + ".instance.lock");
+        QVERIFY(desktop.tryLock(0));
+        QTemporaryDir directory;
+        QProcess process;
+        auto environment = QProcessEnvironment::systemEnvironment();
+        environment.remove("SQUADSPEAK_SETTINGS_FILE");
+        environment.insert("QT_QPA_PLATFORM", "__headless_platform_must_not_load__");
+        process.setProcessEnvironment(environment);
+        // Failing identity input makes this test stop before opening services
+        // even if the implementation incorrectly chooses a separate profile.
+        process.start(executable_, {"--headless", "--identity-file", directory.filePath("missing/key")});
+        QVERIFY(process.waitForFinished(5000));
+        QCOMPARE(process.exitCode(), 1);
+        const auto diagnostic = process.readAllStandardError();
+        QVERIFY2(diagnostic.contains("profile is already running or cannot be locked"), diagnostic.constData());
+        QVERIFY(desktop.isLocked());
+        QVERIFY(!QFile::exists(profile + ".channel.json"));
+        QVERIFY(!QFile::exists(QFileInfo(profile).absoluteDir().filePath("server.channel.json")));
+    }
+
+    void defaultProfileConflictPreservesBothServers() {
+        QProcess probe;
+        probe.start(QCoreApplication::applicationFilePath(), {"--test-default-profile"});
+        QVERIFY(probe.waitForFinished(5000));
+        QCOMPARE(probe.exitCode(), 0);
+        const auto profile = QString::fromUtf8(probe.readAllStandardOutput()).trimmed();
+        QVERIFY(profile.startsWith(processHome_.path() + '/'));
+        const auto oldProfile = QFileInfo(profile).absoluteDir().filePath("server");
+        QVERIFY(QDir().mkpath(QFileInfo(profile).absolutePath()));
+        const auto files = {profile + ".channel.json", oldProfile + ".channel.json"};
+        auto cleanup = qScopeGuard([&] { for (const auto& path : files) QFile::remove(path); });
+        for (const auto& path : files) {
+            QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::NewOnly));
+            QVERIFY(file.write(path.toUtf8()) > 0);
+        }
+        QTemporaryDir directory;
+        QProcess process;
+        auto environment = QProcessEnvironment::systemEnvironment();
+        environment.remove("SQUADSPEAK_SETTINGS_FILE");
+        environment.insert("QT_QPA_PLATFORM", "__headless_platform_must_not_load__");
+        process.setProcessEnvironment(environment);
+        process.start(executable_, {"--headless", "--identity-file", directory.filePath("missing/key")});
+        QVERIFY(process.waitForFinished(5000));
+        QCOMPARE(process.exitCode(), 1);
+        const auto diagnostic = process.readAllStandardError();
+        QVERIFY2(diagnostic.contains("--settings-file"), diagnostic.constData());
+        for (const auto& path : files) {
+            QFile file(path); QVERIFY(file.open(QIODevice::ReadOnly));
+            QCOMPARE(file.readAll(), path.toUtf8());
+        }
+    }
+
+    void defaultServerReusesExistingProfile_data() {
+        QTest::addColumn<QString>("prefix");
+        QTest::addColumn<bool>("remoteControl");
+        QTest::newRow("shared-desktop-auto-join") << QString("audio.ini") << false;
+        QTest::newRow("shared-desktop-remote-control") << QString("audio.ini") << true;
+        QTest::newRow("legacy-headless-auto-join") << QString("server") << false;
+        QTest::newRow("legacy-headless-remote-control") << QString("server") << true;
+    }
+
+    void defaultServerReusesExistingProfile() {
+        QFETCH(QString, prefix);
+        QFETCH(bool, remoteControl);
+        QTemporaryDir home;
+        QVERIFY(home.isValid());
+        auto environment = QProcessEnvironment::systemEnvironment();
+#ifdef Q_OS_MACOS
+        environment.insert("CFFIXED_USER_HOME", home.path());
+#else
+        environment.insert("XDG_CONFIG_HOME", home.path());
+#endif
+        environment.remove("SQUADSPEAK_SETTINGS_FILE");
+        QProcess probe;
+        probe.setProcessEnvironment(environment);
+        environment.insert("QT_QPA_PLATFORM", "__headless_platform_must_not_load__");
+        probe.start(QCoreApplication::applicationFilePath(), {"--test-default-profile"});
+        QVERIFY(probe.waitForFinished(5000));
+        QCOMPARE(probe.exitCode(), 0);
+        const auto clientPath = QString::fromUtf8(probe.readAllStandardOutput()).trimmed();
+        QVERIFY(clientPath.startsWith(home.path() + '/'));
+        const auto folder = QFileInfo(clientPath).absoluteDir();
+        const auto profile = folder.filePath(prefix);
+        QVERIFY(QDir().mkpath(folder.absolutePath()));
+        for (const auto& path : {clientPath, clientPath + ".session.json"}) {
+            QFile personal(path); QVERIFY(personal.open(QIODevice::WriteOnly | QIODevice::NewOnly));
+            QCOMPARE(personal.write("Personal preferences"), 20);
+        }
+        const auto presetPath = home.filePath("empty.properties");
+        QFile preset(presetPath); QVERIFY(preset.open(QIODevice::WriteOnly)); preset.close();
+        const auto port = configuredTestPort(); QVERIFY(port);
+        const auto identityPath = home.filePath("identity.pem");
+        QProcess server;
+        server.setProcessEnvironment(environment);
+        auto cleanup = qScopeGuard([&] {
+            if (server.state() == QProcess::Running) {
+                server.write("{\"command\":\"quit\"}\n");
+                if (!server.waitForFinished(5000)) { server.kill(); server.waitForFinished(); }
+            }
+        });
+        const auto awaitReady = [&] {
+            QJsonObject state;
+            QElapsedTimer elapsed; elapsed.start();
+            while (elapsed.elapsed() < 15000 && server.state() != QProcess::NotRunning) {
+                server.write("{\"command\":\"status\"}\n");
+                server.waitForBytesWritten(1000);
+                server.waitForReadyRead(250);
+                while (server.canReadLine()) {
+                    const auto reply = QJsonDocument::fromJson(server.readLine()).object();
+                    if (reply.value("command") == "status") state = reply.value("data").toObject();
+                }
+                if (state.value("hosting").toBool()) break;
+                QTest::qWait(100);
+            }
+            return state;
+        };
+        const QStringList base{"--headless", "--identity-file", identityPath, "--config", presetPath};
+        server.start(executable_, base + QStringList{"--settings-file", profile,
+            "--channel-name", "Retained room", "--host-name", "Retained host", "--port", QString::number(port)});
+        QVERIFY(server.waitForStarted(5000));
+        const auto initial = awaitReady();
+        QVERIFY2(initial.value("hosting").toBool(), server.readAllStandardError().constData());
+        const auto id = initial.value("ownId").toString();
+        QVERIFY(!id.isEmpty());
+        server.write("{\"command\":\"quit\"}\n");
+        QVERIFY(server.waitForFinished(5000)); QCOMPARE(server.exitCode(), 0);
+        QVERIFY(QFile::exists(profile + ".channel.json.chat.sqlite"));
+
+        // The server profile may already contain the local client's saved
+        // rooms and remote PTT target. Check that neither can connect during
+        // headless startup, including while password persistence is pending.
+        QTcpServer target;
+        QVERIFY(target.listen(QHostAddress::LocalHost));
+        QSignalSpy attempted(&target, &QTcpServer::newConnection);
+        const auto peer = TlsIdentity::create().id();
+        const QJsonObject channels{{peer, QJsonObject{{"name", "Saved room"}, {"address", "127.0.0.1"},
+            {"port", int(target.serverPort())}, {"lastJoined", 0}, {"autoJoin", true}}}};
+        const QJsonObject control{{"controllers", QJsonObject{}}, {"target", QJsonObject{
+            {"id", peer}, {"name", "Saved control target"}, {"address", "127.0.0.1"},
+            {"port", int(target.serverPort())}, {"pairing", false}, {"blocked", false}}}, {"remoteMode", remoteControl}};
+        QFile permissions(profile + ".channel.json");
+        QVERIFY(permissions.open(QIODevice::ReadOnly));
+        auto saved = QJsonDocument::fromJson(permissions.readAll()).object(); permissions.close();
+        QVERIFY(!saved.isEmpty());
+        saved.insert("channels", channels);
+        saved.insert("control", control);
+        QVERIFY(permissions.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        const auto bytes = QJsonDocument(saved).toJson(QJsonDocument::Compact);
+        QCOMPARE(permissions.write(bytes), bytes.size()); permissions.close();
+
+        server.start(executable_, base + QStringList{"--password", "regression-test-password"});
+        QVERIFY(server.waitForStarted(5000));
+        const auto restarted = awaitReady();
+        QVERIFY2(restarted.value("hosting").toBool(), server.readAllStandardError().constData());
+        QCOMPARE(restarted.value("ownId").toString(), id);
+        QCOMPARE(restarted.value("configuration").toObject(), initial.value("configuration").toObject());
+        QCOMPARE(restarted.value("port").toInt(), int(port));
+        QVERIFY(restarted.value("hostParticipants").toArray().isEmpty());
+        QVERIFY(restarted.value("passwordProtected").toBool());
+        // Process any connection notifications before closing the probe.
+        QTest::qWait(100);
+        QCOMPARE(attempted.count(), 0);
+        QVERIFY(!target.hasPendingConnections());
+        server.write("{\"command\":\"quit\"}\n");
+        QVERIFY(server.waitForFinished(5000)); QCOMPARE(server.exitCode(), 0);
+        QVERIFY(permissions.open(QIODevice::ReadOnly));
+        const auto retained = QJsonDocument::fromJson(permissions.readAll()).object();
+        QCOMPARE(retained.value("channels").toObject(), channels);
+        QCOMPARE(retained.value("control").toObject(), control);
+        const auto other = folder.filePath(prefix == "server" ? "audio.ini" : "server");
+        QVERIFY(!QFile::exists(other + ".channel.json"));
+        QVERIFY(!QFile::exists(other + ".channel.json.chat.sqlite"));
+        for (const auto& path : {clientPath, clientPath + ".session.json"}) {
+            QFile personal(path); QVERIFY(personal.open(QIODevice::ReadOnly));
+            QCOMPARE(personal.readAll(), QByteArray("Personal preferences"));
+        }
+    }
+
+#endif
+
     void stalledOutputKeepsHostingAndResumesCompleteReplies_data() {
         QTest::addColumn<QString>("closure");
         QTest::addColumn<bool>("synchronousPipe");
@@ -547,6 +816,7 @@ with (root / 'replies').open('wb') as replies:
         QVERIFY(!id.isEmpty());
         VoiceSession session(directory.filePath("reader.session"));
         LocalChannel reader(session, directory.filePath("reader.channel"), TlsIdentity::create());
+        process.write(QJsonDocument(QJsonObject{{"command","approve"},{"id",reader.ownId()}}).toJson(QJsonDocument::Compact)+'\n');
         QVERIFY(reader.openChat(id, "127.0.0.1", port)); QTRY_VERIFY(reader.chatReady());
         // Qt's Windows pipe holds 1 MiB; exceed it as well as smaller POSIX
         // pipes so EOF/reader-close cases actually happen under backpressure.
@@ -672,7 +942,7 @@ with (root / 'replies').open('wb') as replies:
         QVERIFY(state.value("hostClients").toArray().isEmpty());
         QCOMPARE(state.value("channel").toString(), QString("Quiet server"));
         QVERIFY(state.value("passwordProtected").toBool());
-        QCOMPARE(state.value("admissionPolicy").toString(), QString("automatic-except-blocked"));
+        QCOMPARE(state.value("admissionPolicy").toString(), QString("approval"));
         const auto applied = state.value("configuration").toObject();
         QCOMPARE(applied.value("botName").toString(), QString("Quiet owl"));
         QCOMPARE(applied.value("messageLifetimeDays").toInt(), 7);
@@ -822,7 +1092,8 @@ with (root / 'replies').open('wb') as replies:
         QFETCH(QString, variant);
         QTemporaryDir directory;
         const auto folder = directory.filePath("secrets");
-        QVERIFY(QDir().mkpath(folder));
+        // A group-writable umask must not turn every case into the unsafe-parent case.
+        QCOMPARE(::mkdir(QFile::encodeName(folder).constData(), 0700), 0);
         QString path = folder + "/identity.pem";
         const auto profile = directory.filePath("server");
         QString expected;
@@ -1149,20 +1420,28 @@ with (root / 'replies').open('wb') as replies:
         QVERIFY(!license.value("data").toObject().value("active").toBool());
         QVERIFY(license.value("data").toObject().contains("account"));
         QVERIFY(license.value("data").toObject().contains("verificationUrl"));
-        QVERIFY(!run({{"command", "channels"}, {"action", "add"}, {"name", "Second"}}).value("ok").toBool());
-#if SQUADSPEAK_STORE_BUILD
-        QVERIFY(!session.setSupporterEnabled(true)); return;
-#else
-        QVERIFY(session.setSupporterEnabled(true));
+        QCOMPARE(host.ownedChannelLimit(),3);
+        const auto lobby = run({{"command", "channels"}})["data"].toArray().first().toObject()["id"].toString();
+        QCOMPARE(lobby, host.channelId());
+        QVERIFY(!run({{"command", "channels"}, {"action", "remove"}, {"id", lobby}, {"confirmed", true}})["ok"].toBool(true));
+        QCOMPARE(run({{"command", "channels"}})["data"].toArray().size(), 1);
         const auto added = run({{"command", "channels"}, {"action", "add"}, {"name", "Second"}});
         QVERIFY2(added.value("ok").toBool(), qPrintable(added.value("error").toString()));
         const auto id = added.value("data").toObject().value("id").toString(); QVERIFY(!id.isEmpty());
+        const auto third=run({{"command","channels"},{"action","add"},{"name","Third"}});
+        QVERIFY(third["ok"].toBool());
+        QVERIFY(!run({{"command","channels"},{"action","add"},{"name","Fourth"}})["ok"].toBool());
+        QVERIFY(run({{"command","channels"},{"action","remove"},{"id",third["data"].toObject()["id"]},{"confirmed",true}})["ok"].toBool());
         QVERIFY(run({{"command", "configure"}, {"channelId", id}, {"values", QJsonObject{{"messageLifetimeDays", 30}, {"botName", "Second owl"}}}}).value("ok").toBool());
         QCOMPARE(host.messageLifetimeDays(), 1);
         QCOMPARE(host.ownChannel(id)->messageLifetimeDays(), 30);
         QVERIFY(client.openAddress(QString("localhost:%1").arg(host.port())));
         QTRY_VERIFY(!client.directBusy());
-        QVERIFY(client.openChat(id, "localhost", host.port())); QTRY_VERIFY(client.chatReady());
+        QVERIFY(client.openChat(id, "localhost", host.port()));
+        QTRY_COMPARE(host.ownChannel(id)->requests().size(), 1);
+        QVERIFY(!client.chatReady());
+        QVERIFY(run({{"command", "approve"}, {"channelId", id}, {"id", client.ownId()}})["ok"].toBool());
+        QTRY_VERIFY(client.chatReady());
         QVERIFY(host.ownChannel(id)->hostParticipants().isEmpty());
         QVERIFY(!host.joinSaved(id));
         QVERIFY(run({{"command", "chat"}, {"channelId", id}, {"text", "Second announcement"}}).value("ok").toBool());
@@ -1203,7 +1482,6 @@ with (root / 'replies').open('wb') as replies:
         QCOMPARE(host.ownedChannels().size(), 1);
         QVERIFY(!QFileInfo::exists(dir.filePath("host.channel.hosts/") + id));
         QVERIFY(host.hosting());
-#endif
     }
 
     void passwordCommandReportsStorageFailureAndCanBeRetried() {
@@ -1303,7 +1581,10 @@ with (root / 'replies').open('wb') as replies:
         LocalChannel host(session, dir.filePath("host.channel"), TlsIdentity::create());
         LocalChannel client(clientSession, dir.filePath("client.channel"), TlsIdentity::create());
         QVERIFY(host.listen(QHostAddress::LocalHost)); QVERIFY(host.initialize(true));
-        QVERIFY(client.join(host.ownId(), "127.0.0.1", host.port())); QTRY_VERIFY(client.chatReady());
+        QVERIFY(client.join(host.ownId(), "127.0.0.1", host.port()));
+        QTRY_COMPARE(host.requests().size(),1);
+        QVERIFY(host.decide(client.ownId(),true));
+        QTRY_VERIFY(client.chatReady());
         RadioPlayer radio(dir.filePath("radio.json"));
         QBuffer input, output; QVERIFY(input.open(QIODevice::ReadWrite)); QVERIFY(output.open(QIODevice::ReadWrite));
         License pass(dir.path(), {}, {});
@@ -1455,6 +1736,12 @@ int main(int argc, char** argv) {
 #endif
     if (app.arguments().contains("--test-config-directory")) {
         std::puts(qUtf8Printable(License::storageDirectory()));
+        return 0;
+    }
+    if (app.arguments().contains("--test-default-profile")) {
+        app.setApplicationName("SquadSpeak");
+        app.setOrganizationName("SquadSpeak");
+        std::puts(qUtf8Printable(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/audio.ini"));
         return 0;
     }
     HeadlessTests tests;
