@@ -6,6 +6,7 @@
 #include "voice_session.hpp"
 #include "identity_fixture.hpp"
 #include "local_channel.hpp"
+#include "office_image.hpp"
 #include "channel_game.hpp"
 #include "voice_join.hpp"
 #include "chat_content.hpp"
@@ -737,6 +738,7 @@ public slots:
     bool waitForVoiceJoin(const QString& hostId) { return ::waitForVoiceJoin(*channel_, hostId); }
     bool joinSavedVoice(const QString& hostId) { return ::joinSavedVoice(*channel_, hostId); }
     void qmlEngineAvailable(QQmlEngine* engine) {
+        engine->addImageProvider("office", new OfficeImageProvider);
         QDesktopServices::setUrlHandler("https", this, "captureOpenedUrl");
         QDesktopServices::setUrlHandler("x-apple.systempreferences", this, "captureOpenedUrl");
         QDesktopServices::setUrlHandler("app-settings", this, "captureOpenedUrl");

@@ -6395,6 +6395,9 @@ TestCase {
         shot("gallery")
         if(officeOnline) {
             tryVerify(()=>!!channel.officePictures[1],20000)
+            const artwork=findChild(child("studioPicturePreview"),"studioArtwork")
+            tryCompare(artwork,"status",Image.Ready)
+            verify(artwork.visible && artwork.sourceSize.width>0 && artwork.sourceSize.height>0)
             shot("online")
         }
         press("studioPicturePrev")

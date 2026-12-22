@@ -1055,6 +1055,12 @@ Rectangle {
             Rectangle {width:parent.width+4;x:-2;height:4;y:parent.height-1;radius:2;color:"#ffe7ba"}
         }
     }
+    component OfficeImage: Image {
+        required property string png
+        anchors.fill:parent;fillMode:Image.PreserveAspectCrop;clip:true
+        source:png ? "image://office/"+png : ""
+        visible:status===Image.Ready
+    }
     component Artwork: Item {
         id:artwork
         required property int motif
@@ -1062,11 +1068,10 @@ Rectangle {
             anchors.fill:parent;active:!download.visible
             sourceComponent:Vista {picture:true;seed:13+19*artwork.motif}
         }
-        Image {
+        OfficeImage {
             id:download
-            anchors.fill:parent;fillMode:Image.PreserveAspectCrop;clip:true
-            visible:status===Image.Ready
-            source:root.online?(root.network.officePictures[artwork.motif]||""):""
+            objectName:"studioArtwork"
+            png:root.online?(root.network.officePictures[artwork.motif]||""):""
         }
     }
     component FloorLight: Item {
@@ -1531,11 +1536,10 @@ Rectangle {
                                     seed:obj.index*131+root.at*17+(picture?Math.floor(root.stamp/1800000):0)
                                 }
                             }
-                            Image {
+                            OfficeImage {
                                 id:photo
                                 visible:!television.active && status===Image.Ready
-                                anchors.fill:parent;fillMode:Image.PreserveAspectCrop;clip:true
-                                source:Art.tv(obj.kind) && root.idleTV?root.network.officePhoto:""
+                                png:Art.tv(obj.kind) && root.idleTV?root.network.officePhoto:""
                             }
                             Loader {
                                 anchors.fill:parent

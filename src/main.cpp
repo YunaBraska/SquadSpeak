@@ -7,6 +7,7 @@
 #include "tray_menu.hpp"
 #include "voice_session.hpp"
 #include "local_channel.hpp"
+#include "office_image.hpp"
 #include "chat_content.hpp"
 #include "ptt_key.hpp"
 #include "radio_player.hpp"
@@ -239,6 +240,7 @@ int main(int argc, char** argv) {
             QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         });
         QQmlApplicationEngine engine;
+        engine.addImageProvider("office", new OfficeImageProvider);
 #if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
         installArcadeTilt(systemAppearance);
 #endif
