@@ -5499,7 +5499,7 @@ TestCase {
             for (let i=1;i<32;++i) verify(channel.addOwnedChannel("Atrium "+i).length>0)
             // Creating rooms can recreate the selected office in the loader.
             tryVerify(()=>visualChild(view.contentItem,"studio")?.rooms?.length===32,9000)
-            const studio=activeOffice(0)
+            activeOffice(0)
             for (const guest of guests) {
                 verify(channel.decide(guest.ownId,true))
                 verify(guest.join(host,"127.0.0.1",channel.servicePort))
@@ -5521,10 +5521,12 @@ TestCase {
                     return pos && pos.x===3+i && pos.y===(step%2?4:6)
                 })),5000)
             }
+            // The loader may have replaced the office while the guests joined.
+            const studio=activeOffice(0)
             tryVerify(()=>clients.every((c,i)=>{
                 const actor=visualChild(studio,"studioActor_"+c.ownId)
                 return actor && Math.abs(actor.x-(3.5+i)*60)<1 && Math.abs(actor.y-(72+48*4.5))<1
-            }))
+            }),5000,"All eight residents reach their final positions in the visible room")
             verify(waitForFrame(view.contentItem))
             const plates=clients.map(c=>visualChild(studio,"studioNameplate_"+c.ownId))
             for (const plate of plates) {
@@ -7202,8 +7204,7 @@ TestCase {
             compare(pane.game.data.wave,2,"Inspecting a basin must not fire")
         }
         target()
-        tryVerify(()=>!!child("convoyShot_0"))
-        verify(!!child("convoyFlight_0"),"A volley has a separately visible flight")
+        tryVerify(()=>child("convoyFlight_0")?.visible,5000,"A volley has a separately visible flight")
         verify(pane.game.data.volley.some(v=>v[0]===0 && v[1]===far))
         const first=pane.game.data.volley[0]
         const shooter=first[0], cell=first[4]
@@ -7224,16 +7225,28 @@ TestCase {
             const delta=displacement()
             return delta.x*flight.dx+delta.y*flight.dy<-.1
         },400,"The firing hull moves away from its target")
-        shot("launch")
-        tryVerify(()=>child("convoySmoke")?.visible && child("convoySmoke").opacity>0)
-        tryVerify(()=>child("convoyShot_0")?.f>.43)
-        if (pane.game.data.volley.length>1)
-            verify(!child("convoyFlight_1")?.visible,"The second ship waits for the first shot to arrive")
-        shot("flight")
-        tryVerify(()=>{
-            const delta=displacement()
-            return Math.hypot(delta.x,delta.y)<.1
-        },900,"The ship returns to its berth")
+        // Saving the launch image can take longer than the first flight.
+        const second=child("convoyFlight_1")
+        if (pane.game.data.volley.length>1) verify(second && !second.visible)
+        let progressAtLaunch=-1
+        function observeLaunch() {
+            if (second?.visible && progressAtLaunch<0) progressAtLaunch=flight.f
+        }
+        view.afterAnimating.connect(observeLaunch)
+        try {
+            shot("launch")
+            tryVerify(()=>child("convoySmoke")?.visible && child("convoySmoke").opacity>0)
+            tryVerify(()=>flight.f>.43)
+            shot("flight")
+            tryVerify(()=>{
+                const delta=displacement()
+                return Math.hypot(delta.x,delta.y)<.1
+            },900,"The ship returns to its berth")
+            if (second) {
+                tryVerify(()=>progressAtLaunch>=0,5000,"The second ship fires")
+                compare(progressAtLaunch,1,"The second ship waits for the first shot to arrive")
+            }
+        } finally { view.afterAnimating.disconnect(observeLaunch) }
         if (row.size===12) {
             const last=pane.game.data.volley.length-1
             if(last>=3) {
