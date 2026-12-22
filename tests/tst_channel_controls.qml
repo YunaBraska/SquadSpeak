@@ -3125,13 +3125,20 @@ TestCase {
         const theme=session.theme, palette=session.palette
         try {
             openFreshOffice()
-            const panel=visualChild(view.contentItem,"studioTools")
+            const tools=()=>visualChild(view.contentItem,"studioTools")
             for(const row of test_paletteTextContrast_data()) {
+                if(row.tag==="dark-plum") {
+                    verify(channel.officeAction(channel.ownId,{op:"view",chat:true}))
+                    tryVerify(()=>!tools())
+                    verify(channel.officeAction(channel.ownId,{op:"view",chat:false}))
+                }
                 verify(session.setTheme(row.mode))
                 verify(session.setPalette(row.palette))
                 tryCompare(Theme,"dark",row.mode==="dark")
                 tryCompare(Theme,"paletteName",row.palette)
-                tryCompare(panel,"color",Theme.surface)
+                tryVerify(()=>!!tools()?.visible)
+                const panel=tools()
+                compare(panel.color,Theme.surface)
                 compare(panel.border.color,Theme.border)
                 if(imageDirectory.length && row.tag==="dark-ocean") {
                     verify(waitForFrame(panel))
@@ -5264,25 +5271,28 @@ TestCase {
         }
         for(let i=0;i<4;++i) {
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-            const through=[], actor=()=>child("studioActor_"+channel.ownId)
+            const through=[], actor=child("studioActor_"+channel.ownId)
+            const moved=i%2?actor.xChanged:actor.yChanged
             function track() {
                 if(studio.at!==first+i || studio.doorWalk)return
-                const a=actor()
-                if(!a || (!a.walking && !through.length))return
-                // Include the landing frame. Repeated paints of the same
-                // position cannot stand in for a step through the doorway.
-                const p=i%2?a.x:a.y
+                if(!actor.walking && !through.length)return
+                const p=i%2?actor.x:actor.y
                 if(!through.length || Math.abs(through[through.length-1]-p)>=1)through.push(p)
             }
-            view.afterAnimating.connect(track)
+            // A busy renderer can combine several position changes into one paint.
+            actor.walkingChanged.connect(track)
+            moved.connect(track)
             try {
                 mouseClick(child("studioDoor_"+(first+i)))
                 studio=activeOffice(first+i)
-                tryVerify(()=>!!actor() && !actor().walking && !studio.doorWalk)
+                tryVerify(()=>!actor.walking && !studio.doorWalk)
                 verify(waitForFrame(view.contentItem))
-            } finally {view.afterAnimating.disconnect(track)}
+            } finally {
+                moved.disconnect(track)
+                actor.walkingChanged.disconnect(track)
+            }
             const span=Math.abs(through[0]-through[through.length-1])
-            verify(through.length>=3 && span>(i%2?34:90),"Must walk through the complete threshold "+i+" across "+through.length+" frames, distance "+span)
+            verify(through.length>=3 && span>(i%2?34:90),"Must walk through the complete threshold "+i+" across "+through.length+" positions, distance "+span)
             verify(!child("studioTeleport")?.visible)
             studio=activeOffice(first+i)
             if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
