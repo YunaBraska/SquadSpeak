@@ -10885,8 +10885,12 @@ TestCase {
             press(visualChild(pane.contentItem,"forestBuild_fire"))
             tryVerify(()=>pane.game.data.towers.some(t=>t.cell===cell && t.kind==="fire"))
             press(visualChild(pane.contentItem,"forestCard_0"))
-            tryVerify(()=>pane.game.data.mobs.length>0)
-            if (imageDirectory.length) tryVerify(()=>pane.game.data.mobs.length>=pane.game.teams)
+            tryVerify(()=>{
+                const wave=pane.game.data
+                // Towers can defeat enemies in the same tick they spawn.
+                const spawned=wave.total-wave.remaining+wave.mobs.length
+                return wave.phase==="fight" && wave.mobs.length>0 && spawned>=wave.teams
+            })
             press(visualChild(pane.contentItem,"forestIce"))
             tryVerify(()=>pane.game.data.skill[0]>0)
             if (imageDirectory.length) {
