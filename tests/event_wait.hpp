@@ -13,11 +13,19 @@ bool waitForEvents(Sender* sender, Signal changed, Predicate ready, int timeout 
     deadline.setSingleShot(true);
     deadline.setTimerType(Qt::PreciseTimer);
     QObject::connect(&deadline, &QTimer::timeout, &loop, &QEventLoop::quit);
-    QObject::connect(sender, changed, &loop, [&] { if (ready()) loop.quit(); });
+    // A nested event loop can dispatch the deadline after the signal but before exec returns.
+    bool delivered = false;
+    QObject::connect(sender, changed, &loop, [&] {
+        if (deadline.isActive() && ready()) {
+            delivered = true;
+            deadline.stop();
+            loop.quit();
+        }
+    });
     if (ready()) return true;
     deadline.start(timeout);
     loop.exec();
-    return deadline.isActive() && ready();
+    return delivered && ready();
 }
 
 // Service network wakeups continuously, without qWait's sleeps between passes.
