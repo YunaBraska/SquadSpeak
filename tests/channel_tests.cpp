@@ -1420,7 +1420,8 @@ private slots:
         QVERIFY(host.listenWithUdp());
         QVERIFY(host.channel.decide(guest.channel.ownId(), true));
         QVERIFY(host.channel.decide(later.channel.ownId(), true));
-        QVERIFY(host.join(host.channel));
+        DelayedLink hostLink(host.channel.port());
+        QVERIFY(host.channel.join(host.channel.ownId(), "127.0.0.1", hostLink.port()));
         QTRY_VERIFY(host.channel.chatReady());
         QVERIFY(guest.join(host.channel));
         QTRY_VERIFY(guest.channel.chatReady());
@@ -1447,9 +1448,13 @@ private slots:
         QVERIFY(send(later, "leave"));
         QTRY_COMPARE(host.channel.currentGame().value("players").toList().size(), 2);
         QTRY_VERIFY(later.channel.canStartGame());
+        // Let the guest see the launch before the host receives its own playing round.
+        hostLink.holdReliable = true;
         QVERIFY(send(host, "launch"));
         QTRY_COMPARE(guest.channel.currentGame().value("phase").toString(), "playing");
         QTRY_VERIFY(later.channel.games().isEmpty());
+        hostLink.holdReliable = false;
+        QTRY_COMPARE(host.channel.currentGame().value("phase").toString(), "playing");
         const auto players = guest.channel.currentGame().value("players").toList();
         QCOMPARE(players.size(), 6);
         QCOMPARE(players[1].toMap().value("id").toString(), guest.channel.ownId());
