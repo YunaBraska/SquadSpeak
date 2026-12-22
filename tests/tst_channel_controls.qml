@@ -7880,19 +7880,24 @@ TestCase {
             tryVerify(()=>Math.abs(me()[0]-startX)>1.5 && host.game.data.pilots[1][0]>0 && guest.game.data.pilots[0][0]>0)
         } finally { touch.release(0,pad,pad.width/2,pad.height*.035).commit() }
         shot(view,"neon-contact")
-        let lastTap=0
+        let lastTap=0, shots=0
         for(let life=2;life>0;--life) {
-            for(let hit=1;hit<=3;++hit) {
+            let hp=3
+            while(hp>0) {
                 tryVerify(()=>me()[6]===0)
                 const before=me()[11]
+                // A pickup in the approach lane can double the damage of a pulse.
+                const damage=me()[8]>0 ? 2 : 1
                 const firedAt=Date.now()
                 mouseClick(hostControl("neonFire"))
                 tryVerify(()=>me()[11]===before+1,2000,
                           "Pulse "+(before+1)+" refused after recharge, previous tap was "+(firedAt-lastTap)+"ms ago")
                 lastTap=firedAt
-                compare(me()[10],(2-life)*3+hit,"A straight shot with both pilots visible must connect")
-                if(hit===1 && life===2) {
-                    tryVerify(()=>rival()[3]===2)
+                ++shots
+                compare(me()[10],shots,"A straight shot with both pilots visible must connect")
+                hp-=damage
+                if(hp>0)tryVerify(()=>rival()[3]===hp,5000,"Guest health after pulse "+shots+" should be "+hp)
+                if(shots===1) {
                     shot(view,"neon-hit")
                     shot(controllerView,"neon-hit-received")
                 }
@@ -7907,7 +7912,7 @@ TestCase {
         }
         tryVerify(()=>host.game.phase==="finished" && guest.game.phase==="finished")
         compare(host.game.winner,channel.ownId)
-        compare(me()[11],6)
+        compare(me()[11],shots)
         tryVerify(()=>!!hostControl("arcadeResultsTable")?.visible && !!visualChild(guest.contentItem,"arcadeResultsTable")?.visible)
         tryCompare(hostControl("arcadeResults").parent,"opacity",1)
         compare(endings(gameFeedback),["game-triumph"])
@@ -7917,7 +7922,7 @@ TestCase {
         shot(controllerView,"neon-loss")
         compare(hostControl("arcadeStat_0_0").text,"2","Remaining lives explain why this 0–0 match has a winner")
         compare(hostControl("arcadeStat_1_0").text,"0")
-        compare(hostControl("arcadeStat_0_1").text,"6")
+        compare(hostControl("arcadeStat_0_1").text,String(shots))
         mouseClick(hostControl("arcadeRematch"))
         tryVerify(()=>host.game.id!==id && host.game.phase==="waiting")
         const replay=host.game.id
