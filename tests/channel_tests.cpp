@@ -9988,6 +9988,12 @@ private slots:
         QVERIFY(move(4));
         QTRY_COMPARE(x(), 4);
         QTRY_COMPARE(people(), target.channel.office().value("people").toMap());
+        // Positions and the voice roster arrive independently. Finish a late profile
+        // update on both ends before measuring movement alone.
+        QVERIFY(guests.back()->session.setUserName("Last guest"));
+        QTRY_COMPARE(participant(target.channel, guests.back()->channel.ownId()).value("name").toString(), QString("Last guest"));
+        QTRY_COMPARE(target.channel.participants().size(), 12);
+        QTRY_COMPARE(phone.channel.remoteView().value("participants").toList(), target.channel.participants());
         const auto before = link.receivedBytes;
         for (int i = 0; i < 10; ++i) {
             const int column = 5 - i % 2;
