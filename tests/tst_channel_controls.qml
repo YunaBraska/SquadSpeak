@@ -6659,17 +6659,26 @@ TestCase {
         // Select the origin, then select the destination with a second tap.
         mouseClick(from); mouseClick(from)
         verify(child("islandRouteSlots")?.visible)
-        mouseClick(goal)
-        tryVerify(()=>pane.game.data.ports[0][4].includes(to))
-        if (!Theme.reducedMotion) {
-            const wake=child("islandRouteWake")
-            verify(wake && wake.visible)
-            const bearing=child("islandBearing")
-            verify(bearing && bearing.visible,"The destination stays marked when the first ship arrives")
-            compare(bearing.destination,to)
-            verify(wake.from.x!==wake.to.x || wake.from.y!==wake.to.y)
-            tryVerify(()=>!wake.visible)
+        // The wake can finish before the host's route is observed. Sample
+        // visible frames from the tap, then check the persistent route separately.
+        const wake=child("islandRouteWake")
+        let sawWake=false
+        function trackWake() {
+            if(wake.visible && wake.opacity>0 && wake.startPort===0 && wake.goalPort===to &&
+               (wake.from.x!==wake.to.x || wake.from.y!==wake.to.y)) sawWake=true
         }
+        view.afterAnimating.connect(trackWake)
+        try {
+            mouseClick(goal)
+            tryVerify(()=>pane.game.data.ports[0][4].includes(to))
+            if(!Theme.reducedMotion) {
+                tryVerify(()=>sawWake,2500,"The first ship must travel on the new route")
+                tryVerify(()=>!wake.visible)
+                const bearing=child("islandBearing")
+                verify(bearing && bearing.visible,"The destination stays marked when the first ship arrives")
+                compare(bearing.destination,to)
+            }
+        } finally { view.afterAnimating.disconnect(trackWake) }
         const camera=child("arcadeViewport_islands")
         const a=from.mapToItem(camera,from.width/2,from.height/2)
         const b=goal.mapToItem(camera,goal.width/2,goal.height/2)
