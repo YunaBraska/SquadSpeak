@@ -62,7 +62,7 @@ Rectangle {
     readonly property var occupantIds: occupants?occupants.split(","):[]
     readonly property bool crowded: occupantIds.length>24
     // Keep wide, clickable nameplates clear of controls one row behind the player.
-    readonly property var consoles: room.items.filter(v=>!v[5] && (v[2]===36 || v[2]===105 || v[2]===51 || Art.tv(v[2])))
+    readonly property var consoles: room.items.filter(v=>!v[5] && (v[2]===36 || v[2]===105 || v[2]===106 || v[2]===51 || Art.tv(v[2])))
     readonly property var labelsAbove: {
         if(crowded)return {}
         // Fill the lowest free lane in reading order. Counting neighbours

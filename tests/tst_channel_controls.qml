@@ -17845,11 +17845,19 @@ TestCase {
         tryCompare(phone,"opened",false)
         const slot=()=>studio.room.items.findIndex(t=>t[2]===106 && t[7]===dest)
         tryVerify(()=>slot()>=0)
-        press("studioDone")
-        tryVerify(()=>!studio.build)
-        shot("pad")
-        press("studioUse_"+slot())
-        tryCompare(channel,"joinedHostId",dest,6000)
+        const name=session.userName
+        try {
+            verify(session.setUserName("Magnificent Butterfly"))
+            press("studioDone")
+            tryVerify(()=>!studio.build && Math.abs(child("studioScene").scale-studio.zoom)<.01)
+            tryVerify(()=>studio.memberById[host]?.name===session.userName && child("studioActor_"+host)?.opacity===1)
+            const pad=child("studioUse_"+slot()), label=child("studioNameplate_"+host)
+            verify(!label.contains(pad.mapToItem(label,pad.width/2,pad.height/4)),
+                   "The player name must not intercept taps on the teleporter")
+            shot("pad")
+            press(pad.objectName)
+            tryCompare(channel,"joinedHostId",dest,6000)
+        } finally {session.setUserName(name)}
         tryVerify(()=>child("studio")?.at===1)
         tryVerify(()=>child("studio")?.arrival===1)
         shot("grove")
