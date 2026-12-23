@@ -16,7 +16,7 @@ description: Build a room with friends or coworkers, talk, draw and play 15 game
   </div>
   <figure class="hero-art">
     <a href="{{ '/assets/screenshots/garden-invitation.png' | relative_url }}"><img src="{{ '/assets/screenshots/garden-invitation.png' | relative_url }}" width="870" height="670" fetchpriority="high" alt="Robin asks for one more game in the garden. Mira replies and invites Robin to Spark Grove."></a>
-    <figcaption>Mira invites Robin to Spark Grove. <a href="#download">Which version do I need?</a></figcaption>
+    <figcaption>Mira invites Robin to Spark Grove. <a href="#download">Get the desktop app</a></figcaption>
   </figure>
 </section>
 
@@ -109,20 +109,6 @@ description: Build a room with friends or coworkers, talk, draw and play 15 game
 
 <section class="section landing-download" id="download" aria-labelledby="download-title">
   <h2 id="download-title">Bring your group to SquadSpeak.</h2>
-  <div class="release-grid">
-    <article class="release stable-release">
-      <p class="eyebrow">Published releases</p>
-      <h3>Desktop downloads</h3>
-      <p>Get the latest build for macOS, Windows or Linux. Releases through {{ site.last_classic_release }} predate the walkable Office and the 15-game Arcade.</p>
-      <p class="actions"><a class="button" href="{{ site.repository }}/releases/latest">Latest stable release</a><a class="button secondary" href="{{ '/install.html' | relative_url }}">Installation options</a></p>
-    </article>
-    <article class="release preview-release">
-      <p class="eyebrow">Development</p>
-      <h3>Follow the next build</h3>
-      <p>The screenshots show the new Office and Arcade. Android, iPhone and iPad builds are still in development. See what’s being tested or build from source.</p>
-      <p class="actions"><a class="button secondary" href="{{ site.repository }}/actions">View build checks</a><a class="release-source" href="{{ site.repository }}">Source code</a></p>
-    </article>
-  </div>
-  <p class="landing-note">Need help getting started? <a href="{{ '/documentation.html' | relative_url }}">Explore the documentation.</a></p>
+  <p class="actions"><a class="button" href="{{ '/install.html' | relative_url }}">Get SquadSpeak</a><a class="button secondary" href="{{ '/documentation.html' | relative_url }}">Documentation</a></p>
 </section>
 </div>
