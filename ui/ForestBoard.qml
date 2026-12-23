@@ -335,7 +335,13 @@ ArcadeBoard {
     }
     Component.onCompleted: { modelsReady = true; updateBoard() }
     onDefenseStateChanged: updateBoard()
-    onVisibleChanged: if (!visible) { opening.stop(); effects = []; impacts = []; arriving=[]; nextContact=null; coinModel.clear(); selectedCell = -1; invalidMark.stop(); invalidCell=-1 }
+    // A chain cannot skip its first visible impact if the scene graph stalls.
+    property bool contactPending: false
+    Connections {
+        target: root.contactPending ? root.Window.window : null
+        function onFrameSwapped() { root.contactPending = false }
+    }
+    onVisibleChanged: if (!visible) { contactPending=false; opening.stop(); effects = []; impacts = []; arriving=[]; nextContact=null; coinModel.clear(); selectedCell = -1; invalidMark.stop(); invalidCell=-1 }
     Timer {
         interval: forestAtmosphere.effectInterval
         running: forestAtmosphere.exposed && root.effectRunning
@@ -346,11 +352,16 @@ ArcadeBoard {
             // jumps. Keep the beam and health on one clock. Discard old
             // effects normally after a long suspension.
             const elapsed=now-root.effectTime
+            if(root.contactPending && elapsed<root.effectLifetime)return
+            root.contactPending=false
             if(elapsed>root.jumpTime && elapsed<root.effectLifetime) {
                 for(const e of root.effects) {
                     if(e.kind!==2 || !e.secondary)continue
                     const start=e.born+e.delay
-                    if(start>root.effectTime && e.born+e.arrival<=now)now=start
+                    if(start>root.effectTime && e.born+e.arrival<=now) {
+                        now=start
+                        root.contactPending=true
+                    }
                 }
             }
             root.effectTime = now

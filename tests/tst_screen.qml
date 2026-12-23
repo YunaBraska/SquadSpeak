@@ -114,10 +114,12 @@ TestCase {
         tryVerify(()=>office.entered && office.visible && office.fit > 0)
         mouseWheel(office,office.width/2,office.height/2,0,-2400)
         tryVerify(()=>office.overview && Math.abs(findChild(office,"studioScene").scale-office.zoom)<.01)
-        // Place one TV in the garden and change its size with a single subscriber.
+        // Resize the existing garden TV with a single subscriber.
         verify(remoteChannel.joinSaved(remoteChannel.ownId))
         tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined && remoteChannel.office.rooms?.length>0)
-        const rescale=size=>remoteChannel.officeAction(remoteChannel.ownId,{op:"place",room:0,item:[2,3,size,2,0]})
+        const tv=office.room.items.find(it=>it[2]===7)
+        verify(!!tv)
+        const rescale=size=>remoteChannel.officeAction(remoteChannel.ownId,{op:"place",room:0,item:[tv[0],tv[1],size,tv[3],tv[4]]})
         verify(rescale(7))
         tryVerify(()=>office.room.items.some(it=>it[2]===7))
         verify(rescale(77))

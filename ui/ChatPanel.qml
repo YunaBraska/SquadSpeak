@@ -6,6 +6,7 @@ import QtQuick.Dialogs
 Item {
     id: root
     implicitHeight: chatLayout.implicitHeight
+    readonly property real composerHeight: inputStack.implicitHeight
     required property var network
     required property var voice
     property Component emptyContent: null

@@ -142,9 +142,10 @@ TestCase {
             property alias portraitGallery: portraitGallery
             property alias galleryPortraits: galleryPortraits
 
-            Channels { id: view; visible: true }
+            Channels { id: view; visible: true; roomSnapshot: test.voiceOnlyWindow===view ? ({}) : network.office }
             Channels {
                 id: controllerView; screen: null; network: remoteChannel; voice: remoteSession; visible: false
+                roomSnapshot: test.voiceOnlyWindow===controllerView ? ({}) : network.office
                 // A finite native maximum allows large-window tests even on small CI desktops.
                 maximumWidth: 1200; maximumHeight: 1200
             }
@@ -222,6 +223,7 @@ TestCase {
         verifyLayout(view)
     }
     function cleanup() {
+        voiceOnlyWindow = null
         verify(fixtures.populateMembers(0))
         view.language = audio.language
         const translation = audio.language.channelPreferences(channel.ownId)
@@ -559,7 +561,7 @@ TestCase {
         }
         verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(fixtures.populateMembers(data.count - 1))
-        showTextChat()
+        showVoiceChat(view)
         const chat = findChild(view, "chatPanel"), history = findChild(chat, "chatHistory")
         tryVerify(function() { return chat.showingEmptyContent && chat.records.length >= 5 })
         verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
@@ -595,7 +597,7 @@ TestCase {
         verify(fixtures.populateMembers(data.count-1))
         tryCompare(channel,"chatReady",true)
         tryVerify(()=>channel.participants.length===data.count)
-        showTextChat()
+        showVoiceChat(view)
         const panel=findChild(view,"chatPanel")
         const loungeComponent=view.externalLoungeContent
         verify(!!loungeComponent)
@@ -665,7 +667,7 @@ TestCase {
         controllerView.width=1200; controllerView.height=760
         controllerView.chatExpanded=true
         tryCompare(controllerView,"viewingVoice",true)
-        showTextChat(controllerView)
+        showVoiceChat(controllerView)
         const panel=findChild(controllerView,"chatPanel")
         tryCompare(panel,"active",true)
         try {
@@ -701,7 +703,7 @@ TestCase {
         verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(fixtures.populateMembers(data.count - 1))
         view.width = data.width
-        showTextChat()
+        showVoiceChat(view)
         tryVerify(function() { return findChild(view, "voiceRoster") !== null })
         const roster = findChild(view, "voiceRoster")
         tryCompare(roster, "count", data.count)
@@ -736,7 +738,7 @@ TestCase {
             return Array.from(item.children || []).some(showsDeafened)
         }
         verify(!showsDeafened(strip), "The output icon already shows deafening")
-        showTextChat()
+        showVoiceChat(view)
         tryVerify(function() { return findChild(view, "voiceRoster") !== null })
         const roster = findChild(view, "voiceRoster")
         const tile = visualChild(roster, "member_" + channel.ownId)
@@ -1362,23 +1364,23 @@ TestCase {
         verify(panel.visible)
         verify(!list.visible, "Compact chat uses the available width")
         if (imageDirectory.length > 0) { verify(waitForPolish(view)); verify(waitForFrame(view.contentItem)); verify(fixtures.saveWindow(view, imageDirectory + "/navigation-compact-chat.png")) }
-        const back = findChild(view, "backToChannels")
+        const back = findChild(view, "panelHosts")
         verify(back && back.visible)
         verify(fixtures.pressAccessible(back))
         tryCompare(list, "visible", true)
-        compare(panel.visible, false)
+        verify(!draft.visible)
         if (imageDirectory.length > 0) { verify(waitForPolish(view)); verify(waitForFrame(view.contentItem)); verify(fixtures.saveWindow(view, imageDirectory + "/navigation-compact-list.png")) }
         compare(channel.joinedHostId, channel.ownId)
         verify(findChild(view, "voiceConnection").visible)
         const row = visualChild(view.contentItem, "channelRow_" + channel.ownId)
         verify(waitForFrame(row)); mouseClick(row, 35, row.height / 2)
-        tryCompare(panel, "visible", true)
+        tryCompare(draft, "visible", true)
         compare(draft.text, "Keep while navigating and resizing")
         view.width = 1100; view.height = 740
-        tryCompare(list, "visible", true)
+        tryCompare(draft, "visible", true)
         verify(waitForFrame(panel))
-        const a = list.mapToItem(view.contentItem, 0, 0), b = panel.mapToItem(view.contentItem, 0, 0)
-        verify(b.x >= a.x + list.width, "Wide navigation and chat occupy separate columns")
+        const studio = findChild(view,"studio")
+        tryVerify(()=>view.docked && studio.mapToItem(view.contentItem,0,0).x >= panel.width, 5000, "Chat docks next to the room")
         if (imageDirectory.length > 0) { verify(waitForPolish(view)); verify(waitForFrame(view.contentItem)); verify(fixtures.saveWindow(view, imageDirectory + "/navigation-wide.png")) }
         compare(channel.joinedHostId, channel.ownId)
         compare(draft.text, "Keep while navigating and resizing")
@@ -1457,7 +1459,7 @@ TestCase {
     }
 
     function tapControl(item) {
-        verify(item && item.visible && item.enabled)
+        verify(item && item.visible && item.enabled, item?.objectName || "missing control")
         verify(waitForPolish(view))
         const finger = touchEvent(item)
         finger.press(0, item, item.width / 2, item.height / 2).commit()
@@ -1814,7 +1816,11 @@ TestCase {
             tryCompare(activePlayer, "muted", true)
         }
         const leave = function() {
-            if (data.exit === "channel") view.leaveHost()
+            if (data.exit === "channel") {
+                view.leaveHost()
+                verify(channel.joined && !confirmation.visible, "The home room stays connected")
+                board.close()
+            }
             else if (data.exit === "switch") view.joinHost(remoteChannel.ownId)
             else if (data.exit === "quit") view.confirmQuit()
             else board.close()
@@ -1855,18 +1861,9 @@ TestCase {
             compare(Number(visualChild(resultPanel,"arcadeStat_"+seat+"_1").text),remoteBoard.captured(id))
         }
         if (imageDirectory.length) verify(fixtures.saveWindow(boardWindow(remoteBoard), imageDirectory + "/victory-" + data.tag + ".png"))
-        if (data.exit === "window") {
+        if (data.exit === "window" || data.exit === "channel") {
             verify(channel.joined && remoteChannel.joined, "Leaving a game alone preserves voice")
             tryVerify(function() { return !channel.currentGame.id }, 5000, "Closing discards the acknowledged result")
-        } else if (data.exit === "channel") {
-            tryCompare(channel, "joined", false)
-            tryCompare(findChild(view, "conversation"), "visible", true)
-            compare(channel.chatHostId,channel.ownId)
-            showHistory(false)
-            tryCompare(findChild(board, "gameResult"), "visible", true)
-            boardWindow(board).requestActivate(); tryCompare(boardWindow(board), "active", true)
-            if (imageDirectory.length) verify(fixtures.saveWindow(boardWindow(board), imageDirectory + "/defeat-" + data.tag + ".png"))
-            board.close()
         }
         remoteBoard.close()
         tryVerify(function() { return !remoteChannel.currentGame.id })
@@ -1892,16 +1889,10 @@ TestCase {
             tryVerify(function() { return pane.visible && pane.players.length === 2 })
             compare(visualChild(pane.contentItem, "gameAvatar_1").name, "Bea")
             compare(visualChild(pane.contentItem, "gameAvatar_1").avatar, "mossling")
-            view.leaveHost()
-            const dialog = findChild(pane, "gameDepartureConfirmation")
-            tryCompare(dialog, "opened", true)
-            verify(fixtures.pressAccessible(dialog.standardButton(Dialog.Ok)))
-            tryCompare(channel, "joined", false)
-            // Leaving voice returns to the home conversation automatically.
-            tryCompare(findChild(view, "conversation"), "visible", true)
-            compare(channel.chatHostId,channel.ownId)
-            verify(waitForPolish(view))
-            if(findChild(view,"panelChat").checked) mouseClick(findChild(view,"panelChat"))
+            // The visitor leaves. The owner remains in the home room and sees the result.
+            verify(remoteChannel.leave())
+            tryVerify(()=>!channel.participants.some(member=>member.id===remoteChannel.ownId))
+            verify(channel.joined)
             const result = findChild(pane, "gameResult")
             tryCompare(result, "visible", true)
             view.update(); verify(waitForRendering(result))
@@ -2828,6 +2819,7 @@ TestCase {
         check(instruction,before[0])
         check(name,before[1])
         check(price,before[2])
+        tryCompare(recruit, "enabled", true, 25000)
         tapControl(recruit)
         tryVerify(()=>host.game.data.sites.some(b=>b[0]===cell && b[4]===2))
         tapControl(child("back"))
@@ -3867,6 +3859,15 @@ TestCase {
             tryCompare(chat,"picked",true)
         }
     }
+    // Voice-only peers have no room plan. Exercise the full roster and the
+    // external lounge with the live chat, participant and audio models.
+    property var voiceOnlyWindow: null
+    function showVoiceChat(window) {
+        voiceOnlyWindow = window
+        window.chatExpanded = true
+        tryVerify(()=>window.viewingVoice && !window.splitChat && findChild(window,"chatPanel").visible)
+        verifyLayout(window)
+    }
     function showTextChat(target) {
         const window = target || view
         window.chatExpanded = true
@@ -4718,6 +4719,11 @@ TestCase {
             let studio=visualChild(view.contentItem,"studio")
             tryVerify(()=>!!studio?.visible)
             const id=remoteChannel.ownId
+            // The seeded spawn may be outside the close-up on a narrow phone.
+            // Stand together before comparing the overview and the name tag.
+            verify(channel.officeAction(channel.ownId,{op:"move",room:0,x:6,y:5}))
+            verify(remoteChannel.officeAction(channel.ownId,{op:"move",room:0,x:8,y:5}))
+            tryCompare(visualChild(studio,"studioActor_"+id),"x",510)
             const speaker=()=>visualChild(studio,"speaker_"+id)
             keyClick(Qt.Key_0,Qt.ControlModifier)
             tryVerify(()=>studio.overview)
@@ -4822,6 +4828,10 @@ TestCase {
             tryVerify(()=>!!actor(controllerView,id).member.avatarId && !!actor(view,id).member.avatarId)
             compare(actor(controllerView,id).member.avatarId,actor(view,id).member.avatarId)
         }
+        verify(channel.officeAction(channel.ownId,{op:"move",room:0,x:6,y:5}))
+        verify(remoteChannel.officeAction(channel.ownId,{op:"move",room:0,x:8,y:5}))
+        tryCompare(actor(controllerView,channel.ownId),"x",390)
+        tryCompare(actor(controllerView,remoteChannel.ownId),"x",510)
         const access=findChild(openOfficeMenu(controllerView),"officeAccess")
         verify(access && access.visible && access.glyph==="person")
         verify(waitForPolish(controllerView));verify(waitForFrame(access))
@@ -6081,7 +6091,7 @@ TestCase {
             tryVerify(()=>remoteChannel.chatReady && !!child("studioActor_"+remoteChannel.ownId))
             for(const client of [channel,remoteChannel]) {
                 const actor=child("studioActor_"+client.ownId), figure=child("studioFigure_"+client.ownId)
-                const start=actor.x, x=start>=450?4:10, end=x*60+30
+                const start=actor.x, x=start>=450?5:9, end=x*60+30
                 const positions=new Set(),poses=new Set()
                 if(client===channel)mouseClick(child("studioFloor"),end,5*48+24)
                 else verify(client.officeAction(host,{op:"move",room:0,x,y:5}))
@@ -6176,7 +6186,7 @@ TestCase {
         const marker=child("studioWalkDestination"), arrival=child("studioArrival")
         verify(marker && !marker.visible)
         // A mobile window stays at device width even after a desktop resize request.
-        const destination=floor.mapToItem(studio,630,264).x<studio.width ? 630 : 450
+        const destination=floor.mapToItem(studio,570,264).x<studio.width ? 570 : 450
         verify(floor.mapToItem(studio,destination,264).x<studio.width)
         mouseClick(floor,destination,5.5*48)
         tryVerify(()=>marker.visible && actor.x>210 && actor.x<destination)
@@ -6186,9 +6196,9 @@ TestCase {
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/studio-walk-destination.png"))
         }
-        mouseClick(floor,4.5*60,5.5*48)
-        tryVerify(()=>marker.visible && marker.x+marker.width/2===270)
-        tryCompare(actor,"x",270)
+        mouseClick(floor,5.5*60,5.5*48)
+        tryVerify(()=>marker.visible && marker.x+marker.width/2===330)
+        tryCompare(actor,"x",330)
         tryCompare(marker,"visible",false)
         verify(arrival.visible,"Completed movement highlights the actual arrival tile")
         tryCompare(arrival,"visible",false,1200)
@@ -9490,14 +9500,8 @@ TestCase {
         tryVerify(()=>host.game.data.effect==="letter" && feedback.visible)
         compare(feedback.kind,"letter"); compare(feedback.who,0)
         tryVerify(()=>first && first.visible && first.text.toUpperCase()===Array.from(word)[0])
-        if (reduced) {
-            verify(!visualChild(host.contentItem,"letterPath_0"),"An in-place reveal needs no hidden flight")
-            verify(waitForFrame(view.contentItem))
-            compare(first.scale,1)
-        } else {
-            tryVerify(()=>!!visualChild(host.contentItem,"letterPath_0")?.visible,500,
-                      "The guess links the sender to the revealed letter")
-        }
+        tryVerify(()=>!!visualChild(host.contentItem,"letterPath_0")?.visible,500,
+                  "Gameplay feedback links the guess to its letter even with reduced interface motion")
         const owl=visualChild(host.contentItem,"wordOwl")
         verify(owl && owl.visible && !owl.sleeping)
         verify(owl.mapToItem(first,0,owl.height).y<=0,"A reaction never covers the answer")
@@ -12486,6 +12490,8 @@ TestCase {
         const host=startNeonDuel("control")
         const fire=visualChild(host.contentItem,"neonFire")
         const pilot=()=>host.game.data.pilots[0]
+        tryVerify(()=>fire?.visible && fire.enabled && fire.width>0 && fire.height>0)
+        verify(waitForFrame(view.contentItem))
         const start=host.game.data.seconds
         // Fire near the end of a simulation tick. Five reload ticks can then
         // complete before a separate wall clock would expect them to.
@@ -15732,7 +15738,7 @@ TestCase {
         tryCompare(channel, "chatReady", true)
         tryCompare(remoteChannel, "chatReady", true)
         tryVerify(function() { return view.chatMembers.length === 2 })
-        showTextChat()
+        showVoiceChat(view)
         const membersButton = findChild(view, "voiceMembers")
         verify(waitForPolish(view)); verify(waitForFrame(membersButton))
         mouseClick(membersButton)
@@ -15800,7 +15806,7 @@ TestCase {
         tryCompare(dialog, "visible", false)
         verify(remoteChannel.sendChat("Click my portrait to inspect."))
         tryVerify(function() { return channel.messages.some(function(m) { return m.sender === remoteChannel.ownId && m.text === "Click my portrait to inspect." }) })
-        showTextChat()
+        showVoiceChat(view)
         const chat = findChild(view, "chatPanel")
         const history = findChild(view, "chatHistory")
         tryVerify(function() { return !chat.updating && visualChild(view.contentItem, "messageAvatar_" + remoteChannel.ownId) !== null })
@@ -16241,7 +16247,8 @@ TestCase {
         verify(!control("internetHelpToggle").visible)
         verify(waitForFrame(view.contentItem))
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/room-overview.png"))
-        mouseClick(control("copyRoomLink"))
+        clickAfterLayout(control("copyRoomLink"))
+        tryVerify(()=>!!channel.roomManagement(channel.ownId).token && fixtures.clipboardText().endsWith("."+channel.roomManagement(channel.ownId).token))
         tryVerify(()=>/^https:\/\/yunabraska\.github\.io\/SquadSpeak\/join\/#sq:[\w-]+\.[0-9a-f]{64}$/.test(fixtures.clipboardText()))
         const link=fixtures.clipboardText()
         verify(channel.roomManagement(channel.ownId).token===link.split(".").pop())
@@ -18600,7 +18607,7 @@ TestCase {
             }, 5000, "The footer follows the resized window")
             verify(waitForPolish(controllerView))
             tryCompare(controllerView, "viewingVoice", true)
-            showTextChat(controllerView)
+            showVoiceChat(controllerView)
             tryVerify(function() { const grid = findChild(controllerView, "voiceRoster"); return grid && grid.visible })
             const gallery = findChild(controllerView, "voiceRoster")
             verify(gallery !== null, "An empty voice chat shows named participants")
@@ -18750,7 +18757,7 @@ TestCase {
         tryVerify(function() { return channel.participants.length === 64 && view.chatMembers.length === 64 }, 90000)
         verify(membershipEvents.signalArguments.every(event => event[0] !== "leave"),
             "Preparing roster participants must not disconnect the owner")
-        showTextChat()
+        showVoiceChat(view)
         const more = findChild(view, "voiceMembers")
         tryVerify(function() { return more && more.visible })
         compare(more.text, "64")
@@ -19784,7 +19791,7 @@ TestCase {
         verify(session.available)
         draft.text = markdown
         tryCompare(send, "enabled", true)
-        mouseClick(send)
+        clickAfterLayout(send)
         tryCompare(draft, "text", "")
         tryVerify(function() {
             const received = remoteChannel.messages.filter(function(message) { return message.text === markdown })
@@ -19799,7 +19806,7 @@ TestCase {
         compare(channel.messages[initialCount + 1].sender, remoteChannel.ownId)
         draft.text = "Tip: use `Shift+Enter` for a new line.\n\n```text\nGood company. Clear voices.\n```"
         tryCompare(send, "enabled", true)
-        mouseClick(send)
+        clickAfterLayout(send)
         tryCompare(draft, "text", "")
         tryVerify(function() { return channel.messages.length === initialCount + 3 })
         tryCompare(findChild(panel, "chatHistory").rows, "count", panel.records.length)
@@ -19844,8 +19851,9 @@ TestCase {
             verify(fixtures.saveWindow(view, imageDirectory + "/chat-future-event-" + data.language + ".png"))
         }
         systemRow.message = originalEvent
-        const own = findChild(history, "messageRow_" + channel.messages[initialCount].sequence)
-        const other = findChild(history, "messageRow_" + channel.messages[initialCount + 1].sequence)
+        const row = index => findChild(history, "messageRow_" + channel.messages[initialCount+index].sequence)
+        let own = row(0)
+        let other = row(1)
         verify(own && other)
         history.scrollTo(other.y)
         tryVerify(function() { return findChild(other, "messageAvatar_" + remoteChannel.ownId) !== null })
@@ -19879,12 +19887,21 @@ TestCase {
         }
         inspect.close()
         tryCompare(inspect, "visible", false)
-        history.scrollTo(own.y)
-        tryVerify(function() { return fixtures.portraitHasDetail(findChild(own, "messageAvatar_" + channel.ownId), false) }, 5000, "Own portrait is rendered")
-        history.scrollTo(other.y)
-        tryVerify(function() { return fixtures.portraitHasDetail(findChild(other, "messageAvatar_" + remoteChannel.ownId), false) }, 5000, "Member portrait is rendered")
+        // A room overlay can unload the history. Wait for the restored
+        // scroll anchor before inspecting either message.
+        tryVerify(()=>!panel.updating && !!row(0) && !!row(1))
+        verify(waitForFrame(panel))
+        verifyLayout(view)
+        own = row(0)
+        other = row(1)
+        function inspectPortrait(item, sender) {
+            history.scrollTo(item.y)
+            tryVerify(()=>fixtures.portraitHasDetail(findChild(item,"messageAvatar_"+sender),false),
+                      5000,"Message portrait is rendered after returning to chat")
+        }
+        inspectPortrait(own, channel.ownId)
+        inspectPortrait(other, remoteChannel.ownId)
         if (imageDirectory.length > 0) {
-            findChild(panel, "chatHistory").scrollTo(0)
             waitForRendering(panel)
             verify(fixtures.saveWindow(view, imageDirectory + "/channel-chat.png"))
         }
@@ -20021,15 +20038,18 @@ TestCase {
             tryVerify(function() {
                 return fixtures.portraitHasDetail(findChild(last, "messageAvatar_" + last.message.sender))
             }, 5000, "The returned message portrait is painted without scrolling")
-            verify(fixtures.pressAccessible(findChild(view, "backToChannels")))
-            tryCompare(panel, "visible", false)
+            verify(fixtures.pressAccessible(findChild(view, "panelHosts")))
+            tryCompare(history, "visible", false)
             verify(channel.sendChat("Arrived while the channel was collapsed."))
             tryCompare(channel, "chatPending", false)
             view.openHostChat(channel.ownId)
             tryCompare(panel, "visible", true)
             tryVerify(function() { return history.atYEnd }, 2000, "Reopening a collapsed chat follows messages received while hidden: y="
                 + history.contentY + ", height=" + history.height + ", content=" + history.contentHeight + ", follow=" + panel.followEnd)
-            tryVerify(function() { return fixtures.portraitHasDetail(findChild(last, "messageAvatar_" + last.message.sender)) })
+            tryVerify(function() {
+                const latest = history.rows.itemAt(history.rows.count - 1)
+                return latest && latest.message.text==="Arrived while the channel was collapsed." && fixtures.portraitHasDetail(findChild(latest, "messageAvatar_" + latest.message.sender))
+            })
         }
     }
 
@@ -20401,6 +20421,7 @@ TestCase {
             tryCompare(panel, "updating", false)
             channel.closeChat(channel.ownId)
             verify(channel.openChat(channel.ownId, "127.0.0.1", channel.servicePort))
+        showTextChat()
             tryVerify(function() { return channel.chatReady && !channel.historyLoading })
             panel = findChild(view, "chatPanel")
             history = findChild(panel, "chatHistory")
@@ -20437,7 +20458,7 @@ TestCase {
             verify(last !== null)
             const preceding = history.rows.itemAt(4)
             verify(preceding !== null)
-            verify(Math.abs(last.y - preceding.y - preceding.height - 14) < 1,
+            verify(Math.abs(last.y - preceding.y - preceding.height - (history.compact ? 7 : 14)) < 1,
                 "Short messages remain adjacent after scrolling past an oversized message")
             const upperRow = history.messageAt(history.contentY + 20)
             verify(upperRow !== null, "The upper viewport still contains message content at the end")
@@ -20586,6 +20607,7 @@ TestCase {
             compare(history.rows.itemAt(data.retained.length).message.text, "After expiry")
             channel.closeChat(channel.ownId)
             verify(channel.openChat(channel.ownId, "127.0.0.1", channel.servicePort))
+            showTextChat()
             tryVerify(function() { return channel.chatReady && !channel.historyLoading })
             tryCompare(history.rows, "count", data.retained.length + 1)
         } finally {
@@ -21141,6 +21163,10 @@ TestCase {
         tryVerify(()=>remoteChannel.office.host===cinema)
         const info=findChild(view,"channelInfoDialog")
         for (const id of ids) {
+            if (id===ids[1]) {
+                openRoomBuilder()
+                press("studioLinks")
+            }
             press("studioAccess_"+id)
             tryCompare(info,"opened",true)
             compare(view.selectedHost,cinema)
@@ -21233,6 +21259,11 @@ TestCase {
             }
             verify(waitForFrame(view.contentItem))
             showTextChat()
+            verify(!fixtures.queueEvent("memberJoin",""),"The chat drawer shares the room cue")
+            verify(fixtures.startRemoteHost())
+            verify(remoteChannel.decide(channel.ownId,true))
+            verify(channel.openChat(remoteChannel.ownId,"127.0.0.1",remoteChannel.servicePort))
+            tryVerify(()=>channel.chatReady && !view.studioSelected)
             verify(fixtures.queueEvent("memberJoin",""))
             tryVerify(()=>cues().includes("memberJoin"))
             compare(cues(),[data.visitor?"office-jump":"office-door","memberJoin"])

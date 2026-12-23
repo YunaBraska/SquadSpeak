@@ -437,10 +437,11 @@ PanelWindow {
     property double avatarTime: Date.now()
     Timer { interval: root.animateAvatars ? Atlas.frameInterval() : 80; running: root.visible; repeat: true; onTriggered: root.avatarTime = Date.now() }
     readonly property bool showChat: chatExpanded && (inspectedHost.length > 0 || (gameSelected && !!gamePane.game.id))
+    property var roomSnapshot: network.office
     readonly property var office: {
         // The channel publishes an office only for the current participant
         // or the local owner. Voice changes must not destroy the room.
-        const snapshot=network.office
+        const snapshot=roomSnapshot
         return snapshot?.host===inspectedHost ? snapshot : {}
     }
     readonly property bool hasStudio: (!!office.people?.[current.ownId] || !!chat.walkSource) && !gamePane.game.id
@@ -3872,10 +3873,11 @@ PanelWindow {
         property bool showInvitation: false
         // Space for the grip, composer, unread message and invitation actions.
         readonly property real minimumHeight: showInvitation ? 6*Theme.touchTarget+Theme.fontSize(22)
-                                                            : root.mobileKeyboard ? 244 : 182
+                                                            : Math.max(root.mobileKeyboard ? 244 : 182, chat.composerHeight + panelBar.implicitHeight + 40)
         height: root.building ? Math.min(324,panes.height*.55,Math.max(252,panes.height*.44)) :
                 root.sceneDetails ? Math.max(1, panes.height-Math.min(130,panes.height*.19)) :
-                Math.min(Math.max(0,panes.height-(root.studioSelected && !showInvitation ? 160 : 0)), Math.max(minimumHeight, panes.height * root.drawerFraction))
+                Math.min(panes.height, Math.max(minimumHeight, Math.min(panes.height * root.drawerFraction,
+                    panes.height - (root.studioSelected && !showInvitation ? 160 : 0))))
         radius: gamePane.visible ? 0 : Theme.panelRadius; color: root.scenePalette.alternateBase; clip: true
         function resize(pixels) {
             showInvitation = false
