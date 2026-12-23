@@ -782,6 +782,7 @@ private slots:
         QCOMPARE(fallback, setupFallback);
     }
     void audioSendsStayOffTheOwnerThreadAndBoundBacklog() {
+        const auto packet = speech();
         DatagramLink link;
         const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
         squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0);
@@ -794,12 +795,11 @@ private slots:
         connect(&client, &squad::MediaTransport::signaling, &host, [&](const auto& message) { QVERIFY(host.receive(message)); });
         QSignalSpy heard(&client, &squad::MediaTransport::audio);
         QSignalSpy quality(&host, &squad::MediaTransport::quality);
-        QVERIFY(waitForEvents([&] { return host.udpActive() && client.udpActive(); }, 10000));
-        const auto packet = speech();
         SendGate gate;
+        // Check the 300 ms UDP lease after encoding and arming the native observer.
+        QVERIFY(waitForEvents([&] { return host.udpActive() && client.udpActive(); }, 10000));
         QVERIFY(host.send(first, packet));
-        // Wait at the native send boundary. QtTest's polling sleeps can expire
-        // the 300 ms path lease while this fixture deliberately blocks its sender.
+        QCOMPARE(fallback, 0);
         QVERIFY(gate.waitForPackets(1));
         QVERIFY(gate.entered());
         QVERIFY2(!gate.onOwner(), "SRTP send blocks the Qt owner thread");
@@ -1021,6 +1021,7 @@ private slots:
     }
     void queuedAudioCannotOutliveItsSourceOrDeadline() {
         QFETCH(bool, removeSource);
+        const auto packet = speech();
         DatagramLink link;
         const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
         squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0);
@@ -1032,12 +1033,10 @@ private slots:
         });
         connect(&client, &squad::MediaTransport::signaling, &host, [&](const auto& message) { QVERIFY(host.receive(message)); });
         QSignalSpy heard(&client, &squad::MediaTransport::audio);
-        QVERIFY(waitForEvents([&] { return host.udpActive() && client.udpActive(); }, 10000));
-        const auto packet = speech();
         SendGate gate;
+        QVERIFY(waitForEvents([&] { return host.udpActive() && client.udpActive(); }, 10000));
         QVERIFY(host.send(first, packet));
-        // Do not age the 300 ms UDP lease with polling sleeps while the native
-        // send is blocked. The burst must enter the actual UDP sender queue.
+        QCOMPARE(fallbackFrames, 0);
         QVERIFY(gate.waitForPackets(1));
         QVERIFY(gate.entered());
         QVERIFY(!gate.onOwner());
