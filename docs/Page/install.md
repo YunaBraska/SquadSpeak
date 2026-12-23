@@ -8,7 +8,7 @@ planned_channels: [apple-store, fdroid, flathub, google-play, winget]
 <header class="page-heading">
   <p class="eyebrow">Release availability</p>
   <h1>Install SquadSpeak on macOS, Windows or Linux.</h1>
-  <p>One app lets you open a room or join friends. Download the package for your computer and keep its files together.</p>
+  <p>Stores may offer an earlier version. For the latest desktop release, download SquadSpeak from GitHub.</p>
   <p class="actions"><a class="button" href="{{ site.repository }}/releases/latest">Download the latest desktop release</a></p>
   <p>Looking for the Office and Arcade? Releases through {{ site.last_classic_release }} predate these features. Check the release notes before installing.</p>
 </header>
@@ -24,7 +24,7 @@ planned_channels: [apple-store, fdroid, flathub, google-play, winget]
   <pre><code>scoop bucket add extras
 scoop bucket add nanonative https://github.com/YunaBraska/scoop-bucket
 scoop install nanonative/squadspeak</code></pre>
-  <p>To update Squad Speak, run <code>scoop update squadspeak</code>.</p>
+  <p>Already added the bucket? Run <code>scoop update</code> instead of adding it again. To update SquadSpeak, run <code>scoop update squadspeak</code>.</p>
 </section>
 
 <section id="chocolatey" class="install-step">
@@ -46,6 +46,7 @@ scoop install nanonative/squadspeak</code></pre>
   <h3>macOS</h3>
   <pre><code>brew install --cask yunabraska/tap/squadspeak</code></pre>
   <h3>Linux</h3>
+  <p>The Homebrew package targets Ubuntu 26.04. For a bundled installation, use the <a href="#snap-store">Snap Store</a>.</p>
   <pre><code>brew install --formula yunabraska/tap/squadspeak</code></pre>
   <p>Can’t find the app? <a href="https://github.com/YunaBraska/homebrew-tap#homebrew-cannot-find-the-app">Check which package list Homebrew uses</a>.</p>
 </section>
