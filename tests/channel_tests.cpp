@@ -3454,10 +3454,11 @@ private slots:
         QVERIFY(host.listenWithUdp());
         const auto id=host.channel.ownId();
         QVERIFY(host.channel.decide(guest.channel.ownId(),true));
-        for(auto* d:{&host,&guest}) {
-            QVERIFY(d->join(host.channel));
-            QTRY_VERIFY(!d->channel.office().isEmpty());
-        }
+        DelayedLink hostLink(host.channel.port());
+        QVERIFY(host.channel.join(id,"127.0.0.1",hostLink.port()));
+        QTRY_VERIFY(!host.channel.office().isEmpty());
+        QVERIFY(guest.join(host.channel));
+        QTRY_VERIFY(!guest.channel.office().isEmpty());
         const auto grid=[&](Device& d,int n){return d.channel.office()["rooms"].toList().value(n).toMap()["tiles"].toString();};
         const auto paint=[&](int x,int y,int floor){
             return host.channel.officeAction(id,{{"op","tile"},{"room",0},{"tile",QVariantList{x,y,floor}}});
@@ -3474,9 +3475,12 @@ private slots:
         QVERIFY(paint(2,2,6));
         QTRY_COMPARE(grid(host,0).mid(32,1),"6");
         QTRY_COMPARE(grid(guest,0).mid(32,1),"6");
-        // Paint a row at pointer speed. The last click must reach both views.
+        // The guest can receive the entire row before the host sees its own edits.
+        hostLink.holdReliable = true;
         for(int x=3;x<=9;++x) QVERIFY(paint(x,2,6));
         QTRY_COMPARE(grid(guest,0).mid(32,8),"66666666");
+        hostLink.holdReliable = false;
+        QTRY_COMPARE(grid(host,0).mid(32,8),"66666666");
         QCOMPARE(grid(guest,0),grid(host,0));
         QVERIFY(host.channel.officeAction(id,{{"op","room"},{"room",0},{"name","Park"},{"w",12},{"h",9},
             {"theme",8},{"side",0},{"door",4},{"singleTile",true}}));
