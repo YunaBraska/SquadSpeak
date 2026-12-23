@@ -36,7 +36,8 @@ scoop install nanonative/squadspeak</code></pre>
 
 <section class="install-step">
   <h2>{% include distribution-icon.html channel="github" %} GitHub download</h2>
-  <p>Choose the package for your operating system and processor.</p>
+  <p>On macOS 14.4 or later, download SquadSpeak for <a href="{{ site.repository }}/releases/latest/download/squadspeak-macos-arm64.zip">Apple silicon</a> or <a href="{{ site.repository }}/releases/latest/download/squadspeak-macos-x86_64.zip">Intel</a>. Open the ZIP and drag <code>squadspeak.app</code> to Applications.</p>
+  <p>For Windows and Linux, choose the package for your system from the latest release.</p>
   <p><a class="button" href="https://github.com/YunaBraska/SquadSpeak/releases">View releases</a></p>
 </section>
 
@@ -46,6 +47,7 @@ scoop install nanonative/squadspeak</code></pre>
   <pre><code>brew install --cask yunabraska/tap/squadspeak</code></pre>
   <h3>Linux</h3>
   <pre><code>brew install --formula yunabraska/tap/squadspeak</code></pre>
+  <p>Can’t find the app? <a href="https://github.com/YunaBraska/homebrew-tap#homebrew-cannot-find-the-app">Check which package list Homebrew uses</a>.</p>
 </section>
 
 <section id="snap-store" class="install-step">
@@ -57,7 +59,7 @@ scoop install nanonative/squadspeak</code></pre>
 
 <section id="opendmg" class="install-step">
   <h2>{% include distribution-icon.html channel="opendmg" %} OpenDMG for macOS</h2>
-  <p>Use OpenDMG on macOS 14 or later to install SquadSpeak from its official GitHub release.</p>
+  <p>Use OpenDMG on macOS 14.4 or later to install SquadSpeak from its official GitHub release.</p>
   <p><a class="button" href="{{ site.opendmg_url }}">View SquadSpeak on OpenDMG</a></p>
 </section>
 
