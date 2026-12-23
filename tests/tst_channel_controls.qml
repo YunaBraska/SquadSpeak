@@ -4768,13 +4768,15 @@ TestCase {
     }
     function openFreshOffice() {
         verify(fixtures.startHost())
-        let host=channel.ownId
+        const host=channel.ownId
         if(supporterLicense.directDistribution) {
             verify(fixtures.setSupporter(true))
             verify(channel.setChannelName("Wildwood"))
         }
-        verify(channel.joinSaved(host))
-        tryVerify(()=>channel.joined && channel.chatReady)
+        verify(fixtures.joinSavedVoice(host), channel.status)
+        tryCompare(channel, "chatReady", true)
+        compare(channel.chatHostId, host)
+        verify(channel.joined, channel.status)
         view.chatExpanded=true
         const studio=()=>visualChild(view.contentItem,"studio")
         tryVerify(()=>studio()?.visible && studio().office.host===host)
