@@ -1,4 +1,5 @@
 name: "🪟 CI · Microsoft Store"
+run-name: 🪟 MSIX · ${{ github.ref_name }}
 
 on:
   workflow_call:
