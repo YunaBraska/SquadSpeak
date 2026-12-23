@@ -886,10 +886,6 @@
             <translation>अनब्लॉक करें</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>नाम सहेजें</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>सेटिंग</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>पूरा कमरा</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>दफ़्तर</translation>
+            <source>Paste invitation</source>
+            <translation>निमंत्रण पेस्ट करें</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>कंप्यूटर</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>केंद्र रखें</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>जाल लगाएँ</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>कंप्यूटर के विरुद्ध खेलें?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>इमारतें</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>डुबाए गए जहाज़</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>सोनार से सहायता</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>क्षेत्र</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>जीवन</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>चुंबक</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>सबसे लंबा</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>चालें</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>लहर शुरू करें</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>तूफ़ान</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>अगले खिलाड़ी को बिना देखे पत्ता बदलने का प्रस्ताव दें।</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>ठीक बाईं और दाईं ओर के जाल गिनें।</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>रोशनी वाले दोनों संदूकों में जाल गिनें।</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>सिरों को मिलाएँ। रास्ते पूरे करें या ज़मीन को घेरें ताकि पहरेदार वापस मिलें।</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>सबसे ज़्यादा पहरेदार रखने वाले को अंक मिलते हैं। बराबरी पर सभी अग्रणी खिलाड़ियों को पूरे अंक मिलते हैं।</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>इंटरैक्टिव फ़र्नीचर</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>मेज़ें</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>बैठने का फ़र्नीचर</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>खिड़कियाँ</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>मीडिया</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>रोशनी</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>घरेलू सामान</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>सजावट</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>फिर से करें</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>खाली</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>खेल के अंत में</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>केवल नई टाइल पर पहरेदार रखें</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>क्षेत्र पर कब्ज़ा है</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>सभी पहरेदार तैनात हैं</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>सड़क</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>नदी</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>गाँव</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>खेत</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>खुले किनारे</translation>
         </message>
     </context>
 </TS>

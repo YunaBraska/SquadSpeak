@@ -886,10 +886,6 @@
             <translation>Odblokuj</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Zapisz nazwę</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Ustawienia</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Cały pokój</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Biuro</translation>
+            <source>Paste invitation</source>
+            <translation>Wklej zaproszenie</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Komputer</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Umieść rdzeń</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Ustaw pułapkę</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Zagrać z komputerem?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Budynki</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Zatopione statki</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Asysty sonarem</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Obszary</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Życia</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Magnes</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Najdłuższy</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Ruchy</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Rozpocznij falę</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Burza</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Zaproponuj kolejnej osobie wymianę kart w ciemno.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Policz pułapki tuż po lewej i prawej.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Policz pułapki w dwóch podświetlonych skrzyniach.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Dopasuj wyjścia. Ukończ trasy lub otocz tereny, aby odzyskać strażników.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Punkty zdobywa osoba z największą liczbą strażników. Przy remisie każdy lider dostaje komplet punktów.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Meble interaktywne</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Stoły</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Siedziska</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Okna</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Multimedia</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Oświetlenie</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Dom</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Dekoracje</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Ponów</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Wolne</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Na koniec gry</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Strażnicy tylko na nowych płytkach</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Obszar zajęty</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Wszyscy strażnicy w grze</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Droga</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Rzeka</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Wieś</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Pole</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Otwarte boki</translation>
         </message>
     </context>
 </TS>

@@ -27,6 +27,9 @@ double delta(double angle) {
     return std::remainder(angle, 2 * std::numbers::pi);
 }
 constexpr double neonHalfFov = .68;
+constexpr double neonRange = 25.;
+constexpr double neonTargetRadius = .35;
+constexpr double neonMinAngle = .038;
 
 // Score limit for the winning check and the in-game squad counter.
 int neonGoal(const Arcade& a) {
@@ -117,7 +120,6 @@ bool Arcade::Trail::tick(Arcade& a) {
         for (auto& t : *traceset) --t.ttl;
         traceset->removeIf([](const Trace& t) { return t.ttl <= 0; });
     }
-    if (tokenLock) --tokenLock;
     for (auto& q : snakes) {
         if (q.cooldown) --q.cooldown;
         if (q.bond && !--q.bond) { q.partner = -1; q.cooldown = 80; }
@@ -183,14 +185,14 @@ bool Arcade::Trail::tick(Arcade& a) {
         }
         return exits;
     };
-    // Freeze predictions before any bot changes its aim. Seat order must not
-    // change which moving heads another bot expects to see.
+    // Predict from the last completed move. A player's turn command is private
+    // until the head actually changes direction, even on the host.
     QVector<QPointF> projectedHeads;
     const double pace=11.9*(.43+.58*std::min(1.,a.clock/250.)+.16*a.clock/(a.duration*10));
     if (!cells.isEmpty()) for (const auto& snake:snakes) {
-        const double angle=snake.angle+std::clamp(delta(snake.aim-snake.angle),-.85,.85);
+        const auto stride=unit(snake.angle)*pace;
         for (int step=1;step<=4;++step)
-            projectedHeads.append(snake.body.first()+unit(angle)*(pace*step));
+            projectedHeads.append(snake.body.first()+stride*step);
     }
     const int territoryColumns=width/30;
     auto territoryCell = [&](QPointF p) {
@@ -198,6 +200,15 @@ bool Arcade::Trail::tick(Arcade& a) {
     };
     const bool fruitScores=!territory && !baton;
     const bool doublePoints=fruitScores && a.clock%300>=200;
+    // Choose a runner for each squad from the same positions, before anyone
+    // turns. The others can collect shields and take over as play moves.
+    const auto batonPos=holder<0 ? token : snakes[holder].body.first();
+    const auto carrierDirection=holder>=0 ? unit(snakes[holder].angle) : QPointF{};
+    QVarLengthArray<Claim,4> runners(baton ? a.teams : 0);
+    if (baton) for (int i=0;i<snakes.size();++i) if (a.bot(i) && i!=holder) {
+        const auto d=nearby(batonPos-snakes[i].body.first());
+        runners[a.sides[i]].consider(i,QPointF::dotProduct(d,d));
+    }
     // Decide all bot headings before applying joint steering.
     for (int i = 0; i < snakes.size(); ++i) {
         auto& q = snakes[i];
@@ -205,33 +216,57 @@ bool Arcade::Trail::tick(Arcade& a) {
         const auto bot = a.profile(i);
         const auto head = q.body.first();
         double best = 1e6;
-        for (const auto& f : fruit) {
+        const bool runner=baton && runners[a.sides[i]].seat==i;
+        const bool pursuing=runner && holder>=0 && a.sides[i]!=a.sides[holder] &&
+                            a.clock-takenAt>=handoffTicks+bot.patience;
+        if (pursuing) {
+            // At equal speeds |offset + heading * s| = s. Check the nearest
+            // copies across the wrap. Only the last heading is visible, so
+            // turning can break the pursuit.
+            const auto offset=batonPos-head;
+            auto target=nearby(offset);
+            double closest=width+height;
+            for (int x : {-width,0,width}) for (int y : {-height,0,height}) {
+                const auto d=offset+QPointF(x,y);
+                const double approach=-2*QPointF::dotProduct(d,carrierDirection);
+                if (approach<=0) continue;
+                const double travel=QPointF::dotProduct(d,d)/approach;
+                if (travel>=closest) continue;
+                closest=travel;
+                target=d+carrierDirection*(travel*(.88+.06*bot.skill));
+            }
+            q.aim=direction(target);
+        } else for (const auto& f : fruit) {
             QPointF d = nearby(f.p - head);
             const bool preferred = bot.style == BotProfile::Cautious ? f.kind == 3 && !q.shield
                                  : bot.style == BotProfile::Bold && fruitScores ? f.kind == 2 : f.kind == 4 && !q.magnet;
             const auto travel=length(d);
-            double score = travel - (preferred ? 42 : fruitScores && f.kind == 2 ? 18 : 0)
-                         + std::abs(delta(direction(d) - q.angle)) * (25 - 8*bot.skill);
+            double score=travel-(preferred ? 42 : fruitScores && f.kind==2 ? 18 : 0);
+            const bool chain=fruitScores && q.chain%3==2 && travel<pace*(22+q.last-a.clock);
+            // Turning and blocked exits can only worsen a pickup's score.
+            if (!chain && !doublePoints && score>=best) continue;
+            const double target=direction(d);
+            score+=std::abs(delta(target-q.angle))*(25-8*bot.skill);
             // Steer for the next chain bonus or a visible double-value
             // pickup only if it can be reached before the window closes.
-            if(fruitScores && q.chain%3==2 && travel<pace*(22+q.last-a.clock))
-                score-=bot.style==BotProfile::Bold?36:20;
+            if(chain) score-=bot.style==BotProfile::Bold?36:20;
             if(doublePoints && travel<pace*(300-a.clock%300) && length(nearby(f.p-gold))<95)
                 score-=f.kind==2?115:70;
             // Prefer a pickup with a way out. Bold bots accept a tighter exit,
             // while cautious bots give more weight to an open approach.
-            if (!q.safe && !q.shield && !cells.isEmpty() && score<best+65) {
-                const int exits=exitsFrom(f.p,direction(d),i);
+            if (score>=best) continue;
+            if (!q.safe && !q.shield && !cells.isEmpty()) {
+                const int exits=exitsFrom(f.p,target,i);
                 score+=(3-exits)*(bot.style==BotProfile::Cautious ? 24 : bot.style==BotProfile::Bold ? 11 : 17);
             }
-            if (score < best) { best = score; q.aim = direction(d); }
+            if (score < best) { best = score; q.aim = target; }
         }
         auto seek = [&](QPointF p, double priority) {
             const auto d = nearby(p - head);
             const double score = length(d) - priority;
             if (score < best) { best = score; q.aim = direction(d); }
         };
-        if (baton && holder != i) seek(holder < 0 ? token : snakes[holder].body.first(), 220);
+        if (runner && !pursuing) seek(batonPos,220);
         if (bounty) for (const auto& t : traces) if (t.owner != i) seek(t.p, 95);
         if (sym && q.partner < 0 && !q.cooldown)
             for (int j = 0; j < snakes.size(); ++j)
@@ -254,12 +289,16 @@ bool Arcade::Trail::tick(Arcade& a) {
             const double desired=q.aim;
             const double direct=std::clamp(delta(desired-q.angle),-.85,.85);
             double bestSteer=-1e9, heading=q.angle+direct;
+            bool first=true;
             for (const double turn : {direct,0.,-.43,.43,-.85,.85}) {
+                if (!first && turn==direct) continue;
+                first=false;
                 const double candidate=q.angle+turn;
+                const auto stride=unit(candidate)*pace;
                 QPointF probe=head;
                 int clear=0, previousCell=-1, captures=0;
                 for (int step=0;step<4;++step) {
-                    probe+=unit(candidate)*pace;
+                    probe+=stride;
                     bool collision=blockedAt(probe,i);
                     // Other heads become the first body links on the next step.
                     if(!collision) for(int other:nearbyHeads) {
@@ -285,6 +324,10 @@ bool Arcade::Trail::tick(Arcade& a) {
                     std::abs(delta(candidate-desired))*(bot.style==BotProfile::Bold ? 13 : 8)-
                     std::abs(turn)*2;
                 if (value>bestSteer) { bestSteer=value; heading=candidate; }
+                // At the closest allowed heading, turning further costs more
+                // in aim error than it can save in steering effort. Only a
+                // territory capture could beat a clear route with all exits.
+                if (turn==direct && !territory && exits==3) break;
             }
             q.aim=heading;
         }
@@ -299,8 +342,7 @@ bool Arcade::Trail::tick(Arcade& a) {
             aim = std::atan2(std::sin(aim) + std::sin(other), std::cos(aim) + std::cos(other));
         }
         q.angle += std::clamp(delta(aim - q.angle), -.85, .85);
-        const double pace = .43 + .58 * std::min(1., a.clock / 250.) + .16 * a.clock / (a.duration * 10);
-        q.body[0] = wrap(q.body[0] + unit(q.angle) * (11.9 * pace));
+        q.body[0] = wrap(q.body[0] + unit(q.angle) * pace);
         for (int j = 1; j < q.body.size(); ++j) {
             const auto d = nearby(q.body[j - 1] - q.body[j]);
             if (QPointF::dotProduct(d,d) > 14*14) q.body[j] = wrap(q.body[j - 1] - d * (14 / length(d)));
@@ -319,10 +361,13 @@ bool Arcade::Trail::tick(Arcade& a) {
             if (cells[cell].distance < 1e9) marks[cell] = cells[cell].seat < 0 ? QChar('0') : QChar('A' + cells[cell].seat);
     }
     if (baton) {
+        // Credit a completed second before resolving a simultaneous handoff.
+        const int held = a.clock - takenAt;
+        if (holder >= 0 && held % 10 == 0) ++a.scores[holder];
         const auto target = holder < 0 ? token : snakes[holder].body.first();
         const int previous = holder;
         Claim claim{holder < 0 ? 22. : 24.};
-        if (!tokenLock) for (int i = 0; i < snakes.size(); ++i) {
+        if (holder < 0 || held >= handoffTicks) for (int i = 0; i < snakes.size(); ++i) {
             if (i == holder) continue;
             const double d = length(nearby(snakes[i].body.first() - target));
             claim.consider(i,d);
@@ -330,19 +375,21 @@ bool Arcade::Trail::tick(Arcade& a) {
         if (claim.seat >= 0) {
             if (previous >= 0 && a.sides[previous] == a.sides[claim.seat]) a.scores[previous] += 3;
             holder = claim.seat;
-            tokenLock = 25;
+            takenAt = a.clock;
         }
     }
     // A fruit goes to the nearest head, independent of seat order.
     for (auto& f : fruit) {
-        Claim claim{22}, magnet{120};
+        constexpr double pickupRadius=22;
+        Claim claim{pickupRadius}, magnet{120};
         for (int i = 0; i < snakes.size(); ++i) {
             if (snakes[i].magnet) magnet.consider(i, length(nearby(snakes[i].body.first() - f.p)));
         }
         if (magnet.seat >= 0) f.p = wrap(f.p + nearby(snakes[magnet.seat].body.first() - f.p) * .42);
         for (int i = 0; i < snakes.size(); ++i) {
-            const double d = length(nearby(snakes[i].body.first() - f.p));
-            claim.consider(i,d);
+            const auto d=nearby(snakes[i].body.first()-f.p);
+            if (QPointF::dotProduct(d,d)<=pickupRadius*pickupRadius)
+                claim.consider(i,length(d));
         }
         if (claim.seat < 0) continue;
         auto& q = snakes[claim.seat];
@@ -444,7 +491,6 @@ bool Arcade::Trail::tick(Arcade& a) {
         a.scores.fill(0, a.capacity);
         for (QChar ch : marks) if (ch >= 'A' && ch <= 'P') ++a.scores[ch.unicode() - 'A'];
     }
-    if (baton && holder >= 0 && a.clock % 10 == 0) ++a.scores[holder];
     if (a.clock >= a.duration * 10) {
         a.finished = true;
         if (baton && a.teams < a.capacity) {
@@ -493,7 +539,12 @@ QJsonObject Arcade::Trail::view(const Arcade& a, int) const {
             points.append(QJsonArray{int(t.p.x()),int(t.p.y()),t.owner,std::min(t.ttl,22)});
         result.insert(a.mode == "shed" ? "debris" : "traces", points);
     }
-    if (a.mode == "baton") result.insert("token", QJsonArray{int(token.x()),int(token.y()),holder});
+    if (a.mode == "baton") {
+        result.insert("token", QJsonArray{int(token.x()),int(token.y()),holder});
+        // Five half-second steps. A new or returning client sees the same lock.
+        const int remaining = holder < 0 ? 0 : std::max(0, handoffTicks - (a.clock - takenAt));
+        result.insert("grip", (remaining + 4) / 5);
+    }
     if (a.mode == "shed" || a.mode == "symbiosis") {
         QJsonArray abilities;
         for (const auto& q : snakes)
@@ -685,14 +736,16 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     me.reload = 5;
     int victim = -1;
     const auto beam = unit(angle);
-    double distance = 25;
+    double distance = neonRange;
     for (int j = 0; j < a.capacity; ++j) {
         auto& v = pilots[j];
         const auto diff = v.p - me.p;
         if (!v.lives || v.invul || a.sides[j] == a.sides[s]) continue;
         const double range = length(diff);
-        if (range >= distance || std::abs(delta(direction(diff) - me.angle)) > std::max(.038, std::atan2(.35, range)))
-            continue;
+        if (range >= distance) continue;
+        const double halfAngle = std::max(neonMinAngle, std::atan2(neonTargetRadius, range));
+        // Subtracting headings near pi can round an exact edge hit just outside.
+        if (std::abs(delta(direction(diff) - me.angle)) > halfAngle + 1e-12) continue;
         // Keep the aim tolerance, but it must not bend a pulse through cover.
         if (!clear(me.p, v.p) || !clear(me.p, me.p + beam * QPointF::dotProduct(diff, beam))) continue;
         victim = j;
@@ -713,27 +766,35 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     }
     if (!v.hp) {
         --v.lives;
+        // A past sighting must never outlive the pilot it belonged to.
+        for (auto& row : radar) row[victim] = {};
         if (a.mode == "classic") ++a.scores[s];
         if (v.lives) {
             v.hp = 3;
             v.energy = 8;
             v.invul = 20;
             v.boost = 0;
-            // Prefer a spawn pad away from opponents. The same pads and safety
-            // rule apply to people and bots, and no hidden positions are sent.
+            // Avoid the last firefight and open firing lanes. A teammate
+            // only blocks the pad itself, not the safe ground around it.
             int pad = victim;
             double best = -1;
             for (int k = 0; k < spawns.size(); ++k) {
                 const int candidate = (victim + k) % spawns.size();
-                double safety = 100;
-                for (int j = 0; j < pilots.size(); ++j) {
+                const auto pos = spawns[candidate];
+                double safety = 3. + length(pos - v.p);
+                for (int j = 0; j < pilots.size() && safety > best; ++j) {
                     if (j == victim || !pilots[j].lives) continue;
-                    const double d = length(spawns[candidate] - pilots[j].p);
-                    safety = std::min(safety, d * (a.sides[j] == a.sides[victim] ? 1.5 : 1.));
+                    const double d = length(pos - pilots[j].p);
+                    if (a.sides[j] == a.sides[victim]) {
+                        if (d < 1.5) safety = std::min(safety, d);
+                        continue;
+                    }
+                    safety = std::min(safety, d);
+                    if (d < neonRange && d < 2 * safety && clear(pos, pilots[j].p))
+                        safety = d * .5;
                 }
                 if (safety > best) { best = safety; pad = candidate; }
             }
-            for (auto& row : radar) row[victim] = {};
             v.p = spawns[pad];
             v.angle = spawnAngle(v.p);
             v.move = {};
@@ -750,14 +811,18 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
 bool Arcade::Neon::tick(Arcade& a) {
     for (auto& g : gems)
         if (g.wait) --g.wait;
-    QSet<int> alive;
-    QVector<int> points(a.teams);
-    for (int i = 0; i < a.capacity; ++i) {
-        auto& p = pilots[i];
+    // Expire last tick's timers before any bot can create a new shield or hit.
+    for (auto& p : pilots) {
         if (p.flash) --p.flash;
         if (!p.lives) continue;
         for (auto counter : {&p.reload, &p.invul, &p.heal, &p.boost})
             if (*counter) --*counter;
+    }
+    QSet<int> alive;
+    QVector<int> points(a.teams);
+    for (int i = 0; i < a.capacity; ++i) {
+        auto& p = pilots[i];
+        if (!p.lives) continue;
         if (a.bot(i)) {
             const auto bot = a.profile(i);
             // A ready squadmate can help even at full health. Let the usual
@@ -789,7 +854,7 @@ bool Arcade::Neon::tick(Arcade& a) {
                 // Don't camp on a stale sighting. A carrier only outranks a
                 // closer opponent inside our own current firing cone.
                 if (!fresh && distance < .4) continue;
-                const bool carrier = j == holder && a.mode == "core" && fresh && distance < 12 &&
+                const bool carrier = j == holder && a.mode == "core" && fresh && inSight && distance < neonRange &&
                     std::abs(delta(direction(known - p.p) - p.angle)) <= neonHalfFov;
                 if (carrier || distance < nearest) {
                     nearest = distance;
@@ -842,18 +907,25 @@ bool Arcade::Neon::tick(Arcade& a) {
             }
             // A squad sighting can guide movement, but only a clear shot inside
             // the bot's own view starts its reaction.
-            const bool aiming = visible && nearest < 12 &&
+            // Reacquire after respawning or seeing a hit. Stacked volleys from several
+            // bots otherwise erase a pilot before they can move or ask for repair.
+            const bool aiming = !p.invul && visible && !pilots[target].flash && nearest < neonRange &&
                 std::abs(delta(direction(goal - p.p) - p.angle)) <= neonHalfFov;
+            const double preciseRange = neonTargetRadius / std::tan(neonMinAngle);
             if (!aiming || target != p.aimTarget) {
                 p.aimTarget = aiming ? target : -1;
-                p.reaction = aiming ? 13 + bot.patience - 2 * bot.skill : 0;
+                // One extra tick to acquire a target per two cells beyond
+                // the distance where the minimum reticle angle takes over.
+                const int focus = int(std::max(0., nearest - preciseRange) / 2);
+                p.reaction = aiming ? 13 + bot.patience - 2 * bot.skill + focus : 0;
             } else if (p.reaction) --p.reaction;
             if (nearest < 1e6) {
                 if (aiming && !p.reaction && !p.reload && p.energy) {
-                    // Aim within a patch of ground around the sighting. A fixed
-                    // angular error made close-range tracking nearly infallible.
+                    // Once the reticle stops shrinking, keep the same minimum
+                    // angular spread. Otherwise distant shots become automatic hits.
                     const double offset = (a.roll(21) - 10) * (.09 - .02 * bot.skill);
-                    const double aim = direction(goal - p.p) + std::atan2(offset, std::max(1.,nearest));
+                    const double aimRange = std::clamp(nearest, 1., preciseRange);
+                    const double aim = direction(goal - p.p) + std::atan2(offset, aimRange);
                     act(a, i, {{"op", "pulse"}, {"angle", aim}});
                     p.reaction = 11 + bot.patience - bot.skill + a.roll(5);
                 }
@@ -880,7 +952,12 @@ bool Arcade::Neon::tick(Arcade& a) {
             if (nearest == 1e6 && !clear(p.p, p.p + unit(p.angle) * .28)) p.angle += 1.57;
             // Walk inside the .8 pickup radius. Stopping a tile away left
             // empty weapons permanently parked beside their energy cell.
-            p.move = nearest < .4 && !visible ? QPointF{} : nearest < (bot.style == BotProfile::Cautious ? 4 : 2) && visible ? QPointF(.45, 0) : QPointF(0, 1);
+            if (!visible && nearest < .4) p.move = {};
+            else if (aiming && p.reload && nearest > 4 && bot.style != BotProfile::Bold) {
+                // Alternate sides after a shot without drawing extra map randomness.
+                p.move = QPointF((i + p.shots) % 2 ? .75 : -.75, bot.style == BotProfile::Cautious ? 0. : .45);
+            } else if (visible && nearest < (bot.style == BotProfile::Cautious ? 4 : 2)) p.move = QPointF(.45, 0);
+            else p.move = QPointF(0, 1);
         } else if (a.clock > p.moveUntil)
             p.move = {};
         auto d = (unit(p.angle) * p.move.y() + unit(p.angle + std::numbers::pi / 2) * p.move.x()) *
@@ -962,7 +1039,7 @@ bool Arcade::Neon::tick(Arcade& a) {
             const auto& target = pilots[j];
             const auto diff = target.p - pilots[i].p;
             if (a.sides[j] != a.sides[i] &&
-                (length(diff) > 19 || std::abs(delta(direction(diff) - pilots[i].angle)) > neonHalfFov ||
+                (length(diff) >= neonRange || std::abs(delta(direction(diff) - pilots[i].angle)) > neonHalfFov ||
                  !clear(pilots[i].p, target.p)))
                 continue;
             mark = {{precise(target.p.x()), precise(target.p.y())}, a.clock, !target.lives};

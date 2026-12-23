@@ -886,10 +886,6 @@
             <translation>అడ్డు తొలగించు</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>పేరును భద్రపరచండి</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>సెట్టింగ్‌లు</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>ఛానల్ మొత్తం</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>కార్యాలయం</translation>
+            <source>Paste invitation</source>
+            <translation>ఆహ్వానాన్ని అతికించండి</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>కంప్యూటర్</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>కేంద్రకాన్ని ఉంచండి</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>ఉచ్చు పెట్టండి</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>కంప్యూటర్‌తో ఆడాలా?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>భవనాలు</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>ముంచిన నౌకలు</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>సోనార్ సహాయాలు</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>ప్రాంతాలు</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>ప్రాణాలు</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>అయస్కాంతం</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>గరిష్ఠ పొడవు</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>ఎత్తులు</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>అల ప్రారంభించండి</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>తుఫాను</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>తర్వాతి ఆటగాడికి చూడకుండా కార్డుల మార్పిడి సూచించండి.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>పక్కనే ఎడమ, కుడి వైపుల ఉచ్చులను లెక్కించండి.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>వెలిగే రెండు పెట్టెల్లోని ఉచ్చులను లెక్కించండి.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>సరిపోయే చివరలను కలపండి. కాపలాదారులు తిరిగి రావాలంటే మార్గాలను పూర్తి చేయండి లేదా భూమిని చుట్టుముట్టండి.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>ఎక్కువ కాపలాదారులు ఉన్నవారికి పాయింట్లు వస్తాయి. సమంగా ముందున్న వారందరికీ పూర్తి పాయింట్లు వస్తాయి.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>ఇంటరాక్టివ్ ఫర్నిచర్</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>బల్లలు</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>కూర్చునే ఫర్నిచర్</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>కిటికీలు</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>మీడియా</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>వెలుతురు</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>గృహోపకరణాలు</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>అలంకరణలు</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>మళ్లీ చేయి</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>ఖాళీ</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>ఆట ముగిసినప్పుడు</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>కొత్త పలకలపైనే కాపలాదారులు</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>ప్రాంతం ఆక్రమించబడింది</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>కాపలాదారులంతా పనిలో ఉన్నారు</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>దారి</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>నది</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>గ్రామం</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>పొలం</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>తెరిచిన అంచులు</translation>
         </message>
     </context>
 </TS>

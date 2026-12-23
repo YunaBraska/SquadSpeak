@@ -1,10 +1,12 @@
 import QtQuick
 import "ArcadeScenery.js" as Scenery
 
-// A turned walnut rim and gold inlay on plum felt. Only the table size changes this artwork.
+// The same walnut rim and gold inlay follow the layout of the chests.
 SceneCanvas {
     id: table
     objectName: "lootTable"
+    required property bool grid
+    onGridChanged: requestPaint()
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
     onPaint: {
@@ -14,7 +16,9 @@ SceneCanvas {
         c.translate(width/2,height/2)
         c.scale(width/400,height/400)
         function ring(r,color,stroke,w) {
-            c.beginPath(); c.arc(0,0,r,0,tau)
+            c.beginPath()
+            if(grid && r>100) c.roundedRect(-r,-r,2*r,2*r,32,32)
+            else c.arc(0,0,r,0,tau)
             if(color) { c.fillStyle=color; c.fill() }
             if(stroke) { c.lineWidth=w; c.strokeStyle=stroke; c.stroke() }
         }
@@ -23,7 +27,7 @@ SceneCanvas {
         wood.addColorStop(.72,"#4b1f26"); wood.addColorStop(1,"#e19849")
         c.save()
         c.translate(0,7);ring(193,"#301427","#1b0c1e",5)
-        for(let i=0;i<56;++i) {
+        for(let i=0;!grid && i<56;++i) {
             c.rotate(tau/56)
             Scenery.polygon(c,i%2 ? "#944224" : "#c97230",[-8,194,8,194,6,188,-6,188])
         }
@@ -36,13 +40,15 @@ SceneCanvas {
         ring(174,null,"#efb051",2); ring(169,null,"#b46e45",1)
         ring(159,null,"#b2756545",1)
         c.lineCap="round"
-        for(let i=0;i<32;++i) {
-            c.rotate(tau/32)
-            c.beginPath(); c.moveTo(-14,-163); c.quadraticCurveTo(0,-146,14,-163)
-            c.strokeStyle="#c28c57"; c.lineWidth=1.2; c.stroke()
-            c.beginPath(); c.arc(0,-162,i%4===0 ? 3.8 : 1.8,0,tau)
-            c.fillStyle="#ffd678"; c.fill()
-            if(i%4===0) {
+        for(let i=0;i<(grid?4:32);++i) {
+            c.rotate(tau/(grid?4:32))
+            if(!grid) {
+                c.beginPath(); c.moveTo(-14,-163); c.quadraticCurveTo(0,-146,14,-163)
+                c.strokeStyle="#c28c57"; c.lineWidth=1.2; c.stroke()
+                c.beginPath(); c.arc(0,-162,i%4===0 ? 3.8 : 1.8,0,tau)
+                c.fillStyle="#ffd678"; c.fill()
+            }
+            if(grid || i%4===0) {
                 c.beginPath(); c.moveTo(0,-195); c.lineTo(9,-184)
                 c.lineTo(0,-173); c.lineTo(-9,-184); c.closePath()
                 c.fillStyle="#72206f"; c.strokeStyle="#ffd776"; c.lineWidth=2; c.fill(); c.stroke()

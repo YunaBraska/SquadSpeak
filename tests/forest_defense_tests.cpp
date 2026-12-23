@@ -16,6 +16,39 @@ static QVector<bool> roadsOf(const QJsonObject& state) {
 class ForestDefenseTests final : public QObject {
     Q_OBJECT
 private slots:
+    void towerPreviewMatchesAnActualWindSiege() {
+        ForestDefense game;
+        game.start(51, 2, 2, 2);
+        const auto initial=game.view(0);
+        const auto roads=roadsOf(initial);
+        const int w=initial["width"].toInt();
+        int site=-1;
+        for(int i=w/2-1; i<roads.size()-2; i+=w) {
+            if(!roads[i] && !roads[i+2]) { site=i; break; }
+        }
+        QVERIFY(site>=0);
+        for (int i=0;i<2;++i) {
+            QVERIFY(game.act(i,{{"op","build"},{"kind","wind"},{"cell",site+2*i}}));
+            const auto offer=game.view(i)["offers"].toArray()[i].toArray();
+            const int card=offer[1].toInt()!=18 ? offer[1].toInt() : offer[2].toInt();
+            QVERIFY(game.act(i,{{"op","card"},{"wave",1},{"card",card}}));
+        }
+        const auto rules=ForestDefense::towerCosts();
+        QCOMPARE(rules["damage"].toObject()["wind"].toInt(),9);
+        const int siege=rules["siege"].toObject()["wind"].toInt();
+        QCOMPARE(siege,2);
+        for (int tick=0;tick<5;++tick) {
+            game.tick();
+            const auto towers=game.view(0)["towers"].toArray();
+            const auto target=towers[1].toObject();
+            const int loss=target["maxHp"].toInt()-target["hp"].toInt();
+            if (!loss) continue;
+            QCOMPARE(loss,siege);
+            return;
+        }
+        QFAIL("Wind towers in range of one another never fired");
+    }
+
     void constructionRespectsLivingTeamTerritory() {
         ForestDefense game;
         game.start(51, 2, 2, 2);

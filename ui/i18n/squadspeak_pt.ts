@@ -886,10 +886,6 @@
             <translation>Desbloquear</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Guardar nome</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Definições</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Todo o sala</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Escritório</translation>
+            <source>Paste invitation</source>
+            <translation>Colar convite</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Computador</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Coloque o núcleo</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Coloque a armadilha</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Jogar contra o computador?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Edifícios</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Navios afundados</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Assistências com sonar</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Áreas</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Vidas</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Íman</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Maior</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Jogadas</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Iniciar onda</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Tempestade</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Ofereça ao próximo uma troca de cartas às cegas.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Conte as armadilhas ao lado, à esquerda e à direita.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Conta as armadilhas nos dois baús iluminados.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Liga as saídas correspondentes. Completa percursos ou rodeia terrenos para recuperares os guardiões.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Pontua quem tiver mais guardiões. Em caso de empate, cada líder recebe todos os pontos.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Móveis interativos</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Mesas</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Assentos</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Janelas</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Multimédia</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Iluminação</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Casa</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Decorações</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Refazer</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Livre</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>No fim da partida</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Guardiões só em peças novas</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Região ocupada</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Todos os guardiões em jogo</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Estrada</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Rio</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Aldeia</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Campo</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Lados abertos</translation>
         </message>
     </context>
 </TS>

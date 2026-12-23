@@ -886,10 +886,6 @@
             <translation>ڈیوائس کو غیر مسدود کریں۔</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>نام محفوظ کریں۔</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>ترتیبات</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>پورا کمرہ</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>دفتر</translation>
+            <source>Paste invitation</source>
+            <translation>دعوت چسپاں کریں</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>کمپیوٹر</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>مرکز رکھیں</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>جال بچھائیں</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>کمپیوٹر کے خلاف کھیلنا ہے؟</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>عمارتیں</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>ڈبوئے گئے جہاز</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>سونار سے مدد</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>علاقے</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>جانیں</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>مقناطیس</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>سب سے لمبا</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>چالیں</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>لہر شروع کریں</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>طوفان</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>اگلے کھلاڑی کو دیکھے بغیر پتا بدلنے کی پیشکش کریں۔</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>بالکل دائیں اور بائیں کے جال گنیں۔</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>دونوں روشن صندوقوں میں پھندے گنیں۔</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>سروں کو ملائیں۔ محافظ واپس پانے کے لیے راستے مکمل کریں یا زمین کو گھیر لیں۔</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>سب سے زیادہ پہرے دار رکھنے والے کو پوائنٹس ملتے ہیں۔ برابری پر ہر سرفہرست کھلاڑی کو پورے پوائنٹس ملتے ہیں۔</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>انٹرایکٹو فرنیچر</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>میزیں</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>نشستیں</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>کھڑکیاں</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>میڈیا</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>روشنی</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>گھریلو سامان</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>سجاوٹ</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>دوبارہ کریں</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>خالی</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>کھیل کے اختتام پر</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>پہرے دار صرف نئی ٹائل پر رکھیں</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>علاقہ زیر قبضہ ہے</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>سب پہرے دار تعینات ہیں</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>سڑک</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>دریا</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>گاؤں</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>کھیت</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>کھلے کنارے</translation>
         </message>
     </context>
 </TS>

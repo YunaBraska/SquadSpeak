@@ -13,7 +13,15 @@ SceneCanvas {
         if(last<0)return -value
         return Math.hypot(last%500-px,Math.floor(last/500)-py)>4 ? value : 0
     }
-    onPointsChanged: requestPaint()
+    // Both the room and the game send snapshots. An acknowledgement or a
+    // clock tick can replace the array without changing any visible ink.
+    property var requestedInk: []
+    onPointsChanged: {
+        const previous=requestedInk
+        if(previous.length===points.length && !previous.some((value,i)=>value!==points[i]))return
+        requestedInk=points
+        requestPaint()
+    }
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
     onPaint: {

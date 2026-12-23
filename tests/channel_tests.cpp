@@ -740,14 +740,16 @@ private slots:
         QTest::newRow("relic-all-sizes") << QJsonArray{"channel-games","arcade.relic.1"} << QString("relic") << true;
         QTest::newRow("storm") << QJsonArray{"channel-games","arcade.storm.1"} << QString("storm") << true;
         QTest::newRow("before-frontier") << QJsonArray{"channel-games","arcade.storm.1"} << QString("frontier") << false;
-        QTest::newRow("frontier") << QJsonArray{"channel-games","arcade.frontier.1"} << QString("frontier") << true;
+        QTest::newRow("frontier") << QJsonArray{"channel-games","arcade.frontier.2"} << QString("frontier") << true;
+        QTest::newRow("before-new-rules-frontier") << QJsonArray{"channel-games","arcade.frontier.1"} << QString("frontier") << false;
         QTest::newRow("convoy") << QJsonArray{"channel-games","arcade.convoy.1"} << QString("convoy") << true;
         QTest::newRow("before-convoy") << QJsonArray{"channel-games","arcade.funken.1"} << QString("convoy") << false;
         QTest::newRow("before-funken") << QJsonArray{"channel-games","arcade.frontier.1"} << QString("funken") << false;
         QTest::newRow("forest") << QJsonArray{"channel-games","arcade.forest.1"} << QString("forest") << true;
-        QTest::newRow("funken") << QJsonArray{"channel-games","arcade.funken.1"} << QString("funken") << true;
+        QTest::newRow("funken") << QJsonArray{"channel-games","arcade.funken.2"} << QString("funken") << true;
+        QTest::newRow("before-new-rules-funken") << QJsonArray{"channel-games","arcade.funken.1"} << QString("funken") << false;
         QTest::newRow("unknown-forest") << QJsonArray{"channel-games","arcade.forest.2"} << QString("forest") << false;
-        QTest::newRow("unknown-funken") << QJsonArray{"channel-games","arcade.funken.2"} << QString("funken") << false;
+        QTest::newRow("unknown-funken") << QJsonArray{"channel-games","arcade.funken.3"} << QString("funken") << false;
         QTest::newRow("echo") << QJsonArray{"channel-games","arcade.echo.1"} << QString("echo") << true;
         QTest::newRow("cloud-with-future-games") << QJsonArray{"channel-games", "arcade.cloud.1", "arcade.cloud.99", "arcade.future.1"}
                                                 << QString("cloud") << true;
@@ -912,7 +914,7 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(data(rival)["wave"].toInt(), 2, 8000);
     }
 
-    void arcadeFunkenPeersSeeTheSameLandAndContracts() {
+    void arcadeFunkenPeersAgreeOnGuardsAndEndScoring() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "Host"), guest(dir.filePath("guest"), "Guest");
         QVERIFY(host.listenWithUdp());
@@ -935,7 +937,12 @@ private slots:
         auto data=[](const Device& d) {return d.channel.currentGame()["data"].toMap();};
         QTRY_COMPARE(data(guest)["limit"].toInt(),120);
         QTRY_COMPARE(data(host),data(guest));
-        QCOMPARE(data(host)["contracts"].toList().size(),3);
+        QCOMPARE(data(host)["offer"].toList().size(),3);
+        const auto initial=host.channel.funkenMap();
+        QCOMPARE(initial["free"].toList().size(),8);
+        QCOMPARE(initial["pending"].toList().size(),8);
+        for(const auto& guards:initial["free"].toList()) QCOMPARE(guards.toInt(),5);
+        for(const auto& points:initial["pending"].toList()) QCOMPARE(points.toInt(),0);
         for (auto *actor : {&host,&guest}) {
             const auto prior=data(*actor);
             const auto board=prior["board"].toList();
@@ -949,12 +956,21 @@ private slots:
             const int width=actor->channel.arcadeRules()["funken"].toMap()["width"].toInt();
             int slot=0;
             while(!(bits&(1<<slot)))++slot;
-            QVERIFY(send(*actor,"play",{{"op","place"},{"x",cell%width},{"y",cell/width},{"kind",slot/4},{"rotation",slot%4}}));
+            const auto preview=actor->channel.funkenPreview(cell%width,cell/width,slot/4,slot%4);
+            QVERIFY(!preview.isEmpty());
+            const int guard=preview["guard"].toInt();
+            QVERIFY(guard>=0 && guard<preview["deferred"].toList().size());
+            QVERIFY(send(*actor,"play",{{"op","place"},{"x",cell%width},{"y",cell/width},{"kind",slot/4},{"rotation",slot%4},{"guard",guard}}));
             QTRY_COMPARE(data(guest)["moves"].toInt(),prior["moves"].toInt()+1);
             QTRY_COMPARE(data(host)["moves"],data(guest)["moves"]);
             QCOMPARE(data(host),data(guest));
             QCOMPARE(data(host)["board"].toList().size(),board.size()+1);
-            QCOMPARE(data(host)["board"].toList().last().toList().at(4).toInt(),actor==&host ? 0 : 1);
+            const int seat=actor==&host ? 0 : 1;
+            QCOMPARE(data(host)["board"].toList().last().toList().at(4).toInt(),seat);
+            const auto settled=host.channel.funkenMap();
+            QCOMPARE(settled,guest.channel.funkenMap());
+            QCOMPARE(settled["pending"].toList().at(seat),preview["deferred"].toList().at(guard));
+            QCOMPARE(settled["free"].toList().at(seat).toInt(),5-int(guard!=0)+preview["returned"].toInt());
         }
     }
 
@@ -2402,7 +2418,7 @@ private slots:
             QTRY_VERIFY(!rooms().isEmpty());
             if(visit) {
                 QCOMPARE(rooms(),plan);
-                QVERIFY(host.channel.office()["chat"].toBool());
+                QVERIFY(!host.channel.office().contains("chat"));
                 QCOMPARE(host.channel.office()["sidebar"].toInt(), 417);
                 QVERIFY(!host.channel.office()["pinned"].toBool());
                 continue;
@@ -2413,7 +2429,7 @@ private slots:
             QSet<int> objects;
             for (const auto& entry : garden["items"].toList()) objects.insert(entry.toList().at(2).toInt());
             QVERIFY(objects.contains(102) && objects.contains(103) && objects.contains(104));
-            for (int kind : {0, 1, 3, 5, 7, 8, 9, 11, 14, 48, 49}) QVERIFY(!objects.contains(kind));
+            for (int kind : {0, 7, 9, 36, 46, 51, 87, 89, 97}) QVERIFY(objects.contains(kind));
             const QVariantList boards{0,3,0,0};
             QVERIFY(host.channel.officeAction(host.channel.ownId(),{{"op","resize"},{"room",0},{"name","Studio"},
                 {"w",15},{"h",11},{"theme",1},{"style",boards}}));
@@ -2424,7 +2440,7 @@ private slots:
             QCOMPARE(rooms().last().toMap()["style"].toList(),expected);
             QVERIFY(!host.channel.officeAction(host.channel.ownId(),{{"op","view"},{"sidebar",-1}}));
             QVERIFY(host.channel.officeAction(host.channel.ownId(),{{"op","view"},{"sidebar",417},{"pinned",false}}));
-            QVERIFY(host.channel.officeAction(host.channel.ownId(),{{"op","view"},{"chat",true}}));
+            QVERIFY(!host.channel.officeAction(host.channel.ownId(),{{"op","view"},{"chat",true}}));
             plan=rooms();
         }
     }
@@ -3192,13 +3208,14 @@ private slots:
         const auto ink=[&] {return guest.channel.office()["rooms"].toList().first().toMap()["ink"].toList();};
         QSignalSpy denied(&guest.channel,&LocalChannel::officeRejected);
         QVERIFY(host.channel.officeAction(id,{{"op","place"},{"room",0},{"item",QVariantList{3,0,51,3,0,1}}}));
-        const auto hasBoard=[&] {
+        const auto boards=[&] {
+            QVariantList result;
             const auto rooms=guest.channel.office().value("rooms").toList();
             for(const auto& item:rooms.value(0).toMap().value("items").toList())
-                if(item.toList().value(2).toInt()==51) return true;
-            return false;
+                if(item.toList().value(2).toInt()==51) result.append(item);
+            return result;
         };
-        QTRY_VERIFY(hasBoard());
+        QTRY_COMPARE(boards().size(),2);
         QVERIFY(guest.channel.officeAction(id,stroke));
         QTRY_COMPARE(ink(),line);
         const auto canUndo=[](Device& device) {
@@ -3237,6 +3254,10 @@ private slots:
         QVERIFY(host.channel.officeAction(id,stroke));
         QTRY_COMPARE(ink(),line);
         QVERIFY(host.channel.officeAction(id,{{"op","erase"},{"room",0},{"x",3},{"y",0},{"layer",1}}));
+        QTRY_COMPARE(boards().size(),1);
+        QCOMPARE(ink(),line); // Removing one display leaves the room's shared drawing visible.
+        const auto last=boards().first().toList();
+        QVERIFY(host.channel.officeAction(id,{{"op","erase"},{"room",0},{"x",last[0]},{"y",last[1]},{"layer",last[5]}}));
         QTRY_VERIFY(ink().isEmpty());
     }
 
@@ -3284,8 +3305,10 @@ private slots:
         const auto id=host.channel.ownId();
         QVERIFY(host.join(host.channel));
         QTRY_VERIFY(!host.channel.office().isEmpty());
-        const QVariantMap place{{"op","place"},{"room",0},{"item",QVariantList{3,0,51,3,0,1}}};
-        QVERIFY(host.channel.officeAction(id,place));
+        const auto items=host.channel.office()["rooms"].toList().first().toMap()["items"].toList();
+        const auto found=std::find_if(items.cbegin(),items.cend(),[](const QVariant& entry){return entry.toList().value(2).toInt()==51;});
+        QVERIFY(found!=items.cend());
+        const auto board=found->toList();
         const auto ink=[&] {return host.channel.office()["rooms"].toList().value(0).toMap()["ink"].toList();};
         const auto send=[&](const QVariantList& points) {
             return host.channel.officeAction(id,{{"op","ink"},{"room",0},{"points",points}});
@@ -3307,9 +3330,9 @@ private slots:
         QVERIFY(host.channel.officeAction(id,{{"op","undoInk"},{"room",0}}));
         expected.resize(expected.size()-8);
         QTRY_COMPARE(ink(),expected);
-        QVERIFY(host.channel.officeAction(id,{{"op","erase"},{"room",0},{"x",3},{"y",0},{"layer",1}}));
+        QVERIFY(host.channel.officeAction(id,{{"op","erase"},{"room",0},{"x",board[0]},{"y",board[1]},{"layer",board[5]}}));
         QTRY_VERIFY(ink().isEmpty());
-        QVERIFY(host.channel.officeAction(id,place));
+        QVERIFY(host.channel.officeAction(id,{{"op","place"},{"room",0},{"item",board}}));
         QTRY_COMPARE(ink(),expected);
     }
 

@@ -886,10 +886,6 @@
             <translation>atbloķējiet ierīci</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>saglabājiet nosaukumu</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Iestatījumi</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Viss telpa</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Birojs</translation>
+            <source>Paste invitation</source>
+            <translation>Ielīmēt uzaicinājumu</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Dators</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Novieto kodolu</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Novieto lamatas</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Spēlēt pret datoru?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Ēkas</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Nogremdētie kuģi</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Palīdzība ar sonāru</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Apgabali</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Dzīvības</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Magnēts</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Garākā</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Gājieni</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Sākt vilni</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Vētra</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Piedāvā nākamajam spēlētājam aklu kāršu maiņu.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Saskaiti slazdus tieši pa kreisi un pa labi.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Saskaiti slazdus abās izgaismotajās lādēs.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Savieno atbilstošos galus. Pabeidz ceļus vai ieskauj zemi, lai atgūtu sargus.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Punktus iegūst tas, kam visvairāk sargu. Vienāda skaita gadījumā katrs līderis iegūst visus punktus.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Interaktīvas mēbeles</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Galdi</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Sēdmēbeles</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Logi</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Multivide</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Apgaismojums</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Sadzīve</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Rotājumi</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Atcelt atsaukšanu</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Brīvs</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Spēles beigās</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Sargi tikai uz jaunām plāksnītēm</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Apgabals aizņemts</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Visi sargi aizņemti</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Ceļš</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Upe</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Ciems</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Lauks</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Brīvās malas</translation>
         </message>
     </context>
 </TS>

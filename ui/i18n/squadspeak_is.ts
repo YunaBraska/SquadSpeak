@@ -886,10 +886,6 @@
             <translation>Opnaðu tækið</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Vista nafn</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Stillingar</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Öll herbergiin</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Skrifstofa</translation>
+            <source>Paste invitation</source>
+            <translation>Líma boð</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Tölva</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Settu kjarna</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Settu gildru</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Spila á móti tölvunni?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Byggingar</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Skipum sökkt</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Aðstoð með sónar</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Svæði</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Líf</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Segull</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Lengst</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Leikir</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Hefja bylgju</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Stormur</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Bjóddu næsta leikmanni að skipta á spilum í blindni.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Teldu gildrur næst til vinstri og hægri.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Teldu gildrurnar í kistunum tveimur sem lýsa.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Tengdu saman enda. Ljúktu leiðum eða umkringdu land til að fá verðina aftur.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Sá sem á flesta verði fær stig. Ef jafnt er fá allir efstu leikmenn full stig.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Gagnvirk húsgögn</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Borð</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Sæti</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Gluggar</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Miðlar</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Lýsing</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Heimilishlutir</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Skraut</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Endurgera</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Ónumið</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Í lok leiks</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Verðir aðeins á nýjar flísar</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Svæði upptekið</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Allir verðir í notkun</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Vegur</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Á</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Þorp</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Akur</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Opnar brúnir</translation>
         </message>
     </context>
 </TS>

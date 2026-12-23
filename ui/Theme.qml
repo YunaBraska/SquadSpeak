@@ -2,6 +2,11 @@ pragma Singleton
 import QtQuick
 
 QtObject {
+    // Both Android symbol subsets can have the same family. Qt then misses
+    // one subset, leaving blank controls in the builder and on game boards.
+    readonly property FontLoader symbols: FontLoader {
+        source: Qt.platform.os === "android" ? Qt.resolvedUrl("icons/symbols.ttf") : ""
+    }
     // A windowless parent for retiring canvases with bindings to parent geometry.
     readonly property Item detached: Item { visible: false }
     property string mode: "system"
@@ -13,6 +18,10 @@ QtObject {
     readonly property bool reducedMotion: motionMode === "on" || (motionMode === "system"
         && typeof systemAppearance !== "undefined" && systemAppearance.reducedMotion)
     function fontSize(size) { return Math.round(size * textScale * systemTextScale) }
+    function windowPresented(visibility) {
+        return visibility!==Window.Hidden && visibility!==Window.Minimized
+            && (Qt.platform.os!=="android" && Qt.platform.os!=="ios" || Application.state===Qt.ApplicationActive)
+    }
     readonly property bool dark: mode === "dark" || (mode === "system" && Qt.styleHints.colorScheme === Qt.Dark)
     id: theme
     readonly property color gameBar: "#182b30"

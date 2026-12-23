@@ -886,10 +886,6 @@
             <translation>Odblokiraj napravo</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Shrani ime</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Nastavitve</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Ves soba</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Pisarna</translation>
+            <source>Paste invitation</source>
+            <translation>Prilepi povabilo</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Računalnik</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Postavi jedro</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Postavi past</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Igraš proti računalniku?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Stavbe</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Potopljene ladje</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Pomoč s sonarjem</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Območja</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Življenja</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Magnet</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Najdaljša</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Poteze</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Začni val</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Nevihta</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Naslednjemu ponudi slepo menjavo kart.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Preštej pasti tik levo in desno.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Preštej pasti v obeh osvetljenih skrinjah.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Poveži izhode. Dokončaj poti ali obkroži ozemlje, da dobiš stražarje nazaj.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Točke dobi igralec z največ stražarji. V primeru izenačenja vsi vodilni dobijo vse točke.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Interaktivno pohištvo</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Mize</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Sedeži</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Okna</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Mediji</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Osvetlitev</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Gospodinjstvo</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Okraski</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Uveljavi</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Prosto</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Ob koncu igre</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Stražarji le na novih ploščicah</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Območje zasedeno</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Vsi stražarji so zasedeni</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Cesta</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Reka</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Vas</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Polje</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Odprti robovi</translation>
         </message>
     </context>
 </TS>

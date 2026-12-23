@@ -886,10 +886,6 @@
             <translation>Blokeerimine tühistatud</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Nime salvestamine</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Seaded</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Kogu ruum</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Kontor</translation>
+            <source>Paste invitation</source>
+            <translation>Kleebi kutse</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Arvuti</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Paiguta tuum</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Paiguta lõks</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Kas mängida arvuti vastu?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Hooned</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Uputatud laevad</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Sonari abiga tabamused</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Alad</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Elud</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Magnet</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Pikim</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Käigud</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Alusta lainet</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Torm</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Paku järgmisele mängijale pimesi kaardivahetust.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Loenda lõksud kohe vasakul ja paremal.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Loenda lõksud kahes valgustatud kirstus.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Ühenda sobivad otsad. Lõpeta teed või piira ala, et valvurid tagasi saada.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Punkte saab enim valvureid pannud mängija. Viigi korral saavad kõik liidrid täispunktid.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Interaktiivne mööbel</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Lauad</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Istmed</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Aknad</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Meedia</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Valgustus</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Majapidamine</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Kaunistused</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Tee uuesti</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Vaba</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Mängu lõpus</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Valvurid ainult uutele plaatidele</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Ala on hõivatud</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Kõik valvurid on kasutuses</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Tee</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Jõgi</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Küla</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Põld</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Avatud servad</translation>
         </message>
     </context>
 </TS>

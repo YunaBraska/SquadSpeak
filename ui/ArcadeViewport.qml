@@ -111,7 +111,7 @@ Flickable {
         travel.stop()
         const left=Math.max(0,Math.min(contentWidth-width,x))
         const top=Math.max(0,Math.min(contentHeight-height,y))
-        if (animate && !Theme.reducedMotion) {
+        if (animate) {
             across.to=left; down.to=top
             travel.start()
         } else {
@@ -145,15 +145,33 @@ Flickable {
     function toggle() { manualView=true; frame(!enlarged) }
     Component.onCompleted: frame(startClose)
     onWidthChanged: if (width>0 && height>0) { manualView=false; frame(startClose) }
-    onHeightChanged: if (!manualView && width>0 && height>0) frame(startClose)
+    property real previousHeight: 0
+    // Flickable clamps its offset before the resize handler runs. Only
+    // remember offsets produced at the settled size, never that clamp.
+    property real relativeY: 0
+    onContentYChanged: if (height>0 && height===previousHeight && mapHeight===height &&
+                           Math.abs(contentY-relativeY*height)>.5)
+        relativeY=contentY/height
+    onHeightChanged: {
+        if (width>0 && height>0) {
+            if (!manualView) frame(startClose)
+            // A fitted board shrinks with the chat drawer. Keep the same
+            // relative focus. Fixed-size maps keep their world coordinates.
+            else if (enlarged && mapHeight===height && previousHeight>0)
+                contentY=relativeY*height
+        }
+        previousHeight=height
+    }
 
     // Preserve the point under the fingers, including the margins of a fitted board.
     function zoomAt(factor,x,y) {
         manualView=true
         const mx=(contentX+x-insetX)/zoom, my=(contentY+y-insetY)/zoom
+        // Some boards reserve space for fixed controls when zoom starts.
+        const pivotY=view.y+y
         cancelFlick()
         zoom=Math.max(1,Math.min(Math.max(3,detailZoom*1.35),zoom*factor))
-        positionAt(insetX+mx*zoom-x,insetY+my*zoom-y)
+        positionAt(insetX+mx*zoom-x,insetY+my*zoom-pivotY+view.y)
     }
     Item {
         parent: view
@@ -164,10 +182,13 @@ Flickable {
                 if (active) view.zoomAt(delta,centroid.position.x,centroid.position.y)
             }
         }
-        WheelHandler {
-            target: null
-            acceptedDevices: PointerDevice.Mouse
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.NoButton
+            scrollGestureEnabled: false
             onWheel: event=>{
+                // Keep a pressed order on its original cell even at clamped map edges.
+                if (event.buttons & Qt.LeftButton) {event.accepted=true; return}
                 // Precision wheels can report both distances. Consume exactly one.
                 const delta=event.angleDelta.y || event.pixelDelta.y*3
                 if (!delta) {event.accepted=false; return}

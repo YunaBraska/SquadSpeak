@@ -886,10 +886,6 @@
             <translation>Neħħi l-imblokk</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Issejvja l-isem</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Settings</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Il-kamra kollu</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Uffiċċju</translation>
+            <source>Paste invitation</source>
+            <translation>Waħħal l-istedina</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Kompjuter</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Poġġi l-qalba</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Poġġi n-nassa</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Tilgħab kontra l-kompjuter?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Bini</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Bastimenti mgħarrqa</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Għajnuna bis-sonar</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Żoni</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Ħajjiet</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Kalamita</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>L-itwal</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Mossi</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Ibda mewġa</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Maltempata</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Offri tpartit ta’ karta bl-addoċċ lill-plejer ta’ warajk.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Għodd in-nases eżatt fuq ix-xellug u l-lemin.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Għodd in-nases fiż-żewġ sniedaq imdawlin.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Qabbel il-ħruġ. Lesti r-rotot jew dawwar l-art biex terġa’ tikseb il-gwardjani.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Min għandu l-iżjed gwardji jieħu l-punti. F’każ ta’ parità kull min jiġi l-ewwel jieħu l-punti kollha.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Għamara interattiva</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Imwejjed</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Postijiet fejn toqgħod bilqiegħda</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Twieqi</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Midja</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Dawl</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Oġġetti tad-dar</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Tiżjin</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Erġa’ agħmel</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Ħieles</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Fi tmiem il-logħba</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Gwardji biss fuq madum ġdid</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Reġjun okkupat</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Il-gwardji kollha qed jintużaw</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Triq</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Xmara</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Raħal</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Għalqa</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Truf miftuħa</translation>
         </message>
     </context>
 </TS>

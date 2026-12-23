@@ -14,7 +14,7 @@ ArcadeBoard {
     readonly property bool effectRunning: trek.moving || impact.running || echoes.running
     readonly property var sites: d.sites || []
     readonly property var roles: [qsTr("Guard"), qsTr("Scout"), qsTr("Medic"), qsTr("Technician")]
-    readonly property var marks: ["◇ −3", "↪", "✚ +4", "⌕ → ▣"]
+    readonly property var marks: ["◇ −3", "↪︎", "✚ +4", "⌕ → ▣"]
     readonly property var inks: ["#ffac80", "#a9efad", "#8ee5ed", "#d4b8ff"]
     readonly property var labels: [qsTr("Archive"), qsTr("Supplies"), qsTr("Rest"), qsTr("Rescue")]
     readonly property var siteMarks: ["⌕", "▣", "✚", "SOS"]
@@ -137,24 +137,7 @@ ArcadeBoard {
         readonly property bool acting: index===root.d.turn && root.d.stage!=="finished"
         pane: root.pane; seat: index
         Accessible.description: acting ? Info.turnLabel(root.game.players,root.seat,index) : ""
-        Rectangle {
-            visible: explorer.acting
-            anchors.fill: parent; radius: width/2; color:"transparent"
-            border.width: 2; border.color: pointer.color
-        }
-        Text {
-            id: pointer
-            objectName: "echoTurn_"+explorer.index
-            visible: explorer.acting
-            Accessible.ignored: true
-            anchors.horizontalCenter: parent.horizontalCenter
-            // Point inward from the free edge so the second row never hides another face.
-            y: explorer.lowerRow ? explorer.height*1.52-2 : 3-height
-            text: explorer.lowerRow ? "▲" : "▼"
-            color: root.mine ? "#adffba" : "#ffda77"
-            font.bold: true; font.pixelSize: Math.min(20,Math.max(14,explorer.width*.62))
-            style: Text.Outline; styleColor: "#0d2029"
-        }
+        turnMarker: acting
     }
 
     component Loadout: RowLayout {
@@ -890,18 +873,24 @@ ArcadeBoard {
                     parent: scene
                     z: 1
                     scene: root.field?"echo":"bunker"
-                    match: root.game.id + String(root.d.seed || 0)
-                    season: root.field ? root.themeIndex : 0
+                    match:root.game.id || ""; created:root.game.created || 0
                 }
                 Item {
                     // Travel follows the projected warning line. Its destination is also drawn when still.
                     id: pulse
-                    readonly property var site: root.sites[root.d.target]
-                    readonly property bool diverted: root.selectedRole===1
+                    // The next wave is already in the snapshot. Finish showing
+                    // the accepted visit before previewing that next threat.
+                    readonly property int victim: trek.moving ?
+                        (feedback.lost>=0 ? feedback.lost : root.lastSite) : root.d.target
+                    readonly property var site: root.sites[victim]
+                    readonly property bool diverted: (trek.moving ? root.d.last?.role : root.selectedRole)===1
                     readonly property point start: root.point(7,5)
                     readonly property point end: diverted || !site ? root.point(11,6) : root.point(site.x,site.y)
-                    visible: root.field && !root.exhausted && !!site
-                    readonly property real progress: visible ? atmosphere.phase(1500) : 0
+                    visible: root.field && !!site && (trek.moving ? !root.assisted(1) : !root.exhausted)
+                    readonly property real progress: !visible || !atmosphere.activeScene ? 0 :
+                        trek.moving ? 1-Math.hypot(trek.destination.x-trek.cx,trek.destination.y-trek.cy)/
+                                      Math.max(1,Math.hypot(trek.heading.x,trek.heading.y)) :
+                        atmosphere.phase(1500)
                     // Changing roles redirects only this trace. The terrain stays cached.
                     SceneMotion.Trace {
                         preview: pulse.visible
@@ -1021,9 +1010,12 @@ ArcadeBoard {
                             }
                         }
                         readonly property bool single: root.game.capacity===1 || (index===2 && root.game.capacity===3)
-                        x: trek.cx/1100*map.width-width/2 + (single ? 0 : (index%2-.5)*(width+7))
-                        y: trek.cy/680*map.height-suit.height*.86 + (lowerRow ? suit.height*.86+3 : 0)
-                        z: acting ? 1 : 0
+                        // Close ranks between the two side labels on the northern approach.
+                        readonly property real spread: lowerRow ? Math.min(1,Math.max(0,(trek.cy-162)/115)) : 0
+                        x: trek.cx/1100*map.width-width/2 +
+                           (single ? 0 : (index%2-.5)*(width+7 + spread*(width*1.7-7)))
+                        y: trek.cy/680*map.height-suit.height*.86 + (lowerRow ? suit.height+1 : 0)
+                        z: lowerRow ? 1 : 0
                         Rectangle {
                             z:-1; x:-width*.4; y:parent.height*.69; radius:width/2
                             width:parent.width*.66; height:width*.33; color:"#80203439"
@@ -1059,6 +1051,30 @@ ArcadeBoard {
                         NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 280 }
                     }
                 }
+                Rectangle {
+                    id: loss
+                    objectName: "echoLoss"
+                    readonly property var site: root.sites[feedback.lost]
+                    readonly property point pos: site ? root.point(site.x,site.y) : Qt.point(0,0)
+                    visible: !!site && flash.visible
+                    opacity: flash.opacity
+                    x: pos.x*map.width/1100-width/2
+                    y: pos.y*map.height/680-height/2
+                    width: Math.min(46,Math.max(28,map.width*.083));height:width*.61
+                    radius: height/2; color:"#902b1517"; border.color:"#ffac63"; border.width:2
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: site ? "× "+root.labels[feedback.lost] : ""
+                    Loader {
+                        active: loss.visible && atmosphere.activeScene
+                        anchors.centerIn:parent; width:parent.width*.95;height:width
+                        sourceComponent:SceneMotion.Blaze { sourceIndex:feedback.lost; clock:atmosphere }
+                    }
+                    Text {
+                        anchors.centerIn:parent; text:"×"; color:"#ffe4bc"
+                        style:Text.Outline;styleColor:"#642112"
+                        font.bold:true;font.pixelSize:Math.round(parent.width*.82)
+                    }
+                }
                 Repeater {
                     model: root.field ? root.sites.length : 0
                     Button {
@@ -1082,7 +1098,7 @@ ArcadeBoard {
                         readonly property bool canCopy:cargoFull && index===0 &&
                             typeof root.d.moves?.[0]?.[3]==="number"
                         readonly property string effect: lethal ? root.healthChange(index) : cargoFull ? "▣ 3/3"+(canCopy?"  → ϟ":"") : locked ? "ϟ ×"+root.d.need :
-                            (target && !danger ? "↪ " : danger ? "! " : "")+root.healthChange(index)+
+                            (target && !danger ? root.marks[1]+" " : danger ? "! " : "")+root.healthChange(index)+
                             (index===3 ? "  ◇−2" : index===1 ? "  "+root.depotBonus : "")+(pin.bonus ? " →"+pin.bonus+"×2" : "")
                         readonly property string label: (charging?"ϟ ":index===1 && root.d.escort<0?"⚠ ":root.siteMarks[index]+" ")+root.labels[index]
                         readonly property string cost: lethal ? "−1 ▣" : typeof root.d.moves?.[index]?.[root.selectedRole]==="number" ?
@@ -1183,7 +1199,7 @@ ArcadeBoard {
                             objectName: "echoAtRisk"
                             x: pin.y<18 ? -width-3 : (pin.width-width)/2
                             y: pin.y<18 ? (pin.height-height)/2 : -height
-                            visible: pin.target && !root.assisted(1) && root.selectedRole!==1
+                            visible: !trek.moving && pin.target && !root.assisted(1) && root.selectedRole!==1
                             color:"#7d3427";border.color:"#ff9a76";radius:5;height:16;width:dangerIcon.implicitWidth+9
                             Text {
                                 id:dangerIcon;anchors.centerIn:parent;font.bold:true;font.pixelSize:11;color:"#ffe7d7"
@@ -1485,7 +1501,7 @@ ArcadeBoard {
                         radio: root.game.mode==="radio"
                         seed: root.d.seed||0
                         mine: root.mine
-                        motion: !Theme.reducedMotion
+                        motion: true
                         onFeedback: (name)=>root.cue(name)
                         onSolved: (tiles)=>root.play({op:"solve",tiles:tiles})
                     }

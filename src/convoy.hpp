@@ -40,7 +40,11 @@ private:
     struct Echo { int seat, target, cell, count, wave; bool guided=false; };
     QVector<Order> orders, buoys;
     QVector<Echo> scans;
-    QJsonArray volley;
+    struct Shot {
+        int from, target, cell, launch;
+        int result=0, spotter=-1, defender=-1, device=-1;
+    };
+    QVector<Shot> volley;
     int wave=0, locked=0, delay=0, seconds=0;
     bool allIn(const Arcade&) const;
     bool contactActive(const Arcade&, int seat) const;

@@ -6,6 +6,7 @@ import "StudioArt.js" as Art
 
 Rectangle {
     id: dock
+    objectName: "studioBuilderPanel"
     required property var studio
     readonly property bool dismantle:!studio.canEdit
     readonly property bool attached: !!studio.editorSlot
@@ -81,6 +82,29 @@ Rectangle {
     readonly property string roomKey: studio.office.host+"/"+studio.at+"/"+(studio.room.id||"")
     onRoomKeyChanged:clearHistory()
     function clearHistory(){cursor=0;changes=[]}
+    // Reconcile only on accepted layout changes. A later edit to the same cell
+    // retires its history even if another builder eventually restores our value.
+    Connections {
+        target:dock.studio
+        enabled:dock.changes.length>0
+        function onRoomChanged(){dock.reconcileHistory()}
+    }
+    function reconcileHistory() {
+        const latest=new Map()
+        for(let i=changes.length-1;i>=cursor;--i)latest.set(changes[i].key,i)
+        for(let i=0;i<cursor;++i)latest.set(changes[i].key,i)
+        const stale=new Set()
+        for(const [key,i] of latest) {
+            const c=changes[i], value=readCell(c)
+            if(c.wall && value===-2)continue // A floor tile can temporarily cover this edge.
+            if(JSON.stringify(value)===JSON.stringify(i<cursor?c.after:c.before))c.confirmed=true
+            else if(c.confirmed)stale.add(key)
+        }
+        if(!stale.size)return
+        const keep=c=>!stale.has(c.key)
+        cursor=changes.slice(0,cursor).filter(keep).length
+        changes=changes.filter(keep)
+    }
     function readCell(c) {
         const r=studio.room
         if(c.wall)return canPaintEdge(c.x,c.y,c.side)?Art.wallOverride(r,c.x,c.y,c.side):-2
@@ -100,6 +124,7 @@ Rectangle {
         if(!studio.network.officeAction(studio.office.host,request))return false
         if(!safe){clearHistory();return true}
         if(JSON.stringify(c.before)!==JSON.stringify(c.after)) {
+            c.key=[c.x,c.y,c.wall?"wall"+c.side:c.floor?"floor":c.layer].join("/")
             changes=changes.slice(Math.max(0,cursor-31),cursor).concat([c])
             cursor=changes.length
         }
@@ -115,13 +140,13 @@ Rectangle {
         const op=c.wall?{op:"wall",wall:[c.x,c.y,c.side,target]}:c.floor?{op:"tile",tile:[c.x,c.y,target]}:target.length?{op:"place",item:target}:
             {op:"erase",x:c.x,y:c.y,layer:c.layer}
         if(!studio.network.officeAction(studio.office.host,Object.assign(op,{room:studio.at,expect:expected})))return false
+        c.confirmed=false
         cursor+=redo?1:-1
         if(c.wall) {
             chooseMode("wall")
             selectWall(c.x,c.y,c.side,false)
         } else if(!c.floor) {
             select(c.x,c.y,c.layer)
-            kind=target[2]??-1;paint=target[3]??2;turn=target[4]??0;finish=target[6]??0
         }
         return true
     }
@@ -181,6 +206,7 @@ Rectangle {
     readonly property bool selected:column>=0
     readonly property var base:find(0)
     readonly property var current:find(surface)
+    onCurrentChanged:if(selected && !placing && !marking && !corner.length && group<0 && !connection)readSelection()
     readonly property bool canStack:!!base && studio.catalog.supports.includes(base[2])
     readonly property bool connection:kind===105 || kind===106
     readonly property bool locked:current?.[2]>studio.catalog.limit ||
@@ -203,30 +229,34 @@ Rectangle {
         return result.concat([draft])
     }
     property string category:""
+    readonly property var actions: [Art.fixtures.wardrobe,36,51,46,7,89,0,9,97,105,106,12,55,63,64,65,66,76,77,99,100,101]
     readonly property var sections: {
         if(!visible || !selected || dismantle || surface===3)return []
         const groups=[
-            ["tables","🍽",[0,72,8,81,88,111,118,124]],
-            ["seats","🛋",[1,5,10,89,50,102,113,117,123]],
-            ["windows","🪟",[14,67,68,131,132,133]],
-            ["garden","🪴",[2,4,40,41,42,43,45,52,90,91,92,93,96,104,107,110,112,120]],
-            ["media","📻",[7,36,46,51,55,64,65,66,76,77,105,106,114,115,118]],
-            ["light","💡",[3,15,20,74,103,108,109,119,125]],
-            ["home","☕",[6,9,49,75,78,79,80,81,82,83,84,85,86,87,88,97,99,100,101,116,126]],
-            ["party","🎉",[16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,121,122,125,127,128,129,130]]
+            {key:"actions",glyph:"play",name:qsTr("Interactive furniture"),items:actions},
+            {key:"tables",glyph:"table",name:qsTr("Tables"),items:[0,72,8,81,88,111,118,124]},
+            {key:"seats",glyph:"furnish",name:qsTr("Seating"),items:[1,5,10,89,50,102,113,117,123]},
+            {key:"windows",glyph:"window",name:qsTr("Windows"),items:[14,67,68,131,132,133]},
+            {key:"garden",glyph:"plant",name:qsTranslate("EchoBoard","Garden"),items:[2,4,40,41,42,43,45,52,90,91,92,93,96,104,107,110,112,120]},
+            {key:"media",glyph:"screen",name:qsTr("Media"),items:[7,36,46,51,55,64,65,66,76,77,105,106,114,115,118]},
+            {key:"light",glyph:"bulb",name:qsTr("Lighting"),items:[3,15,20,74,103,108,109,119,125]},
+            {key:"home",glyph:"home",name:qsTr("Household"),items:[6,9,49,75,78,79,80,81,82,83,84,85,86,87,88,97,99,100,101,116,126]},
+            {key:"party",glyph:"star",name:qsTr("Decorations"),items:[16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,121,122,125,127,128,129,130]}
         ]
-        return groups.filter(g=>studio.catalog.layers[surface].some(k=>g[2].includes(k)))
+        return groups.filter(g=>studio.catalog.layers[surface].some(k=>g.items.includes(k)))
     }
+    readonly property var section: sections.find(g=>g.key===category)
     readonly property var catalogue: {
         if(!visible || !selected || dismantle)return []
         const ids=studio.catalog.layers[surface]
-        const section=sections.find(g=>g[0]===category)
-        const list=section?ids.filter(k=>section[2].includes(k)):ids
-        // Keep the usable wardrobe on the first shelf, even on a phone.
-        return list.includes(Art.fixtures.wardrobe)?[Art.fixtures.wardrobe].concat(list.filter(k=>k!==Art.fixtures.wardrobe)):list
+        if(section)return section.items.filter(k=>ids.includes(k))
+        return actions.filter(k=>ids.includes(k)).concat(ids.filter(k=>!actions.includes(k)))
     }
     function find(mount) {
         return items.find(v=>v[0]===column && v[1]===row && (v[5]||0)===mount)
+    }
+    function readSelection() {
+        kind=current?.[2]??-1;paint=current?.[3]??2;turn=current?.[4]??0;finish=current?.[6]??0
     }
     function select(x,y,mount) {
         edgeTarget=null
@@ -237,7 +267,7 @@ Rectangle {
         resetBatch()
         if(surface!==mount || x<0)category=""
         column=x;row=y;surface=mount
-        kind=current?.[2]??-1;paint=current?.[3]??2;turn=current?.[4]??0;finish=current?.[6]??0
+        readSelection()
         tiles.positionViewAtBeginning()
     }
     function resetSelection(){brush=-2;select(-1,0,0)}
@@ -322,7 +352,8 @@ Rectangle {
                     (dock.marking?qsTr("Select a spot")+"  ↘":dock.corner.length || dock.group>=0?
                      (dock.selectionRect[2]-dock.selectionRect[0]+1)+" × "+(dock.selectionRect[3]-dock.selectionRect[1]+1)+"   ·   "+(dock.group>=0?dock.batch.length:dock.count)+" / "+dock.studio.catalog.maxGroup:
                      (dock.surface===2?qsTr("On top")+"   ·   ":dock.surface===3?qsTr("Rug")+"   ·   ":"⌖  ")+
-                     (dock.column+1)+" · "+(dock.row+1))
+                     (dock.column+1)+" · "+(dock.row+1))+
+                    (dock.section && !dock.marking && !dock.corner.length && dock.group<0 ? "   ·   "+dock.section.name : "")
                 color:Theme.text;font.pixelSize:14;font.bold:true
             }
             Item { Layout.preferredWidth:dock.dismantle?38:history.visible && dock.width<304?history.width+32:0;Layout.preferredHeight:dock.compact?21:32 }
@@ -437,24 +468,30 @@ Rectangle {
                 onClicked:dock.finishSurface(section)
             }
         }
-        Item {visible:!dock.selected;Layout.fillHeight:true}
+        Item {
+            visible:!dock.selected
+            Layout.fillHeight:true; Layout.fillWidth:true
+            Text {
+                anchors.centerIn:parent; width:parent.width
+                visible:dock.mode==="objects" && parent.height>implicitHeight
+                horizontalAlignment:Text.AlignHCenter; wrapMode:Text.Wrap
+                text:"⌖   "+qsTr("Select a spot"); color:Theme.text; font.bold:true
+            }
+        }
         Flow {
             visible:dock.sections.length>0
             Layout.fillWidth:true
             Repeater {
-                model:[["","▦"]].concat(dock.sections)
+                model:dock.sections.concat([{key:"",glyph:"grid",name:qsTranslate("Studio","Objects")}])
                 StudioButton {
                     required property var modelData
-                    objectName:"studioCategory_"+modelData[0]
+                    objectName:"studioCategory_"+modelData.key
                     width:Math.min(46,Math.floor(parent.width/(dock.sections.length+1)))
-                    height:dock.height>=270?Theme.touchTarget:35;font.pixelSize:18;quiet:true
-                    picked:modelData[0]===dock.category
-                    contentItem:Text {
-                        text:parent.modelData[1];font.pixelSize:18;color:Theme.text
-                        horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
-                    }
-                    Accessible.name:modelData[0]?modelData[1]:qsTranslate("Studio","Objects")
-                    onClicked:{dock.category=picked?"":modelData[0];tiles.positionViewAtBeginning()}
+                    height:dock.height>=270?Theme.touchTarget:35;quiet:true
+                    picked:modelData.key===dock.category
+                    glyph:modelData.glyph
+                    text:modelData.name
+                    onClicked:{dock.category=picked?"":modelData.key;tiles.positionViewAtBeginning()}
                 }
             }
         }
@@ -473,6 +510,8 @@ Rectangle {
                 id:option
                 required property int modelData
                 objectName:"studioPick_"+modelData
+                enabled:!dock.studio.editedSeat || dock.studio.catalog.seats.includes(modelData)
+                opacity:enabled?1:.4
                 Glyph {
                     visible:option.modelData===Art.fixtures.wardrobe
                     anchors.right:parent.right;anchors.bottom:parent.bottom;anchors.margins:2
@@ -544,7 +583,8 @@ Rectangle {
             spacing:6
             Chip {
                 Layout.fillWidth:dock.dismantle
-                objectName:"studioErase";glyph:"erase";visible:dock.kind>=0 || dock.dismantle;enabled:!!dock.current && !dock.locked
+                objectName:"studioErase";glyph:"erase";visible:dock.kind>=0 || dock.dismantle
+                enabled:!!dock.current && !dock.locked && !dock.studio.editedSeat
                 Accessible.name:qsTranslate("Channels","Remove")
                 onClicked:{
                     dock.studio.action("erase",{x:dock.column,y:dock.row,layer:dock.surface})

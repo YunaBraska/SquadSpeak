@@ -4,12 +4,13 @@ import QtQuick
 // A local impact. Use progress for a synchronised impact or call restart() for a standalone burst.
 Item {
     id: burst
+    property bool stationary:false
     property color ink: "#ffde7d"
     property real progress: clock.value
     readonly property bool running: clock.running || still.running
     function restart() {
         if (!visible) return
-        if (Theme.reducedMotion) { clock.stop(); still.restart() }
+        if (burst.stationary) { clock.stop(); still.restart() }
         else { still.stop(); clock.restart() }
     }
     onVisibleChanged: if (!visible) { if (clock.running) clock.complete(); still.stop() }
@@ -17,7 +18,7 @@ Item {
     Timer { id: still; interval:420 }
     Loader {
         anchors.centerIn:parent
-        active:burst.visible && Theme.reducedMotion && (burst.running || (burst.progress>0 && burst.progress<.72))
+        active:burst.visible && burst.stationary && (burst.running || (burst.progress>0 && burst.progress<.72))
         width:Math.max(14,Math.min(70,burst.width*.52));height:width
         sourceComponent:Rectangle {
             radius:width/2;color:"transparent";border.width:2;border.color:burst.ink
@@ -35,7 +36,7 @@ Item {
     }
     Loader {
         anchors.fill: parent
-        active: burst.visible && !Theme.reducedMotion && burst.progress>0 && burst.progress<1
+        active: burst.visible && !burst.stationary && burst.progress>0 && burst.progress<1
         sourceComponent: Item {
             // A short white contact, a split coloured flare, then ballistic sparks.
             Item {

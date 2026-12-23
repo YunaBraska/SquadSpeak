@@ -109,8 +109,20 @@ ArcadeBoard {
                 SceneMotion.Change {
                     objectName: "stormGain_"+score.team
                     value: score.value
-                    x: score.index===0 ? parent.width-width : 0
-                    y: parent.height
+                    // The host credits a team total. Anchor it to the island
+                    // only when the scoring tick has one unambiguous source.
+                    property int lane: -1
+                    onIndicated: {
+                        const held=root.d.control || []
+                        const first=held.indexOf(score.team)
+                        lane=first===held.lastIndexOf(score.team) ? first : -1
+                    }
+                    readonly property var island: active && lane>=0 && !bridges.enlarged ? destinations.itemAt(lane) : null
+                    parent: island ? field : score
+                    z: island ? field.height+3 : 8
+                    color: root.colors[score.team]
+                    x: island ? island.pos.x-island.width*.17-width/2 : score.index===0 ? score.width-width : 0
+                    y: island ? island.pos.y+island.height*.43-height/2 : score.height
                 }
                 x: index===0?6:header.width-width-6
                 width: (header.width-26)/2; height: header.height
@@ -123,7 +135,6 @@ ArcadeBoard {
                             required property int index
                             focusBoard:root; pane: root.pane; seat: score.team+index*2
                             height: width; width: Math.min(header.height-12,(score.width-52)*2/root.game.capacity+1)
-                            showGain:true
                         }
                     }
                 }
@@ -202,7 +213,7 @@ ArcadeBoard {
             onPaint: if(visible && width>1 && height>1) Field.paint(getContext("2d"),field.width*density,height,seed,root.side,root.crossing,links,root.ground,scenery.season,scenery.sunlight,scenery.festival,width)
         }
         ArcadeLandscape {
-            id: scenery; scene:"storm"; match:root.game.id || ""
+            id: scenery; scene:"storm"; match:root.game.id || ""; created:root.game.created || 0
             anchors.leftMargin:terrain.x;anchors.rightMargin:terrain.x
         }
         MouseArea {
@@ -500,7 +511,7 @@ ArcadeBoard {
                     selected: actor.owner === root.seat
                     shield: actor.hp > actor.life
                     transformOrigin:Item.Bottom
-                    rotation:Theme.reducedMotion ? 0 : (mirrored?-1:1)*9*actor.parry
+                    rotation:(mirrored?-1:1)*9*actor.parry
                 }
             }
         }
@@ -535,13 +546,15 @@ ArcadeBoard {
             clock: scenery; duration: 150; destination: Qt.point(root.d.power||0,0)
         }
         width:root.lowLandscape ? cards.x-4 : parent.width
-        height:root.compact?20:27; y:(root.lowLandscape ? parent.height : cards.y)-height
+        // Keep the map still when the first controlled island unlocks supply.
+        height:44; y:(root.lowLandscape ? parent.height : cards.y)-height
         Text {
             id:energy; x:8; anchors.verticalCenter:parent.verticalCenter; color:"#ffe190"; font.bold:true
             text:"◆ "+Math.floor((root.d.power||0)/100)+"/8"
         }
         Row {
-            x:energy.width+18; width:parent.width-x-7; spacing:4; anchors.verticalCenter:parent.verticalCenter
+            x:energy.width+18; width:Math.max(28,(supplies.visible ? supplies.x : parent.width)-x-7)
+            spacing:4; anchors.verticalCenter:parent.verticalCenter
             Repeater {
                 model:8
                 Rectangle {
@@ -558,9 +571,8 @@ ArcadeBoard {
     }
     Row {
         id: supplies
-        z: 4
-        anchors.right: parent.right; anchors.top: parent.top
-        anchors.topMargin: header.height; anchors.rightMargin: root.width-bar.width+7
+        anchors.right: bar.right; anchors.verticalCenter: bar.verticalCenter
+        anchors.rightMargin: 7
         spacing: 3
         visible: root.d.control?.includes(root.side) || !!root.d.supply
         Repeater {

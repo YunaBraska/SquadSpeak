@@ -886,10 +886,6 @@
             <translation>解除阻止</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>保存名称</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>设置</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>整个房间</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>办公室</translation>
+            <source>Paste invitation</source>
+            <translation>粘贴邀请</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>电脑</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>放置核心</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>放置陷阱</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>要与电脑对战吗？</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>建筑</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>击沉船只</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>声呐助攻</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>区域</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>剩余生命</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>磁铁</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>最长</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>步数</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>开始进攻波次</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>风暴</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>邀请下一名玩家暗中互换一张牌。</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>查看左右紧邻的宝箱中有多少陷阱。</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>数一数两个亮起的宝箱中有多少陷阱。</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>对齐出口。接通道路或河流，或围住地块，即可收回守卫。</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>守卫最多者得分。并列第一的玩家都获得全额分数。</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>可互动家具</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>桌子</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>座椅</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>窗户</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>影音</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>照明</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>家居用品</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>装饰品</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>重做</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>未占领</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>游戏结束时</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>仅在放置新地块时派守卫</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>区域已被占领</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>守卫已全部派出</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>道路</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>河流</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>村庄</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>农田</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>未接边</translation>
         </message>
     </context>
 </TS>

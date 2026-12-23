@@ -886,10 +886,6 @@
             <translation>Debloccar l'apparat</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Memorisar il num</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Parameters</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>L’entir stanza</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Biro</translation>
+            <source>Paste invitation</source>
+            <translation>Encollar envidaziun</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Computer</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Plazzar il minz</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Plazzar la trapla</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Giugar cunter il computer?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Edifizis</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Navs sfundradas</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Agid cun sonar</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Territoris</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Vitas</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Magnet</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>La pli lunga</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Tratgs</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Cumenzar l’unda</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Tempesta</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Propona al proxim in barat da cartas a tschorva.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Dumbra las traplas gist a sanestra ed a dretga.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Dumbra las traplas en las duas stgatlas illuminadas.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Collia las sortidas adattadas. Terminescha las vias u circumdescha il terren per survegnir enavos ils guardians.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Tgi che ha ils pli blers guardians survegn ils puncts. En cas da paritad survegn mintga emprim tut ils puncts.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Mobiglia interactiva</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Maisas</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Sedias e sofas</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Fanestras</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Medias</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Illuminaziun</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Tegnairchasa</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Decoraziuns</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Repeter</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Liber</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>A la fin dal gieu</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Guardians mo sin plattinas novas</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Regiun occupada</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Tut ils guardians èn en acziun</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Via</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Flum</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Vitg</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Er</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Urs averts</translation>
         </message>
     </context>
 </TS>

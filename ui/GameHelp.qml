@@ -55,13 +55,14 @@ PanelDialog {
             ["⚑", qsTranslate("ConvoyBoard","Sink the enemy fleet")]]
         case "funken": return [
             ["▦ → ✓", qsTr("Match exits. Complete routes or surround land to recover guards.")],
+            ["♟ ×5", qsTranslate("FunkenBoard","Guards only on new tiles")],
+            ["⚑", qsTr("Most guards score. Tied leaders get full points.")],
             ["↻", qsTr("Rotate")+"   🛤 ↔ 🛤     🌊 ↔ 🌊"],
-            ["♟ ×5", qsTranslate("FunkenBoard","Place guard")+"  /  "+qsTranslate("FunkenBoard","Keep guard")],
-            ["⚑", "♟♟ > ♟     ·     ♟ = ♟   ★ + ★"],
-            ["★", "🌼🌾🏛 1    🌲🛤🌊💎 2    ⛰🏘 3"],
-            ["🏘", "🛤 × 2   →   ✓   ·   ♟ ↩"],
-            ["✓", "1–3 ▦   +1 ★ / ▦     ·     4⁺ ▦   +2 ★ / ▦"],
-            ["★", "+3  /  +2  /  +2    ·    ↻ 3 × 👤"],
+            ["🛤", qsTranslate("FunkenBoard","Road")+"  /  "+qsTranslate("FunkenBoard","Village")],
+            ["🌊", qsTranslate("FunkenBoard","River")+"  /  "+qsTranslate("FunkenBoard","Farm")],
+            ["✓", qsTranslate("FunkenBoard","Road")+" / "+qsTranslate("FunkenBoard","River")+"   1 ★ / ▦"],
+            ["✓", qsTranslate("ArcadePane","Areas")+"   2 ★ / ▦"],
+            ["⌛", qsTranslate("FunkenBoard","At game end")+"   1 ★ / ▦"],
             ["★", qsTr("Most points wins")]]
         case "frontier": return [
             ["◆ ▤", qsTranslate("FrontierBoard","Worker")+" → "+qsTranslate("ArcadePane","Gold")+" / "+qsTranslate("FrontierBoard","Wood")],
@@ -87,7 +88,8 @@ PanelDialog {
             ["×2", qsTr("Gold counts double")],
             ["★ 60", qsTr("Hold the bridges to score")]]
         case "islands": return [
-            ["+ / ×", qsTranslate("IslandBoard","Tap + for a route or drag between islands.")],
+            ["+", qsTranslate("IslandBoard","Tap + for a route or drag between islands.")],
+            ["●─×─●", qsTranslate("Channels","Remove")],
             ["1–3", qsTr("Ships follow your routes automatically")],
             ["⚑", qsTr("Hold every island and defeat the last fleet")]]
         case "forest": return [
@@ -107,7 +109,7 @@ PanelDialog {
             ["♥", qsTr("Last survivor wins")]]
         case "trail": return [
             ["↔", qsTr("Steer by dragging or using the arrow keys")],
-            [Info.trailFruitScores(variant)?"+★":"● → 〰", qsTr("Collect fruit and avoid tails")],
+            ...(variant==="baton" ? [] : [[Info.trailFruitScores(variant)?"+★":"● → 〰", qsTr("Collect fruit and avoid tails")]]),
             [Info.clock(duration), qsTr("Most points wins")]]
         case "neon": return [
             ["◎", qsTr("Move, aim and tap to tag")],

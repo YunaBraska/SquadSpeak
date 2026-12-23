@@ -22,15 +22,19 @@ PanelWindow {
     property string panel: ""
     readonly property bool sidebarHosts: panel === "hosts"
     readonly property bool panelOpen: splitChat && !!panel && (!details || discover.inOffice)
-    readonly property bool docked: wideLayout && (office.host ? !!office.pinned : pinForSession)
+    // At 568 px the board keeps 320 px beside the chat and its 12 px gap.
+    // This temporary split never changes the saved desktop panel preference.
+    readonly property bool compactColumns: !wideLayout && gamePane.visible && splitChat && panel==="chat" &&
+                                           !sceneDetails && panes.width>=568 && panes.height<490
+    readonly property bool docked: compactColumns || (wideLayout && (office.host ? !!office.pinned : pinForSession))
     // Opening another chat detaches the room snapshot. Keep only the panel geometry.
     onOfficeChanged: if (office.host) {
         pinForSession = !!office.pinned
         sidebarWidth = office.sidebar || 280
     }
     readonly property bool sceneDetails: splitChat && !!details && !discover.inOffice
-    readonly property bool building: splitChat && studioSelected && !!chat.studioView?.build
-    readonly property bool buildLeft: building && wideLayout && height>=500 && !!chat.studioView?.editingCell
+    readonly property bool building: splitChat && studioSelected && !!chat.studioView?.editingRoom
+    readonly property bool buildLeft: building && (wideLayout || (panes.width>=620 && panes.height<490))
     onBuildingChanged: if (building) panel = ""
     property bool pinForSession: true
     property real sidebarWidth: 280
@@ -357,7 +361,6 @@ PanelWindow {
     property var updates: typeof appUpdates !== "undefined" ? appUpdates : null
     component AvatarShelf: PathView {
         id: avatarShelf
-        property bool preview: false
         Layout.fillWidth: true; Layout.preferredHeight: 98 + Theme.fontSize(22)
         clip: true; dragMargin: height
         model: root.voice.supporterEnabled ? root.voice.avatars : root.voice.avatars.slice(0, 10)
@@ -373,8 +376,6 @@ PanelWindow {
         activeFocusOnTab: true
         Keys.onLeftPressed: decrementCurrentIndex()
         Keys.onRightPressed: incrementCurrentIndex()
-        Keys.onSpacePressed: if (!preview) root.voice.setAvatar(model[currentIndex])
-        Keys.onReturnPressed: if (!preview) root.voice.setAvatar(model[currentIndex])
         path: Path {
             startX: avatarShelf.width / 2 - avatarShelf.pathItemCount * 50; startY: 55
             PathLine { x: avatarShelf.width / 2 + avatarShelf.pathItemCount * 50; y: 55 }
@@ -394,18 +395,15 @@ PanelWindow {
         delegate: Item {
             required property string modelData
             required property int index
-            objectName: (avatarShelf.preview ? "avatarPreview_" : "avatarChoice_") + modelData
+            objectName: "avatarPreview_" + modelData
             width: 96; height: 88 + Theme.fontSize(22)
             readonly property string label: modelData.split("-").map(function(word) { return word.charAt(0).toUpperCase() + word.slice(1) }).join(" ")
             VoiceAvatar { anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter; width: 88; height: 88; avatar: modelData; muted: false; animated: false; online: true; Accessible.ignored: true }
-            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 88; height: 88; color: "transparent"; radius: Theme.panelRadius; border.color: (!avatarShelf.preview && root.voice.avatar === modelData) || (avatarShelf.activeFocus && index === avatarShelf.currentIndex) ? Theme.accent : "transparent"; border.width: 2 }
+            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 88; height: 88; color: "transparent"; radius: Theme.panelRadius; border.color: (avatarShelf.activeFocus && index === avatarShelf.currentIndex) ? Theme.accent : "transparent"; border.width: 2 }
             Label { id: avatarChoiceName; anchors.bottom: parent.bottom; width: parent.width; text: parent.label; font.pixelSize: Theme.fontSize(11); horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight }
-            TapHandler { enabled: !avatarShelf.preview; onTapped: root.voice.setAvatar(modelData) }
-            Accessible.role: avatarShelf.preview ? Accessible.Graphic : Accessible.RadioButton
+            Accessible.role: Accessible.Graphic
             Accessible.name: label
-            Accessible.description: !avatarShelf.preview ? "" : qsTranslate("VoiceSession", "This avatar requires Supporter.")
-            Accessible.checked: !avatarShelf.preview && root.voice.avatar === modelData
-            Accessible.onPressAction: if (!avatarShelf.preview) root.voice.setAvatar(modelData)
+            Accessible.description: qsTranslate("VoiceSession", "This avatar requires Supporter.")
             ToolTip.visible: avatarChoiceName.truncated && portraitHover.hovered
             ToolTip.text: label
             ToolTip.delay: 1000
@@ -446,13 +444,14 @@ PanelWindow {
         return snapshot?.host===inspectedHost ? snapshot : {}
     }
     readonly property bool hasStudio: (!!office.people?.[current.ownId] || !!chat.walkSource) && !gamePane.game.id
-    readonly property bool studioSelected: hasStudio && !office.chat
+    readonly property bool studioSelected: hasStudio
     readonly property bool atHome: !remote && !activeHost && studioSelected && inspectedHost===network.ownId
     readonly property bool viewingVoice: !!current.joined && inspectedHost === activeHost
     readonly property bool externalVoice: viewingVoice && (voiceChannel.protocol === "teamspeak" || voiceChannel.protocol === "mumble")
     readonly property Component participantContent: viewingVoice && !splitChat && !inspectedChannel.private
         ? (externalVoice ? (!compactInput && members.length > 0 ? externalLoungeContent : null) : voiceRoster) : null
     onInspectedHostChanged: {
+        if (channelInfo?.quickRoom) channelInfo.clearInvitation()
         if (studioSelected) panel = ""
         if (inspectedHost && inspectedHost===gamePane.hostId && gamePane.game.id) gameSelected=true
         chatExpanded = true
@@ -765,6 +764,7 @@ PanelWindow {
         return true
     }
     function leaveHost() {
+        if (!remote && activeHost===network.ownId) return
         gamePane.confirmDeparture(function() {
             const left = root.remote ? root.network.remoteAction("leave", {}) : root.network.leave()
             if (left) {
@@ -1179,6 +1179,9 @@ PanelWindow {
     DetailPane {
         id: discover
         property bool manualAddress: false
+        // Full links express a voice join. Short codes and addresses open the room
+        // for inspection without disconnecting an existing conversation.
+        readonly property bool invitation: !linkOffice && /^(https:\/\/|squadspeak:\/\/)/.test(directAddress.text.trim())
         readonly property bool inOffice: linkOffice && root.showChat && root.studioSelected
         parent: inOffice ? officeSearch : detailArea
         objectName: "discoverDialog"
@@ -1200,7 +1203,7 @@ PanelWindow {
             discoveryList.refresh()
             directAddress.forceActiveFocus(Qt.OtherFocusReason)
         }
-        onClosed: { if(directAddress.text.includes("#sq:"))directAddress.clear(); linkOffice = false; manualAddress = false; discoveryRefresh.stop(); root.network.setDiscoverySearch(false) }
+        onClosed: { if(discover.invitation || directAddress.text.includes("#sq:"))directAddress.clear(); linkOffice = false; manualAddress = false; discoveryRefresh.stop(); root.network.setDiscoverySearch(false) }
         Timer { id: discoveryRefresh; interval: 50; onTriggered: discoveryList.refresh() }
         contentItem: ColumnLayout {
             spacing: 12
@@ -1223,9 +1226,23 @@ PanelWindow {
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
-                EntryField { id: directAddress; objectName: "directAddress"; Layout.fillWidth: true; placeholderText: discover.manualAddress ? qsTr("Host or IP address, optional :port") : qsTr("Invitation"); Accessible.name: placeholderText; maximumLength: 600; onAccepted: if (joinAddress.enabled) joinAddress.clicked() }
+                EntryField {
+                    id:directAddress;objectName:"directAddress";Layout.fillWidth:true
+                    placeholderText:discover.manualAddress ? qsTr("Host or IP address, optional :port") : qsTr("Invitation")
+                    Accessible.name:placeholderText;maximumLength:600
+                    rightPadding:pasteButton.visible && !pasteButton.mirrored ? pasteButton.width+4 : 12
+                    leftPadding:pasteButton.visible && pasteButton.mirrored ? pasteButton.width+4 : 12
+                    onAccepted:if(joinAddress.enabled)joinAddress.clicked()
+                    ActionButton {
+                        id:pasteButton;objectName:"pasteInvitation"
+                        anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter
+                        text:qsTr("Paste invitation");glyph:"paste";iconOnly:true;flat:true
+                        visible:!directAddress.text.length
+                        onClicked:{directAddress.forceActiveFocus();directAddress.paste()}
+                    }
+                }
                 Repeater {
-                    model: discover.linkOffice ? ["squadspeak"] : ["squadspeak", "teamspeak", "mumble"]
+                    model: discover.invitation ? [] : discover.linkOffice ? ["squadspeak"] : ["squadspeak", "teamspeak", "mumble"]
                     ProviderIcon {
                         required property string modelData
                         objectName: "supportedProvider_" + modelData
@@ -1236,23 +1253,23 @@ PanelWindow {
             }
             Flow {
                 Layout.fillWidth: true; spacing: 6
-                ActionButton { id: joinAddress; objectName: "joinAddress"; text: qsTr("Add"); glyph: "link"; primary: true; enabled: root.network.ready && !root.network.directBusy && directAddress.text.trim().length > 0; onClicked: {
+                ActionButton { id: joinAddress; objectName: "joinAddress"; text: discover.invitation ? qsTr("Join") : qsTr("Add"); glyph: discover.invitation ? "headphones" : "link"; primary: true; enabled: root.network.ready && !root.network.directBusy && directAddress.text.trim().length > 0; onClicked: {
                         const link=directAddress.text.trim()
-                        if(!discover.linkOffice && (link.startsWith("https://") || link.startsWith("squadspeak://"))) {
+                        if(discover.invitation) {
                             if(root.network.joinAddress(link)){directAddress.clear();discover.close()}
                         } else root.network.openAddress(link, discover.linkOffice)
                     } }
                 ActionButton {
                     objectName:"nearbyWifi"
-                    visible:!discover.linkOffice && !!root.network.nearbyWifi
+                    visible:!discover.linkOffice && !discover.invitation && !!root.network.nearbyWifi
                     text:"Wi-Fi · "+qsTr("Local network only")
                     onClicked:if(!root.network.openNearbyWifi())root.showNotice(text+"  ✕")
                 }
-                ActionButton { objectName: "createOwnChannel"; visible: !discover.linkOffice; text: qsTr("Host a room"); enabled: { const supporter = root.voice.supporterEnabled; return root.network.hosting && root.network.ownedChannels.length < root.network.ownedChannelLimit() }
+                ActionButton { objectName: "createOwnChannel"; visible: !discover.linkOffice && !discover.invitation; text: qsTr("Host a room"); enabled: { const supporter = root.voice.supporterEnabled; return root.network.hosting && root.network.ownedChannels.length < root.network.ownedChannelLimit() }
                     onClicked: newOwnChannel.open() }
-                ActionButton { objectName: "approveAddress"; visible: !discover.linkOffice; text: qsTr("Allow device"); enabled: joinAddress.enabled; onClicked: root.network.approveAddress(directAddress.text) }
+                ActionButton { objectName: "approveAddress"; visible: !discover.linkOffice && !discover.invitation && !directAddress.text.trim().startsWith("sq:"); text: qsTr("Allow device"); enabled: joinAddress.enabled; onClicked: root.network.approveAddress(directAddress.text) }
                 ActionButton {
-                    objectName:"addressMode"; flat:true;visible:root.showAddresses
+                    objectName:"addressMode"; flat:true;visible:root.showAddresses && !discover.invitation
                     text:discover.manualAddress ? qsTr("Invitation") : "IP"
                     Accessible.name:discover.manualAddress ? qsTr("Invitation") : qsTr("Show address")
                     onClicked:{discover.manualAddress=!discover.manualAddress;directAddress.forceActiveFocus()}
@@ -1457,8 +1474,6 @@ PanelWindow {
     DetailPane {
         id: settings
         objectName: "settingsDialog"
-        // Voice-only sessions and remote device settings have no local wardrobe.
-        readonly property bool wardrobe: !root.remote && root.studioSelected && !!chat.studioView && !chat.walkSource
         title: root.remote ? qsTr("Settings for this device") : qsTr("Settings")
         onShown: { if (root.notificationSettings) root.notificationSettings.refresh(); settingsScroll.contentItem.contentY = 0; teamSpeakIdentity.currentUid = root.network.teamSpeakIdentityId(); if (root.settingsPage === 3) root.pickAboutSentence() }
         onClosed: { audio.stop(); teamSpeakIdentity.cancel(); teamSpeakIdentity.feedback = "" }
@@ -1586,7 +1601,7 @@ PanelWindow {
                             }
                             Label { text: root.supporter ? root.supporter.status : ""; visible: text.length > 0; color: Theme.muted; wrapMode: Text.Wrap; Layout.fillWidth: true }
                             AvatarShelf {
-                                objectName: "supporterAvatarPreview"; preview: true
+                                objectName: "supporterAvatarPreview"
                                 visible: !root.voice.supporterEnabled
                                 model: root.voice.avatars.slice(10)
                             }
@@ -1623,53 +1638,16 @@ PanelWindow {
                         objectName: "generalSettings"
                         visible: root.settingsPage === 0
                         Layout.fillWidth: true; spacing: 12
-                        AvatarShelf {
-                            objectName: "avatarShelf"
-                            visible: !settings.wardrobe
-                            // A wheel or drag may leave the carousel on an unselected portrait.
-                            onVisibleChanged: if(visible) {
-                                currentIndex = Math.max(0,model.indexOf(root.voice.avatar))
-                                positionViewAtIndex(currentIndex,PathView.Center)
-                            }
-                        }
                         RowLayout {
                             Layout.fillWidth: true
                             TextEdit { id:deviceId;visible:false;readOnly:true;text:root.network.ownId }
-                            Button {
-                                id: profile
-                                objectName: "openWardrobe"
-                                visible: settings.wardrobe
-                                Layout.fillWidth: true; Layout.minimumWidth: 0
-                                padding: 6; flat: true
-                                Accessible.name: root.voice.userName+" · "+qsTr("Appearance")
-                                onClicked: {
-                                    settings.close()
-                                    chat.studioView.tool="look"
-                                }
-                                contentItem: RowLayout {
-                                    spacing: 10
-                                    VoiceAvatar {
-                                        Layout.preferredWidth: 40; Layout.preferredHeight: 40
-                                        avatar: root.voice.avatar; circular: true; animated: false; muted: false
-                                        Accessible.ignored: true
-                                    }
-                                    Label {
-                                        Layout.fillWidth: true; Layout.minimumWidth: 0
-                                        text: root.voice.userName; textFormat: Text.PlainText
-                                        font.weight: Font.DemiBold; elide: Text.ElideRight
-                                        Accessible.ignored: true
-                                    }
-                                    Glyph { symbol: "outfit"; color: profile.palette.highlight; Accessible.ignored: true }
-                                }
-                            }
-                            EntryField { id: displayName; objectName: "userName"; visible: !settings.wardrobe; Layout.fillWidth: true; maximumLength: 128; Accessible.name: qsTr("Your name"); text: root.voice.userName; onAccepted: root.voice.setUserName(text); onEditingFinished: root.voice.setUserName(text) }
+                            Label { text:qsTr("Identity ID");Layout.fillWidth:true;color:Theme.text }
                             ActionButton {
                                 objectName:"copyDeviceId";glyph:"copy";text:"ID";flat:true
                                 Accessible.name:qsTr("Identity ID")+" · "+qsTr("Copy address")
                                 enabled:!!deviceId.text
                                 onClicked:{deviceId.selectAll();deviceId.copy();deviceId.deselect()}
                             }
-                            ActionButton { objectName: "saveDisplayName"; visible: !settings.wardrobe; text: qsTr("Save name"); glyph: "check"; iconOnly: true; enabled: displayName.text.trim() !== root.voice.userName; onClicked: root.voice.setUserName(displayName.text) }
                         }
                         Label { visible: root.voice.error.length > 0; text: root.voice.error; color: Theme.danger; wrapMode: Text.Wrap; Layout.fillWidth: true }
                         RowLayout {
@@ -1969,17 +1947,23 @@ PanelWindow {
     DetailPane {
         id: channelInfo
         objectName: "channelInfoDialog"
+        // The host-list shortcut shares the dialog's lookup and permission
+        // checks without changing the room selected in any other menu.
+        property string quickRoom: ""
+        readonly property string linkRoom: quickRoom || root.selectedHost
+        readonly property var linkOwner: quickRoom ? root.inspectedOwner : root.selectedOwner
         property var addresses: []
         property bool reveal:false
         property bool lookup:false
         property string publicDetected:""
-        readonly property bool hasPublicIPv4:addresses.some(endpoint=>!endpoint.startsWith("[") && root.network.channelInvitation(root.selectedHost,endpoint)["public"])
+        readonly property bool hasPublicIPv4:addresses.some(endpoint=>!endpoint.startsWith("[") && root.network.channelInvitation(linkRoom,endpoint)["public"])
         Connections {
             target:root.network
             function onPublicAddressFound(hostId,endpoint) {
-                if(!channelInfo.opened || hostId!==root.selectedHost || !channelInfo.lookup)return
-                channelInfo.lookup=false
+                if(hostId!==channelInfo.linkRoom || !channelInfo.lookup)return
                 channelInfo.publicDetected=endpoint
+                channelInfo.lookup=false
+                if(channelInfo.quickRoom)share.requestCopy()
             }
         }
         property string accessFilter: ""
@@ -1994,19 +1978,20 @@ PanelWindow {
         }
         readonly property bool managing: inbox || (authorized && accessFilter!=="")
         function refreshRights() {
-            if(!opened)return
+            if(!opened && !quickRoom)return
             const prior=rights.dyndns||""
-            rights=root.network.roomManagement(root.selectedHost)
+            rights=root.network.roomManagement(linkRoom)
+            if(!opened)return
             if(publicEndpoint.text===prior || publicEndpoint.text.trim().toLowerCase()===rights.dyndns)
                 publicEndpoint.text=rights.dyndns||""
         }
         Connections {
-            target:channelInfo.opened?(root.selectedOwner || root.network):null
+            target:channelInfo.opened || channelInfo.quickRoom ? (channelInfo.linkOwner || root.network) : null
             function onRoomAccessChanged() { channelInfo.refreshRights() }
-            function onStateChanged() { if (root.selectedOwner) channelInfo.refreshRights() }
+            function onStateChanged() { if (channelInfo.linkOwner) channelInfo.refreshRights() }
         }
-        readonly property var entry: root.channelList.find(function(h) { return h.id === root.selectedHost }) || ({})
-        readonly property bool manageable: !!root.selectedOwner
+        readonly property var entry: root.channelList.find(function(h) { return h.id === channelInfo.linkRoom }) || ({})
+        readonly property bool manageable: !!linkOwner
         title: inbox ? qsTr("Join request")+" · "+root.network.requests.length : entry.name || qsTr("Room info")
         property string section: ""
         function toggle(name) {
@@ -2015,25 +2000,35 @@ PanelWindow {
             internetHelp.visible=false
         }
         function loadDetails() {
-            if (!opened || managing) return
-            addresses = root.network.channelAddresses(root.selectedHost)
-            if(manageable && root.managedHost.hosting && !hasPublicIPv4)
-                lookup=root.network.lookupPublicAddress(root.selectedHost)
-            channelInfoScroll.contentItem.contentY=0
+            if (!quickRoom && (!opened || managing)) return
+            addresses = root.network.channelAddresses(linkRoom)
+            if(linkOwner?.hosting && !hasPublicIPv4)
+                lookup=root.network.lookupPublicAddress(linkRoom)
+            if(opened)channelInfoScroll.contentItem.contentY=0
+        }
+        function clearInvitation() {
+            if(lookup)root.network.lookupPublicAddress("")
+            lookup=false;share.copyPending=false;share.copied=false
+            addresses=[];publicDetected="";rights=({});quickRoom=""
+        }
+        function copyCurrentRoom() {
+            clearInvitation()
+            quickRoom=root.inspectedHost
+            refreshRights();loadDetails()
+            if(!lookup)share.requestCopy()
         }
         readonly property bool endpointsExpanded:section==="link"
         readonly property bool networkDetails:internetHelp.visible && (endpointsExpanded || !share.visible)
         onShown: {
+            if(quickRoom)clearInvitation()
             refreshRights();loadDetails()
             publicEndpoint.text=rights.dyndns||""
             section=""
         }
         onClosed:{
             memberPermissions.close()
-            section="";share.copyPending=false;share.copied=false;rights=({});accessFilter="";accessSearch.clear()
-            if(lookup)root.network.lookupPublicAddress("")
-            channelInfo.lookup=false;channelInfo.publicDetected="";publicEndpoint.clear()
-            channelInfo.addresses=[];channelInfo.reveal=false;internetHelp.visible=false
+            section="";clearInvitation();accessFilter="";accessSearch.clear()
+            publicEndpoint.clear();channelInfo.reveal=false;internetHelp.visible=false
         }
         contentItem: Item {
           ColumnLayout {
@@ -2235,38 +2230,49 @@ PanelWindow {
                     readonly property string deviceId:channelInfo.entry.deviceId || ""
                     readonly property var target:{
                         const rights=channelInfo.rights
-                        if (!channelInfo.opened || !channelInfo.addresses.length || (!channelInfo.manageable && !deviceId)) return ({})
+                        if ((!channelInfo.opened && !channelInfo.quickRoom) || !channelInfo.addresses.length || (!channelInfo.manageable && !deviceId)) return ({})
                         if (["teamspeak","mumble"].includes(channelInfo.entry.protocol)) return ({})
                         const addresses=channelInfo.publicDetected ? [channelInfo.publicDetected,...channelInfo.addresses] : channelInfo.addresses
-                        return root.network.roomInvitation(root.selectedHost,addresses)
+                        return root.network.roomInvitation(channelInfo.linkRoom,addresses)
                     }
                     readonly property bool invited:!!target.meeting
                     property bool copyPending:false
                     property bool copied:false
+                    function unavailable(){
+                        copyPending=false
+                        if(channelInfo.quickRoom)channelInfo.clearInvitation()
+                        root.showNotice(qsTr("Room unavailable"))
+                    }
+                    function requestCopy(){
+                        if(!clipboardLink.text){unavailable();return}
+                        if(!channelInfo.rights.admin || invited){copyLink();return}
+                        copyPending=true
+                        if(!root.network.manageRoom(channelInfo.linkRoom,"meeting"))unavailable()
+                    }
                     function copyLink(){
                         copyPending=false
                         clipboardLink.selectAll();clipboardLink.copy();clipboardLink.deselect()
                         copied=true
                     }
-                    onTargetChanged:copied=false
                     onInvitedChanged:if(invited && copyPending)Qt.callLater(function(){
-                        if(channelInfo.opened && copyPending && invited)copyLink()
+                        if(copyPending && invited)share.copyLink()
                     })
-                    Timer {interval:2000;running:share.copied;onTriggered:share.copied=false}
-                    Timer {interval:5000;running:share.copyPending;onTriggered:{share.copyPending=false;root.showNotice(qsTr("Room unavailable"))}}
+                    Timer {
+                        interval:2000;running:share.copied
+                        onTriggered:if(channelInfo.quickRoom)channelInfo.clearInvitation();else share.copied=false
+                    }
+                    Timer {interval:5000;running:share.copyPending;onTriggered:share.unavailable()}
                     RowLayout {
                         Layout.fillWidth:true
-                        TextEdit {id:clipboardLink;visible:false;readOnly:true;text:share.target.meeting||share.target.link||""}
+                        TextEdit {
+                            id:clipboardLink;visible:false;readOnly:true
+                            text:share.target.meeting||share.target.link||""
+                            onTextChanged:share.copied=false
+                        }
                         ActionButton {
                             objectName:"copyRoomLink";glyph:share.copied?"check":"copy";text:qsTr("Copy invitation link")
                             primary:true;Layout.fillWidth:true;Layout.minimumWidth:48;implicitHeight:46;enabled:!!clipboardLink.text && !share.copyPending && !channelInfo.lookup && !publicEndpoint.dirty
-                            onClicked:{
-                                if(!channelInfo.rights.admin || share.invited){share.copyLink();return}
-                                share.copyPending=true
-                                if(!root.network.manageRoom(root.selectedHost,"meeting")){
-                                    share.copyPending=false;root.showNotice(qsTr("Room unavailable"))
-                                }
-                            }
+                            onClicked:share.requestCopy()
                         }
                         ActionButton {
                             objectName:"inviteEndpoints";text:qsTr("Invitation")+" · "+qsTr("Settings")
@@ -3286,17 +3292,20 @@ PanelWindow {
             Layout.fillWidth: true; Layout.fillHeight: true; spacing: divider.visible ? 0 : 12
             Item {
                 id: sideSlot
+                objectName: "sceneSideSlot"
                 palette: root.gamePalette
                 visible: root.splitChat ? root.buildLeft || ((root.panelOpen || root.sceneDetails) && root.docked) : root.wideLayout || (!root.showChat && !root.details)
-                Layout.preferredWidth: root.wideLayout && (root.showChat || root.details) ? divider.clamp(divider.liveWidth || root.office.sidebar || root.sidebarWidth) : -1
-                Layout.fillWidth: !root.wideLayout || (!root.showChat && !root.details)
+                Layout.preferredWidth: root.buildLeft && !root.wideLayout ? Math.min(280,panes.width*.43) :
+                                       root.compactColumns ? Math.min(280,panes.width-332) :
+                                       root.wideLayout && (root.showChat || root.details) ? divider.clamp(divider.liveWidth || root.office.sidebar || root.sidebarWidth) : -1
+                Layout.fillWidth: !root.buildLeft && !root.compactColumns && (!root.wideLayout || (!root.showChat && !root.details))
                 Layout.fillHeight: true
                 Rectangle { anchors.fill: parent; color: root.scenePalette.alternateBase; visible: root.splitChat }
             }
             ColumnLayout {
                 id: sidebar
                 objectName: "channelSidebar"
-                visible: !root.buildLeft && !root.sceneDetails
+                visible: !root.building && !root.sceneDetails
                 parent: root.splitChat && !root.docked ? drawer : sideSlot
                 anchors.fill: parent
                 anchors.margins: drawer.visible ? 6 : 0
@@ -3346,11 +3355,6 @@ PanelWindow {
                         onClicked:chat.studioView.panel("build")
                     }
                     StudioButton {
-                        objectName: "expandTextChat"; visible: root.studioSelected && !root.sidebarHosts
-                        glyph: "fit"; text: qsTr("Chat"); quiet: true
-                        onClicked: root.officeLayout({chat:true})
-                    }
-                    StudioButton {
                         objectName: "pinScenePanel"; visible: root.wideLayout
                         glyph: root.docked ? "expandSidebar" : "sidebar"; text: qsTr("Pin to side")
                         Accessible.checkable: true
@@ -3374,6 +3378,13 @@ PanelWindow {
                 clip: true; contentWidth: availableWidth
                 ColumnLayout {
                     width: scroll.availableWidth; spacing: 2
+                    // A single click would hide the row before the second mouse click arrives.
+                    Timer {
+                        id: previewChat
+                        property string hostId
+                        interval: Qt.styleHints.mouseDoubleClickInterval
+                        onTriggered: root.openHostChat(hostId)
+                    }
                     Repeater {
                         id: channelRepeater
                         model: channelRows
@@ -3460,10 +3471,16 @@ PanelWindow {
                                     objectName: "channelRow_" + modelData.id
                                     anchors.left: parent.left; anchors.right: parent.right; height: channelRow.height
                                     hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                    onVisibleChanged: if (!visible && previewChat.hostId === modelData.id) previewChat.stop()
+                                    onPressed: function(mouse) {
+                                        if (mouse.button !== Qt.LeftButton || previewChat.hostId !== modelData.id) previewChat.stop()
+                                    }
                                     onDoubleClicked: function(mouse) {
-                                        if (mouse.button !== Qt.LeftButton) return
-                                        if (channelRow.privateFolder) root.togglePrivateFolder(modelData.hostId)
-                                        else { root.chatExpanded = true; root.joinHost(modelData.id) }
+                                        if (mouse.button !== Qt.LeftButton || !previewChat.running || previewChat.hostId !== modelData.id) return
+                                        previewChat.stop()
+                                        root.chatExpanded = true
+                                        // Joining briefly detaches the room, even when it is already open.
+                                        if (root.joinHost(modelData.id)) root.openPanel("chat")
                                     }
                                     onClicked: function(mouse) {
                                         if (channelRow.privateFolder) {
@@ -3472,7 +3489,13 @@ PanelWindow {
                                         }
                                         if (mouse.button === Qt.RightButton && channelRow.privateConversation) { privateMessages.hostId = root.privateHostId(modelData); privateMessages.hostDeviceId = modelData.deviceId; privateMessages.open() }
                                         else if (mouse.button === Qt.RightButton) root.showChannelInfo(modelData.id)
-                                        else if (mouse.button === Qt.LeftButton) root.openHostChat(modelData.id)
+                                        else if (!root.wideLayout || root.touchControls || mouse.source !== Qt.MouseEventNotSynthesized ||
+                                                 channelRow.active || channelRow.privateConversation)
+                                            root.openHostChat(modelData.id)
+                                        else {
+                                            previewChat.hostId = modelData.id
+                                            previewChat.restart()
+                                        }
                                     }
                                 }
                                 RowLayout {
@@ -3591,18 +3614,6 @@ PanelWindow {
                 contentItem: ColumnLayout {
                     id: conversationLayout
                     spacing: gamePane.visible ? 0 : 6
-                    RowLayout {
-                        id: viewHeader
-                        visible: root.hasStudio && !root.studioSelected
-                        Layout.fillWidth: true; spacing: 2
-                        ActionButton {
-                            objectName: "showStudio"; visible: !root.studioSelected
-                            text: qsTr("Studio"); glyph: "home"; flat: true; iconOnly: true
-                            onClicked: root.officeLayout({chat:false})
-                        }
-                        Item { Layout.fillWidth: true;visible:!root.studioSelected }
-                        RowLayout { id: viewActions; visible: root.hasStudio }
-                    }
                     Item {
                         id: desktopOffice
                         visible: root.studioSelected
@@ -3717,9 +3728,9 @@ PanelWindow {
                     }
                     RowLayout {
                         Layout.fillWidth: parent === chatActions
-                        parent: root.hasStudio ? viewActions : root.splitChat && root.viewingVoice ? hostActions : chatActions
+                        parent: root.splitChat && root.viewingVoice ? hostActions : chatActions
                         palette: root.gamePalette
-                        visible: !root.compactInput && !root.inspectedChannel.private
+                        visible: !root.hasStudio && !root.compactInput && !root.inspectedChannel.private
                         spacing: root.hasStudio ? 1 : 5
                         MemberSummary {
                             hostId: root.inspectedHost; members: root.inspectedChannel.members || []
@@ -3780,12 +3791,14 @@ PanelWindow {
                         palette: root.gamePalette
                         showAddresses: root.showAddresses
                         objectName: "chatPanel"
+                        atHome:root.atHome
+                        onJoinToPlay:if(root.atHome)root.joinHost(root.inspectedHost)
                         office: root.office
                         voice: root.voice
                         officeOpen: root.studioSelected && conversation.visible
                         inspector: root.sceneDetails
                         buildInSidebar: root.panelOpen && root.docked
-                        editorSlot: root.buildLeft ? sideSlot : null
+                        editorSlot: root.buildLeft ? sideSlot : root.building ? drawer : null
                         studio: officeOpen && !root.panelOpen
                         onHistoryRequested: root.openPanel("chat")
                         musicPlaying: !!root.inspectedChannel.music
@@ -3853,14 +3866,15 @@ PanelWindow {
         id: drawer
         palette: root.gamePalette
         objectName: "sceneDrawer"
-        visible: (root.panelOpen || root.sceneDetails) && !root.docked
+        visible: root.building ? !root.buildLeft : (root.panelOpen || root.sceneDetails) && !root.docked
         x: mainLayout.x + panes.x; width: panes.width
         y: mainLayout.y + panes.y + panes.height - height
         property bool showInvitation: false
         // Space for the grip, composer, unread message and invitation actions.
         readonly property real minimumHeight: showInvitation ? 6*Theme.touchTarget+Theme.fontSize(22)
                                                             : root.mobileKeyboard ? 244 : 182
-        height: root.sceneDetails ? Math.max(1, panes.height-Math.min(130,panes.height*.19)) :
+        height: root.building ? Math.min(324,panes.height*.55,Math.max(252,panes.height*.44)) :
+                root.sceneDetails ? Math.max(1, panes.height-Math.min(130,panes.height*.19)) :
                 Math.min(Math.max(0,panes.height-(root.studioSelected && !showInvitation ? 160 : 0)), Math.max(minimumHeight, panes.height * root.drawerFraction))
         radius: gamePane.visible ? 0 : Theme.panelRadius; color: root.scenePalette.alternateBase; clip: true
         function resize(pixels) {
@@ -3956,6 +3970,15 @@ PanelWindow {
             onTriggered:root.joinHost(root.inspectedHost)
         }
         MenuAction {
+            objectName:"studioRoomInfo";text:qsTr("Invitation")+" · "+qsTr("Room info");glyph:"link"
+            onTriggered:root.showChannelInfo(root.inspectedHost,false)
+        }
+        MenuAction {
+            objectName:"studioRoomConnect";text:qsTr("Add a room");glyph:"plus"
+            visible:!root.remote && !chat.studioView?.editingRoom
+            onTriggered:discover.open()
+        }
+        MenuAction {
             objectName:"studioRoomSwitch";text:qsTranslate("Studio","Rooms");glyph:"doors"
             enabled:!chat.studioView?.editingRoom
             onTriggered:if(chat.studioView) {
@@ -3975,12 +3998,8 @@ PanelWindow {
             onTriggered:root.showStations(root.inspectedHost)
         }
         MenuAction {
-            objectName:"studioRoomInfo";text:qsTr("Room info");glyph:"info"
-            onTriggered:root.showChannelInfo(root.inspectedHost,false)
-        }
-        MenuAction {
             objectName:"studioRoomLeave";text:qsTr("Leave");glyph:"leave";destructive:true
-            visible:root.viewingVoice
+            visible:root.viewingVoice && (root.remote || root.inspectedHost!==root.network.ownId)
             onTriggered:root.leaveHost()
         }
     }
@@ -4126,7 +4145,34 @@ PanelWindow {
                     implicitHeight: 44; implicitWidth: 44
                     onClicked: root.openPanel(picked ? "" : "hosts")
                 }
-                ActionButton { objectName: "addChannel"; parent: root.splitChat ? hostActions : footerActions; visible: !root.mobileKeyboard && !root.remote; text: qsTr("Add room"); glyph: "plus"; iconOnly: true; flat: true; onClicked: discover.open() }
+                RowLayout {
+                    parent: root.splitChat ? hostActions : footerActions
+                    visible: !root.mobileKeyboard && (!root.splitChat || root.sidebarHosts)
+                    spacing: root.splitChat ? 0 : 4
+                    StudioButton {
+                        objectName: "addChannel"; visible: !root.remote
+                        text: qsTr("Add room"); glyph: "plus"; quiet: true
+                        implicitWidth: root.splitChat ? 44 : 36; implicitHeight: implicitWidth
+                        onClicked: discover.open()
+                    }
+                    StudioButton {
+                        objectName:"copyHostInvite"; implicitWidth:44; implicitHeight:44
+                        visible:root.splitChat && !root.remote && !!root.inspectedHost
+                                && !root.inspectedChannel.private && !["teamspeak","mumble"].includes(root.inspectedChannel.protocol)
+                        enabled:!share.copyPending && !channelInfo.lookup
+                        text:qsTr("Copy invitation link");quiet:true
+                        Accessible.description:root.inspectedChannel.name || ""
+                        glyph:channelInfo.quickRoom && share.copied ? "check" : "copy"
+                        onClicked:channelInfo.copyCurrentRoom()
+                        onVisibleChanged:if(!visible && channelInfo.quickRoom)channelInfo.clearInvitation()
+                    }
+                    StudioButton {
+                        objectName: "searchChannels"; visible: root.splitChat || !root.showChat || root.wideLayout
+                        text: qsTr("Search rooms"); glyph: "search"; quiet: true; picked: root.searchOpen
+                        implicitWidth: root.splitChat ? 44 : 36; implicitHeight: implicitWidth
+                        onClicked: root.searchOpen = !root.searchOpen
+                    }
+                }
                 ActionButton { objectName: "openSettings"; visible: !root.mobileKeyboard && !root.remote; text: qsTr("Settings"); glyph: "settings"; iconOnly: true; flat: true; onClicked: root.openSettings(0) }
                 ActionButton {
                     objectName: "backToChannels"
@@ -4135,7 +4181,6 @@ PanelWindow {
                     contentItem: Glyph { symbol: "down"; rotation: Qt.application.layoutDirection === Qt.RightToLeft ? -90 : 90 }
                     onClicked: root.showChannelList()
                 }
-                ActionButton { objectName: "searchChannels"; parent: root.splitChat ? hostActions : footerActions; visible: !root.mobileKeyboard && (root.splitChat ? root.sidebarHosts : !root.showChat || root.wideLayout); text: qsTr("Search rooms"); glyph: "search"; iconOnly: true; flat: true; checked: root.searchOpen; onClicked: root.searchOpen = !root.searchOpen }
                 ActionButton {
                     id: voiceConnection
                     objectName: "voiceConnection"
