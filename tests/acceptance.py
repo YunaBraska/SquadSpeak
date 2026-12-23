@@ -19,7 +19,7 @@ SOURCE_GROUPS = {
 CHECKS = [
     dict(id="installation", title="Windows-Paket starten", minutes=1,
          platforms=["windows"], groups=list(SOURCE_GROUPS),
-         steps=["Das bereitgestellte ZIP entpacken. Falls Windows nach der C++-Laufzeit fragt: bin/vc_redist.x64.exe einmal starten.",
+         steps=["Das bereitgestellte ZIP vollständig entpacken. Alle Dateien im Ordner lassen.",
                 "bin/squadspeak.exe öffnen. Über das Tray-Menü mit Quit beenden, dann erneut öffnen."],
          expected="Die Channel-Ansicht öffnet sich beide Male, ohne fehlende DLL oder Absturz."),
     dict(id="listening", title="Stimme anhören", minutes=1,

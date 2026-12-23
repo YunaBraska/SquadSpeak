@@ -37,9 +37,11 @@ file(WRITE "${ARCHIVES_DIR}/squadspeak.rb" "cask \"squadspeak\" do
     strategy :github_latest
   end
 
-  depends_on macos: :ventura
+  depends_on macos: :sonoma
 
   app \"squadspeak.app\"
   binary \"#{appdir}/squadspeak.app/Contents/MacOS/squadspeak\"
+
+  caveats \"SquadSpeak requires macOS 14.4 or newer.\"
 end
 ")
