@@ -737,9 +737,7 @@ public slots:
     Q_INVOKABLE bool startHost() { return channel_->listen(QHostAddress::LocalHost); }
     bool waitForVoiceJoin(const QString& hostId) { return ::waitForVoiceJoin(*channel_, hostId); }
     bool joinSavedVoice(const QString& hostId) {
-        // The shared sender can still be in its five-second cooldown after the last row.
-        return waitForEvents([] { return !squad::MediaTransport::overloaded(); }, 6000)
-            && ::joinSavedVoice(*channel_, hostId);
+        return waitForMediaAdmission() && ::joinSavedVoice(*channel_, hostId);
     }
     void qmlEngineAvailable(QQmlEngine* engine) {
         engine->addImageProvider("office", new OfficeImageProvider);

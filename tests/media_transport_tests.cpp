@@ -198,10 +198,7 @@ private slots:
         SendGate::initialize();
     }
     void cleanup() {
-        // Local transports and gates are gone here, even after a failed assertion.
-        // Let the shared sender's five-second admission cooldown finish before
-        // another case opens a host. Do not bypass production recovery.
-        QVERIFY2(waitForEvents([] { return !squad::MediaTransport::overloaded(); }, 6000),
+        QVERIFY2(waitForMediaAdmission(),
             "The shared media sender did not recover after the test closed its transports");
     }
     void pacedCaptureBurstSurvivesEncryptedTransport_data() {
@@ -1002,12 +999,9 @@ private slots:
         QVERIFY(owner.joined());
         gate.release();
         if (blockedSenders == 2) {
-            QTimer retry;
-            connect(&retry, &QTimer::timeout, &guest, [&] {
-                if (!guest.joined()) guest.join(owner.ownId(), "127.0.0.1", owner.port());
-            });
-            retry.start(250);
-            QTRY_VERIFY_WITH_TIMEOUT(guest.joined(), 10000);
+            QVERIFY(waitForMediaAdmission());
+            QVERIFY(guest.join(owner.ownId(), "127.0.0.1", owner.port()));
+            QVERIFY2(waitForVoiceJoin(guest, owner.ownId()), qPrintable(guest.status()));
             QTRY_VERIFY(guest.screenInfo(owner.ownId()).value("available").toBool());
             QVERIFY(guest.watchScreen(owner.ownId(), true));
             QTRY_COMPARE(guest.screenInfo(owner.ownId()).value("tier").toInt(), 1);

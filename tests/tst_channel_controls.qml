@@ -9351,8 +9351,11 @@ TestCase {
         pane.finishClose()
     }
     function startNeonDuel(mode) {
-        verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
+        verify(fixtures.startHost())
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
+        tryCompare(channel, "chatReady", true)
+        compare(channel.chatHostId, channel.ownId)
+        verify(channel.joined, channel.status)
         verify(channel.decide(remoteChannel.ownId,true))
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         tryVerify(()=>remoteChannel.chatReady)
