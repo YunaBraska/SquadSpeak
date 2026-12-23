@@ -3,6 +3,8 @@ run-name: 📦 Snap · ${{ inputs.release_tag || github.ref_name }}
 
 on:
   workflow_call:
+    secrets:
+      SNAPCRAFT_STORE_CREDENTIALS: {required: false}
     inputs:
       release_tag: {type: string}
   workflow_dispatch:
@@ -21,7 +23,9 @@ concurrency:
 jobs:
   package:
     name: "📦 Snap"
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_snap_package.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_snap_package.yml@3c459b5fef539691deb4292da69e36555e6024b7
+    secrets:
+      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
     with:
       snap_name: squadspeak
       amd64_asset: squadspeak-linux-x86_64.tar.gz

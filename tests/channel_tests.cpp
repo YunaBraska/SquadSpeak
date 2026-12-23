@@ -985,7 +985,8 @@ private slots:
         Device host(dir.filePath("host"), "Host"), guest(dir.filePath("guest"), "Guest");
         QVERIFY(host.listenWithUdp());
         QVERIFY(host.channel.decide(guest.channel.ownId(), true));
-        QVERIFY(host.join(host.channel));
+        DelayedLink hostLink(host.channel.port());
+        QVERIFY(host.channel.join(host.channel.ownId(), "127.0.0.1", hostLink.port()));
         QTRY_VERIFY(host.channel.chatReady());
         QVERIFY(guest.join(host.channel));
         QTRY_VERIFY(guest.channel.chatReady());
@@ -1000,8 +1001,11 @@ private slots:
         };
         QVERIFY(send(guest, "join"));
         QTRY_COMPARE(host.channel.currentGame()["players"].toList().size(), 2);
+        hostLink.holdReliable = true;
         QVERIFY(send(host, "launch"));
         QTRY_COMPARE(guest.channel.currentGame()["phase"].toString(), "playing");
+        hostLink.holdReliable = false;
+        QTRY_COMPARE(host.channel.currentGame()["phase"].toString(), "playing");
         QVERIFY(guest.channel.currentGame()["teamVoice"].toBool());
         auto data = [](const Device& d) { return d.channel.currentGame()["data"].toMap(); };
         bool solved = false;
