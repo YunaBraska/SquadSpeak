@@ -294,7 +294,7 @@ jobs:
     name: "🪟 ${{ inputs.windows_store_version && 'Store' || 'Desktop' }}"
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.release_mode != 'preflight' }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@17e80d6027f782f092e3a068dc098ee331366c2e
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ inputs.windows_store_version || needs.prepare.outputs.version }}
