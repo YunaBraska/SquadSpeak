@@ -1,4 +1,5 @@
 name: "🔍 CI · Pull Request"
+run-name: ${{ github.event_name == 'workflow_dispatch' && '🧪 Manual build' || github.event.pull_request.draft && '📝 Draft' || '🔍 PR' }} · ${{ github.event.pull_request.title || github.ref_name }}
 
 on:
   pull_request:
@@ -15,15 +16,15 @@ concurrency:
 
 jobs:
   scope:
-    name: "🔎 Changed files"
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_changes.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
+    name: "${{ github.event_name == 'pull_request' && format('🔎 PR #{0}', github.event.number) || '🧪 Manual' }}"
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_changes.yml@eabf1ba679ea75ea248bbe823b27875c86a80469
     with:
       checks: |
         windows .github/workflows/windows-store.yml .github/workflows/verify.yml tests/windows-ci.ps1 src/license.cpp
         snap snap/** .github/workflows/snap.yml
 
   build:
-    name: "🧪 Build and test"
+    name: 🧪 ${{ contains(needs.scope.outputs.required, 'build') && join(fromJSON(needs.scope.outputs.required), ' + ') || 'Build and test' }}
     needs: scope
     if: contains(fromJSON(needs.scope.outputs.required || '[]'), 'build')
     uses: ./.github/workflows/verify.yml
@@ -50,7 +51,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - name: "🛡️ Check required results"
+      - name: 🛡️ Verify · ${{ join(fromJSON(needs.scope.outputs.required || '[]'), ' + ') || 'scope unavailable' }}
         uses: YunaBraska/YunaBraska/.github/actions/app-check@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
         with:
           results: ${{ toJSON(needs) }}
