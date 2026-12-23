@@ -8,15 +8,11 @@ on:
         required: true
       force:
         type: boolean
-    outputs:
-      version:
-        description: Published version for downstream distribution.
-        value: ${{ jobs.plan.outputs.mode == 'release' && jobs.plan.outputs.version || '' }}
 
 jobs:
   plan:
     name: "📋 Plan delivery"
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_plan.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_plan.yml@809f2087f7145159a227ed5490b71bc7f41dd0e9
     with:
       mode: ${{ inputs.mode }}
       force: ${{ inputs.force }}
@@ -105,6 +101,16 @@ jobs:
           retention-days: 14
           compression-level: 0
 
+  windows_store:
+    name: "🪟 Microsoft Store"
+    needs: plan
+    if: needs.plan.outputs.mode == 'release'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/windows-store.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+
   delivery:
     name: "🚀 Deliver packages"
     needs: [plan, verify, prepare]
@@ -112,7 +118,7 @@ jobs:
       !cancelled() && needs.verify.result == 'success' &&
       (needs.plan.outputs.mode == 'snapshot' || needs.verify.outputs.release_mode == needs.plan.outputs.mode) &&
       (needs.plan.outputs.mode != 'release' || needs.prepare.result == 'success')
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_delivery.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_delivery.yml@809f2087f7145159a227ed5490b71bc7f41dd0e9
     with:
       mode: ${{ needs.plan.outputs.mode }}
       version: ${{ needs.plan.outputs.version }}

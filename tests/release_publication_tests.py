@@ -122,8 +122,13 @@ class PublicationTests(unittest.TestCase):
         self.assertRegex(delivery, r"wc_app_delivery\.yml@[0-9a-f]{40}")
         self.assertIn("needs.verify.result == 'success'", delivery)
         self.assertIn("ios: true", delivery)
-        for job in ("windows_store", "chocolatey"):
-            self.assertIn("!inputs.macos_preflight", release.split(f"\n  {job}:\n")[1].split("\n\n")[0])
+        self.assertNotIn("chocolatey", release)
+        self.assertNotIn("windows_store", release)
+        self.assertIn("needs.plan.outputs.mode == 'release'", delivery.split("\n  windows_store:\n")[1])
+        channels = (workflows / "distribution.yml").read_text()
+        self.assertIn("types: [published]", channels)
+        self.assertIn("inputs.target == 'chocolatey'", channels)
+        self.assertNotIn("needs: delivery", channels)
         self.assertNotIn("concurrency:", (workflows / "verify.yml").read_text())
 
     def test_signed_preflight_uses_default_branch_without_reserving_a_release(self):

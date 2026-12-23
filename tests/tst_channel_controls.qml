@@ -3125,13 +3125,20 @@ TestCase {
         const theme=session.theme, palette=session.palette
         try {
             openFreshOffice()
-            const panel=visualChild(view.contentItem,"studioTools")
+            const tools=()=>visualChild(view.contentItem,"studioTools")
             for(const row of test_paletteTextContrast_data()) {
+                if(row.tag==="dark-plum") {
+                    verify(channel.officeAction(channel.ownId,{op:"view",chat:true}))
+                    tryVerify(()=>!tools())
+                    verify(channel.officeAction(channel.ownId,{op:"view",chat:false}))
+                }
                 verify(session.setTheme(row.mode))
                 verify(session.setPalette(row.palette))
                 tryCompare(Theme,"dark",row.mode==="dark")
                 tryCompare(Theme,"paletteName",row.palette)
-                tryCompare(panel,"color",Theme.surface)
+                tryVerify(()=>!!tools()?.visible)
+                const panel=tools()
+                compare(panel.color,Theme.surface)
                 compare(panel.border.color,Theme.border)
                 if(imageDirectory.length && row.tag==="dark-ocean") {
                     verify(waitForFrame(panel))
@@ -5264,25 +5271,28 @@ TestCase {
         }
         for(let i=0;i<4;++i) {
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-            const through=[], actor=()=>child("studioActor_"+channel.ownId)
+            const through=[], actor=child("studioActor_"+channel.ownId)
+            const moved=i%2?actor.xChanged:actor.yChanged
             function track() {
                 if(studio.at!==first+i || studio.doorWalk)return
-                const a=actor()
-                if(!a || (!a.walking && !through.length))return
-                // Include the landing frame. Repeated paints of the same
-                // position cannot stand in for a step through the doorway.
-                const p=i%2?a.x:a.y
+                if(!actor.walking && !through.length)return
+                const p=i%2?actor.x:actor.y
                 if(!through.length || Math.abs(through[through.length-1]-p)>=1)through.push(p)
             }
-            view.afterAnimating.connect(track)
+            // A busy renderer can combine several position changes into one paint.
+            actor.walkingChanged.connect(track)
+            moved.connect(track)
             try {
                 mouseClick(child("studioDoor_"+(first+i)))
                 studio=activeOffice(first+i)
-                tryVerify(()=>!!actor() && !actor().walking && !studio.doorWalk)
+                tryVerify(()=>!actor.walking && !studio.doorWalk)
                 verify(waitForFrame(view.contentItem))
-            } finally {view.afterAnimating.disconnect(track)}
+            } finally {
+                moved.disconnect(track)
+                actor.walkingChanged.disconnect(track)
+            }
             const span=Math.abs(through[0]-through[through.length-1])
-            verify(through.length>=3 && span>(i%2?34:90),"Must walk through the complete threshold "+i+" across "+through.length+" frames, distance "+span)
+            verify(through.length>=3 && span>(i%2?34:90),"Must walk through the complete threshold "+i+" across "+through.length+" positions, distance "+span)
             verify(!child("studioTeleport")?.visible)
             studio=activeOffice(first+i)
             if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
@@ -5489,7 +5499,7 @@ TestCase {
             for (let i=1;i<32;++i) verify(channel.addOwnedChannel("Atrium "+i).length>0)
             // Creating rooms can recreate the selected office in the loader.
             tryVerify(()=>visualChild(view.contentItem,"studio")?.rooms?.length===32,9000)
-            const studio=activeOffice(0)
+            activeOffice(0)
             for (const guest of guests) {
                 verify(channel.decide(guest.ownId,true))
                 verify(guest.join(host,"127.0.0.1",channel.servicePort))
@@ -5511,10 +5521,12 @@ TestCase {
                     return pos && pos.x===3+i && pos.y===(step%2?4:6)
                 })),5000)
             }
+            // The loader may have replaced the office while the guests joined.
+            const studio=activeOffice(0)
             tryVerify(()=>clients.every((c,i)=>{
                 const actor=visualChild(studio,"studioActor_"+c.ownId)
                 return actor && Math.abs(actor.x-(3.5+i)*60)<1 && Math.abs(actor.y-(72+48*4.5))<1
-            }))
+            }),5000,"All eight residents reach their final positions in the visible room")
             verify(waitForFrame(view.contentItem))
             const plates=clients.map(c=>visualChild(studio,"studioNameplate_"+c.ownId))
             for (const plate of plates) {
@@ -6385,6 +6397,9 @@ TestCase {
         shot("gallery")
         if(officeOnline) {
             tryVerify(()=>!!channel.officePictures[1],20000)
+            const artwork=findChild(child("studioPicturePreview"),"studioArtwork")
+            tryCompare(artwork,"status",Image.Ready)
+            verify(artwork.visible && artwork.sourceSize.width>0 && artwork.sourceSize.height>0)
             shot("online")
         }
         press("studioPicturePrev")
@@ -7189,8 +7204,7 @@ TestCase {
             compare(pane.game.data.wave,2,"Inspecting a basin must not fire")
         }
         target()
-        tryVerify(()=>!!child("convoyShot_0"))
-        verify(!!child("convoyFlight_0"),"A volley has a separately visible flight")
+        tryVerify(()=>child("convoyFlight_0")?.visible,5000,"A volley has a separately visible flight")
         verify(pane.game.data.volley.some(v=>v[0]===0 && v[1]===far))
         const first=pane.game.data.volley[0]
         const shooter=first[0], cell=first[4]
@@ -7211,16 +7225,28 @@ TestCase {
             const delta=displacement()
             return delta.x*flight.dx+delta.y*flight.dy<-.1
         },400,"The firing hull moves away from its target")
-        shot("launch")
-        tryVerify(()=>child("convoySmoke")?.visible && child("convoySmoke").opacity>0)
-        tryVerify(()=>child("convoyShot_0")?.f>.43)
-        if (pane.game.data.volley.length>1)
-            verify(!child("convoyFlight_1")?.visible,"The second ship waits for the first shot to arrive")
-        shot("flight")
-        tryVerify(()=>{
-            const delta=displacement()
-            return Math.hypot(delta.x,delta.y)<.1
-        },900,"The ship returns to its berth")
+        // Saving the launch image can take longer than the first flight.
+        const second=child("convoyFlight_1")
+        if (pane.game.data.volley.length>1) verify(second && !second.visible)
+        let progressAtLaunch=-1
+        function observeLaunch() {
+            if (second?.visible && progressAtLaunch<0) progressAtLaunch=flight.f
+        }
+        view.afterAnimating.connect(observeLaunch)
+        try {
+            shot("launch")
+            tryVerify(()=>child("convoySmoke")?.visible && child("convoySmoke").opacity>0)
+            tryVerify(()=>flight.f>.43)
+            shot("flight")
+            tryVerify(()=>{
+                const delta=displacement()
+                return Math.hypot(delta.x,delta.y)<.1
+            },900,"The ship returns to its berth")
+            if (second) {
+                tryVerify(()=>progressAtLaunch>=0,5000,"The second ship fires")
+                compare(progressAtLaunch,1,"The second ship waits for the first shot to arrive")
+            }
+        } finally { view.afterAnimating.disconnect(observeLaunch) }
         if (row.size===12) {
             const last=pane.game.data.volley.length-1
             if(last>=3) {
@@ -10885,8 +10911,12 @@ TestCase {
             press(visualChild(pane.contentItem,"forestBuild_fire"))
             tryVerify(()=>pane.game.data.towers.some(t=>t.cell===cell && t.kind==="fire"))
             press(visualChild(pane.contentItem,"forestCard_0"))
-            tryVerify(()=>pane.game.data.mobs.length>0)
-            if (imageDirectory.length) tryVerify(()=>pane.game.data.mobs.length>=pane.game.teams)
+            tryVerify(()=>{
+                const wave=pane.game.data
+                // Towers can defeat enemies in the same tick they spawn.
+                const spawned=wave.total-wave.remaining+wave.mobs.length
+                return wave.phase==="fight" && wave.mobs.length>0 && spawned>=wave.teams
+            })
             press(visualChild(pane.contentItem,"forestIce"))
             tryVerify(()=>pane.game.data.skill[0]>0)
             if (imageDirectory.length) {
@@ -17841,11 +17871,19 @@ TestCase {
         tryCompare(phone,"opened",false)
         const slot=()=>studio.room.items.findIndex(t=>t[2]===106 && t[7]===dest)
         tryVerify(()=>slot()>=0)
-        press("studioDone")
-        tryVerify(()=>!studio.build)
-        shot("pad")
-        press("studioUse_"+slot())
-        tryCompare(channel,"joinedHostId",dest,6000)
+        const name=session.userName
+        try {
+            verify(session.setUserName("Magnificent Butterfly"))
+            press("studioDone")
+            tryVerify(()=>!studio.build && Math.abs(child("studioScene").scale-studio.zoom)<.01)
+            tryVerify(()=>studio.memberById[host]?.name===session.userName && child("studioActor_"+host)?.opacity===1)
+            const pad=child("studioUse_"+slot()), label=child("studioNameplate_"+host)
+            verify(!label.contains(pad.mapToItem(label,pad.width/2,pad.height/4)),
+                   "The player name must not intercept taps on the teleporter")
+            shot("pad")
+            press(pad.objectName)
+            tryCompare(channel,"joinedHostId",dest,6000)
+        } finally {session.setUserName(name)}
         tryVerify(()=>child("studio")?.at===1)
         tryVerify(()=>child("studio")?.arrival===1)
         shot("grove")

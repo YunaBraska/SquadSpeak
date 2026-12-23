@@ -12,10 +12,6 @@ on:
         description: Release unchanged source without replacing an existing version.
         type: boolean
         default: false
-      chocolatey_version:
-        description: Retry Chocolatey for an existing release. Ignored during preflight.
-        type: string
-        default: ''
 
 permissions:
   actions: read
@@ -28,39 +24,8 @@ concurrency:
 jobs:
   delivery:
     name: "🏷️ Release"
-    if: inputs.macos_preflight || inputs.chocolatey_version == ''
     uses: ./.github/workflows/delivery.yml
     with:
       mode: ${{ inputs.macos_preflight && 'preflight' || 'release' }}
       force: ${{ inputs.force }}
     secrets: inherit
-
-  windows_store:
-    name: "🪟 Microsoft Store"
-    needs: delivery
-    if: "!inputs.macos_preflight && needs.delivery.outputs.version != ''"
-    permissions:
-      contents: read
-    uses: ./.github/workflows/windows-store.yml
-    with:
-      version: ${{ needs.delivery.outputs.version }}
-
-  chocolatey:
-    name: "🍫 Chocolatey"
-    needs: delivery
-    if: >-
-      !cancelled() && !inputs.macos_preflight &&
-      (inputs.chocolatey_version != '' || (needs.delivery.result == 'success' && needs.delivery.outputs.version != ''))
-    permissions:
-      contents: read
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_chocolatey_publish.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
-    with:
-      package_id: squadspeak
-      display_name: SquadSpeak
-      version: ${{ inputs.chocolatey_version || needs.delivery.outputs.version }}
-      asset_name: squadspeak-windows-x86_64.zip
-      executable_path: bin/squadspeak.exe
-      project_url: https://yunabraska.github.io/SquadSpeak/
-      license_expression: GPL-3.0-only
-    secrets:
-      CHOCOLATEY_API_KEY: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && secrets.CHOCOLATEY_API_KEY || '' }}
