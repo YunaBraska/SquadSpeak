@@ -34,8 +34,8 @@ Snapshots are previews and do not replace stable installations.
 <summary>Install the Windows archive</summary>
 
 1. Extract the ZIP into a folder you want to keep.
-2. Run `bin/vc_redist.x64.exe` once to install Microsoft's C++ runtime. Windows may ask for administrator permission. If a newer runtime is already installed, keep it.
-3. Run `bin/squadspeak.exe`. Keep the extracted folders together; you can create a shortcut to the executable.
+2. If the archive contains `bin/vc_redist.x64.exe`, run it once. Newer packages include the runtime beside the app.
+3. Run `bin/squadspeak.exe`. Keep the extracted folders together.
 4. Open the SquadSpeak icon in the system tray to show your channels.
 
 For a short test with two copies on one PC, download the

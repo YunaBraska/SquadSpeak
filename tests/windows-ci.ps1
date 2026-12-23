@@ -173,8 +173,9 @@ foreach ($notice in Get-ChildItem "$repo/docs/third-party" -Recurse -File) {
         throw "Packaged third-party notice does not match the source: $relative"
     }
 }
-Invoke-Checked "$QtRoot/bin/windeployqt.exe" @("--release", "--qmldir", "$repo/ui", "$package/bin/squadspeak.exe")
-Invoke-Checked "$QtRoot/bin/windeployqt.exe" @("--release", "--qmldir", "$repo/ui", "$package/bin/squad_image_worker.exe")
+foreach ($exe in "squadspeak.exe", "squad_image_worker.exe") {
+    Invoke-Checked "$QtRoot/bin/windeployqt.exe" @("--release", "--no-compiler-runtime", "--qmldir", "$repo/ui", "$package/bin/$exe")
+}
 Copy-Item "$appBuild/qt-qml/bin/Qt6Qml.dll" "$package/bin/Qt6Qml.dll" -Force
 if ((Get-FileHash "$appBuild/qt-qml/bin/Qt6Qml.dll").Hash -ne (Get-FileHash "$package/bin/Qt6Qml.dll").Hash) {
     throw "The package must contain the corrected Qt Qml runtime"
@@ -195,12 +196,8 @@ foreach ($name in @("avcodec-63.dll", "avformat-63.dll", "avutil-61.dll", "swres
     if (-not (Test-Path "$QtRoot/bin/$name")) { throw "Qt FFmpeg runtime is missing: $name" }
     Copy-Item "$QtRoot/bin/$name" "$package/bin" -Force
 }
-foreach ($name in @("squadspeak.exe", "squad_image_worker.exe", "vc_redist.x64.exe", "avcodec-63.dll", "avformat-63.dll", "avutil-61.dll", "swresample-7.dll", "swscale-10.dll")) {
+foreach ($name in @("squadspeak.exe", "squad_image_worker.exe", "avcodec-63.dll", "avformat-63.dll", "avutil-61.dll", "swresample-7.dll", "swscale-10.dll")) {
     if (-not (Test-Path "$package/bin/$name")) { throw "Packaged file is missing: $name" }
-}
-$redistSignature = Get-AuthenticodeSignature "$package/bin/vc_redist.x64.exe"
-if ($redistSignature.Status -ne 'Valid' -or $redistSignature.SignerCertificate.Subject -notmatch '(^|,\s*)O=Microsoft Corporation(,|$)') {
-    throw 'The packaged Visual C++ Redistributable must have a valid Microsoft signature'
 }
 foreach ($pattern in @("libcrypto-*.dll", "libssl-*.dll", "webrtc-audio-processing-2-1.dll", "opus*.dll", "samplerate*.dll")) {
     if (-not (Get-ChildItem "$package/bin/$pattern" -ErrorAction SilentlyContinue)) {
@@ -217,26 +214,25 @@ foreach ($record in Get-ChildItem "$notices/QT-SBOM/*.spdx") {
 }
 $qtModules = Get-ChildItem "$package/bin/Qt6*.dll" | ForEach-Object { $_.BaseName.Substring(3) }
 Invoke-Checked python (@("$repo/tests/check_dependency_notices.py", $notices, "--qt-modules") + $qtModules)
-if ($Store) {
-    # Store customers must not have to run another installer. Use the same
-    # redistributable runtime as the compiler, deployed beside the executable.
-    if (!$env:VCToolsRedistDir) { throw "The MSVC redistribution directory is unavailable." }
-    $runtime = @(Get-ChildItem "$env:VCToolsRedistDir/x64/Microsoft.VC*.CRT" -Directory)
-    if ($runtime.Count -ne 1) { throw "Expected one official x64 MSVC runtime directory." }
-    foreach ($dll in Get-ChildItem -LiteralPath $runtime[0].FullName -Filter "*.dll" -File) {
-        $signature = Get-AuthenticodeSignature -LiteralPath $dll.FullName
-        if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "Microsoft Corporation") {
-            throw "Unverified Microsoft redist: $($dll.Name)"
-        }
-        Copy-Item -LiteralPath $dll.FullName -Destination "$package/bin" -Force
+# All channels ship the compiler's runtime beside the executables.
+if (!$env:VCToolsRedistDir) { throw "The MSVC redistribution directory is unavailable." }
+$runtime = @(Get-ChildItem "$env:VCToolsRedistDir/x64/Microsoft.VC*.CRT" -Directory)
+if ($runtime.Count -ne 1) { throw "Expected one official x64 MSVC runtime directory." }
+foreach ($dll in Get-ChildItem -LiteralPath $runtime[0].FullName -Filter "*.dll" -File) {
+    $signature = Get-AuthenticodeSignature -LiteralPath $dll.FullName
+    if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch '(^|,\s*)O=Microsoft Corporation(,|$)') {
+        throw "Unverified Microsoft redist: $($dll.Name)"
     }
-    Remove-Item -LiteralPath "$package/bin/vc_redist.x64.exe"
+    Copy-Item -LiteralPath $dll.FullName -Destination "$package/bin" -Force
 }
 $archive = "$BuildRoot/squadspeak-windows-x86_64.zip"
 Compress-Archive -Path "$package/*" -DestinationPath $archive -Force
 $archivePackage = "$BuildRoot/archive-check"
 if (Test-Path $archivePackage) { Remove-Item $archivePackage -Recurse -Force }
 Expand-Archive -LiteralPath $archive -DestinationPath $archivePackage -Force
+foreach ($dll in "msvcp140.dll", "msvcp140_atomic_wait.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+    if (!(Test-Path -LiteralPath "$archivePackage/bin/$dll" -PathType Leaf)) { throw "Missing app-local runtime: $dll" }
+}
 if ($Store) {
     $env:PATH = "$archivePackage/bin;$env:SystemRoot\System32;$env:SystemRoot"
     Invoke-Checked "$archivePackage/bin/squadspeak.exe" @("--smoke-test", "--settings-file", "$BuildRoot/archive-settings.ini")

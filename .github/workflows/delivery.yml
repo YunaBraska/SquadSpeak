@@ -12,7 +12,7 @@ on:
 jobs:
   plan:
     name: "📋 Plan delivery"
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_plan.yml@809f2087f7145159a227ed5490b71bc7f41dd0e9
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_plan.yml@56aa833d2e0a934968fbafe9413c6c25d842e754
     with:
       mode: ${{ inputs.mode }}
       force: ${{ inputs.force }}
@@ -79,7 +79,7 @@ jobs:
           - macOS 14.4 or newer, Apple Silicon and Intel. The macOS build signs and verifies the packaged app. Without configured Apple distribution credentials it uses an ad-hoc signature, which does not identify a verified publisher.
           - Ubuntu 26.04, ARM64 and x86_64. Packages bundle Qt 6.12.1 and FFmpeg 9.0.2. Native Ubuntu libraries, including OpenSSL, Opus, libsamplerate and Secret Service, plus fonts-noto-core and fonts-noto-cjk, are listed in the installation instructions.
 
-          - Windows 10 version 1903 or newer, x86_64. Extract the archive, run bin/vc_redist.x64.exe once, then bin/squadspeak.exe. Screen audio requires Windows 11 or Server 2022. CI uses Server 2022; Windows 10 runtime verification and publisher signing are pending.
+          - Windows 10 version 1903 or newer, x86_64. Extract the entire archive and run bin/squadspeak.exe. Screen audio requires Windows 11 or Server 2022. CI uses Server 2022. Windows 10 runtime verification and publisher signing are pending.
 
           For the standalone Windows device check, use squadspeak-windows-device-test.zip instead of the regular Windows archive. Extract it and open device-test/Start.cmd. It includes the same app plus two isolated test profiles and German instructions; no developer tools or GitHub login are needed.
 
@@ -118,7 +118,7 @@ jobs:
       !cancelled() && needs.verify.result == 'success' &&
       (needs.plan.outputs.mode == 'snapshot' || needs.verify.outputs.release_mode == needs.plan.outputs.mode) &&
       (needs.plan.outputs.mode != 'release' || needs.prepare.result == 'success')
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_delivery.yml@809f2087f7145159a227ed5490b71bc7f41dd0e9
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_app_delivery.yml@56aa833d2e0a934968fbafe9413c6c25d842e754
     with:
       mode: ${{ needs.plan.outputs.mode }}
       version: ${{ needs.plan.outputs.version }}
