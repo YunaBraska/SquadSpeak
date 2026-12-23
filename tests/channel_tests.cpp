@@ -129,7 +129,9 @@ struct Device final {
         if (!session.setUserName(name)) throw std::runtime_error("Fixture name failed");
     }
     bool join(LocalChannel& host) { return channel.join(host.ownId(), "127.0.0.1", host.port()); }
-    bool joinAndWait(LocalChannel& host) { return join(host) && waitForVoiceJoin(channel, host.ownId()); }
+    bool joinAndWait(LocalChannel& host) {
+        return waitForMediaAdmission() && join(host) && waitForVoiceJoin(channel, host.ownId());
+    }
     bool listenWithUdp(const QHostAddress& address = QHostAddress::LocalHost, quint16 firstPort = 0) {
         if (!firstPort) {
             QTcpServer reservation;
@@ -505,9 +507,10 @@ private slots:
         QVERIFY(host.listenWithUdp());
         DelayedLink link(host.channel.port());
         QVERIFY(host.channel.decide(guest.channel.ownId(), true));
-        QVERIFY(host.join(host.channel));
+        QVERIFY2(host.joinAndWait(host.channel), qPrintable(host.channel.status()));
         QTRY_VERIFY(host.channel.chatReady());
         QVERIFY(guest.channel.join(host.channel.ownId(), "127.0.0.1", link.port()));
+        QVERIFY2(waitForVoiceJoin(guest.channel, host.channel.ownId()), qPrintable(guest.channel.status()));
         QTRY_VERIFY(guest.channel.chatReady());
         const bool twoSides = mode=="storm" || mode=="frontier";
         QFETCH(int, capacity);
@@ -1766,8 +1769,8 @@ private slots:
             const auto id=host.channel.ownId(), peer=guest.channel.ownId();
             QVERIFY(host.channel.decide(peer,true));
             for(auto* d:{&host,&guest}) {
-                QVERIFY(d->join(host.channel));
-                QTRY_VERIFY(!d->channel.office().isEmpty());
+                QVERIFY2(d->joinAndWait(host.channel), qPrintable(d->channel.status()));
+                QVERIFY(waitForEvents(&d->channel, &LocalChannel::officeChanged, [&] { return !d->channel.office().isEmpty(); }));
             }
             const auto set=[&](Device& d,int index,int kind,int before=0) {
                 return d.channel.officeAction(id,{{"op","pet"},{"room",0},{"slot",index},{"kind",kind},{"before",before}});
