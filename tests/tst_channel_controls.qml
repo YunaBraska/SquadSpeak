@@ -7655,10 +7655,13 @@ TestCase {
         verify(remoteChannel.gameAction("join",{id:id,round:host.game.round}))
         tryVerify(()=>host.players.length===2)
         verify(host.act("launch"))
-        tryVerify(()=>host.game.data?.ready?.[3]===1)
-        const ready=visualChild(host.contentItem,"forestPreparation")
-        const viewport=visualChild(host.contentItem,"arcadeViewport_forest")
-        verify(fixtures.pressAccessible(visualChild(host.contentItem,"arcadeZoom")))
+        const child=name=>visualChild(host.contentItem,name)
+        // The game state can arrive before the delayed board loader attaches the camera.
+        tryVerify(()=>host.game.data?.ready?.[3]===1 && child("forestPreparation")?.visible &&
+                  child("arcadeViewport_forest")?.width>0 && child("arcadeZoom")?.visible)
+        const ready=child("forestPreparation")
+        const viewport=child("arcadeViewport_forest")
+        verify(fixtures.pressAccessible(child("arcadeZoom")))
         tryVerify(()=>viewport.contentWidth<=viewport.width+1)
         verify(ready.text.includes("0/2"),"Two humans must confirm. Both bots are automatic.")
         const first=visualChild(host.contentItem,"forestCard_0")
