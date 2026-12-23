@@ -29,15 +29,17 @@ scoop install nanonative/squadspeak</code></pre>
 
 <section id="chocolatey" class="install-step">
   <h2>{% include distribution-icon.html channel="chocolatey" %} Chocolatey for Windows</h2>
-  <p>In an administrator PowerShell window with Chocolatey installed, run:</p>
-  <pre><code>choco install squadspeak</code></pre>
+  <p>Open PowerShell as an administrator. On a new PC, install the Microsoft Visual C++ runtime first. SquadSpeak packages through 2026.12.22 need it.</p>
+  <pre><code>choco install vcredist140
+choco install squadspeak</code></pre>
   <p><a class="button" href="https://community.chocolatey.org/packages/squadspeak">View SquadSpeak on Chocolatey</a></p>
 </section>
 
 <section class="install-step">
   <h2>{% include distribution-icon.html channel="github" %} GitHub download</h2>
   <p>On macOS 14.4 or later, download SquadSpeak for <a href="{{ site.repository }}/releases/latest/download/squadspeak-macos-arm64.zip">Apple silicon</a> or <a href="{{ site.repository }}/releases/latest/download/squadspeak-macos-x86_64.zip">Intel</a>. Open the ZIP and drag <code>squadspeak.app</code> to Applications.</p>
-  <p>For Windows and Linux, choose the package for your system from the latest release.</p>
+  <p>On Windows, extract the entire <a href="{{ site.repository }}/releases/latest/download/squadspeak-windows-x86_64.zip">Windows x64 ZIP</a>. If it includes <code>bin/vc_redist.x64.exe</code>, run it once. Then open <code>bin/squadspeak.exe</code>.</p>
+  <p>On Linux, choose the archive for your processor and check the Ubuntu prerequisites below.</p>
   <p><a class="button" href="https://github.com/YunaBraska/SquadSpeak/releases">View releases</a></p>
 </section>
 
