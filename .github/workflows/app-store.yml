@@ -1,4 +1,5 @@
 name: "🛍️ CD · App Store"
+run-name: 🛍️ App Store package · ${{ inputs.version || github.ref_name }}
 
 on:
   workflow_dispatch:

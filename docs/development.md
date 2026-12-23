@@ -774,7 +774,7 @@ Application names and package rules stay in the calling workflow.
 | `build-pr.yml` | Tests the PR head. Build artifacts remain available for one day. Also supports manual branch verification. No publication. |
 | `build-merge.yml` | On `main`, verify the commit and send macOS and iPhone/iPad builds to internal TestFlight. No GitHub release. |
 | `release.yml` | Weekly or manual stable release. Changed product sources or `force=true` select a UTC `YYYY.M.D` release. Otherwise no release build starts. Non-default branches never publish. |
-| `distribution.yml` | On publication, deliver macOS, iPhone/iPad and Chocolatey independently and test the Snap packages. To retry one target, select the stable version and destination on main. No new release or App Review. |
+| `distribution.yml` | Deliver macOS, iPhone/iPad, Chocolatey and Snap independently. Only Distribution publishes both tested snaps to stable with `SNAPCRAFT_STORE_CREDENTIALS`. Retry one destination on main without a new release or App Review. |
 
 The `yuna-release: true` marker lets the central weekly dispatcher invoke
 `release.yml` when product sources changed. Manual dispatch uses the same path.

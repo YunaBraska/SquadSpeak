@@ -173,7 +173,7 @@ jobs:
             mode: store
           - runner: ubuntu-24.04
             mode: sanitizers
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@c776a0ff0fe72c74773c154d50817b82ac138daf
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@eabf1ba679ea75ea248bbe823b27875c86a80469
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -233,7 +233,7 @@ jobs:
     name: "🍎 macOS"
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@eabf1ba679ea75ea248bbe823b27875c86a80469
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -294,7 +294,7 @@ jobs:
     name: "🪟 ${{ inputs.windows_store_version && 'Store' || 'Desktop' }}"
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.release_mode != 'preflight' }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@eabf1ba679ea75ea248bbe823b27875c86a80469
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ inputs.windows_store_version || needs.prepare.outputs.version }}

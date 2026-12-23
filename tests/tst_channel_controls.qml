@@ -4768,13 +4768,15 @@ TestCase {
     }
     function openFreshOffice() {
         verify(fixtures.startHost())
-        let host=channel.ownId
+        const host=channel.ownId
         if(supporterLicense.directDistribution) {
             verify(fixtures.setSupporter(true))
             verify(channel.setChannelName("Wildwood"))
         }
-        verify(channel.joinSaved(host))
-        tryVerify(()=>channel.joined && channel.chatReady)
+        verify(fixtures.joinSavedVoice(host), channel.status)
+        tryCompare(channel, "chatReady", true)
+        compare(channel.chatHostId, host)
+        verify(channel.joined, channel.status)
         view.chatExpanded=true
         const studio=()=>visualChild(view.contentItem,"studio")
         tryVerify(()=>studio()?.visible && studio().office.host===host)
@@ -7653,10 +7655,13 @@ TestCase {
         verify(remoteChannel.gameAction("join",{id:id,round:host.game.round}))
         tryVerify(()=>host.players.length===2)
         verify(host.act("launch"))
-        tryVerify(()=>host.game.data?.ready?.[3]===1)
-        const ready=visualChild(host.contentItem,"forestPreparation")
-        const viewport=visualChild(host.contentItem,"arcadeViewport_forest")
-        verify(fixtures.pressAccessible(visualChild(host.contentItem,"arcadeZoom")))
+        const child=name=>visualChild(host.contentItem,name)
+        // The game state can arrive before the delayed board loader attaches the camera.
+        tryVerify(()=>host.game.data?.ready?.[3]===1 && child("forestPreparation")?.visible &&
+                  child("arcadeViewport_forest")?.width>0 && child("arcadeZoom")?.visible)
+        const ready=child("forestPreparation")
+        const viewport=child("arcadeViewport_forest")
+        verify(fixtures.pressAccessible(child("arcadeZoom")))
         tryVerify(()=>viewport.contentWidth<=viewport.width+1)
         verify(ready.text.includes("0/2"),"Two humans must confirm. Both bots are automatic.")
         const first=visualChild(host.contentItem,"forestCard_0")
@@ -7906,6 +7911,8 @@ TestCase {
             tryVerify(()=>Math.abs(me()[0]-startX)>1.5 && host.game.data.pilots[1][0]>0 && guest.game.data.pilots[0][0]>0)
         } finally { touch.release(0,pad,pad.width/2,pad.height*.035).commit() }
         shot(view,"neon-contact")
+        // The approach can cross a random double-damage pickup. This duel tests six normal hits.
+        tryVerify(()=>me()[8]===0,10000,"Waiting for normal damage after the pickup")
         let lastTap=0
         for(let life=2;life>0;--life) {
             for(let hit=1;hit<=3;++hit) {
@@ -9344,8 +9351,11 @@ TestCase {
         pane.finishClose()
     }
     function startNeonDuel(mode) {
-        verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
+        verify(fixtures.startHost())
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
+        tryCompare(channel, "chatReady", true)
+        compare(channel.chatHostId, channel.ownId)
+        verify(channel.joined, channel.status)
         verify(channel.decide(remoteChannel.ownId,true))
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         tryVerify(()=>remoteChannel.chatReady)
