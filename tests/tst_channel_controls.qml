@@ -7908,6 +7908,8 @@ TestCase {
             tryVerify(()=>Math.abs(me()[0]-startX)>1.5 && host.game.data.pilots[1][0]>0 && guest.game.data.pilots[0][0]>0)
         } finally { touch.release(0,pad,pad.width/2,pad.height*.035).commit() }
         shot(view,"neon-contact")
+        // The approach can cross a random double-damage pickup. This duel tests six normal hits.
+        tryVerify(()=>me()[8]===0,10000,"Waiting for normal damage after the pickup")
         let lastTap=0
         for(let life=2;life>0;--life) {
             for(let hit=1;hit<=3;++hit) {
