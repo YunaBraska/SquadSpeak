@@ -111,6 +111,7 @@ Flickable {
         travel.stop()
         const left=Math.max(0,Math.min(contentWidth-width,x))
         const top=Math.max(0,Math.min(contentHeight-height,y))
+        rememberFocus(left,top)
         if (animate) {
             across.to=left; down.to=top
             travel.start()
@@ -132,36 +133,36 @@ Flickable {
     onVisibleChanged: if(!visible) travel.stop()
     function centerAt(point) {
         positionAt(insetX+point.x*mapWidth*zoom-width/2,insetY+point.y*mapHeight*zoom-height/2)
+        if (manualView) manualCenter=point
     }
     function frame(close) {
         cancelFlick()
         zoom=close ? detailZoom : 1
         centerAt(home)
     }
-    // A row of choices can appear or disappear between waves. Keep a manual
-    // view through height-only changes instead of jumping back to the home tile.
     property bool manualView: false
+    // Record a user's target before Flickable clamps its offsets on resize.
+    // Keep that target even if a wider viewport temporarily hits a map edge.
+    property point manualCenter: Qt.point(.5,.5)
+    function rememberFocus(left,top) {
+        if (manualView && enlarged && mapWidth>0 && mapHeight>0)
+            manualCenter=Qt.point((left+width/2-insetX)/(zoom*mapWidth),
+                                  (top+height/2-insetY)/(zoom*mapHeight))
+    }
+    function reframe() {
+        if (width<=0 || height<=0) return
+        if (!manualView) frame(startClose)
+        else if (enlarged) centerAt(manualCenter)
+    }
+    onManualViewChanged: if (manualView) rememberFocus(contentX,contentY)
     onDraggingChanged: if (dragging) { travel.stop(); manualView=true }
+    onMovementEnded: rememberFocus(contentX,contentY)
     function toggle() { manualView=true; frame(!enlarged) }
     Component.onCompleted: frame(startClose)
-    onWidthChanged: if (width>0 && height>0) { manualView=false; frame(startClose) }
-    property real previousHeight: 0
-    // Flickable clamps its offset before the resize handler runs. Only
-    // remember offsets produced at the settled size, never that clamp.
-    property real relativeY: 0
-    onContentYChanged: if (height>0 && height===previousHeight && mapHeight===height &&
-                           Math.abs(contentY-relativeY*height)>.5)
-        relativeY=contentY/height
-    onHeightChanged: {
-        if (width>0 && height>0) {
-            if (!manualView) frame(startClose)
-            // A fitted board shrinks with the chat drawer. Keep the same
-            // relative focus. Fixed-size maps keep their world coordinates.
-            else if (enlarged && mapHeight===height && previousHeight>0)
-                contentY=relativeY*height
-        }
-        previousHeight=height
-    }
+    // Resolve the map and its margins first. Destruction cancels pending work.
+    Timer { id: resizeFrame; interval: 0; onTriggered: view.reframe() }
+    onWidthChanged: resizeFrame.restart()
+    onHeightChanged: resizeFrame.restart()
 
     // Preserve the point under the fingers, including the margins of a fitted board.
     function zoomAt(factor,x,y) {

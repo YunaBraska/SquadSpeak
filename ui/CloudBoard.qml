@@ -48,6 +48,10 @@ ArcadeBoard {
     readonly property int count: line.filter(k=>k>=0).length
     readonly property alias camera: field
     readonly property bool tall: height>width
+    onTallChanged: if (field.manualView && field.enlarged) {
+        const c=field.manualCenter
+        field.manualCenter=tall ? Qt.point(c.y,1-c.x) : Qt.point(1-c.y,c.x)
+    }
     // The first slot is 17% from the gate and extends half a token back.
     readonly property real portraitBand: .17-.084/2
     readonly property int team: seat%2

@@ -140,10 +140,9 @@ ArcadeBoard {
     }
     function pick(s) { slot=s; vertical=fleet[s][2]===9; cell=-1 }
     function frameBasin(i) {
-        const a=pos(i)
-        ocean.manualView=true
-        ocean.zoom=ocean.detailZoom
-        ocean.centerAt(Qt.point((a.x+box/2)/ocean.width,(a.y+(box-header)/2)/ocean.height))
+        ocean.manualView=false
+        ocean.captain=i
+        ocean.frame(true)
     }
     function fits(p) {
         const length=slot===0?3:2
@@ -223,9 +222,15 @@ ArcadeBoard {
             topMargin: root.setup && root.count>2 ? 36 : 0
         }
         detailZoom: Math.max(1.15,Math.min(width/(root.box+6),height/(root.box+root.header+6)))
+        // A basin can move to another row when the strait rotates.
+        property int captain: -1
+        startClose: captain>=0
+        onEnlargedChanged: if (!enlarged) captain=-1
+        onManualViewChanged: if (manualView) captain=-1
         home: {
-            const a=root.pos(root.seat)
-            return Qt.point((a.x+root.box/2)/Math.max(1,width),(a.y+root.box/2)/Math.max(1,height))
+            const a=root.pos(startClose ? captain : root.seat)
+            const label=startClose ? root.header : 0
+            return Qt.point((a.x+root.box/2)/Math.max(1,width),(a.y+(root.box-label)/2)/Math.max(1,height))
         }
     }
     ArcadeViewport.Surface {

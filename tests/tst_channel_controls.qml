@@ -2934,6 +2934,17 @@ TestCase {
         mouseWheel(camera,x,y,-120,0)
         tryVerify(()=>middle()<before-3,750,"Sideways wheel movement pans the enlarged battlefield")
         compare(camera.zoom,zoom)
+        if (!view.touchControls) {
+            tryCompare(camera,"moving",false)
+            const focus=field.mapFromItem(camera,camera.width/2,camera.height/2)
+            const u=focus.x/field.width, v=focus.y/field.height
+            resizeGameWindow(752,620)
+            verify(waitForFrame(view.contentItem))
+            fuzzyCompare(camera.zoom,zoom,.001,"Resizing must not reset wheel zoom")
+            const target=field.mapToItem(camera,u*field.width,v*field.height)
+            fuzzyCompare(target.x,camera.width/2,2)
+            fuzzyCompare(target.y,camera.height/2,2)
+        }
     }
 
     function test_frontierWheelCannotRetargetAPressedMarchAtTheMapEdge() {
@@ -6797,6 +6808,17 @@ TestCase {
             mouseDrag(camera,camera.width/2,camera.height/2,80,0,Qt.LeftButton,Qt.NoModifier,200)
             tryVerify(()=>camera.contentX<before)
             compare(ink().length,count)
+            if(!view.touchControls) {
+                tryCompare(camera,"moving",false)
+                const zoom=camera.zoom, focus=paper.mapFromItem(camera,camera.width/2,camera.height/2)
+                const u=focus.x/paper.width, v=focus.y/paper.height
+                resizeGameWindow(900,690)
+                verify(waitForFrame(view.contentItem))
+                fuzzyCompare(camera.zoom,zoom,.001,"A resized sheet keeps the chosen zoom")
+                const target=paper.mapToItem(camera,u*paper.width,v*paper.height)
+                fuzzyCompare(target.x,camera.width/2,2)
+                fuzzyCompare(target.y,camera.height/2,2)
+            }
             mouseClick(child("studioPaperZoom"))
             tryCompare(camera,"zoom",1)
             if(imageDirectory.length) {
@@ -7948,6 +7970,14 @@ TestCase {
         verify(fixtures.pressAccessible(child("port_0")))
         verify(fixtures.pressAccessible(goal))
         tryVerify(()=>!pane.game.data.ports[0][4].includes(1))
+        if (data.tag==="duel" && !view.touchControls) {
+            mouseWheel(map,point.x,point.y,0,360)
+            tryVerify(()=>map.enlarged)
+            resizeGameWindow(390,760)
+            verify(waitForFrame(view.contentItem))
+            tryVerify(()=>map.contains(goal.mapToItem(map,goal.width/2,goal.height/2)),
+                      1000,"Rotation keeps the magnified harbour in view")
+        }
     }
 
     function test_islandTapCreatesAndRemovesRoute() {
@@ -8647,6 +8677,19 @@ TestCase {
         tryVerify(()=>camera && !camera.enlarged,1200,"All captains are visible before aiming")
         let water=pane.game.data.water[1]
         let field=child("convoySea_1")
+        if(row.tag==="duel" && !view.touchControls) {
+            // Tap the captain above the water, never spend a turn to zoom.
+            mouseClick(field,field.width/2,-7)
+            tryVerify(()=>camera.enlarged)
+            resizeGameWindow(960,530)
+            verify(waitForFrame(view.contentItem))
+            const centre=field.mapToItem(camera,field.width/2,field.height/2)
+            verify(camera.contains(centre),"The chosen captain stays visible as the strait rotates")
+            mouseClick(field,field.width/2,-7/camera.zoom)
+            tryVerify(()=>!camera.enlarged && !pane.game.data.resolving)
+            resizeGameWindow(390,760)
+            verify(waitForFrame(view.contentItem))
+        }
         let p=30
         while(p<80 && !(water[Math.floor(p/9)] & (1<<(p%9))))++p
         function target(){
@@ -11552,6 +11595,19 @@ TestCase {
             tryVerify(()=>!!find("cloudKind_3")?.visible)
             verify(fixtures.pressAccessible(find("cloudKind_3")))
             tryVerify(()=>target.Accessible.name===emptyName && pane.game.data.line.every(k=>k===-1))
+        }
+        if(!view.touchControls) {
+            resizeGameWindow(960,560)
+            verify(waitForFrame(view.contentItem))
+            for(const pane of [host,guest]) {
+                const field=visualChild(pane.contentItem,"arcadeViewport_cloud")
+                verify(field.enlarged)
+                for(let i=0;i<8;i++) {
+                    const slot=visualChild(pane.contentItem,"cloudSlot_"+i)
+                    verify(field.contains(slot.mapToItem(field,slot.width/2,slot.height/2)),
+                           "The same formation stays in view after rotation")
+                }
+            }
         }
     }
 
