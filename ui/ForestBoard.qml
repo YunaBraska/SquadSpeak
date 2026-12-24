@@ -32,7 +32,8 @@ ArcadeBoard {
     component GateMark: Text {
         required property int lane
         objectName:"forestBanner_"+lane
-        text:["◆","●","▲","■"][lane]
+        readonly property string shape:["◆","●","▲","■"][lane]
+        text:shape
         color:Info.color(lane)
         font.pixelSize:13
         style:Text.Outline; styleColor:"#0b1c28"
@@ -1228,6 +1229,7 @@ ArcadeBoard {
                         required property int maxHp
                         required property int range
                         required property bool packed
+                        readonly property bool overview: root.teams>1 && board.tile<13
                         width: board.tile*(packed ? .96 : 1.35); height: width
                         x: Math.max(0,Math.min(board.width-width,(root.cellX(cell)+.5)*board.tile-width/2))
                         y: Math.max(0,Math.min(board.height-height,(root.cellY(cell)+.5)*board.tile-height*(packed ? .5 : .6)))
@@ -1235,7 +1237,9 @@ ArcadeBoard {
                         Rectangle {
                             objectName: "forestOwner_"+tower.cell
                             anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
-                            width: parent.width*.87; height: parent.height*.35; radius: height/2
+                            visible:!tower.overview || tower.owner===root.seat
+                            width: tower.overview ? parent.width : parent.width*.87
+                            height: tower.overview ? width : parent.height*.35; radius: height/2
                             color: Info.color(tower.owner % root.teams)
                             border.color: tower.owner===root.seat ? "#fff0ae" : "#162d42"
                             border.width: Math.max(tower.owner===root.seat?2:1.25,height*.20)
@@ -1244,13 +1248,12 @@ ArcadeBoard {
                         // varies the illumination without repainting tower canvases.
                         SceneCanvas {
                             id:towerLight
+                            visible:!tower.overview
                             anchors.centerIn:parent
-                            width:parent.width*1.42;height:width
+                            width:56;height:width;scale:tower.width*1.42/width
                             opacity:visible ? root.lightBreath : 0
                             readonly property string element:tower.towerKind
                             onElementChanged:requestPaint()
-                            onWidthChanged:requestPaint()
-                            onHeightChanged:requestPaint()
                             onPaint: {
                                 const c=getContext("2d");c.reset()
                                 Scenery.elementLight(c,element,width,height)
@@ -1268,7 +1271,10 @@ ArcadeBoard {
                             }
                         }
                         ArcadeToken {
-                            anchors.fill: parent; kind: tower.towerKind; level: tower.level
+                            visible:!tower.overview
+                            anchors.centerIn:parent; anchors.alignWhenCentered:false
+                            width:80;height:width;scale:tower.width/width
+                            kind: tower.towerKind; level: tower.level
                             readonly property var cards: root.boosts[tower.owner%root.teams] || []
                             readonly property int first: root.kinds.indexOf(kind)*6
                             poisoned: cards[first+4]>0
@@ -1281,11 +1287,18 @@ ArcadeBoard {
                             width:tower.width*.48;height:width
                             sourceComponent:SceneMotion.Blaze {sourceIndex:tower.unitId;clock:forestAtmosphere}
                         }
-                        Label {
-                            anchors.right: parent.right; anchors.bottom: parent.bottom
-                            visible: board.tile>=18
-                            text: "★"+tower.level; color: "#ffe38a"; style: Text.Outline; styleColor: "#32241c"
-                            font.bold: true; font.pixelSize: Math.max(8, board.tile*.30)
+                        GateMark {
+                            objectName:"forestTowerMark_"+tower.cell
+                            lane:tower.owner%root.teams
+                            visible:root.teams>1 || board.tile>=18
+                            color:root.teams>1 ? Info.color(lane) : "#ffe38a"
+                            text:(root.teams>1 ? shape : "★")+(board.tile>=18 ? tower.level : "")
+                            // Keep the text raster stable while pinching or using the wheel.
+                            font.pixelSize:16; font.bold:true
+                            scale:Math.min(tower.width/width, (tower.overview ? Math.min(14,tower.width) : Math.max(10,board.tile*.34))/16)
+                            anchors.centerIn:parent
+                            anchors.horizontalCenterOffset:tower.overview ? 0 : (tower.width-width*scale)/2
+                            anchors.verticalCenterOffset:tower.overview ? 0 : (tower.height-height*scale)/2
                         }
                         UnitHealth {
                             objectName: "forestHealth_"+tower.cell

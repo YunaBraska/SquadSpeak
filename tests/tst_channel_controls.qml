@@ -3383,6 +3383,23 @@ TestCase {
         verify(pane.act("play",{input:{op:"sell",id:next.id}}))
         tryVerify(()=>!tower(first+1))
         fuzzyCompare(a.width,solo,.1)
+        verify(waitForFrame(view.contentItem))
+        // Exercise the real wheel path. Magnification must not repaint the
+        // tower and its lighting just to display the same art at a new size.
+        const token=a.children.find(item=>item instanceof ArcadeToken)
+        verify(token?.visible)
+        let paints=0
+        const painted=()=>paints++
+        token.painted.connect(painted)
+        try {
+            const pt=a.mapToItem(camera,a.width/2,a.height/2)
+            const initial=camera.zoom
+            mouseWheel(camera,pt.x,pt.y,0,-120)
+            tryVerify(()=>camera.zoom<initial)
+            verify(waitForFrame(view.contentItem))
+            verify(a.visible && a.width<solo)
+            compare(paints,0,"Changing scale should reuse the existing texture")
+        } finally {token.painted.disconnect(painted)}
     }
 
     function test_turnShowsBothPartsOfThePlayersNameAtLargeText() {
@@ -3500,6 +3517,36 @@ TestCase {
         verify(location.x<=0 && location.y>=0 && location.y<=cost.height,
                "First wave fits beside tower capacity, leaving the space below for the map")
     }
+    function test_forestTeamShapesStayOnTheTowersInOverview() {
+        resizeGameWindow(390,760)
+        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:12,teams:4}))
+        const pane=findChild(view,"gamePane"), child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        verify(pane.act("launch"))
+        tryVerify(()=>child("forestCard_0")?.visible)
+        const camera=child("arcadeViewport_forest")
+        if(camera.enlarged)verify(fixtures.pressAccessible(child("arcadeZoom")))
+        tryVerify(()=>!camera.enlarged)
+        tryVerify(()=>new Set(pane.game.data.towers.map(t=>t.owner%4)).size===4)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/forest-overview-teams.png"))
+        for(const t of pane.game.data.towers) {
+            const team=t.owner%4
+            const crest=visualChild(child("forestTeam_"+team),"forestBanner_"+team)
+            verify(crest.visible)
+            const mark=child("forestTowerMark_"+t.cell)
+            verify(!!mark?.visible,"A tower needs its team shape even when the level does not fit")
+            verify(mark.text.includes(crest.text))
+            compare(mark.color,crest.color)
+            const tower=child("forestTower_"+t.cell)
+            const box=mark.mapToItem(tower,0,0,mark.width,mark.height)
+            verify(box.x>=-1 && box.x+box.width<=tower.width+1,"The badge must not cross into another tower")
+        }
+    }
+
     function test_arcadeForestInvalidCellsAndSelectedTowerStats() {
         resizeGameWindow(390,760)
         verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
