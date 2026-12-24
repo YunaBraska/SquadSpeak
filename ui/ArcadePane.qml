@@ -59,6 +59,7 @@ Item {
     readonly property bool party: ["word","draw"].includes(game.game)
     property int swapSlot: -1
     property int dragSlot: -1
+    readonly property int movingSeat: dragSlot>=0 ? dragSlot : swapSlot
     property point dragPoint: Qt.point(0,0)
     readonly property bool canSwap: owner && waiting && players.length>1 && game.teams>1 && game.teams<game.capacity
     onCanSwapChanged: if (!canSwap) { swapSlot=-1; dragSlot=-1 }
@@ -451,9 +452,15 @@ Item {
                                 required property int index
                                 readonly property var seats: slots.seatsByColumn[index] || []
                                 readonly property int occupied: seats.filter(s=>s<root.players.length).length
+                                // Players precede vacancies in each team. A flag never displaces a person.
+                                readonly property int vacancy: root.movingSeat>=0 && root.game.sides[root.movingSeat]!==index
+                                    ? seats[occupied] ?? -1 : -1
                                 width: (slots.widthLimit-(slots.columns-1)*slots.spacing)/slots.columns
                                 spacing: 6
                                 function slotAt(scenePoint) {
+                                    const point=group.mapFromItem(null,scenePoint.x,scenePoint.y)
+                                    if (point.x<0 || point.x>=width || point.y<0 || point.y>=height) return -1
+                                    if (point.y<flag.height+spacing) return vacancy
                                     for (let i=0;i<places.count;++i) {
                                         const p=places.itemAt(i)
                                         if (!p || !p.visible) continue
@@ -462,11 +469,32 @@ Item {
                                     }
                                     return -1
                                 }
-                                TeamLabel {
+                                Button {
+                                    id: flag
                                     objectName: "arcadeLobbyTeam_"+group.index
-                                    width: group.width; height: 32; visible: root.grouped
-                                    team: group.index
-                                    label: root.teamName(group.index)+"  "+group.occupied+"/"+group.seats.length
+                                    readonly property string label: root.teamName(group.index)+"  "+group.occupied+"/"+group.seats.length
+                                    width: group.width; height: root.canSwap ? Theme.touchTarget : 32
+                                    visible: root.grouped
+                                    enabled: group.vacancy>=0
+                                    Accessible.name: label
+                                    Accessible.role: enabled ? Accessible.Button : Accessible.StaticText
+                                    onClicked: root.chooseSlot(group.vacancy)
+                                    padding: 3
+                                    background: Rectangle {
+                                        visible: flag.enabled
+                                        radius: Theme.controlRadius
+                                        color: Qt.alpha(Info.color(group.index),flag.down || flag.hovered ? .33 : .18)
+                                        border.color: flag.visualFocus ? root.palette.highlight : Info.color(group.index)
+                                        border.width: flag.visualFocus ? 2 : 1
+                                    }
+                                    contentItem: TeamLabel {
+                                        team: group.index; label: flag.label
+                                        Glyph {
+                                            visible: flag.enabled; symbol: "plus"; color: root.palette.windowText
+                                            Layout.preferredWidth: 18; Layout.preferredHeight: 18
+                                            Accessible.ignored: true
+                                        }
+                                    }
                                 }
                                 Repeater {
                                     id: places
@@ -481,8 +509,8 @@ Item {
                                         readonly property int side: root.grouped ? group.index : 0
                                         width: group?.width ?? 0
                                         height: Math.max(root.game.capacity>=10?46:49, Math.min(78,Math.round(root.height*.083),width*.32))
-                                        readonly property bool destination: !player && (root.swapSlot>=0 || root.dragSlot>=0)
-                                            && root.game.sides[Math.max(root.swapSlot,root.dragSlot)]!==side
+                                        readonly property bool destination: !player && group.vacancy>=0
+                                        readonly property bool selected: root.movingSeat===seatId
                                         enabled: player ? root.canSwap : destination || slots.moveVacancy
                                         onClicked: {
                                             if (player || root.swapSlot>=0) root.chooseSlot(seatId)
@@ -495,9 +523,10 @@ Item {
                                         padding: 4
                                         background: Rectangle {
                                             radius: Theme.controlRadius
-                                            color: place.hovered || place.down ? root.palette.button : place.mine ? Qt.alpha(root.grouped ? Info.color(place.side) : root.palette.highlight,.14) : "transparent"
-                                            border.width: root.swapSlot===place.seatId || root.dragSlot===place.seatId || place.destination || place.visualFocus ? 2 : 0
-                                            border.color: root.palette.highlight
+                                            color: place.selected ? Qt.alpha(root.palette.highlight,.25) :
+                                                   place.hovered || place.down ? root.palette.button : place.mine ? Qt.alpha(root.grouped ? Info.color(place.side) : root.palette.highlight,.14) : "transparent"
+                                            border.width: place.selected || place.destination || place.visualFocus ? 2 : 0
+                                            border.color: place.destination ? Info.color(place.side) : root.palette.highlight
                                             Rectangle {
                                                 width: root.grouped ? 3 : parent.width; height: root.grouped ? parent.height-6 : 1
                                                 y: root.grouped ? 3 : 0; radius: 1
@@ -540,7 +569,7 @@ Item {
                                                 team: root.grouped && (place.player || lobbyScroll.contentHeight>lobbyScroll.height) ? place.side : -1
                                                 nameSize: Math.min(18,Math.max(13,Math.round(place.width/14)))
                                             }
-                                            Label { visible: place.enabled; text: place.player ? "⇄" : place.destination ? "+" : "↻"; color: root.palette.windowText }
+                                            Label { visible: place.enabled; text: place.selected ? "✓" : place.player ? "⇄" : place.destination ? "+" : "↻"; color: root.palette.windowText }
                                         }
                                     }
                                 }

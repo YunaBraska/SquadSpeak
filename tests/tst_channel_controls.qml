@@ -9148,17 +9148,30 @@ TestCase {
         }
     }
 
-    function test_arcadeFriendsCanTakeAnOpenPlaceAndLaunchTogether() {
-        resizeGameWindow(390,760)
+    function test_arcadeFriendsCanTakeAnOpenPlaceAndLaunchTogether_data() {
+        return [{tag:"seat",width:390},{tag:"flag",width:320}]
+    }
+    function test_arcadeFriendsCanTakeAnOpenPlaceAndLaunchTogether(data) {
+        resizeGameWindow(data.width,760)
         const {host,guest}=joinArcadeFromChat({game:"cloud",capacity:4,teams:2})
         const seat=i=>visualChild(host.contentItem,"arcadeSlot_"+i)
         const together=pane=>pane.players.length>=2 && pane.players.filter(p=>!p.computer).every(p=>p.team===0)
         verify(!!seat(2)?.visible,"Host can see an open place on the first team")
+        const target=team=>data.tag==="flag" ? visualChild(host.contentItem,"arcadeLobbyTeam_"+team) : seat(2)
         verify(fixtures.pressAccessible(seat(1)))
-        verify(fixtures.pressAccessible(seat(2)))
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/friends-target-"+data.tag+".png"))
+        if(data.tag==="flag") {
+            const flag=target(0)
+            verify(flag.enabled && flag.height>=44)
+            verify(!target(1).enabled,"The source team is not a destination")
+            const touch=touchEvent(flag)
+            touch.press(0,flag,flag.width/2,flag.height/2).commit()
+            touch.release(0,flag,flag.width/2,flag.height/2).commit()
+        } else verify(fixtures.pressAccessible(target(0)))
         tryVerify(()=>together(host) && together(guest))
         verify(waitForPolish(view))
-        const from=seat(1), goal=seat(2).mapToItem(from,seat(2).width/2,seat(2).height/2)
+        const from=seat(1), goal=target(1).mapToItem(from,target(1).width/2,target(1).height/2)
         mouseDrag(from,from.width/2,from.height/2,goal.x-from.width/2,goal.y-from.height/2,Qt.LeftButton)
         tryVerify(()=>!together(host) && !together(guest))
         verify(waitForPolish(view))
@@ -9166,7 +9179,7 @@ TestCase {
         mouseDrag(next,next.width/2,next.height/2,to.x-next.width/2,to.y-next.height/2,Qt.LeftButton)
         tryVerify(()=>together(host) && together(guest))
         verify(waitForFrame(view.contentItem))
-        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/friends.png"))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/friends"+(data.tag==="flag"?"-flag":"")+".png"))
         verify(fixtures.pressAccessible(visualChild(host.contentItem,"arcadeLaunch")))
         for(const pane of [host,guest]) {
             tryVerify(()=>pane.game.phase==="playing" && pane.players.length===4)
