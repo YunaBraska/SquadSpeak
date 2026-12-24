@@ -18,7 +18,9 @@ ArcadeBoard {
     readonly property bool relay: game.mode==="relay"
     readonly property bool flip: game.mode==="flip"
     readonly property bool guess: d.phase===1 && !author && !d.correct && ((drawing && !relay)||d.turn===seat||!!d.helper)
-    onGuessChanged: if(!guess && answer)answer.clear()
+    // A reconnect may skip the result and word selection between two rounds.
+    readonly property int guessingRound: guess ? d.round : -1
+    onGuessingRoundChanged: if(answer)answer.clear()
     readonly property var sketch: pane.network.arcadeRules.draw
     readonly property int limit: relay ? sketch.relayLimit : sketch.strokeLimit
     readonly property bool effectRunning: response.running || awards.running
@@ -187,7 +189,8 @@ ArcadeBoard {
         }
     }
     Timer {
-        interval: 85; repeat: true; running: root.visible && root.pending.length>root.submitted && root.d.phase===1
+        interval: 85; repeat: true
+        running: root.visible && root.game.phase==="playing" && root.d.phase===1 && root.pending.length>root.submitted
         onTriggered: {
             const batch=root.pending.slice(root.submitted,root.submitted+root.sketch.strokeBatch)
             if (batch.length && root.play({op:"ink",points:batch})) root.submitted+=batch.length
@@ -207,12 +210,20 @@ ArcadeBoard {
         const count=d.strokes?.length||0
         if(d.phase!==1 || !author || game.error) {
             pending=[]; submitted=0; clearing=false; last=-1
+        } else if(game.reconnecting) {
+            // The socket queue is gone. Keep the local tail until the host
+            // tells us how much ink it received before the interruption.
+            submitted=0; clearing=false
         } else if(clearing) {
             if(!count) clearing=false
-        } else if(submitted && count>acknowledged) {
-            const confirmed=Math.min(submitted,count-acknowledged)
-            pending=pending.slice(confirmed)
-            submitted-=confirmed
+        } else if(pending.length && count!==acknowledged) {
+            const added=count-acknowledged
+            // A substitute may have drawn in our place. Never splice the
+            // unfinished line onto a different drawing.
+            const same=added>0 && added<=pending.length &&
+                       pending.slice(0,added).every((point,i)=>point===d.strokes[acknowledged+i])
+            pending=same ? pending.slice(added) : []
+            submitted=same ? Math.max(0,submitted-added) : 0
         }
         acknowledged=count
     }

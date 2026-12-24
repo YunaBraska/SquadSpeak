@@ -1320,7 +1320,14 @@ private slots:
         QTRY_COMPARE(strokes(client), restored + second);
     }
 
+    void arcadeDrawingKeepsBatchesAcrossDelayedAcknowledgements_data() {
+        QTest::addColumn<bool>("memberLeaves");
+        QTest::newRow("delayed receipt") << false;
+        QTest::newRow("room member disconnects before the first batch") << true;
+    }
+
     void arcadeDrawingKeepsBatchesAcrossDelayedAcknowledgements() {
+        QFETCH(bool, memberLeaves);
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "Host"), artist(dir.filePath("artist"), "Artist");
         QVERIFY(host.listenWithUdp());
@@ -1343,6 +1350,20 @@ private slots:
         QTRY_COMPARE(view()["phase"].toString(), "playing");
         QVERIFY(send("select", {{"index",1}}));
         QTRY_COMPARE(view()["data"].toMap()["phase"].toInt(), 1);
+        if (memberLeaves) {
+            // Hold the room update so the first batch crosses the disconnect.
+            QVERIFY(host.join(host.channel));
+            QTRY_VERIFY(host.channel.chatReady());
+            auto visitor = std::make_unique<Device>(dir.filePath("visitor"), "Visitor");
+            QVERIFY(host.channel.decide(visitor->channel.ownId(), true));
+            QVERIFY(visitor->join(host.channel));
+            QTRY_VERIFY(visitor->channel.chatReady());
+            QTRY_COMPARE(host.channel.participants().size(), 3);
+            QTRY_COMPARE(client.participants().size(), 3);
+            link.holdReliable = true;
+            visitor.reset();
+            QTRY_COMPARE(host.channel.participants().size(), 2);
+        }
         link.delay = 185;
         auto ink = [&] { return view()["data"].toMap()["strokes"].toList(); };
         const auto start = link.receivedBytes;
@@ -1353,6 +1374,7 @@ private slots:
             expected.append(point);
             QVERIFY(send("ink", {{"points",QVariantList{point}}}));
         }
+        link.holdReliable = false;
         QTRY_COMPARE_WITH_TIMEOUT(ink(), expected, 8500);
         const int commands = view()["round"].toInt() - serial;
         qInfo() << "25 points, accepted batches" << commands << "TLS return bytes" << link.receivedBytes - start;

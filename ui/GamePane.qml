@@ -142,7 +142,14 @@ Pane {
     function refresh() {
         if (!gameId) return
         const previous = game
-        game = network.gameView(hostId, gameId, identity)
+        const next = network.gameView(hostId, gameId, identity)
+        // The socket closes before the next host snapshot. Keep the existing
+        // board through the handshake, even if the room reconnects first.
+        if (next.phase === "cancelled" && next.reason === "disconnected" && next.arcade
+            && next.id === previous.id && current.joinedHostId === hostId
+            && (previous.reconnecting || (previous.phase === "playing" && !next.connected)))
+            next.reconnecting = true
+        game = next
         if (previous.phase !== game.phase) rejectedOrder.stop()
         if (previous.arcade && !participant) { clearView(); closed(); return }
         if (game.arcade && previous.phase === "playing" && game.phase === "playing" && game.game !== "elements") return

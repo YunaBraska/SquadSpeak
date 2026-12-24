@@ -15,18 +15,19 @@ Item {
     readonly property bool owner: game.owner===pane.identity
     readonly property bool waiting: game.phase==="waiting"
     readonly property bool cancelled: game.phase==="cancelled"
-    readonly property bool terminal: cancelled || game.phase==="finished"
+    readonly property bool terminal: game.phase==="finished" || (cancelled && (!game.reconnecting || game.connected))
+    readonly property bool reconnecting: !!game.reconnecting && !ended
     readonly property bool ended: terminal && (!visible || finalFrame)
     property bool finalFrame: false
     Timer { id: lastAction; interval: 1350; onTriggered: root.finishBoard() }
     onTerminalChanged: {
         finalFrame=false
         lastAction.stop()
-        if(terminal && visible && game.phase==="finished") lastAction.start()
+        if(terminal && visible && (game.phase==="finished" || game.reconnecting)) lastAction.start()
         else if(terminal) Qt.callLater(finishBoard)
     }
     function finishBoard() {
-        if (!terminal || finalFrame || lastAction.running || field.loadedBoard?.effectRunning) return
+        if (!terminal || finalFrame || lastAction.running || (!cancelled && field.loadedBoard?.effectRunning)) return
         finalFrame=true
         if (pane.pendingResultId===game.id && game.phase==="finished") {
             pane.pendingResultId=""
@@ -107,7 +108,7 @@ Item {
     property double lastBreach: 0
     property string lastSound: ""
     function feedback(kind, ambient = false, pan = 0) {
-        if (!visible || terminal || waiting) return
+        if (!visible || terminal || reconnecting || waiting) return
         const now = Date.now(), id = game.game
         const failure = kind==="game-trap" || kind==="game-extinguish"
         // A click must not swallow a hit. Throttle repeated hits across a volley.
@@ -607,11 +608,12 @@ Item {
         id: field
         anchors.fill: parent
         clip: true
-        enabled: !root.terminal
+        enabled: !root.terminal && !root.reconnecting
         opacity: root.ended ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: 670; easing.type: Easing.InOutQuad } }
         // Let the final move start its animation before releasing the board.
-        readonly property bool hasBoard: !root.waiting && !root.cancelled && root.seat>=0
+        readonly property bool hasBoard: root.game.phase!=="waiting" && root.seat>=0 &&
+                                        (root.game.phase!=="cancelled" || !!root.game.reconnecting)
         Binding on active { delayed: true; value: field.hasBoard && (!root.ended || field.opacity>0) }
         readonly property var loadedBoard: item
         readonly property string title: active && hasBoard ? root.game.game || "" : ""
@@ -625,6 +627,27 @@ Item {
         // Select the board inside the game without focusing the whole window.
         focus: active
         onLoaded: (item as Item).focus = true
+    }
+    Loader {
+        anchors.fill: parent
+        active: root.reconnecting
+        sourceComponent: Rectangle {
+            objectName: "arcadeReconnecting"
+            color: Qt.alpha(root.palette.window,.64)
+            Accessible.role: Accessible.ProgressBar
+            Accessible.name: qsTranslate("LocalChannel", "Connection interrupted. Retrying.")
+            BusyIndicator {
+                anchors.centerIn: parent
+                width: 72; height: width
+                running: visible
+                palette.dark: root.pane.accent
+            }
+            Glyph {
+                anchors.centerIn: parent
+                symbol: "signal"
+                color: root.pane.ink
+            }
+        }
     }
     Loader {
         id: resultScreen

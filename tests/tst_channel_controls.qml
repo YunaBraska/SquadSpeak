@@ -10607,6 +10607,47 @@ TestCase {
         return {panel,records,join,chatTab}
     }
 
+    function test_sketchReaderKeepsDraftAcrossAnInterruptedStroke() {
+        const {host,guest,hostControl,id,shot,leaveGame}=joinDuelFromGarden("draw")
+        const read=name=>visualChild(controllerView.contentItem,name)
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>!!hostControl("secret_0")?.visible && hostControl("secret_0").enabled,8000)
+        const word=hostControl("secret_0").text
+        clickAfterLayout(hostControl("secret_0"))
+        tryVerify(()=>!!hostControl("drawingPaper")?.visible && !!read("partyAnswer")?.visible)
+        const paper=hostControl("drawingPaper")
+        read("partyAnswer").text="Schaukel"
+        // Lose the reader halfway through one continuous line, after several batches.
+        const x=i=>paper.width*(.08+.84*i/204)
+        const y=i=>paper.height*(.5+.32*Math.sin(i*Math.PI/17))
+        mousePress(paper,x(0),y(0),Qt.LeftButton)
+        try {
+            for(let i=1;i<=204;++i) {
+                mouseMove(paper,x(i),y(i),5,Qt.LeftButton)
+                if(i!==80)continue
+                tryVerify(()=>guest.game.data.strokes.length>24)
+                verify(fixtures.interruptGuestConnection())
+                tryVerify(()=>!remoteChannel.chatReady)
+                tryVerify(()=>!!read("arcadeReconnecting")?.visible)
+                verify(!read("arcadeResults")?.visible)
+                shot(controllerView,"draw-link")
+            }
+        } finally {mouseRelease(paper,x(204),y(204),Qt.LeftButton)}
+        tryVerify(()=>remoteChannel.chatReady && guest.game.id===id && guest.playing && !!read("partyAnswer")?.visible,12000)
+        tryVerify(()=>paper.points.length>100 && guest.game.data.strokes.length===paper.points.length)
+        compare(read("drawingPaper").points,paper.points)
+        compare(paper.points.filter(v=>v<0).length,1)
+        compare(read("partyAnswer").text,"Schaukel")
+        verify(!guest.game.data.choices.length && !read("partyInstruction").visible)
+        verify(guest.game.data.mask.includes("_"))
+        shot(controllerView,"draw-restored")
+        read("partyAnswer").text=word
+        clickAfterLayout(read("partySubmit"))
+        tryVerify(()=>host.game.data.phase===2 && guest.game.data.phase===2)
+        verify(guest.players[guest.localSeat].score>0)
+        leaveGame()
+    }
+
     function test_sketchPlayersTradeRolesAndRequestAReplayFromTheGarden_data() {
         return [{tag:"guest-first",guestFirst:true},{tag:"host-first",guestFirst:false}]
     }

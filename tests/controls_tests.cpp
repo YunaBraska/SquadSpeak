@@ -822,6 +822,15 @@ public slots:
         return snapshots;
     }
 
+    Q_INVOKABLE bool interruptGuestConnection() {
+        // Drop the loopback transport. Both peers must recover through their normal socket handlers.
+        for (auto* socket : remoteChannel_->findChildren<QSslSocket*>()) {
+            if (socket->peerPort() != channel_->port() || !socket->peerAddress().isLoopback() || !socket->isEncrypted()) continue;
+            socket->abort();
+            return true;
+        }
+        return false;
+    }
     Q_INVOKABLE bool startHost() { return channel_->listen(QHostAddress::LocalHost); }
     bool waitForVoiceJoin(const QString& hostId) { return ::waitForVoiceJoin(*channel_, hostId); }
     bool joinSavedVoice(const QString& hostId) {
