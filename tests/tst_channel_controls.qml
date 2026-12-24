@@ -22130,6 +22130,45 @@ TestCase {
         verify(office.visible)
     }
 
+    function test_studioLastPlaceReopensAfterARejectedJoin_data() {
+        return [{tag:"phone",width:390},{tag:"desktop",width:1280}]
+    }
+    function test_studioLastPlaceReopensAfterARejectedJoin(row) {
+        view.width=row.width;view.height=790
+        openFreshOffice()
+        if(view.panelOpen) view.openPanel("")
+        const [rival]=fixtures.officeGuests(1)
+        try {
+            for(const peer of [remoteChannel,rival]) {
+                verify(channel.decide(peer.ownId,true))
+                verify(peer.join(channel.ownId,"127.0.0.1",channel.servicePort))
+                tryVerify(()=>peer.chatReady && peer.joined)
+            }
+            verify(remoteChannel.gameAction("start",{id:"",round:0,game:"funken",capacity:2,teams:2}))
+            tryVerify(()=>!!remoteChannel.currentGame.id)
+            const id=remoteChannel.currentGame.id
+            const card=()=>visualChild(view.contentItem,"gameCard_"+id)
+            const join=()=>card() && visualChild(card(),"gameJoin")
+            tryVerify(()=>!!join()?.visible && join().enabled)
+            const offer={id,round:remoteChannel.currentGame.round}
+            tryVerify(()=>rival.games.some(g=>g.id===id))
+            verify(rival.gameAction("join",offer))
+            tryVerify(()=>remoteChannel.currentGame.players.length===2 && !join()?.visible)
+            // Submit the original offer after the competing request won, without a timing race.
+            verify(channel.gameAction("join",offer))
+            tryVerify(()=>!!channel.chatError && channel.canStartGame)
+            verify(!channel.currentGame.id)
+            const status=findChild(view,"channelStatus")
+            tryVerify(()=>status.visible && status.text===channel.chatError,1500,"Show the rejected join in the office without opening chat")
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/last-place-"+row.tag+".png"))
+            verify(rival.gameAction("leave",{id,round:rival.currentGame.round}))
+            tryVerify(()=>!!join()?.visible && join().enabled)
+            verify(fixtures.pressAccessible(join()))
+            tryVerify(()=>channel.currentGame.id===id && remoteChannel.currentGame.players.some(p=>p.id===channel.ownId))
+            tryVerify(()=>!channel.chatError && !status.text)
+        } finally { fixtures.officeGuests(0) }
+    }
+
     function test_studioDismissInvitationKeepsChatAndAllowsNextInvite() {
         verify(session.setLanguage("de"))
         view.width=390;view.height=790

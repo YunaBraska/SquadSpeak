@@ -4246,6 +4246,8 @@ PanelWindow {
                         if (root.voice.error) return root.voice.error
                         if (root.notice && !(roomAddressStatus.visible && roomAddressStatus.text === root.notice))
                             return root.notice
+                        // A full lobby removes its invitation while the office hides the chat input.
+                        if (chat.studio && !root.remote && root.network.chatError) return root.network.chatError
                         return root.remote && (!root.network.controlConnected || !root.network.remoteAllowed) ?
                             root.network.controlStatus : ""
                     }
