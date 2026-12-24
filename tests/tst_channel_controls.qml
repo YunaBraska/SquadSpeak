@@ -5929,12 +5929,12 @@ TestCase {
         verify(session.setAvatarAnimation("on"))
         const studio=openFreshOffice(),host=channel.ownId
         const child=name=>visualChild(studio,name)
-        const restore=preserveTiles(studio,[[5,4,0],[6,4,0],[7,4,0]])
-        const index=x=>studio.room.items.findIndex(v=>v[0]===x && v[1]===4 && v[2]===36)
+        const restore=preserveTiles(studio,[[5,4,0],[6,4,0],[7,4,0],[8,4,0]])
+        const index=x=>studio.room.items.findIndex(v=>v[0]===x && v[1]===4 && v[2]===(x===8?51:36))
         const badge=x=>child("studioActionBadge_"+index(x))
         const cabinet=x=>child("studioUse_"+index(x))
         try {
-            for(const x of [5,6,7])verify(channel.officeAction(host,{op:"place",room:0,item:[x,4,36,3,0]}))
+            for(const x of [5,6,7,8])verify(channel.officeAction(host,{op:"place",room:0,item:[x,4,x===8?51:36,3,0]}))
             verify(channel.officeAction(host,{op:"move",room:0,x:7,y:6}))
             tryVerify(()=>studio.me.x===7 && studio.me.y===6 && [5,6,7].every(x=>cabinet(x)?.visible))
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
@@ -5942,6 +5942,7 @@ TestCase {
             mouseMove(view.contentItem,4,4)
             if(imageDirectory.length){verify(waitForFrame(view.contentItem));verify(fixtures.saveWindow(view,imageDirectory+"/studio-dense-idle.png"))}
             verify(badge(7).visible && !badge(5).visible && !badge(6).visible,"Only the nearest idle device in the dense group announces an action")
+            verify(badge(8)?.visible,"A whiteboard beside the cabinets has a different action and must keep its cue")
             verify(channel.decide(remoteChannel.ownId,true))
             verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
             tryVerify(()=>remoteChannel.chatReady && !!studio.people[remoteChannel.ownId])

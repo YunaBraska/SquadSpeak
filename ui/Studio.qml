@@ -231,34 +231,40 @@ Rectangle {
         if(role==="radio")return !!office.radio
         return true
     }
-    // Adjacent devices form one visual group. Show the closest available
-    // action, or the actual pressed/queued target. This changes only when the
-    // room, confirmed player tile, permissions or selection change.
+    // Group adjacent devices only when they perform the same action. A row
+    // of cabinets needs one hint, but a whiteboard beside it needs its own.
     readonly property var idleDeviceBadges: {
-        if(!active || build)return {}
-        const key=interaction?.target?.itemKey
-        const candidates=[]
+        if(!active || editingRoom)return {}
+        const selected=interaction?.target?.fixtureIndex
+        const cells=new Map(), hints={}
+        // Pad the grid so that adjacent rows never wrap at the room edge.
+        const stride=room.w+2
         for(let i=0;i<contents.length;++i) {
             const spec=contents[i], role=itemAction(spec)
             if(role==="seat" || role==="connection" || !canUseItem(spec,role))continue
-            const distance=key && key===JSON.stringify(spec)?-1:(spec[0]-me.x)**2+(spec[1]-me.y)**2
-            candidates.push({index:i,x:spec[0],y:spec[1],layer:spec[5]||0,distance})
+            const cell=spec[1]*stride+spec[0], layer=spec[5]||0, prior=cells.get(cell)
+            if(prior && (prior.index===selected || (i!==selected && prior.layer>=layer)))continue
+            const distance=i===selected ? -1 : (spec[0]-me.x)**2+(spec[1]-me.y)**2
+            cells.set(cell,{index:i,layer,distance,action:role==="use" ? spec[2] : role})
         }
-        candidates.sort((a,b)=>a.distance-b.distance || b.layer-a.layer || a.index-b.index)
-        const grouped=new Set(), hints={}
-        for(const candidate of candidates) {
-            if(grouped.has(candidate.index))continue
-            hints[candidate.index]=true
-            const pending=[candidate]
-            grouped.add(candidate.index)
+        for(const [cell,first] of cells) {
+            if(first.grouped)continue
+            first.grouped=true
+            let nearest=first
+            const pending=[cell]
             while(pending.length) {
                 const current=pending.pop()
-                for(const other of candidates)if(!grouped.has(other.index) &&
-                    Math.abs(current.x-other.x)<=1 && Math.abs(current.y-other.y)<=1) {
-                    grouped.add(other.index)
-                    pending.push(other)
+                for(let y=-1;y<=1;++y)for(let x=-1;x<=1;++x) {
+                    const pos=current+y*stride+x, next=cells.get(pos)
+                    if(!next || next.grouped || next.action!==first.action)continue
+                    next.grouped=true
+                    pending.push(pos)
+                    if(next.distance<nearest.distance || (next.distance===nearest.distance &&
+                       (next.layer>nearest.layer || (next.layer===nearest.layer && next.index<nearest.index))))
+                        nearest=next
                 }
             }
+            hints[nearest.index]=true
         }
         return hints
     }
@@ -1642,6 +1648,7 @@ Rectangle {
                     MouseArea {
                         id:use
                         objectName:"studioUse_"+obj.index
+                        readonly property int fixtureIndex:obj.index
                         hoverEnabled:enabled && visible
                         readonly property bool highlighted:enabled && visible && (pressed || containsMouse || activeFocus)
                         onHighlightedChanged:{
