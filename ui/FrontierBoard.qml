@@ -103,6 +103,7 @@ ArcadeBoard {
     property int individual: 0
     property int group: -1
     property int marker: -1
+    property int marchLead: -1
     property string mode: "main"
     SceneMotion.Entities { id: siteModel }
     SceneMotion.Entities { id: fighters }
@@ -124,8 +125,16 @@ ArcadeBoard {
     onTerrainChanged:if(contacts && contacts.count)forgetContacts()
     function syncFighters() {
         const rows=new Map(), leaders=[], guards=new Set(d.guard||[]), stacks=new Map()
-        for (const [id,owner,kind,posX,posY,hp] of units) {
+        // Follow the leading soldier of the last order using the host's actual
+        // positions. A straight line would misrepresent detours around rivers.
+        let leadCell=-1, nearest=Infinity
+        for (const [id,owner,kind,posX,posY,hp,target] of units) {
             const cell=Math.round(posX/10)+cols*Math.round(posY/10)
+            if(owner===seat && marker>=0 && target===marker) {
+                const dx=posX-10*(marker%cols), dy=posY-10*Math.floor(marker/cols)
+                const remaining=dx*dx+dy*dy
+                if(remaining<nearest) { nearest=remaining; leadCell=cell }
+            }
             const row={owner,kind,cell,posX,posY,hp,size:1,guarded:guards.has(id),crowd:1,dx:0,dy:0}
             const pile=stacks.get(cell)
             if(pile) pile.push(row)
@@ -167,6 +176,7 @@ ArcadeBoard {
             if(contacts.count>=8)contacts.remove(0)
             contacts.append({at,who:old.unitId,until:Date.now()+8000})
         }
+        marchLead=leadCell
         fighters.reconcile(rows,row=>row)
     }
     Component.onCompleted: animationStart=pane.animationTime
@@ -189,6 +199,7 @@ ArcadeBoard {
         if(!play(input)) { cue("game-trap");return }
         cue("game-move")
         if(input.op==="move") {
+            if(marker!==input.cell) marchLead=-1
             marker=input.cell
             if(input.via!==undefined) march.from=Qt.point(px(input.via),py(input.via))
             else {
@@ -638,10 +649,12 @@ ArcadeBoard {
                 }
             }
             Emblem {
-                visible:root.waypoint>=0
-                x:root.px(root.waypoint)-width/2;y:root.py(root.waypoint)-height*.82;z:4
+                readonly property bool inFog:root.marchLead>=0 && root.terrain[root.marker]==="?"
+                readonly property int at:root.waypoint>=0 ? root.waypoint : root.marker
+                visible:root.waypoint>=0 || (inFog && root.mode==="main" && !ping.running)
+                x:root.px(at)-width/2;y:root.py(at)-height*.82;z:4
                 width:Math.max(25/viewport.zoom,root.tile*.7);height:width
-                icon:"flag";ink:root.color(root.seat)
+                icon:"flag";ink:root.waypoint>=0 ? root.color(root.seat) : march.ink
             }
             SceneMotion.Trace {
                 id:march
@@ -1226,6 +1239,22 @@ ArcadeBoard {
             width:7;height:7;rotation:45
             color:root.banner;border.color:"#261c1c"
         }
+        Rectangle {
+            objectName:"frontierMarchDestination"
+            visible:root.marchLead>=0
+            x:3+(root.marker%root.cols+.5)*overview.displayWidth/root.cols-width/2
+            y:3+(Math.floor(root.marker/root.cols)+.5)*overview.displayHeight/root.rows-height/2
+            width:13;height:width;radius:width/2
+            color:"transparent";border.color:march.ink;border.width:2
+        }
+        Rectangle {
+            objectName:"frontierMarchPosition"
+            visible:root.marchLead>=0
+            x:3+(root.marchLead%root.cols+.5)*overview.displayWidth/root.cols-width/2
+            y:3+(Math.floor(root.marchLead/root.cols)+.5)*overview.displayHeight/root.rows-height/2
+            width:7;height:width;radius:width/2
+            color:root.color(root.seat);border.color:march.ink
+        }
         MouseArea {
             anchors.fill:parent
             onClicked: mouse=> {
@@ -1391,6 +1420,7 @@ ArcadeBoard {
                       (root.individual ? 1 : root.readyTroops(root.group))+"   →   ⌖" :
                   root.mode==="army"?qsTr("Select troops, then tap a destination"):
                   root.mode==="work" ? qsTranslate("ArcadePane","Gold")+" "+root.d.miners+"    "+qsTr("Wood")+" "+(root.d.workers-root.d.miners) :
+                  root.mode==="main" && root.marchLead>=0 ? qsTr("Army")+"   →   ⚑" :
                   qsTr("Tap open ground to build")
         }
         GridLayout {

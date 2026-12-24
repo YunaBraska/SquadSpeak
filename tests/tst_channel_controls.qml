@@ -2947,6 +2947,35 @@ TestCase {
         }
     }
 
+    function test_frontierLongMarchRemainsVisibleUntilTheSquadReturns() {
+        const {host,child}=launchFrontierDuel(390,760)
+        const mini=child("frontierOverview"), d=host.game.data
+        const destination=d.homes[1]
+        function send(cell) {
+            for(const name of ["frontier_army","frontier_group_0"]) {
+                tryVerify(()=>!!child(name)?.visible)
+                mouseClick(child(name))
+            }
+            const x=3+(cell%d.w+.5)*(mini.width-6)/d.w
+            const y=3+(Math.floor(cell/d.w)+.5)*(mini.height-6)/d.map.length
+            mouseClick(mini,x,y)
+            tryVerify(()=>host.game.data.units.some(u=>u[1]===0 && u[6]===cell))
+            return Qt.point(x,y)
+        }
+        const target=send(destination)
+        tryVerify(()=>!child("frontierMarchTrace").visible)
+        tryVerify(()=>!!child("frontierMarchPosition")?.visible,2000,
+                  "The minimap must still show the moving squad after the order cue ends")
+        const lead=child("frontierMarchPosition"),ring=child("frontierMarchDestination")
+        verify(ring.visible)
+        verify(Math.abs(ring.x+ring.width/2-target.x)<1 && Math.abs(ring.y+ring.height/2-target.y)<1)
+        const x=lead.x,y=lead.y
+        tryVerify(()=>lead.visible && Math.hypot(lead.x-x,lead.y-y)>1,7000)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-march-map.png"))
+        send(d.home)
+        tryVerify(()=>!lead.visible && !ring.visible,20000)
+    }
+
     function test_frontierWheelCannotRetargetAPressedMarchAtTheMapEdge() {
         const {host,child,camera,field}=launchFrontierDuel(980,670)
         mouseClick(child("frontierOverview"),2,2)
@@ -7870,6 +7899,60 @@ TestCase {
         tryVerify(()=>routes().includes(1) && routes().includes(15))
     }
 
+    function test_islandGuestRoutesMatchTheirFleetOnBothScreens() {
+        const {host,guest}=joinArcadeFromChat({game:"islands",capacity:2,teams:2})
+        verify(host.act("launch"))
+        const port=(p,i)=>visualChild(p.contentItem,"port_"+i)
+        for(const p of [host,guest]) {
+            tryVerify(()=>port(p,3)?.visible)
+            verify(waitForFrame(p.contentItem))
+            mouseClick(port(p,3))
+        }
+        for(const p of [host,guest]) {
+            tryVerify(()=>[0,2].every(i=>p.game.data.ports[i][4].includes(3)))
+            tryVerify(()=>!visualChild(p.contentItem,"islandRouteWake").visible)
+            verify(waitForFrame(p.contentItem))
+            const image=grabImage(p.contentItem)
+            const center=i=>port(p,i).mapToItem(p.contentItem,port(p,i).width/2,port(p,i).height/2)
+            // Sample the water on both sides of the arrow, allowing for the
+            // lane offset, antialiasing and the display's device pixel ratio.
+            for(const i of [0,2]) {
+                const a=center(i),b=center(3)
+                const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)
+                let matching=0
+                for(const t of [.34,.39,.61,.66]) {
+                    for(let k=-15;k<=15;k++) {
+                        const x=Math.round((a.x+dx*t-dy*k/len)*image.width/p.contentItem.width)
+                        const y=Math.round((a.y+dy*t+dx*k/len)*image.height/p.contentItem.height)
+                        const difference=image.red(x,y)-image.blue(x,y)
+                        if(i===2 ? difference>75 : difference < -95) { matching++; break }
+                    }
+                }
+                verify(matching>=2,"Both captains should see the fleet colour from port "+i)
+            }
+        }
+    }
+
+    function test_islandRejectedFourthRouteLeavesTheMapInPlaceAndFades() {
+        const {host,guest}=joinArcadeFromChat({game:"islands",capacity:2,teams:2})
+        verify(host.act("launch"))
+        const map=()=>visualChild(guest.contentItem,"arcadeViewport_islands")
+        tryVerify(()=>!!map()?.visible)
+        verify(waitForFrame(guest.contentItem))
+        const size=Qt.size(map().width,map().height)
+        const route=to=>guest.act("play",{input:{op:"route",from:2,to:to}})
+        const third=guest.game.data.ports[2][5].find(i=>i>=4)
+        verify(route(1) && route(3) && route(third))
+        verify(!route(third===6?7:6))
+        verify(waitForFrame(guest.contentItem))
+        compare(Qt.size(map().width,map().height),size,"A failed order must not move any tap targets")
+        const warning=visualChild(guest.contentItem,"gameActionNotice")
+        verify(warning?.visible && warning.text.length>0)
+        if(imageDirectory.length)verify(fixtures.saveWindow(controllerView,imageDirectory+"/island-declined.png"))
+        tryVerify(()=>!warning.visible,4500)
+        compare(Qt.size(map().width,map().height),size)
+    }
+
     function test_islandOverbookingDoesNotDropTheFollowingRemoval() {
         const {host,guest}=joinArcadeFromChat({game:"islands",capacity:2,teams:2})
         verify(host.act("launch"))
@@ -11575,6 +11658,8 @@ TestCase {
         // At the home end of the ramp perspective alone makes the reserves
         // larger than the fighter who is actually contesting the island.
         tryVerify(()=>size(units[0])>Math.max(size(units[1]),size(units[2])),1000)
+        compare(units.map(unit=>visualChild(unit,"localMarker").visible),[true,false,false],
+                "Reserve markers must not cover the front fighter")
     }
 
     function test_stormBothFrontFightersStrikeBeforeRecoiling() {
@@ -11594,6 +11679,14 @@ TestCase {
         tryVerify(()=>figures.every(actor=>actor.frame===11),6500)
         tryVerify(()=>figures.every(actor=>actor.frame===9),550)
         verify(host.game.data.units.every(row=>row[5]<25))
+        const clash=visualChild(field,"stormContact_"+lane)
+        verify(clash?.visible && clash.progress>0 && clash.progress<1,
+               "Both hits share one visible contact on the contested island")
+        const island=visualChild(field,"stormLane_"+lane)
+        const center=clash.mapToItem(island,clash.width/2,clash.height/2)
+        verify(Math.abs(center.x-island.width/2)<island.width*.15)
+        verify(center.y<island.height/2 && center.y>-island.height/2)
+        tryCompare(clash,"progress",1,850)
     }
 
     function test_stormFlankedIslandsExplainTheirActualScoringRate() {

@@ -56,7 +56,7 @@ ArcadeBoard {
     property int approaching: 0
     // A unit keeps its delegate as neighbours leave. Only motion is interpolated locally.
     onRowsChanged: {
-        let i=0, fronts=0, held=0, filled=0
+        let i=0, fronts=0, held=0, filled=0, marked=0
         const flank=[0,0,0,0,0,0], queued=[0,0,0], hits=[]
         function fallen() {
             const victim=pieces.get(i)
@@ -69,13 +69,18 @@ ArcadeBoard {
             if(row[4]>141) fronts|=1<<file
             if(row[4]===180) held|=1<<file
             if(row[1]%2===side && ++queued[row[2]]>=limits.laneLimit) filled|=1<<row[2]
+            // The first local fighter on each lane carries the pointer.
+            // Keep the ownership ring on every reserve, including behind allies.
+            const pointer=row[1]===seat && !(marked & (1<<row[2]))
+            if (pointer) marked|=1<<row[2]
             if(i===pieces.count) {
                 effects.restart()
-                pieces.append({uid:row[0],flank:flank[file],owner:row[1],lane:row[2],kind:row[3],distance:row[4],hp:row[5]})
+                pieces.append({uid:row[0],pointer:pointer,flank:flank[file],owner:row[1],lane:row[2],kind:row[3],distance:row[4],hp:row[5]})
                 started=true
                 if(row[1]===seat) cue("game-choose")
             } else {
                 const unit=pieces.get(i)
+                if(unit.pointer!==pointer) pieces.setProperty(i,"pointer",pointer)
                 if(unit.distance!==row[4]) pieces.setProperty(i,"distance",row[4])
                 if(unit.hp!==row[5]) {
                     hits.push([row[2],1-row[1]%2,false,row[3]])
@@ -361,7 +366,25 @@ ArcadeBoard {
                 }
                 Connections {
                     target: root
-                    function onHit(lane: int, side: int, fatal: bool) { if(fatal && lane===beacon.index) beacon.burst(true) }
+                    function onHit(lane: int, side: int, fatal: bool) {
+                        if (lane!==beacon.index) return
+                        if (fatal) beacon.burst(true)
+                        // Both strikes are resolved together. Light the contact once.
+                        if (contact.progress>=1) contact.start=scenery.animateFor(440)
+                    }
+                }
+                ArcadeBurst {
+                    id: contact
+                    objectName: "stormContact_"+beacon.index
+                    // Use the fighters' clock even when all three lanes clash.
+                    property double start: 0
+                    progress: scenery.fraction(start,440)
+                    parent: field
+                    z: field.height+2
+                    width: Math.max(34,Math.min(96,field.unit*54)); height: width
+                    x: beacon.pos.x-width/2
+                    y: beacon.pos.y-height*.9
+                    ink: "#ffcc67"
                 }
                 onControlChanged: if(control>=0 && root.started) burst(false)
                 onGoldChanged: if(gold && root.started) burst(false)
@@ -460,6 +483,7 @@ ArcadeBoard {
                 required property int lane
                 required property int uid
                 required property int flank
+                required property bool pointer
                 required property int kind
                 required property int distance
                 required property int hp
@@ -509,6 +533,7 @@ ArcadeBoard {
                         ? (actor.progress-141)/39 : 0
                     health: actor.hp / actor.life
                     selected: actor.owner === root.seat
+                    showMarker: actor.pointer
                     shield: actor.hp > actor.life
                     transformOrigin:Item.Bottom
                     rotation:(mirrored?-1:1)*9*actor.parry

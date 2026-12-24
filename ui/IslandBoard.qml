@@ -256,8 +256,8 @@ ArcadeBoard {
                         const held=lane.route && lane.route[0]===i && lane.route[1]===j
                         const focus=lane.route ? held : root.selected<0 || active || j===root.selected
                         c.globalAlpha=focus ? 1 : .24
-                        const ink=held?removed.ink:!open?"#b8c5d5":!established?"#ffdc62":own?"#8ffff4":root.inks[p[2]]
-                        const weight=held?5:established?3.5:2.4
+                        const ink=held?removed.ink:!open?"#b8c5d5":!established?"#ffdc62":root.inks[p[2]]
+                        const weight=held?5:established && own?3.5:2.4
                         const dash=!established?8:open?0:4
                         c.beginPath();c.moveTo(x,y);c.lineTo(x+dx,y+dy)
                         // Qt measures dash lengths in pen widths. Keep the two
@@ -301,7 +301,7 @@ ArcadeBoard {
             height:5/ocean.zoom;radius:height/2
             transformOrigin:Item.Left
             rotation:Math.atan2(end.y-root.py(source),end.x-x)*180/Math.PI
-            color:destination>=0?"#8ffff4":"#ffe68f"
+            color:destination>=0?root.inks[root.seat]:"#ffe68f"
             border.width:1/ocean.zoom;border.color:"#163856"
         }
         Rectangle {

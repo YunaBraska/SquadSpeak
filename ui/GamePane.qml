@@ -54,7 +54,9 @@ Pane {
     property int selected: -1
     property int core: -1
     property int trap: -1
-    property string actionError: ""
+    Timer { id: rejectedOrder; interval: 3000 }
+    readonly property string actionError: rejectedOrder.running
+        ? qsTranslate("GamePane", "That game action is no longer available.") : ""
     property var pendingDeparture: null
     property var cancelledDeparture: null
     property bool dismissOnFinish: false
@@ -133,13 +135,15 @@ Pane {
     function act(action, values) {
         const selection = Object.assign({id: gameId, round: game.round || 0}, values || {})
         const accepted = network.gameAction(action, selection, hostId, identity)
-        actionError = accepted ? "" : qsTranslate("GamePane", "That game action is no longer available.")
+        if (accepted) rejectedOrder.stop()
+        else rejectedOrder.restart()
         return accepted
     }
     function refresh() {
         if (!gameId) return
         const previous = game
         game = network.gameView(hostId, gameId, identity)
+        if (previous.phase !== game.phase) rejectedOrder.stop()
         if (previous.arcade && !participant) { clearView(); closed(); return }
         if (game.arcade && previous.phase === "playing" && game.phase === "playing" && game.game !== "elements") return
         const known = Object.assign({}, gameMembers)
@@ -175,7 +179,8 @@ Pane {
         help.close()
         dismissOnFinish = false
         gameId = ""; game = ({}); gameMembers = ({})
-        selected = -1; core = -1; trap = -1; actionError = ""
+        rejectedOrder.stop()
+        selected = -1; core = -1; trap = -1
     }
     function openGame(host, id) {
         const actor = network.remoteMode ? network.remoteView.ownId : network.ownId
@@ -448,7 +453,7 @@ Pane {
             id: arcade
             active: !!root.game.arcade
             focus: active
-            anchors { top: gameHeader.bottom; topMargin: 0; left: parent.left; right: parent.right; bottom: gameError.visible ? gameError.top : parent.bottom }
+            anchors { top: gameHeader.bottom; topMargin: 0; left: parent.left; right: parent.right; bottom: parent.bottom }
             sourceComponent: ArcadePane { pane: root }
         }
         Item {
@@ -513,7 +518,7 @@ Pane {
             visible: !root.game.arcade
             width: parent.width
             y: root.shortWide ? 0 : gameHeader.height + gamePlayers.height + 8
-            height: Math.max(0, parent.height - y - (gameError.visible ? gameError.implicitHeight + 4 : 0))
+            height: Math.max(0, parent.height - y)
             GameBoard {
                 id: board
                 objectName: "gameBoard"
@@ -575,7 +580,22 @@ Pane {
             }
         }
         Label { objectName: "boardStatus"; visible: false; text: root.statusText }
-        Label { id: gameError; anchors.bottom: parent.bottom; width: parent.width; visible: !!root.actionError || !!root.game.error; text: root.actionError || root.game.error || ""; color: "#ffacac"; textFormat: Text.PlainText; wrapMode: Text.Wrap; Layout.fillWidth: true }
+        // Keep the board under the pointer when an order is refused.
+        Label {
+            objectName: "gameActionNotice"
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: gameHeader.height + 8
+            z: 12
+            width: Math.min(implicitWidth, Math.max(0, parent.width - 16))
+            padding: 8
+            text: root.actionError || root.game.error || ""
+            visible: text.length > 0
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+            color: "#fff1ea"
+            background: Rectangle { radius: 8; color: "#f04b2432" }
+        }
     }
     component GamePrompt: Dialog {
         id: prompt

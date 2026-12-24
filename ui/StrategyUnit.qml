@@ -12,6 +12,7 @@ Item {
     property alias course: art.course
     readonly property alias mirrored: art.mirrored
     property bool selected: false
+    property bool showMarker: selected
     property bool shield: false
     property bool moving: false
     property alias clock: art.clock
@@ -50,7 +51,7 @@ Item {
     }
     Text {
         objectName:"localMarker"
-        visible:root.selected
+        visible:root.showMarker
         text:"▼"; color:"white"; style:Text.Outline; styleColor:"#142238"
         anchors.horizontalCenter:parent.horizontalCenter; anchors.bottom:parent.top
         anchors.bottomMargin:-height*.25
