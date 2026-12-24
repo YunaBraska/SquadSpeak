@@ -434,7 +434,8 @@ ArcadeBoard {
                 }
                 return pairs
             }
-            visible:!!links.length || (root.fruitScores && !!root.d.gold?.length)
+            readonly property bool bonus:root.fruitScores && !!root.d.gold?.length
+            visible:!!links.length || bonus
             // Only fields actually drawn here may invalidate this texture.
             readonly property string snapshot:visible ? [links.join(";"),(root.d.gold||[]).join(",")].join("|") : ""
             onSnapshotChanged:if(visible)requestPaint()
@@ -444,7 +445,33 @@ ArcadeBoard {
                 for(const [x,y,xx,yy] of terrain.links) {
                     c.strokeStyle="#b9f4dc";c.lineWidth=5;c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.stroke()
                 }
-                if(root.fruitScores && root.d.gold?.length)terrain.dot(c,root.d.gold[0],root.d.gold[1],95,"#4cb89720")
+                if(!bonus)return
+                const [cx,cy]=root.d.gold,w=root.arenaW,h=root.arenaH
+                // The arena wraps on both axes, including the scoring radius.
+                for(let x=cx-w;x<=cx+w;x+=w) {
+                    if(x+95<0 || x-95>w)continue
+                    for(let y=cy-h;y<=cy+h;y+=h) {
+                        if(y+95<0 || y-95>h)continue
+                        terrain.dot(c,x,y,95,"#42ffb02c")
+                        c.lineWidth=2.5*root.arenaW/field.width
+                        c.strokeStyle="#ffe080"
+                        c.stroke()
+                    }
+                }
+            }
+            // The retained layer already faces the screen on a rotated phone.
+            Text {
+                objectName:"trailDouble"
+                visible:terrain.bonus
+                readonly property real unit:field.width/root.arenaW
+                readonly property real cx:(root.tall?root.arenaH-(root.d.gold?.[1]||0):root.d.gold?.[0]||0)*unit
+                readonly property real cy:(root.d.gold?.[root.tall?0:1]||0)*unit
+                x:Math.max(1,Math.min(parent.width-width-1,cx-width/2))
+                y:cy+(cy>parent.height/2?-95:95)*unit-height/2
+                text:"×2";color:"#30200d";font.bold:true;font.pixelSize:14
+                width:30;height:18
+                horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
+                Rectangle { anchors.fill:parent;radius:height/2;color:"#ffe080";z:-1 }
             }
         }
         // A fading marker should not repaint the whole field.

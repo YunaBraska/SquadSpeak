@@ -52,6 +52,35 @@ bool selectPrompt(Arcade& game, const QString& word) {
 class ChannelGameTests final : public QObject {
     Q_OBJECT
 private slots:
+    void trailPickupsStartClearOfEachOtherAndThePlayers() {
+        for(int seats=2;seats<=16;++seats) {
+            for(quint32 seed=1;seed<=64;++seed) {
+                Arcade game;
+                game.game="trail"; game.duration=90;
+                QVERIFY(game.arrangeSeats(seats,seats));
+                game.launch(1,seed);
+                const auto data=game.view(0);
+                const int width=data["w"].toInt();
+                const auto heads=data["snakes"].toArray(), fruit=data["fruit"].toArray();
+                QCOMPARE(heads.size(),seats);
+                QVERIFY(fruit.size()>=12);
+                QVector<QPoint> items;
+                for(const auto& row:fruit) {
+                    const auto f=row.toArray();
+                    const QPoint spot(f[0].toInt(),f[1].toInt());
+                    for(const auto& other:items)
+                        QVERIFY2(QPoint::dotProduct(spot-other,spot-other)>=55*55,"Pickup symbols overlap");
+                    for(const auto& snake:heads) {
+                        const int pos=snake.toArray()[0].toInt();
+                        const QPoint delta=spot-QPoint(pos%width,pos/width);
+                        QVERIFY2(QPoint::dotProduct(delta,delta)>=54*54,"Pickup hidden by a starting avatar");
+                    }
+                    items.append(spot);
+                }
+            }
+        }
+    }
+
     void trailIdentifiesTheActualCollisionSource() {
         Arcade game;
         game.game="trail"; game.mode="classic"; game.duration=90;
@@ -210,20 +239,54 @@ private slots:
         QVERIFY(spread>2*stacked);
     }
 
-    void trailBotsCollectDuringTheDoublePointsWindow() {
-        Arcade a;
-        a.game="trail"; a.duration=90;
-        QVERIFY(a.arrangeSeats(2,2));
-        a.launch(1,10);
-        // Here a group of fruit appears in the gold zone. A five-point
-        // fruit plus a chain is worth at most seven outside the zone.
-        int largest=0;
-        for(int tick=1;tick<=230;++tick) {
-            const int previous=a.scores[1];
-            a.tick();
-            if(tick>=200) largest=std::max(largest,a.scores[1]-previous);
+    void trailBonusStartsWithAPickupAndStaysPut() {
+        for(int seats:{2,8}) {
+            for(quint32 seed=1;seed<=64;++seed) {
+                Arcade game;
+                game.game="trail"; game.duration=90;
+                QVERIFY(game.arrangeSeats(seats,seats));
+                game.launch(1,seed);
+                for(int tick=1;tick<200;++tick) game.tick();
+                QVERIFY(game.view(0)["gold"].toArray().isEmpty());
+                game.tick();
+                const auto data=game.view(0);
+                const auto zone=data["gold"].toArray(),items=data["fruit"].toArray();
+                QCOMPARE(zone.size(),2);
+                bool covered=false;
+                for(const auto& item:items) {
+                    const auto p=item.toArray();
+                    const auto dx=std::abs(p[0].toInt()-zone[0].toInt());
+                    const auto dy=std::abs(p[1].toInt()-zone[1].toInt());
+                    const int x=std::min(dx,data["w"].toInt()-dx), y=std::min(dy,data["h"].toInt()-dy);
+                    covered |= x*x+y*y<95*95;
+                }
+                QVERIFY2(covered,"A newly visible double-points area needs a target");
+                for(int tick=201;tick<300;++tick) game.tick();
+                QCOMPARE(game.view(0)["gold"].toArray(),zone);
+                game.tick();
+                QVERIFY(game.view(0)["gold"].toArray().isEmpty());
+            }
         }
-        QVERIFY(largest>=10);
+    }
+
+    void trailBotsCollectDuringTheDoublePointsWindow() {
+        // Separating overlapping fruit changes which seeds offer five points.
+        // On the original 64 boards the bot collected ten or more in five games.
+        int highValueGames=0;
+        for(quint32 seed=1;seed<=64;++seed) {
+            Arcade a;
+            a.game="trail"; a.duration=90;
+            QVERIFY(a.arrangeSeats(2,2));
+            a.launch(1,seed);
+            int largest=0;
+            for(int tick=1;tick<=230;++tick) {
+                const int previous=a.scores[1];
+                a.tick();
+                if(tick>=200) largest=std::max(largest,a.scores[1]-previous);
+            }
+            if(largest>=10) ++highValueGames;
+        }
+        QVERIFY(highValueGames>=5);
     }
 
     void trailBotsKeepAnEscapeRouteWhenChasingPickups() {

@@ -11046,13 +11046,45 @@ TestCase {
         verify(camera.contains(p),"The castle should be on screen on the first frame")
         verify(pane.game.data.sites.length>0)
     }
+    function waitForTrailPortraits(pane,game) {
+        // A replay starts mid-match with a cold cache. Load all sixteen
+        // portraits before measuring the response to the next tick.
+        tryVerify(()=>game.players.every((_,i)=>{
+            const avatar=visualChild(pane.contentItem,"arcadeAvatar_"+i)
+            return avatar && visualChild(avatar,"portraitFallback")?.visible===false
+        }),10000,"Every participant needs a loaded portrait before replaying the action")
+    }
+
+    function test_trailBonusIsMarkedOnlyDuringScoring_data() {
+        return [{tag:"phone",w:320,h:568},{tag:"wide",w:1080,h:700}]
+    }
+    function test_trailBonusIsMarkedOnlyDuringScoring(row) {
+        resizeGameWindow(row.w,row.h)
+        const game=fixtures.trailFrame(199,"classic")
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>!!child("trailArena")?.visible)
+        waitForTrailPortraits(pane,game)
+        verify(!child("trailDouble")?.visible)
+        pane.game=fixtures.trailFrame(200,"classic")
+        tryVerify(()=>!!child("trailDouble")?.visible,1200,"Identify the bonus on the field when it becomes active")
+        const marker=child("trailDouble")
+        compare(marker.text,"×2")
+        verify(waitForFrame(view.contentItem))
+        const arena=child("trailArena")
+        const box=marker.mapToItem(arena,Qt.rect(0,0,marker.width,marker.height))
+        verify(box.x>=0 && box.y>=0 && box.x+box.width<=arena.width && box.y+box.height<=arena.height)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/trail-bonus-"+row.tag+".png"))
+        pane.game=fixtures.trailFrame(300,"classic")
+        tryVerify(()=>!child("trailDouble")?.visible)
+    }
     function test_relayCollisionNamesTheOtherRunnerOutsideTheArena_data() {
         return [{tag:"phone",w:390,h:760},{tag:"reduced",w:320,h:568},{tag:"wide",w:1100,h:740}]
     }
     function test_relayCollisionNamesTheOtherRunnerOutsideTheArena(row) {
         systemAppearance.reducedMotion=row.tag==="reduced"
         resizeGameWindow(row.w,row.h)
-        const before=fixtures.relayFrame(115), hit=fixtures.relayFrame(116)
+        const before=fixtures.trailFrame(115,"baton"), hit=fixtures.trailFrame(116,"baton")
         const pane=createTemporaryObject(matchSummary,view.contentItem,{game:before,identity:before.owner})
         const child=name=>visualChild(pane.contentItem,name)
         const box=item=>item.mapToItem(pane.contentItem,Qt.rect(0,0,item.width,item.height))
@@ -11060,9 +11092,7 @@ TestCase {
         compare(hit.data.stats[0][2],before.data.stats[0][2]+1)
         const other=hit.data.stats[0][6]-1
         verify(other>0)
-        // The collision happens 11.6 seconds into a match. Let the starting
-        // roster finish loading before advancing the replay to that tick.
-        tryVerify(()=>before.players.every((_,i)=>visualChild(child("arcadeAvatar_"+i),"portraitFallback")?.visible===false))
+        waitForTrailPortraits(pane,before)
         pane.game=hit
         tryVerify(()=>!!child("trailCollisionOwner")?.visible &&
             !visualChild(child("trailCollisionOwner"),"portraitFallback")?.visible)
@@ -11135,7 +11165,7 @@ TestCase {
 
     function test_relayLeavesPickupsReadableInCrowdedGames() {
         resizeGameWindow(390,760)
-        const game=fixtures.relayFrame(289)
+        const game=fixtures.trailFrame(289,"baton")
         const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
         const child=name=>visualChild(pane.contentItem,name)
         tryVerify(()=>!!child("relayGrip")?.visible)
@@ -11158,7 +11188,7 @@ TestCase {
     }
     function test_relayNamesStayApartWhenTheCarrierMeetsMeInACorner() {
         resizeGameWindow(390,760)
-        const game=fixtures.relayFrame(289)
+        const game=fixtures.trailFrame(289,"baton")
         const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
         const child=name=>visualChild(pane.contentItem,name)
         const carrier=game.data.token[2]
@@ -11220,14 +11250,14 @@ TestCase {
 
     function test_relayKeepsTeammatesInViewOnNarrowScreens() {
         resizeGameWindow(390,760)
-        const game=fixtures.relayFrame(24)
+        const game=fixtures.trailFrame(24,"baton")
         const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
         const child=name=>visualChild(pane.contentItem,name)
         tryVerify(()=>!!child("trailArena")?.visible)
         pane.anchors.fill=null
         pane.width=320; pane.height=568
         verify(waitForFrame(view.contentItem))
-        pane.game=fixtures.relayFrame(25)
+        pane.game=fixtures.trailFrame(25,"baton")
         verify(waitForFrame(view.contentItem))
         const tags=game.players.map((_,i)=>child("snakeName_"+i).parent)
         const bounds=t=>t.mapToItem(pane.contentItem,Qt.rect(0,0,t.width,t.height))

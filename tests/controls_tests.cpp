@@ -760,12 +760,12 @@ public slots:
         return {};
     }
 
-    Q_INVOKABLE QVariantMap relayFrame(int ticks) const {
-        // A straight run into the carrier near the lower corner on a phone.
+    Q_INVOKABLE QVariantMap trailFrame(int ticks, const QString& mode) const {
+        // This seed includes a relay collision near the lower corner on a phone.
         ChannelGame match(128);
         const auto host=channel_->ownId();
-        if (!match.start(host,"Host",0,500,{{"game","trail"},{"capacity",16},{"teams",4},
-                                           {"duration",90},{"mode","baton"}})) return {};
+        if (!match.start(host,"Host",0,500,{{"game","trail"},{"capacity",16},{"teams",16},
+                                           {"duration",90},{"mode",mode}})) return {};
         const auto lobby=match.view(host);
         const auto id=lobby["id"].toString();
         if (!match.act(id,lobby["round"].toInt(),host,"Host","launch",{},1).accepted ||

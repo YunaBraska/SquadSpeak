@@ -60,15 +60,36 @@ QPointF Arcade::Trail::wrap(QPointF p) const {
     return p;
 }
 QPointF Arcade::Trail::spawn(Arcade& a) const {
-    // Avoid overlapping glows and pickups hidden under a head, without
-    // changing the seed sequence in small matches or retrying indefinitely.
-    for (int attempt=0;; ++attempt) {
-        const QPointF point{32. + a.roll(width - 64), 37. + a.roll(height - 74)};
-        if (a.capacity<=4 || attempt==7) return point;
-        if (std::any_of(fruit.cbegin(),fruit.cend(),[&](const Fruit& f){return length(f.p-point)<55;})) continue;
-        if (std::none_of(snakes.cbegin(),snakes.cend(),[&](const Snake& s){return length(s.body.first()-point)<54;}))
-            return point;
+    // Test the same clearance for every lobby size, including a duel.
+    const auto clear = [&](QPointF p) {
+        const auto close = [&](QPointF other, int radius) {
+            const auto delta = nearby(other - p);
+            return QPointF::dotProduct(delta, delta) < radius * radius;
+        };
+        if (holder < 0 && !token.isNull() && close(token, 55)) return false;
+        for (const auto& f : fruit) if (close(f.p, 55)) return false;
+        for (const auto& s : snakes) if (close(s.body.first(), 54)) return false;
+        return true;
+    };
+    // Preserve the established draw count in smaller matches so moving a
+    // blocked pickup doesn't also move the relay baton and all later spawns.
+    const int w = width - 64, h = height - 74;
+    int x, y;
+    const int attempts = a.capacity <= 4 ? 1 : 8;
+    for (int attempt = 0; attempt < attempts; ++attempt) {
+        x = a.roll(w);
+        y = a.roll(h);
+        const QPointF point{32. + x, 37. + y};
+        if (clear(point)) return point;
     }
+    // Search from the rejected point instead of favouring one corner.
+    // Every supported size has >4 grid points per blocker. A blocker covers at most four.
+    for (int row = 0; row < h / 55; ++row)
+        for (int col = 0; col < w / 55; ++col) {
+            const QPointF p{32. + (x + col * 55) % w, 37. + (y + (row + col) * 55) % h};
+            if (clear(p)) return p;
+        }
+    Q_UNREACHABLE();
 }
 
 void Arcade::Trail::setup(Arcade& a) {
@@ -485,6 +506,24 @@ bool Arcade::Trail::tick(Arcade& a) {
             q.body.resize(std::max(4, retained));
             q.chain = 0;
         }
+    }
+    // The projected bonus area may have emptied before it becomes visible.
+    // Keep an occupied area in place. Otherwise centre it on the nearest
+    // remaining pickup once, after this tick's collections have resolved.
+    if (fruitScores && a.clock % 300 == 200) {
+        double closest = width + height;
+        QPointF target;
+        for (const auto& f : fruit) {
+            // A magnet can leave a fractional position, but both clients
+            // receive whole coordinates. Check the visible marker too.
+            const QPointF shown(int(f.p.x()), int(f.p.y()));
+            const double d = std::max(length(nearby(f.p - gold)), length(nearby(shown - gold)));
+            if (d < closest) {
+                closest = d;
+                target = shown;
+            }
+        }
+        if (closest >= 95) gold = target;
     }
     if (bounty) traces.removeIf([](const Trace& t) { return t.ttl <= 0; });
     if (territory) {
