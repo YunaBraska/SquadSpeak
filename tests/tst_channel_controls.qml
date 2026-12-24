@@ -5787,6 +5787,11 @@ TestCase {
         tryVerify(()=>studio()?.visible && studio().office.host===host)
         return studio()
     }
+    function studioFloorCanvas(scene) {
+        const canvas=scene.children.find(item=>item.painted && item.width===scene.width && item.height===scene.height)
+        verify(!!canvas)
+        return canvas
+    }
     function test_studioArtWalksAcrossGardenAndFurnishedInteriorWithoutRepaintingFloor() {
         verify(session.setLanguage("en"))
         resizeGameWindow(1180,850)
@@ -5810,8 +5815,7 @@ TestCase {
         studio=activeOffice(room)
         overview();screenshot("interior")
         const scene=child("studioScene"), actor=child("studioActor_"+channel.ownId)
-        const floor=scene.children.find(item=>item.painted && item.width===scene.width && item.height===scene.height)
-        verify(!!floor)
+        const floor=studioFloorCanvas(scene)
         const move=x=>verify(channel.officeAction(studio.office.host,{op:"move",room:studio.at,x,y:5}))
         move(3);tryCompare(actor,"x",210);wait(180)
         let paints=0,steps=0
@@ -7416,14 +7420,17 @@ TestCase {
         const brush=child("studioFloor").mapToItem(studio,30,4*48+24)
         verify(brush.x>studio.frameWidth*.25 && brush.x<studio.frameWidth*.75,"Centre the first tile, including rooms entered along an edge")
         shot("one")
+        const canvas=studioFloorCanvas(child("studioScene"))
         // Two rows beyond the threshold there is no floor, wall or build target.
         function verifyRoomEdge(width) {
             verify(waitForFrame(view.contentItem))
             const floor=child("studioFloor")
-            const edge=fixtures.renderedColor(floor,6,6*48+8)
-            const outside=fixtures.renderedColor(floor,24,6*48+8)
-            verify(Math.abs(edge.r-outside.r)+Math.abs(edge.g-outside.g)+Math.abs(edge.b-outside.b)<.24,
-                   "No detached wall below a one-tile room. Got "+edge+" beside "+outside)
+            // Sample the floor layer, not the rain and scenery visible through its gaps.
+            const ratio=floor.Screen.devicePixelRatio
+            const y=Math.round((floor.y+6*48+8)*ratio)
+            const strip=canvas.getContext("2d").getImageData(0,y,Math.round(25*ratio),1)
+            for(let i=3;i<strip.data.length;i+=4)
+                compare(strip.data[i],0,"No detached wall below a one-tile room")
             // Compare the highlight with the trim in the same frame. Daylight
             // and the moving camera can change the absolute colours between edits.
             const light=fixtures.renderedColor(floor,width*60-5,4*48+10)
