@@ -10636,9 +10636,13 @@ TestCase {
         const sheet=paper()
         sheet.painted.connect(count)
         try {
-            mouseDrag(visualChild(host.contentItem,"drawingPaper"),12,12,56,52,Qt.LeftButton)
-            tryVerify(()=>paints>0 && sheet.points.length>1 && sheet.points.length===host.game.data.strokes.length)
-            const confirmed=sheet.points.slice()
+            const artist=visualChild(host.contentItem,"drawingPaper")
+            mouseDrag(artist,12,12,56,52,Qt.LeftButton)
+            const confirmed=artist.points.slice()
+            verify(confirmed.length>1)
+            tryVerify(()=>paints>0 && sheet.points.length===confirmed.length
+                      && host.game.data.strokes.length===confirmed.length)
+            compare(sheet.points,confirmed)
             const seconds=guest.game.data.seconds
             tryVerify(()=>guest.game.data.seconds<seconds)
             const before=paints

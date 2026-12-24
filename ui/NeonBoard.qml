@@ -937,13 +937,17 @@ ArcadeBoard {
             }
         }
     }
+    component HudGuard: MouseArea {
+        anchors.fill: parent
+        MultiPointTouchArea { anchors.fill: parent; mouseEnabled: false }
+    }
     Rectangle {
         id: vitals; objectName: "neonVitals"
         anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 8
         radius: 11; color: "#dc0f1026"; border.color: root.tint[2]||"white"
         width: Math.min(186,root.width*.51); height: 86
         // Absorb touches here before they reach the aim-and-fire surface.
-        MultiPointTouchArea { anchors.fill:parent }
+        HudGuard {}
         Column {
             anchors.fill: parent; anchors.margins: 7; spacing: 3
             Row {
@@ -1012,7 +1016,7 @@ ArcadeBoard {
                 visible: root.ally(index) && index!==root.viewer
                 pane: root.pane; seat: index; width: Math.min(29,root.width*.09); height: width
                 opacity: root.pilots[index]?.[4] ? 1 : .45
-                MultiPointTouchArea { anchors.fill:parent }
+                HudGuard {}
                 SquadMark { objectName:"neonSquadMark_"+parent.index }
                 Rectangle {
                     visible:root.d.repair===index
