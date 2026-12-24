@@ -66,7 +66,9 @@ Pane {
     signal activated()
     signal closed()
     signal feedbackRequested(string kind, real pan)
-    function feedback(kind, pan=0) { feedbackRequested(kind,pan) }
+    function feedback(kind, pan=0) {
+        if (Theme.windowPresented(Window.visibility)) feedbackRequested(kind,pan)
+    }
     function elementContact(field, kind, point) {
         if (!visible || !participant || width <= 0) return
         const local = field.mapToItem(root, point.x, point.y)
@@ -106,7 +108,7 @@ Pane {
     readonly property string statusText: !game.id ? qsTranslate("GamePane", "Game unavailable")
         : game.phase === "finished" ? qsTranslate("GameCard", "%1 wins!").arg(name(game.winner))
         : game.phase === "cancelled" ? qsTranslate("GameCard", "Game ended")
-        : settingUp ? (trap < 0 ? qsTranslate("GamePane", "Trap") : qsTranslate("GamePane", "Core"))
+        : settingUp ? (trap < 0 ? qsTranslate("GamePane", "Place trap") : qsTranslate("GamePane", "Place core"))
         : game.phase === "duel" ? (!choosing || game.choice ? qsTranslate("GamePane", "Waiting for the other player")
             : (game.lastBattle || {}).effect === "tie" ? qsTranslate("GamePane", "Same element. Choose again.") : qsTranslate("GamePane", "Choose an element"))
         : myTurn ? qsTranslate("GamePane", "Your turn") : game.phase === "playing" ? qsTranslate("GamePane", "%1's turn").arg(name(game.turn)) : qsTranslate("GamePane", "Waiting for the other player")
@@ -192,6 +194,7 @@ Pane {
             else { core = cell; feedback("piece-core"); if (!act("setup", {core: core, trap: trap})) core = -1 }
         } else if (myTurn) {
             if (piece.owner === identity && ["neutral", "fire", "water", "ice"].includes(piece.kind)) {
+                if (game.arcade && !(sourceBoard || board).canStep(identity,cell)) return
                 selected = cell; feedback("piece-" + piece.kind)
             } else if ((sourceBoard || board).legal(cell)) { act("move", {from: selected, to: cell}); selected = -1 }
         }
@@ -269,7 +272,7 @@ Pane {
         }
         component GameAction: StudioButton {
             id: button
-            implicitHeight: root.height<410 && root.width<360 ? 38 : Theme.touchTarget
+            implicitHeight: gameHeader.controlSize
             implicitWidth: implicitHeight
             quiet: true
             contentItem: Glyph {
@@ -283,8 +286,17 @@ Pane {
                 border.width:button.visualFocus?2:0; border.color:root.ink
             }
         }
+        component TurnLabel: Label {
+            Layout.fillWidth:true; Layout.minimumWidth:0
+            Layout.preferredHeight:gameHeader.controlSize
+            fontSizeMode:Text.Fit; minimumPixelSize:12; verticalAlignment:Text.AlignVCenter
+            wrapMode:Text.WordWrap; maximumLineCount:2; elide:Text.ElideRight
+            textFormat:Text.PlainText
+            Accessible.name:text
+        }
         RowLayout {
             id: gameHeader
+            readonly property int controlSize:root.height<410 && root.width<360 ? 38 : Theme.touchTarget
             spacing: 2
             width: parent.width
             z: 2
@@ -300,21 +312,81 @@ Pane {
                 if (!root.game.arcade || root.game.phase!=="playing") return -1
                 const d=root.game.data || {}
                 switch (root.game.game) {
-                case "elements": return root.players.findIndex(p=>p.id===root.game.turn)
                 case "loot": return Info.lootActor(d)
                 case "forest": {
                     const offer=d.offers?.[root.me.team]
                     return d.phase==="build" && offer?.[3]<0 ? offer[0] : -1
                 }
-                case "echo": case "funken": case "relic": return d.turn ?? -1
+                case "elements": case "echo": case "funken": case "relic":
+                    return (arcade.item as ArcadePane)?.presentedTurn ?? d.turn ?? -1
                 default: return -1 // Simultaneous play or roles shown together above the board.
                 }
             }
-            Label {
-                visible: !actorRow.visible || root.width>=625
-                color: root.ink; font.bold: true
-                Layout.maximumWidth: Math.max(50,root.width*(actorRow.visible ? .33 : .55))
-                elide:Text.ElideRight; text: Info.title(root.game.arcade ? root.game.game : "elements")
+            GridLayout {
+                id: heading
+                visible: (!actorRow.visible && !elementPrompt.visible) || root.width>=625
+                Layout.fillWidth:true; Layout.minimumWidth:0
+                Layout.maximumWidth:actorRow.visible || elementPrompt.visible ? root.width*.33 : Infinity
+                // Keep both lines inside the existing toolbar. Reserve the same
+                // space as scores change so a hit never reframes the map.
+                readonly property bool stacked:progress.visible && width<Theme.fontSize(168)
+                columns:stacked ? 1 : 2
+                rowSpacing:0; columnSpacing:4
+                Label {
+                    objectName:"arcadeTitle"
+                    color:root.ink; font.bold:true
+                    Layout.fillWidth:true; Layout.minimumWidth:0
+                    Layout.preferredHeight:heading.stacked ? gameHeader.controlSize/2 : gameHeader.controlSize
+                    fontSizeMode:Text.Fit; minimumPixelSize:13
+                    verticalAlignment:Text.AlignVCenter
+                    elide:Text.ElideRight; text: Info.title(root.game.arcade ? root.game.game : "elements")
+                }
+                RowLayout {
+                    visible:progress.text.length>0
+                    spacing:4; Layout.minimumWidth:0
+                    Layout.preferredHeight:heading.stacked ? gameHeader.controlSize/2 : gameHeader.controlSize
+                    Glyph {
+                        objectName:"arcadeObjective"
+                        visible:progress.visible && (progress.squad || root.game.game==="islands")
+                        symbol:"flag";color:root.ink;Accessible.ignored:true
+                        Layout.preferredWidth:progress.font.pixelSize;Layout.preferredHeight:progress.font.pixelSize
+                    }
+                    Label {
+                        id: progress
+                        objectName:"arcadeProgress"
+                        visible:text.length>0
+                        Layout.rightMargin:4; Layout.minimumWidth:0; Layout.fillWidth:true
+                        color:root.ink; font.bold:true
+                        font.pixelSize:heading.stacked ? Math.min(17,Theme.fontSize(13)) : Theme.fontSize(root.width<440 ? 13 : 15)
+                        fontSizeMode:Text.HorizontalFit; minimumPixelSize:12
+                        textFormat:Text.PlainText
+                        readonly property bool squad:root.game.game==="neon"
+                        readonly property bool cloud:root.game.game==="cloud"
+                        readonly property int defeated:cloud ? root.game.data?.kills?.[root.localSeat] ?? 0 : 0
+                        readonly property int points:!visibleGame ? 0 : squad ?
+                            root.players.reduce((n,p)=>p.team===root.me.team?n+p.score:n,0) : (root.me.score||0)
+                        readonly property bool visibleGame:root.game.phase==="playing" &&
+                            ["cloud","storm","frontier","neon","islands"].includes(root.game.game)
+                        text:{
+                            if(!visibleGame)return ""
+                            const d=root.game.data
+                            if(squad)return d?.goal ? points+"/"+d.goal : ""
+                            if(root.game.game==="islands")return points+"/"+(d?.ports?.length||0)
+                            return cloud ? "♜ "+points+"   ⚔ "+defeated : "★ "+points
+                        }
+                        Accessible.name:cloud ? qsTranslate("ArcadePane","Damage")+" "+points+", "+
+                            qsTranslate("ArcadePane","Defeated")+" "+defeated :
+                            (squad?Info.teamName(root.game.id,root.me.team)+" ":"")+
+                            (root.game.game==="islands"?qsTranslate("ArcadePane","Islands"):
+                            qsTranslate("ArcadePane","Points"))+" "+text
+                        onPointsChanged:if(visible)scorePulse.restart()
+                        SequentialAnimation {
+                            id:scorePulse
+                            NumberAnimation {target:progress;property:"scale";to:1.13;duration:110;easing.type:Easing.OutQuad}
+                            NumberAnimation {target:progress;property:"scale";to:1;duration:230;easing.type:Easing.InOutQuad}
+                        }
+                    }
+                }
             }
             RowLayout {
                 id: actorRow
@@ -329,62 +401,30 @@ Pane {
                     Accessible.name:Info.turnLabel(root.players,root.localSeat,seat)
                     Layout.preferredWidth:root.height<410 ? 22 : 26
                     Layout.preferredHeight:Layout.preferredWidth
-                    onSeatChanged: if(seat>=0 && visible && !Theme.reducedMotion) handover.restart()
+                    onSeatChanged: if(seat>=0 && visible) handover.restart()
                     NumberAnimation {id:handover; target:actorIcon; property:"scale"; from:.72; to:1; duration:320; easing.type:Easing.OutBack}
                 }
-                Label {
+                TurnLabel {
+                    objectName:"arcadeTurnName"
                     color:actorIcon.mine ? "#ffdc76" : root.ink
-                    text:actorIcon.name; font.bold:true; textFormat:Text.PlainText
-                    Layout.fillWidth:true; Layout.minimumWidth:0; elide:Text.ElideRight
+                    text:actorIcon.name
+                    font.bold:true
                 }
             }
-            Label {
+            Image {
+                visible: elementPrompt.visible && root.settingUp
+                source: visible ? board.art(root.trap<0 ? "trap" : "core") : ""
+                sourceSize: Qt.size(96,96)
+                Layout.preferredWidth:32; Layout.preferredHeight:32; Layout.rightMargin:4
+                fillMode: Image.PreserveAspectFit
+                Accessible.ignored: true
+            }
+            TurnLabel {
+                id: elementPrompt
+                objectName:"elementsPlacement"
                 visible: !!root.game.arcade && root.game.game==="elements" && (root.game.phase==="duel" || root.game.phase==="preparing")
-                Layout.fillWidth:true; elide:Text.ElideRight; color:root.ink
-                textFormat:Text.PlainText; text:root.statusText
-            }
-            Item { visible:!actorRow.visible; Layout.fillWidth: true }
-            // The vacant turn slot in simultaneous games carries the live score.
-            // Keep the full playfield and use the same units as the result table.
-            Glyph {
-                objectName:"arcadeObjective"
-                visible:progress.visible && (progress.squad || root.game.game==="islands")
-                symbol:"flag";color:root.ink;Accessible.ignored:true
-                Layout.preferredWidth:progress.font.pixelSize;Layout.preferredHeight:progress.font.pixelSize
-            }
-            Label {
-                id: progress
-                objectName:"arcadeProgress"
-                visible:text.length>0
-                Layout.rightMargin:4; Layout.minimumWidth:implicitWidth
-                color:root.ink; font.bold:true
-                font.pixelSize:Theme.fontSize(root.width<440 ? 13 : 15)
-                textFormat:Text.PlainText
-                readonly property bool squad:root.game.game==="neon"
-                readonly property bool cloud:root.game.game==="cloud"
-                readonly property int defeated:cloud ? root.game.data?.kills?.[root.localSeat] ?? 0 : 0
-                readonly property int points:!visibleGame ? 0 : squad ?
-                    root.players.reduce((n,p)=>p.team===root.me.team?n+p.score:n,0) : (root.me.score||0)
-                readonly property bool visibleGame:root.game.phase==="playing" &&
-                    ["cloud","storm","frontier","neon","islands"].includes(root.game.game)
-                text:{
-                    if(!visibleGame)return ""
-                    const d=root.game.data
-                    if(squad)return d?.goal ? points+"/"+d.goal : ""
-                    if(root.game.game==="islands")return points+"/"+(d?.ports?.length||0)
-                    return cloud ? "♜ "+points+"   ⚔ "+defeated : "★ "+points
-                }
-                Accessible.name:cloud ? qsTranslate("ArcadePane","Damage")+" "+points+", "+
-                    qsTranslate("ArcadePane","Defeated")+" "+defeated :
-                    (squad?Info.teamName(root.game.id,root.me.team)+" ":"")+
-                    (root.game.game==="islands"?qsTranslate("ArcadePane","Islands"):
-                    qsTranslate("ArcadePane","Points"))+" "+text
-                onPointsChanged:if(visible && !Theme.reducedMotion)scorePulse.restart()
-                SequentialAnimation {
-                    id:scorePulse
-                    NumberAnimation {target:progress;property:"scale";to:1.13;duration:110;easing.type:Easing.OutQuad}
-                    NumberAnimation {target:progress;property:"scale";to:1;duration:230;easing.type:Easing.InOutQuad}
-                }
+                font.bold:root.settingUp; color:root.settingUp ? "#ffdc76" : root.ink
+                text:root.statusText
             }
             GameAction {
                 objectName: "gameRadio"
@@ -400,7 +440,7 @@ Pane {
                 iconOnly: true; flat: true
                 glyph: camera?.enlarged ? "fit" : "magnify"
                 text: camera?.enlarged ? qsTr("Fit to screen") : qsTr("Zoom in")
-                onClicked: camera.toggle()
+                onClicked: camera?.toggle()
             }
             GameAction { objectName: "gameLeave"; destructive: root.playing; text: root.playing ? qsTranslate("GameCard", "Leave") : qsTranslate("Channels", "Close"); glyph: "leave"; iconOnly: true; flat: true; onClicked: root.close() }
         }
@@ -446,6 +486,7 @@ Pane {
                             color: playerHud.highlighted ? Qt.rgba(team.r, team.g, team.b, 0.25) : "transparent"
                             border.color: playerHud.player.id ? team : root.palette.mid; border.width: playerHud.highlighted ? 3 : 1
                         }
+                        SceneMotion.TurnLight { visible: playerHud.acting }
                         SceneMotion.TurnMarker {
                             visible: playerHud.acting
                             radius: playerHud.player.id === root.identity ? width / 2 : 15
@@ -509,7 +550,7 @@ Pane {
                         if (root.game.winner !== root.identity) return
                         c.globalAlpha = Math.sin(frame * Math.PI); c.lineWidth = 3
                         for (let i = 0; i < 24; ++i) {
-                            const angle = i * Math.PI * 2 / 24, distance = Math.min(width,height) * (Theme.reducedMotion ? 0.35 : 0.15 + frame * 0.4)
+                            const angle = i * Math.PI * 2 / 24, distance = Math.min(width,height) * (0.15 + frame * 0.4)
                             const x = width / 2 + Math.cos(angle) * distance, y = height / 2 + Math.sin(angle) * distance
                             c.strokeStyle = ["#efad51", "#66bddb", "#a4d8bb"][i%3]
                             c.beginPath(); c.moveTo(x-3,y-3); c.lineTo(x+3,y+3); c.stroke()

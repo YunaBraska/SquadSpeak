@@ -13,12 +13,15 @@ ArcadeBoard {
     readonly property var atlas:{const revision=d.moves;return pane.network.funkenMap()}
     readonly property var tiles:atlas.tiles||[]
     readonly property int stock:atlas.free?.[seat]??0
-    // Each quarter of the match brings a new season, starting at a seeded one.
-    readonly property int season:(seed%4+Math.min(3,Math.floor(4*(d.moves||0)/Math.max(1,d.limit||1))))%4
+    readonly property int season:landscape.season
     property int guard:-1
+    readonly property string timing:qsTr("Guards only on new tiles")
+    function signed(value) { return (value>=0?"+":"")+value }
     property int inspectedSide:0
     readonly property var offers:d.offer||[]
-    readonly property bool mine:d.turn===seat && game.phase==="playing"
+    readonly property bool falling: effectRunning && links.settle<1
+    readonly property int presentedTurn: falling && last ? last[4] : d.turn??-1
+    readonly property bool mine:!falling && d.turn===seat && game.phase==="playing"
     readonly property int seed:Scenery.seedFor(game.id||"","funken")
     readonly property int n:pane.network.arcadeRules.funken.width
     readonly property var last:d.moves ? tiles[tiles.length-1] : null
@@ -31,7 +34,7 @@ ArcadeBoard {
             occupied[y][x]=row
             x1=Math.min(x1,x);x2=Math.max(x2,x);y1=Math.min(y1,y);y2=Math.max(y2,y)
         }
-        return {land:occupied,left:x1-1,top:y1-1,w:x2-x1+3,h:y2-y1+3}
+        return {tiles:tiles,land:occupied,left:x1-1,top:y1-1,w:x2-x1+3,h:y2-y1+3}
     }
     // One four-bit rotation mask per offer. The engine computes these once
     // per placement, locally, using the same edge checks as the host.
@@ -102,13 +105,13 @@ ArcadeBoard {
     property int lastMove:-1
     property var past:[]
     property int gain:0
-    property var previousTiles: []
+    // Keep the existing terrain texture under the single falling tile.
+    property var settled: null
     property var returns: []
     property var closures: []
     property int closedOwners:0
     function readClosures() {
-        const before=previousTiles
-        previousTiles=tiles
+        const before=settled?.tiles||[]
         closures=[];closedOwners=0;returns=[]
         if(!before.length || tiles.length!==before.length+1)return
         const trips=[],finished=new Set()
@@ -139,18 +142,27 @@ ArcadeBoard {
     function commit() {
         if(ready && play({op:"place",x:selected%n,y:Math.floor(selected/n),kind:choice,rotation:turns,guard:preview.guard}))selected=-1
     }
-    onTilesChanged: {
+    function settleTile() {
+        settled=plan
+        past=game.players.map(p=>p.score)
+    }
+    onPlanChanged: {
         if(!d.board || d.moves===lastMove)return
+        // A fast reply can interrupt a long closure. Changing the duration of a
+        // running reveal would advance its contact point into the next move.
+        arrival.stop()
+        progress=0
         // Read the new boundaries before choosing the length of the reveal.
         readClosures()
         selected=-1;turns=0;choice=0;showSpots=false
-        const scores=game.players.map(p=>p.score)
-        if(lastMove>=0 && d.moves>lastMove) {
+        if(visible && lastMove>=0 && d.moves===lastMove+1) {
             const i=d.board[d.board.length-1][4]
-            gain=scores[i]-(past[i]||0)
-            arrival.restart()
+            gain=game.players[i].score-(past[i]||0)
+            arrival.start()
+        } else {
+            settleTile()
         }
-        lastMove=d.moves;past=scores
+        lastMove=d.moves
     }
     NumberAnimation {id:arrival;target:root;property:"progress";from:0;to:1;duration:root.closures.length?1550:720}
     Rectangle {
@@ -185,9 +197,11 @@ ArcadeBoard {
             SceneCanvas {
                 id:terrain
                 readonly property int resolution:Math.min(104,Math.max(60,Math.ceil(root.unit*1.35)))
-                width:root.plan.w*resolution;height:root.plan.h*resolution
+                width:land.w*resolution;height:land.h*resolution
+                x:(land.left-root.plan.left)*root.unit
+                y:(land.top-root.plan.top)*root.unit
                 scale:root.unit/resolution;transformOrigin:Item.TopLeft
-                readonly property var land:root.plan
+                readonly property var land:root.settled||root.plan
                 readonly property bool owners:root.territory
                 readonly property int viewer:root.seat
                 onViewerChanged:requestPaint()
@@ -199,15 +213,15 @@ ArcadeBoard {
                 onHeightChanged:requestPaint()
                 onPaint:{
                     const c=getContext("2d");c.reset();c.scale(resolution/100,resolution/100)
-                    for(const row of root.tiles) {
+                    for(const row of land.tiles) {
                         c.save();c.translate((row[0]-land.left)*100,(row[1]-land.top)*100)
                         Art.shoal(c);c.restore()
                     }
-                    for(const row of root.tiles){
+                    for(const row of land.tiles){
                         c.save();c.translate((row[0]-land.left)*100,(row[1]-land.top)*100)
                         Art.landTile(c,row,land.land,root.seed+row[0]+row[1]*35,terrain.season);c.restore()
                     }
-                    for(const row of root.tiles){
+                    for(const row of land.tiles){
                         c.save();c.translate((row[0]-land.left)*100,(row[1]-land.top)*100)
                         Art.rim(c,row,land.land,owners,null,viewer);c.restore()
                     }
@@ -235,16 +249,14 @@ ArcadeBoard {
                         border.width:spot.aiming?2:0
                         border.color:"#f1d89b"
                     }
-                    contentItem:Item {
-                        Rectangle {
-                            anchors.centerIn:parent
-                            readonly property bool aligned:!!(root.rotations(spot.modelData)&(1<<root.turns))
-                            visible:!root.ready && root.inspected<0
-                            width:Math.max(5,Math.min(11,spot.width*.17));height:width;radius:2
-                            rotation:45
-                            color:aligned?"#ffedac":"transparent";border.width:1.5;border.color:"#ffedac"
-                            opacity:spot.aiming ? 0 : (root.showSpots||!root.d.moves) ? .96 : .63
-                        }
+                    contentItem:Text {
+                        readonly property bool aligned:!!(root.rotations(spot.modelData)&(1<<root.turns))
+                        visible:!root.ready && root.inspected<0
+                        text:aligned ? "+" : "↻"
+                        font.bold:true;font.pixelSize:Math.max(11,Math.min(26,spot.width*.46))
+                        horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
+                        color:"#ffedac"
+                        opacity:spot.aiming ? 0 : (root.showSpots||!root.d.moves) ? .96 : .63
                     }
                     onClicked:{root.showSpots=false;root.choose(modelData)}
                 }
@@ -275,9 +287,9 @@ ArcadeBoard {
             }
             // Paint only the newly completed regions once, then fade the result.
             Loader {
-                active:root.effectRunning && root.closures.length>0
+                active:root.effectRunning && !root.falling && root.closures.length>0
                 anchors.fill:parent
-                opacity:Theme.reducedMotion ? .82 : Math.min(1,root.progress*9,(1-root.progress)*3)
+                opacity:Math.min(1,root.progress*9,(1-root.progress)*3)
                 sourceComponent: SceneCanvas {
                     onPaint:{
                         const c=getContext("2d"),closed=new Set(root.closures)
@@ -345,7 +357,7 @@ ArcadeBoard {
             }
             // Paint one moving tile, never the full landscape during the landing.
             Loader {
-                active:!!root.last && root.effectRunning && landscape.activeScene && links.settle<1
+                active:!!root.last && root.falling && landscape.exposed
                 x:links.x;y:links.y;width:root.unit;height:width
                 sourceComponent:Item {
                     SceneMotion.GroundShadow {
@@ -353,6 +365,7 @@ ArcadeBoard {
                         elevation:width*.46*(1-links.settle)*(1-links.settle)
                     }
                     SceneCanvas {
+                        objectName:"funkenLandingTile"
                         width:parent.width;height:width*1.12
                         y:-coast.elevation
                         rotation:(root.last[4]%2?1:-1)*8*(1-links.settle)
@@ -370,9 +383,11 @@ ArcadeBoard {
             Item {
                 id:links
                 readonly property real settle:Math.min(1,root.progress*arrival.duration/270)
-                onSettleChanged:if(settle===1 && root.last && root.effectRunning)
+                onSettleChanged:if(settle===1 && root.last && root.effectRunning) {
+                    root.settleTile()
                     root.cueAt(root.gain>3 || root.closures.length ? "piece-core":"game-move",links,width/2,height/2)
-                visible:!!root.last && root.effectRunning
+                }
+                visible:!!root.last && root.effectRunning && !root.falling
                 Rectangle {
                     anchors.fill:parent; anchors.margins:2; radius:6
                     visible:!!root.last?.[8] || !!root.last?.[9]
@@ -401,18 +416,18 @@ ArcadeBoard {
                 }
             }
             Item {
-                visible:!!root.last && root.effectRunning
+                visible:!!root.last && root.effectRunning && !root.falling
                 x:((root.last?.[0]??0)-root.plan.left)*root.unit;y:((root.last?.[1]??0)-root.plan.top)*root.unit
                 width:root.unit;height:width
                 ArcadeBurst {
                     anchors.centerIn:parent
                     width:parent.width*(root.gain>0 ? 1.32 : .72);height:width
                     ink:root.gain>0 ? "#ffdf80" : "#b6ead1"
-                    progress:Theme.reducedMotion ? root.progress : Math.max(0,
+                    progress:Math.max(0,
                         (root.progress*arrival.duration-225)/(arrival.duration-225))
                 }
                 Text {
-                    anchors.horizontalCenter:parent.horizontalCenter;y:-root.progress*root.unit*.6
+                    anchors.horizontalCenter:parent.horizontalCenter;y:-(root.progress)*root.unit*.6
                     visible:root.gain!==0
                     text:(root.gain>0?"+":"")+root.gain;font.bold:true;font.pixelSize:17
                     color:"#fff7bb";style:Text.Outline;styleColor:"#202d28";opacity:Math.min(1,(1-root.progress)*3)
@@ -420,7 +435,7 @@ ArcadeBoard {
             }
         }
     }
-    ArcadeLandscape {id:landscape;scene:"funken";match:root.game.id||"";season:root.season;opacity:.72}
+    ArcadeLandscape {id:landscape;scene:"funken";match:root.game.id || ""; created:root.game.created || 0;opacity:.72}
     // Inspection replaces the hand without covering the district or resizing the map.
     Rectangle {
         id:inspector
@@ -438,9 +453,10 @@ ArcadeBoard {
             Text {
                 Layout.fillWidth:true
                 text:root.inspected<0?"":String.fromCharCode(65+root.inspected%root.n)+(Math.floor(root.inspected/root.n)+1)
-                    +"   "+(root.inspection.closed?"✓":root.inspection.terrain===9?"":"◇ "+root.inspection.open)
+                    +"   "+(root.inspection.closed?"✓":root.inspection.terrain===9?"":qsTr("Open edges")+" "+root.inspection.open)
                     +((root.inspection.leaders?.length||0)>1 ? "  =" : "")
                 color:"#f2e3b4";font.bold:true;font.pixelSize:13
+                Layout.minimumWidth:0;fontSizeMode:Text.HorizontalFit;minimumPixelSize:9;elide:Text.ElideRight
             }
             Repeater {
                 model:root.details.other?2:0
@@ -449,7 +465,7 @@ ArcadeBoard {
                     objectName:"funkenRegion_"+index
                     emblem:(index?root.details.other:root.details)?.terrain??0
                     Accessible.name:qsTr("Region")+" "+text
-                    Layout.preferredWidth:44
+                    Layout.preferredWidth:Math.min(76,Math.max(44,inspector.width*.21))
                     highlighted:root.inspectedSide===index
                     onClicked:root.inspectedSide=index
                 }
@@ -465,14 +481,21 @@ ArcadeBoard {
                 onClicked:root.inspected=-1
             }
         }
+        Text {
+            objectName:"funkenInspectRule"
+            x:10;y:47;width:parent.width-20;height:20
+            text:root.timing
+            color:"#c2dbd4";font.pixelSize:13;fontSizeMode:Text.HorizontalFit;minimumPixelSize:10
+            verticalAlignment:Text.AlignVCenter
+        }
         RowLayout {
             anchors.left:parent.left;anchors.right:parent.right
             anchors.leftMargin:12;anchors.rightMargin:12
             anchors.bottom:parent.bottom;anchors.bottomMargin:7
-            height:parent.height-54;spacing:7
+            height:parent.height-74;spacing:7
             Text {
                 Layout.fillWidth:true;visible:!root.inspection.owners
-                text:qsTr("Unclaimed");color:"#e5d5a1";font.pixelSize:13
+                text:qsTr("Unclaimed")+"  ★ 0";color:"#e5d5a1";font.pixelSize:13
                 elide:Text.ElideRight
             }
             Grid {
@@ -516,7 +539,7 @@ ArcadeBoard {
         }
     }
     Repeater {
-        model:root.effectRunning && !Theme.reducedMotion && root.progress>=.38 ? root.returns : []
+        model:root.effectRunning && root.progress>=.38 ? root.returns : []
         SceneMotion.Handoff {
             id: returning
             required property var modelData
@@ -551,11 +574,10 @@ ArcadeBoard {
             Art.tile(c,terrainId,mask,root.d.turn||0,terrainId*713)
         }
     }
-    // One score strip. Names and contracts share its second line on narrow screens.
+    // A second line is only needed when the portraits no longer fit.
     Rectangle {
         id:hud
-        readonly property bool compact:root.width<680
-        readonly property bool twoRows:root.width<63*root.arcade.players.length+(compact?240:262)
+        readonly property bool twoRows:root.width<63*root.arcade.players.length+120
         width:parent.width;height:twoRows?78:50
         color:"#e3203b42"
         ColumnLayout {
@@ -574,6 +596,7 @@ ArcadeBoard {
                             id:entry
                             required property int index
                             readonly property var player:root.arcade.players[index]||({})
+                            readonly property int points:root.past[index]??0
                             readonly property color tint:Info.playerColor(index)
                             width:hud.twoRows?Math.min(61,Math.floor((root.width-12)/Math.max(1,root.arcade.players.length))-2):61
                             height:hud.twoRows?42:36
@@ -585,7 +608,7 @@ ArcadeBoard {
                             Rectangle {
                                 objectName:"funkenMajority_"+entry.index
                                 visible:root.effectRunning && !!(root.closedOwners & (1<<entry.index)) &&
-                                    (Theme.reducedMotion || root.progress>.2)
+                                    !root.falling && (root.progress>.2)
                                 anchors.fill:parent;radius:7;color:Qt.alpha(entry.tint,.2)
                                 border.width:2;border.color:entry.tint
                             }
@@ -594,24 +617,24 @@ ArcadeBoard {
                                 objectName:"funkenGain_"+entry.index
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 y:hud.height+4; font.pixelSize:14
-                                value:entry.player.score??0
+                                value:entry.points
                             }
                             ArcadeAvatar {
                                 focusBoard:root;pane:root.pane;seat:entry.index
-                                turnMarker:root.game.phase==="playing" && root.d.turn===entry.index
+                                turnMarker:root.game.phase==="playing" && root.presentedTurn===entry.index
                                 width:21;height:21
                                 x:hud.twoRows?(entry.width-width)/2:5;y:hud.twoRows?3:7
                             }
                             Text {
                                 objectName:"funkenScore_"+entry.index
-                                text:entry.player.score||0
+                                text:entry.points
                                 color:entry.tint;font.bold:true;font.pixelSize:11
                                 x:hud.twoRows?0:29;y:hud.twoRows?27:0
                                 height:hud.twoRows?15:entry.height;width:hud.twoRows?entry.width:entry.width-29
                                 horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
                             }
                             Accessible.role:Accessible.StaticText
-                            Accessible.name:(entry.player.name||"")+" · "+(entry.player.score||0)
+                            Accessible.name:(entry.player.name||"")+" · "+entry.points
                         }
                     }
                 }
@@ -622,32 +645,17 @@ ArcadeBoard {
                     Text {text:(root.d.moves||0)+"/"+(root.d.limit||0);color:"#d4d7b8";font.pixelSize:11}
                 }
                 TerritoryToggle {visible:!hud.twoRows}
-                Contracts {visible:!hud.twoRows}
             }
             RowLayout {
                 visible:hud.twoRows;Layout.fillWidth:true;spacing:5
                 TerritoryToggle {}
                 Item {Layout.fillWidth:true}
                 Text {text:(root.d.moves||0)+"/"+(root.d.limit||0);color:"#d4d7b8";font.pixelSize:10}
-                Contracts {}
             }
             Rectangle {
                 Layout.fillWidth:true;Layout.preferredHeight:2;radius:1;color:"#546863"
                 Rectangle {width:parent.width*Math.min(1,(root.d.moves||0)/Math.max(1,root.d.limit||1));height:parent.height;radius:1;color:"#cbb77d"}
             }
-        }
-    }
-    component Contracts:Row {
-        spacing:3
-        Glyph {
-            anchors.verticalCenter:parent.verticalCenter
-            symbol:"arcade-bounty";color:"#e5d5a1";width:13;height:width
-            description:Info.variantName("bounty")
-        }
-        Text {text:"3·2·2";color:"#e5d5a1";font.pixelSize:hud.twoRows?11:12;anchors.verticalCenter:parent.verticalCenter}
-        Repeater {
-            model:root.d.contracts||[]
-            TileImage {required property int modelData;terrainId:modelData;mask:10;width:hud.twoRows?23:hud.compact?22:29;height:width}
         }
     }
     component TerritoryToggle:Button {
@@ -679,17 +687,41 @@ ArcadeBoard {
     component FeatureButton:TileButton {
         id:feature
         required property int emblem
-        text:emblem<0?qsTr("Keep guard"):Art.symbols[emblem]
-        contentItem:Item {
-            Loader {
-                anchors.centerIn:parent;active:feature.visible && feature.emblem>=0
-                width:32;height:32
-                sourceComponent:TileImage {terrainId:feature.emblem;mask:3}
+        property int option:-1
+        readonly property string caption:emblem<0 ? qsTr("Keep guard") :
+            emblem===5 ? qsTr("Road") : emblem===6 ? qsTr("River") :
+            emblem===4 ? qsTr("Village") : emblem===3 ? qsTr("Farm") : qsTr("Place guard")
+        readonly property int deferred:option>=0 && enabled && root.ready ? root.preview.deferred[option] : 0
+        readonly property string change:option<0 || !enabled || !root.ready ? "" :
+            deferred ? "⌛ "+deferred : root.signed(root.preview.choices[option])
+        text:caption+" "+change
+        contentItem:Column {
+            spacing:1
+            topPadding:Math.max(0,(height-38)/2)
+            Text {
+                width:parent.width-4;x:2;height:15
+                text:feature.caption;font.pixelSize:12;font.bold:true
+                fontSizeMode:Text.HorizontalFit;minimumPixelSize:9;elide:Text.ElideRight
+                horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
+                color:feature.enabled ? "#e5f4ea" : "#b2bebf"
             }
             Row {
-                visible:feature.emblem<0;anchors.centerIn:parent;spacing:2
-                Pawn {seat:root.seat;width:17;anchors.verticalCenter:parent.verticalCenter}
-                Text {text:"↶";font.pixelSize:20;color:"#ffe69c";anchors.verticalCenter:parent.verticalCenter}
+                anchors.horizontalCenter:parent.horizontalCenter
+                spacing:3
+                Loader {
+                    active:feature.visible && feature.emblem>=0
+                    width:active?20:0;height:20
+                    sourceComponent:TileImage {terrainId:feature.emblem;mask:10}
+                    opacity:feature.enabled?1:.45
+                }
+                Pawn {visible:feature.emblem<0;seat:root.seat;width:15;anchors.verticalCenter:parent.verticalCenter}
+                Glyph {visible:!feature.enabled;symbol:"lock";width:16;height:16;color:"white"}
+                Text {
+                    visible:text.length>0;text:feature.change
+                    anchors.verticalCenter:parent.verticalCenter
+                    font.pixelSize:feature.width<59?11:14;font.bold:true
+                    color:feature.highlighted?"#fff1a8":"#d6ece6"
+                }
             }
         }
     }
@@ -702,20 +734,32 @@ ArcadeBoard {
         // Leave the board most of the height in a short landscape window.
         readonly property int edge:beside ? 53 :
             Math.floor(Math.max(53,Math.min(96,(root.height-hud.height)*.17,(width-144)/3)))
-        height:edge+56
+        height:edge+79
         width:beside ? Math.min(268,root.width*.5) : Math.min(456,root.width)
         x:beside ? root.width-width : (root.width-width)/2
         y:beside ? (root.height+hud.height-height)/2 : root.height-height
         color:"#ee203b42";radius:beside || width<root.width ? 10 : 0
         RowLayout {
-            x:5;y:3;height:44;width:parent.width-10;spacing:controls.width<320 ? 2 : 5
-            Pawn {visible:!controls.tight;seat:root.seat;Layout.preferredWidth:23;Layout.preferredHeight:30}
+            x:9;y:3;height:22;width:parent.width-18;spacing:6
+            Pawn {visible:!controls.tight;seat:root.seat;Layout.preferredWidth:16;Layout.preferredHeight:19}
             Text {
                 objectName:"funkenStock"
                 readonly property int back:root.ready ? root.preview.returned : 0
                 text:back ? root.stock+"  ↩"+back : root.stock+"/5"
                 color:back ? "#98ffd4" : "#ffe9af";font.bold:true;font.pixelSize:14
             }
+            Text {
+                objectName:"funkenGuardRule"
+                Layout.fillWidth:true;Layout.minimumWidth:0
+                text:root.ready && !root.preview.allowed ?
+                    (root.stock ? qsTr("Region occupied") : qsTr("All guards in use")) :
+                    root.ready && root.preview.deferred.some(v=>v>0) ? "⌛ "+qsTr("At game end") : root.timing
+                color:"#f2e3b4";font.bold:true;font.pixelSize:13
+                fontSizeMode:Text.HorizontalFit;minimumPixelSize:10
+            }
+        }
+        RowLayout {
+            x:5;y:26;height:44;width:parent.width-10;spacing:controls.width<320 ? 2 : 5
             TileButton {
                 objectName:"funkenTip"
                 visible:root.mine && !root.ready && !!root.atlas.tip?.length
@@ -730,17 +774,17 @@ ArcadeBoard {
             Text {
                 visible: root.mine && !root.ready
                 Layout.fillWidth:true; Layout.minimumWidth:0
-                text: "▦   →   ◆"; horizontalAlignment:Text.AlignHCenter
+                text: "▦   →   +"; horizontalAlignment:Text.AlignHCenter
                 color:"#ffe7a0";font.pixelSize:17;font.bold:true
             }
             Text {
                 objectName:"funkenDistrictValue"
                 visible:root.ready
-                Layout.fillWidth:true;Layout.minimumWidth:0
-                text:visible ? "★ "+root.preview.region+"   "+(root.preview.closed?"✓":"◇ "+root.preview.open) : ""
-                font.bold:true;font.pixelSize:15;fontSizeMode:Text.HorizontalFit;minimumPixelSize:10
+                Layout.fillWidth:true;Layout.minimumWidth:Math.min(92,controls.width*.28)
+                text:visible ? qsTr("Region")+" ★ "+root.preview.region+"\n"+(root.preview.closed?"✓":qsTr("Open edges")+" "+root.preview.open) : ""
+                font.bold:true;font.pixelSize:13;fontSizeMode:Text.HorizontalFit;minimumPixelSize:9
                 horizontalAlignment:Text.AlignHCenter;color:"#ffe7a0"
-                Accessible.name:qsTr("Region")+" "+text
+                Accessible.name:text
             }
             Item {visible:!root.mine; Layout.fillWidth:true}
             Repeater {
@@ -748,18 +792,20 @@ ArcadeBoard {
                 FeatureButton {
                     required property int index
                     objectName:"funkenGuard_"+index
-                    visible:root.ready && (!index || !!(root.preview.allowed&index))
-                    enabled:visible
+                    option:index
+                    visible:root.ready
+                    enabled:visible && (!index || !!(root.preview.allowed&index))
                     highlighted:root.preview.guard===index
-                    Layout.preferredWidth:Math.min(78,Math.max(44,(controls.width-162)/3))
+                    Layout.preferredWidth:Math.max(44,Math.min(98,(controls.width-132)/(root.card[1]?3:2))+(index===0 ? 14 : 0))
                     emblem:index===0?-1:index===1?root.card[0]:root.card[0]===5?4:3
-                    Accessible.name:index===0?text:qsTr("Place guard")+" "+text
+                    Accessible.name:enabled ? text : caption+" "+(root.stock?qsTr("Region occupied"):qsTr("All guards in use"))
+                    Accessible.checkable:true;Accessible.checked:highlighted
                     onClicked:root.guard=index
                 }
             }
         }
         RowLayout {
-            anchors.fill:parent;anchors.margins:4;anchors.topMargin:52;spacing:controls.tight ? 2 : 4
+            anchors.fill:parent;anchors.margins:4;anchors.topMargin:75;spacing:controls.tight ? 2 : 4
             Repeater {
                 model:root.offers.length
                 TileButton {
@@ -789,11 +835,6 @@ ArcadeBoard {
                                 radius:5;color:"transparent";border.width:offer.highlighted ? 3 : 1
                                 border.color:offer.highlighted ? "#ffdf80" : "#c2eeff"
                             }
-                            Glyph {
-                                anchors.right:parent.right;anchors.bottom:parent.bottom
-                                visible:root.d.contracts?.includes(offer.pair[0])??false
-                                symbol:"arcade-bounty";color:"#fff5ae"; width:16;height:16
-                            }
                         }
                     }
                 }
@@ -812,8 +853,21 @@ ArcadeBoard {
             TileButton {
                 objectName:"funkenPlace";visible:root.ready; enabled:visible; highlighted:visible
                 Layout.preferredWidth:Math.min(88,controls.width*.234)
-                text:root.preview.points?"✓ "+(root.preview.points>0?"+":"")+root.preview.points:"✓"
-                Accessible.name:qsTranslate("Channels","Confirm")+" "+text
+                id:confirm
+                readonly property string actionLabel:root.preview.guard?qsTr("Place guard"):qsTr("Keep guard")
+                text:root.preview.points ? "✓ "+root.signed(root.preview.points) : "✓"
+                Accessible.name:qsTranslate("Channels","Confirm")+" "+actionLabel+" "+text
+                contentItem:Column {
+                    topPadding:Math.max(0,(height-41)/2)
+                    Text {
+                        width:parent.width;text:confirm.text;font.bold:true;color:"#ffe69c";font.pixelSize:17
+                        horizontalAlignment:Text.AlignHCenter
+                    }
+                    Text {
+                        width:parent.width;text:confirm.actionLabel;font.pixelSize:12;color:"#ffe9bf"
+                        fontSizeMode:Text.HorizontalFit;minimumPixelSize:9;horizontalAlignment:Text.AlignHCenter
+                    }
+                }
                 onClicked:root.commit()
             }
         }

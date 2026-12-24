@@ -17,6 +17,7 @@ Item {
     property bool settingUp: false
     property int selected: -1
     property bool myTurn: false
+    property real lightPulse: 1
     property bool choosing: false
     property var previous: ({})
     property var motion: ({})
@@ -26,11 +27,17 @@ Item {
     readonly property int columnsCount: game.width || 7
     readonly property int cellCount: columnsCount === 7 ? 42 : columnsCount*columnsCount
     readonly property real tileSize: width / columnsCount
-    function ally(id) {
-        if (!id) return false
-        if (id===identity) return true
+    function reachable(owner,from,to) {
+        const target=game.board?.[to]
+        if(!target || target.void || target.owner===owner ||
+           Math.abs(to%columnsCount-from%columnsCount)+Math.abs(Math.floor(to/columnsCount)-Math.floor(from/columnsCount))!==1) return false
+        if(!target.owner || !game.arcade) return true
         const players=game.players || []
-        return !!game.arcade && (players.find(p=>p.id===identity)||{}).team === (players.find(p=>p.id===id)||{}).team
+        return players.find(p=>p.id===owner)?.team!==players.find(p=>p.id===target.owner)?.team
+    }
+    function canStep(owner,from) {
+        return reachable(owner,from,from-columnsCount) || reachable(owner,from,from+columnsCount) ||
+               reachable(owner,from,from-1) || reachable(owner,from,from+1)
     }
     readonly property var duel: game.duel || ({})
     readonly property var fighter: ((game.board || [])[duel.from] || {}).owner === identity ? duel.from : duel.to
@@ -63,8 +70,7 @@ Item {
             : kind === "trap" ? qsTranslate("GamePane", "Trap") : kind === "neutral" ? qsTranslate("GamePane", "Neutral") : qsTranslate("GamePane", "Unknown")
     }
     function legal(cell) {
-        return selected >= 0 && myTurn && !ally(((game.board || [])[cell] || {}).owner) && !((game.board || [])[cell] || {}).void
-            && Math.abs(cell % columnsCount - selected % columnsCount) + Math.abs(Math.floor(cell / columnsCount) - Math.floor(selected / columnsCount)) === 1
+        return selected>=0 && myTurn && reachable(identity,selected,cell)
     }
     onGameChanged: {
         const before = previous
@@ -101,14 +107,19 @@ Item {
         visible: root.columnsCount>7 || root.inArcade
         radius: 6
         SceneCanvas {
-            anchors.fill: parent
+            // Zoom the static stonework as a single texture. Keep hit targets
+            // and fighters at screen resolution, even at maximum zoom.
+            width: root.columnsCount>7 ? root.columnsCount*40 : root.width
+            height: root.columnsCount>7 ? width : root.height
+            scale: width>0 ? root.width/width : 1
+            transformOrigin: Item.TopLeft
             readonly property string matchId: root.game.id || ""
             onMatchIdChanged: requestPaint()
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
             onPaint: {
                 const c=getContext("2d"); c.reset()
-                const n=root.columnsCount, t=root.tileSize
+                const n=root.columnsCount, t=width/n
                 if(root.inArcade && t>0) {
                     c.save();c.scale(t,t)
                     Scenery.paving(c,n,root.cellCount/n,false,false,root.game.board)
@@ -175,13 +186,23 @@ Item {
                 readonly property string kind: root.settingUp && own ? (cell === root.trap ? "trap" : cell === root.core ? "core"
                     : candidate && (hovered || activeFocus) ? placement : "neutral") : piece.kind || ""
                 readonly property bool fighting: root.game.phase === "duel" && (cell === root.duel.from || cell === root.duel.to)
+                // Only use what this client can see. A hidden enemy never gives
+                // away a trap or core through the absence of a highlight.
+                readonly property bool lit: {
+                    if(!root.inArcade || !piece.owner || root.effectRunning || !root.game.connected) return false
+                    if(root.settingUp) return candidate
+                    if(root.game.phase==="duel") return root.choosing && root.fighter===cell
+                    return root.game.phase==="playing" && piece.owner===root.game.turn &&
+                        kind!=="trap" && kind!=="core" && (root.selected<0 || root.selected===cell) &&
+                        root.canStep(piece.owner,cell)
+                }
                 readonly property bool hiddenForMotion: root.effectRunning && (cell === root.motion.from || cell === root.motion.to)
                 objectName: "gameCell_" + cell
                 z: root.selected===cell ? 2 : 0
                 width: root.tileSize; height: width; padding: root.inArcade ? 0 : 2; hoverEnabled: true
                 enabled: !piece.void && !!root.game.connected && !root.effectRunning && (root.settingUp ? candidate : root.myTurn)
                 opacity: piece.void ? 0 : root.game.phase==="duel" && !fighting ? 0.46 : 1
-                Behavior on opacity { NumberAnimation { duration: Theme.reducedMotion ? 0 : 140 } }
+                Behavior on opacity { NumberAnimation { duration: 140 } }
                 Accessible.name: String.fromCharCode(65 + cell % root.columnsCount) + (Math.floor(cell / root.columnsCount) + 1) + ": "
                     + (piece.owner ? ((root.game.players || []).find(p => p.id === piece.owner) || {}).name + ", " + root.label(kind) : qsTranslate("GamePane", "Empty"))
                 onClicked: root.cellPicked(cell)
@@ -199,57 +220,100 @@ Item {
                         root.selected === cellButton.cell || cellButton.activeFocus || (cellButton.candidate && cellButton.hovered) ?
                         (root.inArcade ? "#ffd872" : Theme.accent) : root.inArcade ? "transparent" : Qt.rgba(0,0,0,.13)
                     border.width: root.selected === cellButton.cell || cellButton.fighting || (cellButton.candidate && cellButton.hovered) ? 3 : 1
-                    Rectangle {
-                        visible: root.inArcade && !root.effectRunning && !cellButton.fighting &&
-                                 (root.motion.from===cellButton.cell || root.motion.to===cellButton.cell)
-                        anchors.fill: parent; anchors.margins: 1; radius: parent.radius
-                        color: root.motion.to===cellButton.cell ? "#3dffdc80" : "#1cffdc80"
-                        border.color:"#e1ffdc80"; border.width:1.5
-                    }
-                    Text {
-                        visible: root.legal(cellButton.cell) && !!cellButton.piece.owner
-                        anchors.right: parent.right; anchors.top: parent.top
-                        color:"#ffae58"; text:"⚔"; style: Text.Outline; styleColor:"#4c1721"
-                        font.bold:true; font.pixelSize:Math.max(11,root.tileSize*.44)
-                        z: 5
-                    }
-                    Rectangle { anchors.centerIn: parent; width: Math.max(8,root.tileSize*.27); height: width; radius: width/2; visible: root.legal(cellButton.cell) && !cellButton.piece.owner; color: root.inArcade ? "#ffe39b" : Theme.accent; border.color:"#683922" }
                 }
-                contentItem: Item {
-                    opacity: cellButton.hiddenForMotion ? 0 : root.highlightedSeat>=0 && cellButton.seat!==root.highlightedSeat ? .30 : 1
-                    Rectangle {
-                        objectName: "gameTeam_" + cellButton.cell
-                        anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.80
-                        width: parent.width * (root.inArcade ? .94 : .76); height: parent.height * (root.inArcade ? .20 : .17)
-                        radius: cellButton.own ? height / 2 : 2
-                        color: root.inArcade ? cellButton.ink : cellButton.own ? root.selfColor : root.opponentColor
-                        border.color: root.inArcade ? Info.color(root.game.sides?.[cellButton.seat] ?? 0) : Qt.darker(color, 1.4)
-                        border.width: root.inArcade ? Math.min(1.6,height*.24) : 1
-                        visible: !!cellButton.kind
-                    }
-                    Rectangle {
-                        objectName:"ownPiece_"+cellButton.cell
-                        visible:root.inArcade && cellButton.own
-                        anchors.left:parent.left; anchors.bottom:parent.bottom; anchors.margins:width*.25
-                        z:1; width:Math.max(4,parent.width*.19); height:width; rotation:45
-                        color:"white"; border.color:"#142138"; border.width:1
-                    }
-                    PieceArt {
-                        objectName: "gamePiece_" + cellButton.cell
-                        anchors.fill: parent; anchors.bottomMargin: root.inArcade ? parent.height*.1 : 0
-                        source: cellButton.kind ? root.art(cellButton.kind) : ""
-                        rotation: {
-                            if(!cellButton.fighting)return 0
-                            const dir=cellButton.cell===root.duel.from ? 1 : -1
-                            const dx=duelPath.to.x-duelPath.from.x
-                            return dir*(dx===0 ? (duelPath.to.y>duelPath.from.y?1:-1) : Math.sign(dx))*12
+                contentItem: Loader {
+                    active: !!cellButton.kind
+                    sourceComponent: Item {
+                        opacity: cellButton.hiddenForMotion ? 0 : root.highlightedSeat>=0 && cellButton.seat!==root.highlightedSeat ? .30 : 1
+                        Rectangle {
+                            objectName: "gameTeam_" + cellButton.cell
+                            anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.80
+                            width: parent.width * (root.inArcade ? .94 : .76); height: parent.height * (root.inArcade ? .20 : .17)
+                            radius: cellButton.own ? height / 2 : Math.min(2,height*.22)
+                            color: root.inArcade ? cellButton.ink : cellButton.own ? root.selfColor : root.opponentColor
+                            border.color: root.inArcade ? Info.color(root.game.sides?.[cellButton.seat] ?? 0) : Qt.darker(color, 1.4)
+                            border.width: root.inArcade ? Math.min(1.6,height*.24) : 1
                         }
-                        Behavior on rotation { NumberAnimation {duration: Theme.reducedMotion ? 0 : 195} }
-                        scale: root.selected===cellButton.cell ? 1.32 : cellButton.candidate && cellButton.hovered ? 1.12 : 1
-                        Behavior on scale { NumberAnimation { duration: Theme.reducedMotion ? 0 : 100 } }
+                        Loader {
+                            active:cellButton.lit
+                            anchors.centerIn:fighter
+                            width:96;height:width
+                            scale:fighter.scale*parent.width*1.35/width
+                            z:-1
+                            sourceComponent:SceneCanvas {
+                                objectName:"fighterGlow_"+cellButton.cell
+                                opacity:root.lightPulse
+                                readonly property bool ready:fighter.status===Image.Ready
+                                onReadyChanged:if(ready)requestPaint()
+                                onPaint:{
+                                    const c=getContext("2d");c.reset()
+                                    // Reuse the visible sprite as a mask. Only opacity pulses.
+                                    if(ready) {
+                                        c.drawImage(fighter,10,10,76,76)
+                                        c.globalCompositeOperation="source-in"
+                                        c.fillStyle="#ffed97";c.fillRect(0,0,96,96)
+                                        c.globalCompositeOperation="source-over"
+                                    }
+                                    Scenery.glow(c,48,48,48,47,"#ffbf35",1)
+                                    Scenery.glow(c,48,65,47,24,"#fff4aa",1)
+                                }
+                            }
+                        }
+                        PieceArt {
+                            id:fighter
+                            objectName: "gamePiece_" + cellButton.cell
+                            anchors.fill: parent; anchors.bottomMargin: root.inArcade ? parent.height*.1 : 0
+                            source: root.art(cellButton.kind)
+                            rotation: {
+                                if(!cellButton.fighting)return 0
+                                const dir=cellButton.cell===root.duel.from ? 1 : -1
+                                const dx=duelPath.to.x-duelPath.from.x
+                                return dir*(dx===0 ? (duelPath.to.y>duelPath.from.y?1:-1) : Math.sign(dx))*12
+                            }
+                            Behavior on rotation { NumberAnimation {duration: 195} }
+                            scale: root.selected===cellButton.cell ? 1.32 : cellButton.candidate && cellButton.hovered ? 1.12 : 1
+                            Behavior on scale { NumberAnimation { duration: 100 } }
+                        }
                     }
                 }
             }
+        }
+    }
+    // At most four destinations, even on the 23-by-23 board. Keep the
+    // markers above the piece art and use the same squares as input.
+    Repeater {
+        model: root.selected>=0 ? 4 : 0
+        Rectangle {
+            id: marker
+            required property int index
+            readonly property int cell: root.selected + [-1,1,-root.columnsCount,root.columnsCount][index]
+            readonly property bool attack: !!root.game.board?.[cell]?.owner
+            readonly property point pos: root.point(cell)
+            visible: root.legal(cell)
+            objectName: visible ? (attack ? "elementsAttack_" : "elementsStep_")+cell : ""
+            width: attack ? Math.min(root.tileSize,Math.max(18,root.tileSize*.45)) : Math.max(7,root.tileSize*.27)
+            height: width; radius: width/2
+            x: pos.x+(root.tileSize-width)*(attack ? 1 : .5)
+            y: pos.y+(attack ? 0 : (root.tileSize-height)/2)
+            color: attack ? "#8f222e" : root.inArcade ? "#ffe39b" : Theme.accent
+            border.color: attack ? "#ffdc8c" : "#683922"; border.width: attack ? 1.5 : 1
+            Text {
+                anchors.centerIn: parent
+                visible: marker.attack; text: "⚔"; color:"#fff4d8"
+                font.bold:true; font.pixelSize:Math.round(marker.width*.78)
+                Accessible.ignored:true
+            }
+        }
+    }
+    Repeater {
+        model: root.inArcade && direction.visible ? 2 : 0
+        Rectangle {
+            required property int index
+            readonly property point pos: root.point(index ? root.motion.to : root.motion.from)
+            x: pos.x+1; y: pos.y+1
+            width: Math.max(0,root.tileSize-2); height:width; radius:Math.min(8,width*.12)
+            color: index ? "#3dffdc80" : "#1cffdc80"
+            border.color:"#e1ffdc80"; border.width:1.5
         }
     }
     SceneMotion.Trace {
@@ -266,8 +330,9 @@ Item {
         opacity: .8
     }
     Item {
+        id: direction
         objectName:"lastMoveDirection"
-        visible: !root.effectRunning && !duelPath.preview && root.motion.from>=0 && root.motion.to>=0
+        visible: root.selected<0 && !root.effectRunning && !duelPath.preview && root.motion.from>=0 && root.motion.to>=0
                  && root.motion.from!==root.motion.to
         readonly property point start:duelPath.center(root.motion.from)
         readonly property point end:duelPath.center(root.motion.to)
@@ -287,9 +352,36 @@ Item {
             }
         }
     }
+    // Both outcomes vacate the attacker's starting square. Keep the fallen
+    // piece there as a crossed-out token without covering the survivor.
+    Rectangle {
+        id: loss
+        objectName:"battleLoss"
+        visible: root.inArcade && encounter.fight && !!root.motion.winner &&
+                 (direction.visible || (encounter.struck && encounter.impact>.5))
+        readonly property string kind: visible ? (encounter.attackerWins ? root.motion.defence : root.motion.attack) : ""
+        readonly property int seat: visible ? root.game.players.findIndex(p=>
+            p.id===(encounter.attackerWins ? root.motion.defender : root.motion.attacker)) : -1
+        width:Math.min(46,root.tileSize*.67); height:width; radius:width/2
+        x:encounter.start.x+(root.tileSize-width)/2-encounter.dx*.13
+        y:encounter.start.y+(root.tileSize-width)/2-encounter.dy*.13
+        color:"#152034"; border.width:Math.max(1,width*.08); border.color:Info.playerColor(seat)
+        z:5
+        opacity:Math.min(1,Math.max(0,(encounter.impact-.5)*5))
+        Accessible.role:Accessible.Graphic
+        Accessible.name:visible ? [root.game.players[seat]?.name,root.label(kind),qsTranslate("ArcadePane","Defeated")].join(" · ") : ""
+        PieceArt {
+            anchors.centerIn:parent; width:parent.width*.8; height:width
+            source:loss.visible ? root.art(loss.kind) : ""
+        }
+        Rectangle {
+            anchors.centerIn:parent; width:parent.width; height:Math.max(3,width*.14)
+            radius:height/2; rotation:-45; color:"#ff6a6d"; border.color:"#511327"
+        }
+    }
     Rectangle {
         objectName:"battleSurvivor"
-        visible: !root.effectRunning && !!root.motion.winner && !!root.motion.battle && !root.motion.pending
+        visible: direction.visible && !!root.motion.winner && !!root.motion.battle && !root.motion.pending
         x:encounter.end.x+1; y:encounter.end.y+1
         width:Math.max(0,root.tileSize-2); height:width; radius:width*.15
         color:"transparent"; border.width:Math.max(1.5,Math.min(3,width*.045)); border.color:encounter.ink
@@ -325,26 +417,25 @@ Item {
             const p=Math.max(0,Math.min(1,t))
             return p*p*(3-2*p)
         }
-        readonly property real brace: fight && !Theme.reducedMotion ? Math.sin(Math.PI*Math.min(1,root.progress/.34)) : 0
-        readonly property real strike: fight && !Theme.reducedMotion ? smooth((root.progress-.27)/.18)*(1-smooth(impact*2.35)) : 0
+        readonly property real brace: fight ? Math.sin(Math.PI*Math.min(1,root.progress/.34)) : 0
+        readonly property real strike: fight ? smooth((root.progress-.27)/.18)*(1-smooth(impact*2.35)) : 0
         readonly property real fall: smooth(impact*1.75)
-        readonly property real advance: Theme.reducedMotion ? (root.progress>.76 ? 1 : 0)
-            : !root.motion.battle ? smooth(root.progress)
+        readonly property real advance: !root.motion.battle ? smooth(root.progress)
             : fight && attackerWins ? smooth((impact-.32)/.64) : 0
-        readonly property real emphasis: Theme.reducedMotion || !fight ? 0 : smooth(root.progress*5)*(1-smooth(impact))
+        readonly property real emphasis: !fight ? 0 : smooth(root.progress*5)*(1-smooth(impact))
         Rectangle {
             anchors.fill:parent; color:"#0c0c25"
-            opacity:encounter.fight ? (Theme.reducedMotion ? .24 : .48*encounter.emphasis) : 0
+            opacity:encounter.fight ? .48*encounter.emphasis : 0
         }
         component Combatant: Item {
             id: actor
             required property bool attacking
             readonly property bool falls: encounter.fight && attacking!==encounter.attackerWins
-            readonly property real shove: Theme.reducedMotion ? 0 :
+            readonly property real shove:
                 (attacking ? .115 : -.065)*encounter.strike + (attacking ? -.11 : .065)*encounter.brace +
                 (falls ? (attacking ? -.24 : .24)*encounter.fall : 0)
             readonly property real at: (attacking ? encounter.advance : 1) + shove
-            readonly property real lift: Theme.reducedMotion ? 0 : root.tileSize*(attacking ?
+            readonly property real lift: root.tileSize*(attacking ?
                 .17*Math.sin(Math.PI*encounter.advance) + .075*encounter.strike : .065*encounter.brace)
             readonly property real lean: encounter.dx ? Math.sign(encounter.dx) : (encounter.start.x<root.width/2 ? 1 : -1)
             width:root.tileSize; height:width
@@ -360,12 +451,12 @@ Item {
             PieceArt {
                 width:actor.width; height:width; y:-actor.lift
                 source:visible ? root.art(actor.attacking ? root.motion.attack : root.motion.defence) : ""
-                scale:1+.1*encounter.emphasis-.15*encounter.strike-(actor.falls && !Theme.reducedMotion ? .32*encounter.fall : 0)
-                rotation:Theme.reducedMotion ? 0 : actor.lean*(actor.attacking ? 1 : -1)*
+                scale:1+.1*encounter.emphasis-.15*encounter.strike-(actor.falls ? .32*encounter.fall : 0)
+                rotation:actor.lean*(actor.attacking ? 1 : -1)*
                     (13*encounter.strike-10*encounter.brace+(actor.falls ? -34*encounter.fall : 6*Math.sin(Math.PI*encounter.advance)))
                 transform: Scale {
                     origin.x:actor.width/2; origin.y:actor.height
-                    yScale:Theme.reducedMotion ? 1 : 1-.10*encounter.brace -
+                    yScale:1-.10*encounter.brace -
                         (actor.falls && root.motion.effect==="melt" ? .75*encounter.fall : 0)
                 }
             }
@@ -373,7 +464,7 @@ Item {
         Combatant { attacking:true }
         Combatant { attacking:false; visible:!!root.motion.battle }
         ArcadeBurst {
-            visible:encounter.struck && !Theme.reducedMotion
+            visible:encounter.struck
             width:root.tileSize*1.72; height:width; z:3
             x:encounter.contact.x-width/2; y:encounter.contact.y-height/2
             progress:encounter.impact; ink:encounter.ink
@@ -382,7 +473,7 @@ Item {
             // The halo and the longest droplet fit inside 1.2 tiles of the hit.
             width:Math.ceil(root.tileSize*2.4);height:width
             x:encounter.contact.x-width/2; y:encounter.contact.y-height/2; z:4
-            visible: parent.visible && (root.motion.pending || encounter.struck) && !Theme.reducedMotion
+            visible: parent.visible && (root.motion.pending || encounter.struck)
             property real frame: visible ? root.progress : 0
             onFrameChanged: if(visible) requestPaint()
             onWidthChanged: if(visible) requestPaint()
@@ -429,7 +520,7 @@ Item {
             return Math.max(0,Math.min(root.height-height,below))
         }
         color: Theme.surface; border.color: Theme.accent; border.width: 2
-        onVisibleChanged: if (visible && !Theme.reducedMotion) appear.restart()
+        onVisibleChanged: if (visible) appear.restart()
         NumberAnimation on opacity { id: appear; from: .2; to: 1; duration: 280; running: false }
         Row {
             anchors.centerIn: parent; spacing: 4

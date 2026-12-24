@@ -487,6 +487,7 @@ protected:
     static constexpr int cell = 48;
     const double extent;
     explicit SceneStamps(double extent) : extent(extent) {}
+    virtual QRectF softwareBounds() const { return boundingRect(); }
     // Qt's software renderer already owns a painter. Keep just the immutable
     // atlas and one snapshot instead of uploading a full transparent layer per frame.
     struct DirectLayer final : QSGRenderNode {
@@ -519,7 +520,7 @@ protected:
         }
         auto* node=previous ? static_cast<DirectLayer*>(previous) : new DirectLayer;
         node->window=window();
-        node->bounds=boundingRect();
+        node->bounds=softwareBounds();
         node->sheet=atlas;
         node->entries=stamps;
         node->extent=extent;
@@ -541,6 +542,13 @@ class SceneFleet : public SceneStamps {
     // footprint of the old 48 px still, including the dimmed row.
     static constexpr int sprite = 28;
     static constexpr double turn = 2 * std::numbers::pi;
+    // Fleets often occupy a small part of the map. Qt invalidates both the old
+    // and new bounds. Dense trails instead keep the board bounds to avoid a scan.
+    QRectF softwareBounds() const override {
+        QRectF active;
+        for (const auto& stamp : stamps) active |= stamp.at(time, extent);
+        return boundingRect().intersected(active.toAlignedRect());
+    }
     void rebuild() {
         atlas = QImage(sprite * headings * sailFrames, 2 * sprite * int(palette.size()), QImage::Format_ARGB32_Premultiplied);
         atlas.fill(Qt::transparent);

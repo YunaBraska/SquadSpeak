@@ -886,10 +886,6 @@
             <translation>მოწყობილობის განბლოკვა</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>სახელის შენახვა</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>პარამეტრები</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>მთელი ოთახი</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>ოფისი</translation>
+            <source>Paste invitation</source>
+            <translation>მოწვევის ჩასმა</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>კომპიუტერი</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>განათავსე ბირთვი</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>დააყენე ხაფანგი</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>ითამაშებ კომპიუტერის წინააღმდეგ?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>შენობები</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>ჩაძირული ხომალდები</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>სონარით დახმარება</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>ტერიტორიები</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>სიცოცხლეები</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>მაგნიტი</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>უგრძესი</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>სვლები</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>ტალღის დაწყება</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>ქარიშხალი</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>შემდეგ მოთამაშეს დახურული ბარათების გაცვლა შესთავაზე.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>დათვალე ხაფანგები უშუალოდ მარცხნივ და მარჯვნივ.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>დათვალე ხაფანგები ორ განათებულ სკივრში.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>შეაერთე შესაბამისი გასასვლელები. დაასრულე გზები ან შემოსაზღვრე მიწა მცველების დასაბრუნებლად.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>ქულებს იღებს ის, ვისაც მეტი მცველი ჰყავს. თანაბარი შედეგისას ყველა ლიდერი სრულ ქულებს იღებს.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>ინტერაქტიული ავეჯი</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>მაგიდები</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>დასაჯდომები</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>ფანჯრები</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>მედია</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>განათება</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>საყოფაცხოვრებო ნივთები</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>დეკორაციები</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>გამეორება</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>თავისუფალია</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>თამაშის ბოლოს</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>მცველები მხოლოდ ახალ ფილებზე</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>არე დაკავებულია</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>ყველა მცველი დაკავებულია</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>გზა</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>მდინარე</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>სოფელი</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>ყანა</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>ღია კიდეები</translation>
         </message>
     </context>
 </TS>

@@ -15,25 +15,25 @@ using F=Frontier;
 // Building order determines the bit of its village-wide technology, never the trainee.
 constexpr Building buildings[]={
     {{0,0,0},    {30,22,36},620,1},  // castle
-    {{30,35,30}, {35,30,40},260,1},  // barracks
-    {{40,40,35}, {35,30,40},225,1},  // stable
-    {{12,32,25}, {32,24,32},170,2},  // mill
-    {{35,45,32}, {40,35,40},215,3},  // tower
-    {{24,20,24}, {32,35,38},180,1},  // sawmill
-    {{42,32,32}, {52,35,44},240,1},  // forge
-    {{54,38,38}, {48,30,40},185,1},  // sanctum
-    {{50,58,40}, {50,48,45},235,1,F::Forge},
-    {{85,85,45},   {},390,2}, // forward keep
-    {{8,18,14},    {},270,10} // passable gate for allies
+    {{50,50,60}, {35,30,40},260,1},  // barracks
+    {{40,40,70}, {35,30,40},225,1},  // stable
+    {{12,32,50}, {32,24,32},170,2},  // mill
+    {{35,45,64}, {40,35,40},215,3},  // tower
+    {{45,45,48}, {32,35,38},180,1},  // sawmill
+    {{42,32,64}, {52,35,44},240,1},  // forge
+    {{54,38,76}, {48,30,40},185,1},  // sanctum
+    {{50,58,80}, {50,48,45},235,1,F::Forge},
+    {{85,85,90},   {},390,2}, // forward keep
+    {{8,18,28},    {},270,10} // passable gate for allies
 };
 constexpr Fighter fighters[]={
-    {{18,0,18},0,F::Castle,-1,F::Castle,0,0,0,0},
-    {{18,6,22},92,F::Barracks,-1,F::Barracks,14,5,.31,1.38},
-    {{28,8,27},76,F::Stable,-1,F::Stable,17,5,.48,1.38},
-    {{21,16,24},57,F::Barracks,F::Sawmill,F::Sawmill,11,6,.31,3.8},
-    {{36,16,32},58,F::Sanctum,-1,F::Sanctum,16,8,.28,3.4},
-    {{30,18,30},55,F::Sanctum,-1,F::Sanctum,9,7,.31,3.1},
-    {{48,42,40},105,F::Workshop,-1,F::Workshop,38,13,.19,4.8}
+    {{28,0,36},0,F::Castle,-1,F::Castle,0,0,0,0},
+    {{42,0,44},92,F::Barracks,-1,F::Barracks,14,5,.31,1.38},
+    {{56,8,54},76,F::Stable,-1,F::Stable,17,5,.40,1.38},
+    {{35,4,48},57,F::Barracks,F::Sawmill,F::Sawmill,11,6,.31,3.8},
+    {{36,16,64},58,F::Sanctum,-1,F::Sanctum,16,8,.28,3.4},
+    {{30,18,60},55,F::Sanctum,-1,F::Sanctum,9,7,.31,3.1},
+    {{48,42,80},105,F::Workshop,-1,F::Workshop,38,13,.19,4.8}
 };
 // Field doctrines share the draft. Each modifies a different combat decision.
 constexpr int guardArmour=3, cavalryBonus=9, bowReach=1, blastRadius=2, healInterval=2, siegeBonus=18;
@@ -43,6 +43,12 @@ constexpr int trainingSlots=3, woodBonus=2;
 bool recruitsFighters(int site) {
     return std::any_of(std::begin(fighters)+1,std::end(fighters),[site](auto f){return f.site==site;});
 }
+constexpr int maxJobSeconds=[] {
+    int ticks=repair.ticks;
+    for(const auto& b:buildings) ticks=std::max({ticks,b.price.ticks,b.study.ticks});
+    for(const auto& f:fighters) ticks=std::max(ticks,f.price.ticks);
+    return (ticks+4)/5;
+}();
 constexpr int cycle=25, workerOffset=7, capturePoints=40*100, repairAmount=105;
 // Space behind the starting line belongs to the economy. Extra room here
 // must not lengthen the opening race for the centre.
@@ -1084,7 +1090,7 @@ bool Frontier::tick(Arcade& a) {
             if(engage(v.pos,rival && v.id<rival->id)) rival=&v;
         });
         if(!healer && !rival && !target) for(auto* b:sitesBySide[1-side])
-            if(b->hp>0 && engage(point(b->cell))) target=b;
+            if(b->hp>0 && fog[side][b->cell].isUpper() && engage(point(b->cell))) target=b;
         if(rival || target) {
             if(u.nextHit>a.clock) continue;
             const int where=rival?cellAt(rival->pos):target->cell;
@@ -1334,7 +1340,7 @@ bool Frontier::valid(const QJsonObject& d,int n,bool finished) {
     for(auto item:d["sites"].toArray()) {
         const auto b=item.toArray();
         if((b.size()!=6 && b.size()!=7) || !number(b[0],0,cells-1) || !number(b[1],0,n-1) || !number(b[2],0,siteCount-1) ||
-           !number(b[3],1,buildings[b[2].toInt()].hp) || !number(b[4],0,Repair) || !number(b[5],0,9) ||
+           !number(b[3],1,buildings[b[2].toInt()].hp) || !number(b[4],0,Repair) || !number(b[5],0,maxJobSeconds) ||
            seen.contains(b[0].toInt())) return false;
         const int kind=b[2].toInt();
         const auto orders=b.at(6).toArray();

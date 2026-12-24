@@ -16,17 +16,19 @@ ArcadeBoard {
     property double stepStart:0
     readonly property real fraction:scenery.fraction(stepStart,100)
     property real heading: 0
-    property bool steering: false
     property int previousScore: -1
     property int previousHolder: -1
     property string delta: ""
     property real feedbackPhase: 1
     NumberAnimation { id: feedback; target: root; property: "feedbackPhase"; from: 0; to: 1; duration: 930 }
     readonly property string mode: game.mode || "classic"
+    readonly property int squad:mode==="baton" && arcade.grouped ? (game.sides?.[seat] ?? -1) : -1
     readonly property var ability: d.abilities?.[seat] || [0,-1,0]
-    readonly property var me: d.snakes?.[seat]||[]
     readonly property var stats: d.stats?.[seat] || []
     readonly property bool tall: height>width*1.35
+    function runnerName(name) {
+        return game.capacity>8 && name.startsWith("#") ? "#"+name.split(" ").pop() : name
+    }
     // The head and neck can be on opposite edges at a wrap.
     function bearing(body) {
         const first=body[0], neck=body[1] ?? first
@@ -37,15 +39,41 @@ ArcadeBoard {
     readonly property real course:current[seat] ? bearing(current[seat][0]) || 0 : 0
     readonly property bool fruitScores:Info.trailFruitScores(mode)
     function aim(x,y) {
-        const pos=me[0]||0
-        heading=Math.atan2(y-Math.floor(pos/root.arenaW),x-pos%root.arenaW)
-        steering=true
+        const head=heads.itemAt(seat)
+        if(!head)return
+        // The finger targets the displayed head, including while crossing an edge.
+        const dx=x-head.x-head.width/2, dy=y-head.y-head.height/2
+        if(dx*dx+dy*dy>=4)steer(Math.atan2(dy,dx))
+    }
+    function steer(angle) {
+        heading=angle
+        steerHint.restart()
+        steerGate.pending=true
+        if(!steerGate.running)Qt.callLater(sendTurn)
+    }
+    function sendTurn() {
+        if(!steerGate.pending)return
+        steerGate.pending=false
+        if(play({op:"steer",angle:heading}))steerGate.start()
     }
     Keys.onPressed: event=>{
         const i=[Qt.Key_Right,Qt.Key_Down,Qt.Key_Left,Qt.Key_Up,Qt.Key_D,Qt.Key_S,Qt.Key_A,Qt.Key_W].indexOf(event.key)
-        if (i>=0 && !event.isAutoRepeat) {heading=(i%4-(tall?1:0))*Math.PI/2;steering=true;event.accepted=true}
+        if (i>=0 && !event.isAutoRepeat) {steer((i%4-(tall?1:0))*Math.PI/2);event.accepted=true}
     }
-    Timer { interval: 100; repeat: true; running: root.visible && root.steering; onTriggered: {root.play({op:"steer",angle:root.heading});root.steering=false} }
+    // Merge events from the same input frame, then keep the last direction
+    // in each host step. A result arriving in that frame supersedes the turn.
+    Timer {
+        id:steerGate
+        property bool pending:false
+        interval:100
+        onTriggered:root.sendTurn()
+    }
+    Timer { id:steerHint; interval:420 }
+    onVisibleChanged:if(!visible) {
+        steerGate.pending=false
+        steerGate.stop()
+        steerHint.stop()
+    }
     // Expand once on receipt. Paint only interpolates the last two complete frames.
     function unpack(row,index) {
         const stats=d.stats[index], first=row[0], path=row[1], points=[first]
@@ -65,22 +93,32 @@ ArcadeBoard {
         old=current;current=d.snakes.map(unpack)
         // Only a magnet pull can move the same pickup (120 × .42 per tick).
         // A respawn or wrap starts in place, never across the whole arena.
-        pickups=d.fruit.map((to,i)=>{
-            const from=pickups[i]?.to
+        // Most ticks only move snakes. Keep the pickup delegates and their
+        // position bindings idle until a fruit changes or a pull settles.
+        const previous=pickups, scores=fruitScores
+        let changed=previous.length!==d.fruit.length
+        const nextPickups=d.fruit.map((to,i)=>{
+            const last=previous[i], from=last?.to
+            const kind=scores || to[2]>=3 ? to[2] : 0
+            if(from && last.from===from && from[0]===to[0] && from[1]===to[1] &&
+               from[2]===to[2] && last.kind===kind)return last
+            changed=true
             const pulled=from && from[2]===to[2] && (from[0]!==to[0] || from[1]!==to[1]) &&
                          Math.hypot(from[0]-to[0],from[1]-to[1])<52
-            return {to,from:pulled ? from : to}
+            return {to,from:pulled ? from : to,kind}
         })
+        if(changed)pickups=nextPickups
         const next=mode==="baton" ? (d.token?.[2]??-1) : -1
-        if(visible && previousHolder>=0 && next>=0 && previousHolder!==next) {
+        if(visible && old.length && next>=0 && previousHolder!==next) {
             const a=heads.itemAt(previousHolder),b=heads.itemAt(next)
             if(a && b) {
                 baton.from=Qt.point(a.x+a.width/2,a.y+a.height/2)
                 baton.to=Qt.point(b.x+b.width/2,b.y+b.height/2)
                 // Never fly across the arena when the neighbours meet at a wrap.
                 if(Math.abs(a.x-b.x)<field.width/2 && Math.abs(a.y-b.y)<field.height/2)baton.launch()
-                if(previousHolder===seat || next===seat)cue("game-bell")
             }
+            if(b && (previousHolder===seat || next===seat))
+                cueAt("game-spark",field,b.x+b.width/2,b.y+b.height/2)
         }
         previousHolder=next
         const score=game.players?.[seat]?.score || 0
@@ -93,7 +131,7 @@ ArcadeBoard {
                 fracture.bearing=bearing(body)
                 const w=arenaW, h=arenaH
                 const lost=Math.min(body.length,Math.max(0,old[seat][1]-current[seat][1]))
-                fracture.remnants=Theme.reducedMotion ? [] :
+                fracture.remnants=
                     Array.from({length:Math.min(16,lost)},(_,j)=>body[body.length-lost+Math.floor(j*lost/Math.min(16,lost))])
                 // Keep the approach and the actual contact together. Resolve
                 // only on a crash, never scan the other tails per frame.
@@ -121,15 +159,14 @@ ArcadeBoard {
             } else if(mode!=="territory" && previousScore>=0 && score>previousScore) {
                 delta="+"+(score-previousScore)+" ★"
                 feedback.restart()
-                cue("piece-core")
+                if(mode!=="baton")cue("piece-core")
             }
         }
         previousScore=score
         stepStart=scenery.animateFor(100)
         refreshTrails()
     }
-    readonly property var trailInks:Array.from({length:game.capacity||0},(_,i)=>
-        highlightedSeat<0 || highlightedSeat===i ? Info.playerColor(i) : "#65"+Info.playerColor(i).slice(1))
+    readonly property var trailInks:Array.from({length:game.capacity||0},(_,i)=>Info.playerColor(i))
     onTrailInksChanged: if(current.length && bodies) refreshTrails()
     function refreshTrails() {
         Qt.callLater(field.layoutTags)
@@ -138,7 +175,7 @@ ArcadeBoard {
     }
     Rectangle { anchors.fill:parent;color:"#0c1529" }
     ArcadeLandscape {
-        id:scenery; scene:"trail"; match:root.game.id||""
+        id:scenery; scene:"trail"; match:root.game.id || ""; created:root.game.created || 0
         // Leave scheduling headroom for the third sample before the next 100 ms move.
         motionInterval:28
         // Keep the light and tilt. Only animate particles when there is a visible margin.
@@ -149,6 +186,7 @@ ArcadeBoard {
         objectName:"trailArena"
         readonly property real hudHeight:root.mode==="shed" ? 50 : 36
         readonly property real pickupScale: Math.max(.41,Math.min(.9,width/root.arenaW))
+        readonly property var pickupSizes: [21,30,33,56,56].map(size=>size*pickupScale)
         // The snake's centre can reach any edge. Reserve the portrait once,
         // outside the arena, including after rotating the board for a phone.
         readonly property real available:Math.max(1,root.height-hudHeight-5)
@@ -164,7 +202,13 @@ ArcadeBoard {
         readonly property var slots:[{x:0,y:-1},{x:0,y:1},{x:-1,y:0},{x:1,y:0},
                                      {x:-.55,y:-1},{x:.55,y:-1},{x:-.55,y:1},{x:.55,y:1},
                                      {x:-1,y:-1},{x:1,y:-1},{x:-1,y:1},{x:1,y:1}]
+        // A corner can leave just one row. Slide essential names beside
+        // their portrait before moving a full extra row away from it.
+        readonly property var prioritySlots:slots.concat([{x:-1,y:-.5},{x:1,y:-.5},{x:-1,y:.5},{x:1,y:.5},
+                                                        {x:0,y:-2},{x:0,y:2}])
         property var labelSide:[]
+        readonly property int contact:fractureMark.running && fracture.source<16 ? fracture.source : -1
+        onContactChanged:Qt.callLater(layoutTags)
         onVisibleChanged:if(visible)Qt.callLater(layoutTags)
         onWidthChanged:Qt.callLater(layoutTags)
         onHeightChanged:Qt.callLater(layoutTags)
@@ -173,10 +217,11 @@ ArcadeBoard {
             const result=[], used=[], obstacles=[]
             const n=root.current.length, w=root.arenaW
             if(!visible || !n)return
-            const span=root.tall?height:width, depth=root.tall?width:height, r=headSize/2
+            const tall=root.tall, span=tall?height:width, depth=tall?width:height, r=headSize/2
+            const scaleX=width/w, scaleY=height/root.arenaH
             function project(x,y) {
-                const px=x*width/w, py=y*height/root.arenaH
-                return root.tall ? {x:height-py,y:px} : {x:px,y:py}
+                const px=x*scaleX, py=y*scaleY
+                return tall ? {x:span-py,y:px} : {x:px,y:py}
             }
             function point(pos) { return project(pos%w,Math.floor(pos/w)) }
             function sweep(a,b,rx,ry) {
@@ -200,42 +245,75 @@ ArcadeBoard {
                 }
                 return {a,b}
             })
-            for(const {from,to} of root.pickups)if(to[2]>=3) {
-                const pad=field.pickupScale*21
-                obstacles.push(sweep(project(from[0],from[1]),project(to[0],to[1]),pad,pad))
+            // Protect the displayed disc and its path during a magnet pull.
+            // In relay and territory the same fruit is drawn as a plain dot.
+            for(const {from,to,kind} of root.pickups) {
+                const pad=pickupSizes[kind]/2
+                const end=project(to[0],to[1])
+                const item=sweep(from===to ? end : project(from[0],from[1]),end,pad,pad)
+                item.fruit=kind<3
+                obstacles.push(item)
             }
             for(const m of root.marks)if(m[2]!==root.seat) {
                 const p=project(m[0],m[1])
                 obstacles.push(sweep(p,p,6,6))
             }
-            const options=slots
+            if(root.d.token?.[2]<0) {
+                const p=project(root.d.token[0],root.d.token[1])
+                obstacles.push(sweep(p,p,13,13))
+            }
             const prior=labelSide
             let changed=prior.length!==n
-            for(let k=0;k<n;++k) {
-                const i=(k+Math.max(0,root.seat))%n, {a,b}=paths[i]
+            // A collision promotes the other runner until the recap clears.
+            const carrier=root.d.token?.[2] ?? -1
+            const order=[]
+            for(const i of [carrier,root.seat,contact])
+                if(i>=0 && i<n && !order.includes(i))order.push(i)
+            // Give teammates first choice of the space left by the play.
+            const squad=root.squad, sides=squad>=0 ? root.game.sides : null
+            if(sides)for(let i=0;i<n;++i)
+                if(sides[i]===squad && !order.includes(i))order.push(i)
+            for(let i=0;i<n;++i) {
+                if(i===carrier || i===root.seat || i===contact)continue
+                if(!sides || sides[i]!==squad)order.push(i)
+            }
+            for(const i of order) {
+                const {a,b}=paths[i]
                 const half=(heads.itemAt(i)?.tagWidth || 110)/2
+                const clamp=x=>Math.max(half+2,Math.min(span-half-2,x))
                 const neck=root.current[i][0].slice(1,6).map(point)
                 // Keep a clear position rather than jumping back to the
                 // default on every bend. Corners are the last resort.
-                const important=i===root.seat || i===root.highlightedSeat
+                const important=i===root.seat || i===carrier || i===contact
+                const extended=important || squad>=0
+                const options=extended ? prioritySlots : slots
+                // Discard obstacles outside the swept range of all candidates.
+                // The furthest side slot starts six pixels beyond the head.
+                const reach=(extended?2:1)*(r+15)+9
+                const low=Math.min(a.y,b.y)-reach, high=Math.max(a.y,b.y)+reach
+                const side=r+2*half+7
+                const left=Math.min(a.x,b.x)-side, right=Math.max(a.x,b.x)+side
+                const nearby=obstacles.filter(p=>p.y+p.ry>low && p.y-p.ry<high &&
+                    p.x+p.rx>left && p.x-p.rx<right && p.player!==i)
                 let best=Infinity, chosen
                 const last=prior[i]
                 for(let j=-1;j<options.length;++j) {
                     const slot=j<0 ? last : options[j]
                     if(!slot || (j>=0 && slot===last))continue
+                    if(!extended && Math.abs(slot.y)>1)continue
                     const dx=slot.x*(r+half+6), dy=slot.y*(r+15)
-                    const clamp=x=>Math.max(half+2,Math.min(span-half-2,x))
                     const x=clamp(a.x+dx), from=clamp(b.x+dx)
-                    if(!dy && Math.min(Math.abs(a.x-x),Math.abs(b.x-from))<half+r+3)continue
+                    if(Math.abs(dy)<r+9 && Math.min(Math.abs(a.x-x),Math.abs(b.x-from))<half+r+3)continue
                     const tag=sweep({x,y:a.y+dy},{x:from,y:b.y+dy},half+1,9)
                     if(tag.y<tag.ry || tag.y>depth-tag.ry)continue
                     const hit=p=>Math.abs(p.x-tag.x)<tag.rx+p.rx && Math.abs(p.y-tag.y)<tag.ry+p.ry
                     if(used.some(hit))continue
                     let cost=neck.some(p=>Math.abs(p.x-tag.x)<tag.rx+3 && Math.abs(p.y-tag.y)<tag.ry+3)?1:0
-                    for(const p of obstacles) {
-                        if(p.player!==i && hit(p)) {
+                    if(Math.abs(slot.y)>1)cost+=2
+                    for(const p of nearby) {
+                        if(hit(p)) {
                             const covered=Math.abs(p.x-tag.x)<tag.rx && Math.abs(p.y-tag.y)<tag.ry
-                            cost+=covered ? (p.course ? 12 : 7) : 4
+                            cost+=p.fruit ? 4 : covered ? (p.course ? 12 : 7) : 4
                             if(!important || cost>=best)break
                         }
                     }
@@ -356,19 +434,13 @@ ArcadeBoard {
                 }
                 return pairs
             }
-            visible:!!links.length || root.d.token?.[2]<0 || (root.fruitScores && !!root.d.gold?.length)
+            visible:!!links.length || (root.fruitScores && !!root.d.gold?.length)
             // Only fields actually drawn here may invalidate this texture.
-            readonly property string snapshot:visible ? [links.join(";"),root.d.token?.[2]<0?root.d.token.join(","):"",
-                (root.d.gold||[]).join(",")].join("|") : ""
+            readonly property string snapshot:visible ? [links.join(";"),(root.d.gold||[]).join(",")].join("|") : ""
             onSnapshotChanged:if(visible)requestPaint()
             onPaint: {
                 if(!visible) return
                 const c=terrain.beginFrame()
-                if(root.mode==="baton" && root.d.token?.[2]<0) {
-                    const t=root.d.token
-                    terrain.dot(c,t[0],t[1],22,"#805c35"); terrain.dot(c,t[0],t[1],13,"#ffe384")
-                    Info.mark(c,"baton",t[0],t[1],19,"#543a1c")
-                }
                 for(const [x,y,xx,yy] of terrain.links) {
                     c.strokeStyle="#b9f4dc";c.lineWidth=5;c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.stroke()
                 }
@@ -398,8 +470,8 @@ ArcadeBoard {
             ArcadeToken.Pickup {
                 required property int index
                 readonly property var item:root.pickups[index]
-                kind:root.fruitScores || item.to[2]>=3 ? item.to[2] : 0
-                width:field.pickupScale*[21,30,33,56,56][kind];height:width
+                kind:item.kind
+                width:field.pickupSizes[kind];height:width
                 function coordinate(axis) {
                     const a=item.from[axis], b=item.to[axis]
                     return a===b ? b : a+(b-a)*root.fraction
@@ -428,7 +500,7 @@ ArcadeBoard {
                 x:modelData.pos%root.arenaW*field.width/root.arenaW-width/2
                 y:Math.floor(modelData.pos/root.arenaW)*field.height/root.arenaH-height/2
                 width:field.headSize*(modelData.ours?.52:.74)
-                height:width;radius:width/2;z:3
+                height:width;radius:width/2;z:.75
                 opacity:fracture.opacity*(1-modelData.i*.14)
                 color:Info.playerColor(modelData.ours?root.seat:fracture.source)
                 border.color:modelData.ours?"#fff1c8":"#ff7357";border.width:2
@@ -441,14 +513,15 @@ ArcadeBoard {
             property int pos: 0
             property string loss
             property bool blocked:false
-            readonly property real screenX:root.tall ? field.height-y : x
-            readonly property real screenY:root.tall ? x : y
-            readonly property real above:screenY>=46 ? -44 : 20
             property int source:0
             property real bearing: NaN
             Item {
-                visible: isFinite(fracture.bearing)
-                rotation: visible ? fracture.bearing+field.rotation : 0
+                // The approach is board-space decoration. Keep it below
+                // portraits and readable names, even on a rotated arena.
+                parent:field; x:fracture.x; y:fracture.y; z:.9
+                visible: fractureMark.running && isFinite(fracture.bearing)
+                opacity:fracture.opacity
+                rotation: visible ? fracture.bearing : 0
                 Repeater {
                     model:3
                     Text {
@@ -472,23 +545,6 @@ ArcadeBoard {
                     text:fracture.source>=16 ? "◆" : fracture.source===root.seat ? "↻" : "✕"
                     color:"#fff5d5";font.bold:true;font.pixelSize:20
                 }
-                Loader {
-                    active:fractureMark.running && fracture.source%16!==root.seat
-                    width:25;height:25;x:fracture.screenX>(root.tall?field.height:field.width)-44 ? -25:36;y:6
-                    sourceComponent: ArcadeAvatar {
-                        objectName:"trailCollisionOwner"
-                        pane:root.pane;seat:fracture.source%16
-                    }
-                }
-            }
-            ArcadeToken.Pickup {
-                visible:fracture.blocked; kind:3; width:30;height:30
-                x:-width/2;y:fracture.above
-            }
-            Text {
-                x:Math.max(-fracture.screenX,Math.min(-width/2,(root.tall?field.height:field.width)-fracture.screenX-width))
-                y:fracture.above;text:fracture.loss;font.bold:true;font.pixelSize:17
-                style:Text.Outline;styleColor:"#160c25";color:"#ffb79b"
             }
         }
         SceneTrails {
@@ -497,6 +553,13 @@ ArcadeBoard {
             transformOrigin: Item.TopLeft
             scale: field.width/root.arenaW
             time: root.fraction
+        }
+        Loader {
+            active:root.mode==="baton" && root.d.token?.[2]<0
+            x:(root.d.token?.[0]||0)*field.width/root.arenaW-width/2
+            y:(root.d.token?.[1]||0)*field.height/root.arenaH-height/2
+            rotation:-field.rotation
+            sourceComponent: ArcadeToken.RelayMark { remaining:0 }
         }
         SceneMotion.Handoff {
             id:baton
@@ -510,20 +573,35 @@ ArcadeBoard {
             ArcadeAvatar {
                 id: head
                 property int crashes: root.current[index]?.[3] || 0
-                onCrashesChanged:if(crashes>0 && root.old[index] && crashes>root.old[index][3]) crash.restart()
-                ArcadeBurst {id:crash;anchors.centerIn:parent;width:parent.width*4.8;height:width;ink:"#ff764d"}
+                onCrashesChanged:if(crashes>0 && root.old[index] && crashes>root.old[index][3]) {
+                    crash.at=root.current[index][0][0]
+                    crash.restart()
+                }
+                ArcadeBurst {
+                    id:crash
+                    // Leave the impact behind as both runners move on.
+                    property int at:0
+                    parent:field; z:.8
+                    x:at%root.arenaW*field.width/root.arenaW-width/2
+                    y:Math.floor(at/root.arenaW)*field.height/root.arenaH-height/2
+                    width:field.headSize*4.8;height:width;ink:"#ff764d"
+                }
                 Rectangle {
                     visible:head.index===root.seat
                     z:-1;anchors.fill:parent;anchors.margins:-6;radius:width/2
                     color:"#50fff193";border.color:"#fffcca";border.width:2
                 }
                 required property int index
-                focusBoard:root; pane: root.pane; seat: index
-                opacity:root.emphasis(index)
-                z:index===root.highlightedSeat ? 3 : index===root.seat ? 2 : 1
+                // This entire field steers, including the moving portraits.
+                // Crossing the pointer must not select a player or dim a tail.
+                pane: root.pane; seat: index
+                readonly property int side:player.team ?? -1
+                readonly property bool ally:root.squad>=0 && side===root.squad
+                Accessible.description:root.squad>=0 && side>=0 ? root.arcade.teamName(side) : ""
+                z:index===root.seat ? 3 : holder || field.contact===index ? 2 : 1
                 readonly property bool holder:root.d.token?.[2]===index
                 readonly property real tagWidth:Math.min(root.game.capacity>8 && index!==root.seat ? field.tagLimit : 110,
-                                                        label.implicitWidth+10+(holder?14:0))
+                                                        label.implicitWidth+10+(holder?22:0))
                 onTagWidthChanged:Qt.callLater(field.layoutTags)
                 readonly property int pos: root.current[index]?.[0]?.[0] || 0
                 readonly property int prev: root.old[index]?.[0]?.[0] ?? pos
@@ -539,6 +617,25 @@ ArcadeBoard {
                     sourceComponent: Item {
                         objectName:"trailCourse"
                         rotation:root.course+field.rotation
+                        // The rim acknowledges input locally. The arrow remains
+                        // the actual course, including turns shared by a pair.
+                        SceneCanvas {
+                            objectName:"trailSteer"
+                            width:parent.width+18; height:width; anchors.centerIn:parent
+                            rotation:root.heading*180/Math.PI-root.course
+                            opacity:steerHint.running ? 1 : 0
+                            visible:opacity>0
+                            Behavior on opacity {
+                                enabled:targetValue===0
+                                NumberAnimation { duration:140 }
+                            }
+                            onPaint: {
+                                const c=getContext("2d"), r=width/2
+                                c.reset();c.beginPath();c.arc(r,r,r-3,-.74,.74)
+                                c.lineCap="round";c.lineWidth=6;c.strokeStyle="#091327";c.stroke()
+                                c.lineWidth=3.5;c.strokeStyle="#fff582";c.stroke()
+                            }
+                        }
                         SceneCanvas {
                             width:16;height:16
                             anchors.verticalCenter:parent.verticalCenter
@@ -580,7 +677,7 @@ ArcadeBoard {
                 Rectangle {
                     visible: root.mode==="baton"
                     anchors.fill: parent; anchors.margins: -3; border.width: 2
-                    border.color: Info.color(root.game.sides[head.index])
+                    border.color: Info.color(head.side)
                     color: "transparent"; radius: width/2
                 }
                 Rectangle {
@@ -589,30 +686,38 @@ ArcadeBoard {
                     readonly property var slot:field.labelSide[head.index]
                     readonly property real dx:(slot?.x||0)*(head.width/2+width/2+6)
                     x:head.width/2+Math.min(span-width-2,Math.max(2,centerX+dx-width/2))-centerX
-                    visible:!!slot
-                    y:(head.height-height)/2+(slot?.y||0)*(head.height/2+15)
-                    border.color: head.index===root.seat ? "white" : "transparent"
-                    border.width: head.index===root.seat ? 1 : 0
+                    visible:!!slot || head.holder
+                    readonly property real centerY:root.tall?head.x+head.width/2:head.y+head.height/2
+                    y:(head.height-height)/2+(slot?.y ?? (centerY<40?1:-1))*(head.height/2+15)
+                    border.color: head.index===root.seat ? "white" : "#ffb79b"
+                    border.width: head.index===root.seat || field.contact===head.index ? 1 : 0
                     radius: 7; width:head.tagWidth; height: 17
-                    color: "#d60c1127"
-                    Glyph {
+                    // A light nameplate distinguishes a teammate even when
+                    // the player colours are hard to tell apart.
+                    color: head.ally ? points.color : "#d60c1127"
+                    Loader {
                         id:flag
-                        x:3; y:2; height:13; width:head.holder?14:0; color:"#ffe279"
-                        visible:head.holder; symbol:"arcade-baton"
-                        description:Info.variantName("baton","trail")
+                        active:head.holder
+                        x:-1; anchors.verticalCenter:parent.verticalCenter
+                        width:active ? 22 : 0; height:width
+                        sourceComponent:ArcadeToken.RelayMark {
+                            objectName:"relayGrip"
+                            carrier:head.name
+                            remaining:root.d.grip || 0
+                        }
                     }
                     Text { id: label; objectName: "snakeName_"+head.index; anchors.verticalCenter:parent.verticalCenter
-                        x:flag.width+3; width:parent.width-6-flag.width; text:(head.index===root.seat ? "▼ " : "")+
-                            (root.game.capacity>8 && head.index!==root.seat && head.name.startsWith("#")
-                                ? "#"+head.name.split(" ").pop():head.name)
-                        textFormat: Text.PlainText; elide: Text.ElideRight; font.bold: true; font.pixelSize: 11; color: Info.playerColor(head.index) }
+                        x:flag.width+3; width:parent.width-6-flag.width
+                        text:head.index===root.seat ? "▼ "+head.name : root.runnerName(head.name)
+                        textFormat: Text.PlainText; elide: Text.ElideRight; font.bold: true; font.pixelSize: 11
+                        color: head.ally ? "#0c1127" : Info.playerColor(head.index) }
                 }
             }
         }
         MouseArea {
             anchors.fill: parent
-            onPressed: mouse=>{root.forceActiveFocus();root.aim(mouse.x*root.arenaW/width,mouse.y*root.arenaH/height)}
-            onPositionChanged: mouse=>{if(pressed)root.aim(mouse.x*root.arenaW/width,mouse.y*root.arenaH/height)}
+            onPressed: mouse=>{root.forceActiveFocus();root.aim(mouse.x,mouse.y)}
+            onPositionChanged: mouse=>{if(pressed)root.aim(mouse.x,mouse.y)}
         }
     }
     Rectangle {
@@ -622,7 +727,7 @@ ArcadeBoard {
             height:parent.height;radius:3
             width:parent.width*Math.min(1,(root.d.seconds||0)/Math.max(1,root.game.duration||120))
             color:root.d.seconds<=15?"#ff704c":"#ffc953"
-            Behavior on width {NumberAnimation{duration:Theme.reducedMotion?0:500}}
+            Behavior on width {NumberAnimation{duration:500}}
         }
     }
     RowLayout {
@@ -639,29 +744,24 @@ ArcadeBoard {
         }
         Text {
             id: points
+            visible:!fractureMark.running
             objectName:"trailScore"
-            readonly property string title:root.mode==="classic" ? qsTranslate("ArcadePane","Points") : Info.variantName(root.mode,"trail")
-            readonly property bool relay:root.mode==="baton" && root.arcade.teams
-            readonly property var standings: {
-                const players=root.game.players||[]
-                if(!relay)return players.map(p=>p.score)
-                const totals=Array(root.game.teams).fill(0)
-                for(const p of players)totals[p.team]+=p.score
-                return totals
-            }
-            readonly property int total:standings[relay?root.game.sides[root.seat]:root.seat]||0
+            readonly property string rule:root.mode==="classic" ? qsTranslate("ArcadePane","Points") : Info.variantName(root.mode,"trail")
+            readonly property string title:root.squad>=0 ? root.arcade.teamName(root.squad) : rule
+            readonly property var standings:root.arcade.relayTotals || (root.game.players||[]).map(p=>p.score)
+            readonly property int total:standings[root.arcade.relayTotals?root.game.sides[root.seat]:root.seat]||0
             text:(implicitText.implicitWidth<=width-leftPadding ? title+" " : "")+total
-            color:root.mode==="territory" ? Info.playerColor(root.seat) : "#ffe279"
+            color:root.squad>=0 ? Info.color(root.squad) : root.mode==="territory" ? Info.playerColor(root.seat) : "#ffe279"
             font.bold:true; font.pixelSize:14
             Layout.fillWidth:true
             Layout.minimumWidth:leftPadding+totalWidth.implicitWidth
             horizontalAlignment:Text.AlignHCenter
-            Accessible.name:title+" "+total
+            Accessible.name:(root.squad>=0 ? rule+" · " : "")+title+" "+total
             leftPadding:19
             Glyph {
                 anchors.verticalCenter:parent.verticalCenter
                 x:Math.max(0,(points.width-points.leftPadding-points.contentWidth)/2)
-                width:16;height:16;color:points.color;symbol:"arcade-"+root.mode
+                width:16;height:16;color:points.color;symbol:root.squad>=0 ? "flag" : "arcade-"+root.mode
             }
             Text {
                 anchors.horizontalCenter:parent.horizontalCenter
@@ -669,10 +769,49 @@ ArcadeBoard {
                 text:root.delta; font.bold:true; font.pixelSize:16
                 style:Text.Outline; styleColor:"#160c25"; color:"#ffe275"
                 opacity:Math.min(1,(1-root.feedbackPhase)*2)
-                y:-height-(Theme.reducedMotion ? 0 : 5*root.feedbackPhase)
+                y:-height-(5*root.feedbackPhase)
             }
             Text { id:totalWidth; visible:false; font:points.font; text:points.total }
             Text { id:implicitText; visible:false; font:points.font; text:points.title+" "+points.total }
+        }
+        // Keep the contact on the board, but give its cause the score slot.
+        // A tight pack can cover both a floating portrait and the length loss.
+        Item {
+            Layout.fillWidth:true
+            Layout.preferredHeight:28
+            visible:fractureMark.running
+            RowLayout {
+                anchors.centerIn:parent
+                width:Math.min(parent.width,implicitWidth)
+                spacing:4
+                Loader {
+                    active:fractureMark.running && fracture.source%16!==root.seat
+                    visible:active
+                    Layout.preferredWidth:25;Layout.preferredHeight:25
+                    sourceComponent:ArcadeAvatar {
+                        objectName:"trailCollisionOwner"
+                        pane:root.pane;seat:fracture.source%16
+                    }
+                }
+                Text {
+                    objectName:"trailCause"
+                    readonly property string runner:root.game.players?.[fracture.source%16]?.name || ""
+                    text:fracture.source===root.seat ? "↻" : root.runnerName(runner)
+                    Accessible.name:runner
+                    textFormat:Text.PlainText
+                    Layout.fillWidth:true;Layout.minimumWidth:0;elide:Text.ElideRight
+                    color:Info.playerColor(fracture.source%16);font.bold:true;font.pixelSize:13
+                }
+                ArcadeToken.Pickup {
+                    visible:fracture.blocked;kind:3
+                    Layout.preferredWidth:25;Layout.preferredHeight:25
+                }
+                Text {
+                    objectName:"trailLoss"
+                    visible:!!text
+                    text:fracture.loss;color:"#ffb79b";font.bold:true;font.pixelSize:17
+                }
+            }
         }
         Row {
             visible:!!root.stats[3] || !!root.stats[4]
@@ -692,13 +831,14 @@ ArcadeBoard {
         }
         Text {
             objectName:"trailPlace"
-            readonly property int rank:1+points.standings.filter(score=>score>points.total).length
+            visible:!fractureMark.running || root.width>=440
+            readonly property int rank:Info.rank(points.standings,points.total)
             text:"#"+rank+"/"+points.standings.length
             color:rank===1?"#ffdf76":"#fafaff";font.bold:true; font.pixelSize:13
         }
         Glyph {
             visible:root.mode==="baton" && root.d.token?.[2]===root.seat
-            symbol:"arcade-baton";color:"#ffe279";description:points.title
+            symbol:"arcade-baton";color:"#ffe279";description:points.rule
         }
         Text {
             visible:root.mode==="symbiosis" && root.ability[1]>=0

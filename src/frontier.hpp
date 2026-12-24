@@ -13,7 +13,7 @@ struct Frontier final {
     enum Unit { Worker, Soldier, Knight, Archer, Mage, Healer, Catapult };
     enum Task { Idle, Construct, Train, Research, Repair };
     struct Town {
-        int home, gold=140, wood=140, workers=4, miners=2, tech=0;
+        int home, gold=60, wood=50, workers=4, miners=2, tech=0;
         int delivered=0, built=0, kills=0, raid=0;
         bool alive=true;
         int specialists=0;

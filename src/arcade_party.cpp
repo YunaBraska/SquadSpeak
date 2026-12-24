@@ -74,6 +74,10 @@ int Arcade::Loot::following(int seat) const {
     return seat;
 }
 
+bool Arcade::Loot::canOfferTrade(int seat) const {
+    return hands[seat].cards.size() > 1 && !hands[following(seat)].cards.isEmpty();
+}
+
 void Arcade::Loot::advise(Arcade& a) {
     if (ghost < 0 || !a.bot(ghost) || whisper >= 0) return;
     const auto& spirit = hands[ghost];
@@ -192,7 +196,7 @@ bool Arcade::Loot::act(Arcade& a, int s, const QJsonObject& in) {
             flags[box] = s + 1;
             break;
         case Trade:
-            if (h.cards.size() < 2 || hands[following(s)].cards.isEmpty()) return false;
+            if (!canOfferTrade(s)) return false;
             merchant = s;
             break;
         case Lantern: lantern = box; break;
@@ -397,6 +401,9 @@ QJsonObject Arcade::Loot::view(const Arcade&, int seat) const {
     if (flags.count(0) < flags.size()) data.insert("flags",numbers(flags));
     if (seals.count(0) < seals.size()) data.insert("seals",numbers(seals));
     if (stage == "open") {
+        // Only the person holding Trade needs the hint. Never send another hand or its size.
+        if (turn == seat && !used && !delay && me.cards.contains(Trade) && !canOfferTrade(seat))
+            data.insert("tradeBlocked", true);
         if (turn == seat && compass) data.insert("compass",compassDirection());
         if (turn == seat && lantern >= 0) data.insert("lantern",QJsonArray{lantern,lanternCount()});
         if (turn == seat && merchant >= 0 && merchant != seat) data.insert("merchant",merchant);

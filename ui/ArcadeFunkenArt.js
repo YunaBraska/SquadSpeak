@@ -228,7 +228,7 @@ function landTile(c,row,land,seed,season) {
 // A single contour follows the land. Routes have a coloured centreline,
 // so two features on one tile never produce nested ownership boxes.
 // Gold follows the actual land perimeter or the centre of a route.
-// A hollow cut in the line marks each exit that still needs a neighbour.
+// A lit edge points at the empty neighbour needed to finish this feature.
 function district(c,route,rim,gaps) {
     for(let d=0;d<4;d++) {
         const bit=1<<d
@@ -238,9 +238,9 @@ function district(c,route,rim,gaps) {
             line(c,edge,"#ffdf83",4)
         }
         if(gaps&bit) {
-            const diamond=[50,2,61,13,50,24,39,13,50,2]
-            poly(c,diamond,"#253b43")
-            line(c,diamond,"#ffe591",4)
+            Scenery.glow(c,50,5,33,16,"#ffbe31",.95)
+            line(c,[30,5,70,5],"#724818",10)
+            line(c,[30,5,70,5],"#fff3a9",6)
         }
         c.translate(100,0);c.rotate(Math.PI/2)
     }

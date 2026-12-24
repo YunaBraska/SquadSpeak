@@ -886,10 +886,6 @@
             <translation>Bude</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Adana sunan</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Saita</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Duk ɗakin</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Ofis</translation>
+            <source>Paste invitation</source>
+            <translation>Manna gayyata</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Kwamfuta</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Sanya cibiya</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Sanya tarko</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>A yi wasa da kwamfuta?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Gine-gine</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Jiragen ruwan da aka nutsar</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Taimakon sonar</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Yankuna</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Rayuka</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Maganadisu</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Mafi tsawo</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Motsi</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Fara tawaga</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Guguwa</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Ba ɗan wasa na gaba damar musayar kati ba tare da gani ba.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Ƙirga tarkunan nan kusa a hagu da dama.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Ƙirga tarkuna a akwatunan biyu da suka haskaka.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Haɗa hanyoyin fita. Kammala hanyoyi ko kewaye ƙasa don dawo da masu gadi.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Mai mafi yawan masu gadi ya ci maki. Idan an yi kunnen doki, kowane jagora ya samu cikakkun maki.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Kayan ɗaki masu aiki</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Tebura</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Kujeru</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Tagogi</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Kafofin watsa labarai</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Haske</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Kayan gida</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Kayan ado</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Sake yi</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Babu mai shi</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>A ƙarshen wasa</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Masu gadi a kan sababbin fale-fale kawai</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>An mamaye yankin</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Dukkan masu gadi suna aiki</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Hanya</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Kogi</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Ƙauye</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Gona</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Gefuna a buɗe</translation>
         </message>
     </context>
 </TS>

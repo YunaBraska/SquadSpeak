@@ -27,7 +27,8 @@ Item {
         width: parent.width*(root.onBridge?.68:.73); height: parent.height*.20; radius: height/2
         anchors.horizontalCenter: parent.horizontalCenter; y: parent.height*(root.onBridge?.76:.72)
         color: root.onBridge ? "#99121c32" : Qt.alpha(root.ink,.52)
-        border.color: root.onBridge ? root.ink : "#73223041"; border.width: (root.onBridge?1.5:1)/root.zoom
+        border.color: root.selected ? "#fff6bf" : root.onBridge ? root.ink : "#73223041"
+        border.width: (root.selected || root.onBridge ? 1.5 : 1)/root.zoom
     }
     ArcadeFigure {
         id: art
@@ -53,6 +54,6 @@ Item {
         text:"▼"; color:"white"; style:Text.Outline; styleColor:"#142238"
         anchors.horizontalCenter:parent.horizontalCenter; anchors.bottom:parent.top
         anchors.bottomMargin:-height*.25
-        font.bold:true; font.pixelSize:Math.max(8/root.zoom,Math.min(15/root.zoom,root.width*.27))
+        font.bold:true; font.pixelSize:Math.max(12/root.zoom,Math.min(15/root.zoom,root.width*.27))
     }
 }

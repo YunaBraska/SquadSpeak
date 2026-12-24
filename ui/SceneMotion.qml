@@ -6,10 +6,10 @@ Item {
     id: root
     anchors.fill: parent
     readonly property bool exposed: visible && width>0 && height>0
-        && Window.visibility!==Window.Hidden && Window.visibility!==Window.Minimized
-        && (Qt.platform.os!=="android" && Qt.platform.os!=="ios" || Application.state===Qt.ApplicationActive)
-    readonly property bool activeScene: exposed && !Theme.reducedMotion
-    // Footfalls and attacks convey position. Only decorative motion follows the preference.
+        && Theme.windowPresented(Window.visibility)
+    property bool reduceAmbience: false
+    readonly property bool activeScene: exposed && !reduceAmbience
+    // The office can quiet the scenery without losing travel or action cues.
     readonly property int releaseTime: 185
     readonly property bool travelActive: exposed
     // Scene-local clocks. Sample elapsed time, never slow simulation or input.
@@ -92,7 +92,8 @@ Item {
                     c.moveTo(.18,.03)
                     c.quadraticCurveTo(1.45,.5,.18,.97)
                     c.quadraticCurveTo(1.06,.52,.18,.03)
-                    c.strokeStyle="#ffc366";c.lineWidth=.03;c.stroke()
+                    c.strokeStyle="#853718";c.lineWidth=.082;c.stroke()
+                    c.strokeStyle="#ffc366";c.lineWidth=.048;c.stroke()
                 }
                 c.fill()
             }
@@ -129,12 +130,15 @@ Item {
         required property point to
         required property color ink
         property int duration: 540
+        property real zoom: 1
         property real progress: 0
         property bool preview: false
         readonly property bool running: flight.running
         function launch() { if (parent.visible) flight.restart() }
         x:from.x; y:from.y
-        width:Math.hypot(to.x-from.x,to.y-from.y); height:0
+        // Preserve the stroke and arrowhead size on zoomable maps.
+        width:Math.hypot(to.x-from.x,to.y-from.y)*zoom; height:0
+        scale:1/zoom
         transformOrigin:Item.Left
         rotation:Math.atan2(to.y-from.y,to.x-from.x)*180/Math.PI
         visible:width>1 && (flight.running || preview)
@@ -142,14 +146,14 @@ Item {
         NumberAnimation {id:flight;target:line;property:"progress";from:0;to:1;duration:line.duration}
         Rectangle {
             // The stroke shows direction. Its tail clears the source as the head arrives.
-            width:parent.width*(line.running && !Theme.reducedMotion ? 1-line.progress*.84 : 1)
+            width:parent.width*(line.running ? 1-line.progress*.84 : 1)
             anchors.right:parent.right;y:-1;height:2;color:line.ink
             opacity:line.running?.38*(1-line.progress):.54
         }
         Rectangle {
             visible:line.running
             width:Math.min(line.width*.42,68); height:4;radius:2;y:-2
-            x:(parent.width-width)*(Theme.reducedMotion ? 1 : line.progress)
+            x:(parent.width-width)*line.progress
             opacity:Math.min(1,(1-line.progress)*5)
             gradient:Gradient {
                 orientation:Gradient.Horizontal
@@ -178,13 +182,16 @@ Item {
         signal indicated()
         readonly property bool active: linger.running || fade.running
         Component.onCompleted: previous=value
+        function display(delta) {
+            amount=delta
+            fade.stop()
+            opacity=1
+            linger.restart()
+        }
         onValueChanged: {
             const delta=value-previous
             if (previous>=0 && value>=0 && delta && parent?.visible) {
-                amount=linger.running && amount*delta>0 ? amount+delta : delta
-                fade.stop()
-                opacity=1
-                linger.restart()
+                display(linger.running && amount*delta>0 ? amount+delta : delta)
                 indicated()
             }
             previous=value
@@ -192,8 +199,8 @@ Item {
         onVisibleChanged: if (!visible) { linger.stop(); fade.stop() }
         visible: active
         z: 8
-        scale: Theme.reducedMotion || !arrive.running ? 1 : 1+.17*Math.sin(arrive.value*Math.PI)
-        onIndicated: if(!Theme.reducedMotion)arrive.restart()
+        scale: !arrive.running ? 1 : 1+.17*Math.sin(arrive.value*Math.PI)
+        onIndicated: arrive.restart()
         NumberAnimation {id:arrive;property real value:0;target:arrive;property:"value";from:0;to:1;duration:245}
         text: (amount<0 ? "−" : "+")+Math.abs(amount)
         font.pixelSize: 17; font.bold: true
@@ -201,7 +208,7 @@ Item {
         style: Text.Outline; styleColor: "#20182e"
         Timer {
             id: linger; interval: 1100
-            onTriggered: if (!Theme.reducedMotion && change.parent.visible) fade.start()
+            onTriggered: if (change.parent.visible) fade.start()
         }
         NumberAnimation { id: fade; target: change; property:"opacity"; to:0; duration:320 }
     }
@@ -222,9 +229,35 @@ Item {
             Scenery.festivalTrim(c,width,height,festival,seed)
         }
     }
+    // One cached light per active target. Only the handover animates.
+    component TurnLight: Loader {
+        id: halo
+        active: visible
+        anchors.centerIn: parent
+        width: 80; height: width
+        scale: Math.max(parent.width,parent.height)*1.68/width
+        z: -1
+        sourceComponent: SceneCanvas {
+            onPaint: {
+                const c=getContext("2d"); c.reset()
+                Scenery.glow(c,40,40,40,40,"#ffbf35",1)
+                Scenery.glow(c,40,51,36,22,"#fff4aa",.95)
+            }
+            SequentialAnimation on scale {
+                running: visible
+                NumberAnimation { from:.72; to:1.28; duration:260; easing.type:Easing.OutCubic }
+                NumberAnimation { to:1; duration:380; easing.type:Easing.InOutSine }
+            }
+        }
+    }
     component TurnMarker: Rectangle {
         anchors.fill: parent; anchors.margins:-3
         border.color:"#ffdc76";border.width:3;radius:width/2;color:"transparent";z:10
+        // Light stays outside the portrait, including speaking and mute badges.
+        Rectangle {
+            anchors.fill:parent;anchors.margins:-5
+            color:"transparent";radius:width/2;border.color:"#4cffbf48";border.width:5
+        }
         // A drawn pennant has the same outline on desktop and on phones,
         // independent of the installed symbol fonts.
         Loader {
@@ -242,7 +275,7 @@ Item {
                 // Settle with the portrait handover. The static pennant stays visible
                 // for the turn without redrawing the whole board during thinking time.
                 NumberAnimation on scale {
-                    running: !Theme.reducedMotion
+                    running: visible
                     from: 1.26; to: 1; duration: 320; easing.type: Easing.OutCubic
                 }
             }
@@ -266,13 +299,16 @@ Item {
         required property point from
         required property point to
         property real lift: 28
+        // A delivery aimed at a HUD icon fades before crossing the readable strip.
+        property real clearAbove: -Infinity
+        opacity: clearAbove===-Infinity ? 1 : Math.max(0,Math.min(1,(y-clearAbove)/Math.max(1,height)))
         property real progress: 0
         property alias duration: move.duration
         readonly property bool running: move.running
         signal landed()
         visible: running
         x: from.x+(to.x-from.x)*progress-width/2
-        readonly property real arc: Theme.reducedMotion ? 0 : 4*progress*(1-progress)
+        readonly property real arc: 4*progress*(1-progress)
         y: from.y+(to.y-from.y)*progress-height/2-arc*lift
         scale: 1+.19*arc
         GroundShadow {

@@ -51,7 +51,7 @@ SceneFigure {
     // A hit interrupts the swing. Hold the contact pose briefly, then ease back
     // to the planted foot. The simulation and player input keep running.
     impulse: {
-        if (Theme.reducedMotion || Math.abs(aspect)===2) return 0
+        if (Math.abs(aspect)===2) return 0
         if (recoil>0) return -Math.min(.7,1.25*recoil*recoil)
         if (!thrust) return clock?.travelActive ? -.6*preparation : 0
         const planted=styleName==="frontier" ? kind>=3 : styleName==="cloud" && !kind

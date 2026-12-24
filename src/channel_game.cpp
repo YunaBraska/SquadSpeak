@@ -73,7 +73,8 @@ bool ChannelGame::teamVoice() const {
     // The original human seats stay fixed even if bots take over during a disconnect.
     if (!arcade_ || waiting() || !active() || arcade_->teams == arcade_->capacity) return false;
     unsigned occupied = 0;
-    for (int i = 0; i < arcade_->humans; ++i) {
+    for (int i = 0; i < arcade_->capacity; ++i) {
+        if (arcade_->computerSeats.value(i,true)) continue;
         const auto side = 1u << arcade_->sides[i];
         if (occupied & side) return true;
         occupied |= side;
@@ -83,8 +84,8 @@ bool ChannelGame::teamVoice() const {
 
 int ChannelGame::teamOf(const QString& id) const {
     if (arcade_)
-        for (int i = 0; i < arcade_->humans; ++i)
-            if (players_[i].id == id) return arcade_->sides[i];
+        for (int i = 0; i < players_.size(); ++i)
+            if (players_[i].id == id && !arcade_->computerSeats.value(i,true)) return arcade_->sides[i];
     return -1;
 }
 
@@ -269,16 +270,28 @@ bool ChannelGame::end(const QString& reason, const QString& departingIdentity) {
     if (!active()) return false;
     if (!departingIdentity.isEmpty() && (!contains(departingIdentity) || (reason != "left" && reason != "disconnected"))) return false;
     if (arcade_ && phase_ == "waiting" && !departingIdentity.isEmpty() && creator_ != departingIdentity) {
-        players_.removeIf([&](const Player& p) { return p.id == departingIdentity; });
+        const auto it=std::find_if(players_.begin(),players_.end(),[&](const Player& p) { return p.id == departingIdentity; });
+        // The next guest inherits the vacant team, not another player's team.
+        arcade_->sides.move(it-players_.begin(),players_.size()-1);
+        players_.erase(it);
         ++round_; // Reject a swap issued before the remaining seats shifted.
         return true;
     }
     if (arcade_ && phase_ != "waiting" && !departingIdentity.isEmpty()) {
         auto& a = *arcade_;
-        for (int seat = 0; seat < a.humans; ++seat) {
+        // The last hit fixes every rank. Let it resolve with the original seats
+        // even if someone closes the board or loses the connection mid-animation.
+        if (const auto* loot = std::get_if<Arcade::Loot>(&a.board);
+            loot && loot->alive == 1) return false;
+        for (int seat = 0; seat < a.capacity; ++seat) {
             auto& p = players_[seat];
             if (p.id != departingIdentity || a.bot(seat)) continue;
             if (reason == "left" && a.nextHuman(seat) == seat) break;
+            // Reserve credit only if this captain already took every harbour.
+            // A successful counter-landing clears it, even if the bot wins later.
+            if (auto* sea = std::get_if<Arcade::Islands>(&a.board);
+                sea && reason == "disconnected" && a.scores[seat] == sea->ports.size())
+                sea->defendingCaptain = seat;
             a.substitutes.insert(seat, reason == "disconnected" ? p.id : QString{});
             p.id = "bot-" + QString::number(seat);
             ++p.serial;
@@ -443,7 +456,12 @@ QJsonObject ChannelGame::view(const QString& viewer) const {
         if (arcade_) {
             if (player.id == viewer) seat = int(i);
             entry.insert("computer", player.id.startsWith("bot-"));
-            if (arcade_->substitutes.contains(int(i)))
+            // Credit the reserved seat in the results without returning control
+            // of the rematch to a disconnected player.
+            if (phase_ == "finished" && !winner_.isEmpty() && arcade_->substitutes.value(int(i)) == winner_) {
+                entry.insert("id", winner_);
+                entry.insert("computer", false);
+            } else if (arcade_->substitutes.contains(int(i)))
                 entry.insert("name", "#" + player.name.left(63).trimmed());
             entry.insert("team", arcade_->sides[i]);
             entry.insert("score",
@@ -815,10 +833,14 @@ ChannelGame::Result ChannelGame::lobby(const QString& sender, const QString& nam
         return {true, true};
     }
     if (action == "team" && a.teams > 1 && a.teams < a.capacity && fields(input, {"slot","with"}) &&
-        integer(input.value("slot"), 0, players_.size()-1) && integer(input.value("with"), 0, players_.size()-1)) {
+        integer(input.value("slot"), 0, players_.size()-1) && integer(input.value("with"), 0, a.capacity-1)) {
         const int from=input["slot"].toInt(), to=input["with"].toInt();
         if (from==to) return {};
-        std::swap(players_[from],players_[to]);
+        if (to < players_.size()) std::swap(players_[from],players_[to]);
+        else {
+            if (a.sides[from]==a.sides[to]) return {};
+            a.sides.swapItemsAt(from,to);
+        }
         ++round_;
         return {true,true};
     }
@@ -832,20 +854,38 @@ ChannelGame::Result ChannelGame::lobby(const QString& sender, const QString& nam
     if (action != "launch" || !input.isEmpty()) return {};
     for (int i = 0; i < a.teams; ++i)
         if (!a.sides.contains(i)) return {};
-    const int humans = int(players_.size());
+    // Board coordinates alternate by team. Keep lobby participants compact
+    // until launch, then put each in a real seat on the requested side.
+    // Neon supports custom side sizes and uses its side array directly.
+    QVector<bool> computers(a.capacity,true);
+    QVector<Player> seats(a.capacity);
+    for (int i=0;i<players_.size();++i) {
+        int seat=i;
+        if (a.game!="neon") {
+            seat=a.sides[i];
+            while (seat<a.capacity && !computers[seat]) seat+=a.teams;
+            if (seat>=a.capacity) return {};
+        }
+        seats[seat]=players_[i];
+        computers[seat]=false;
+    }
+    if (a.game!="neon")
+        for (int i=0;i<a.capacity;++i) a.sides[i]=i%a.teams;
     // Compact labels show only the animal. Reserve human names before filling empty seats.
     QSet<QString> usedNouns;
     for (const auto& player : std::as_const(players_))
         usedNouns.insert(player.name.section(' ', -1).toCaseFolded());
-    while (players_.size() < a.capacity) {
-        const auto id = QStringLiteral("bot-%1").arg(players_.size());
+    for (int i=0;i<a.capacity;++i) {
+        if (!computers[i]) continue;
+        const auto id = QStringLiteral("bot-%1").arg(i);
         QString label;
         do label = "#" + displayNameSuggestion(false, usedNouns);
-        while (std::any_of(players_.begin(), players_.end(), [&](const Player& p) { return p.name == label; }));
+        while (std::any_of(seats.cbegin(), seats.cend(), [&](const Player& p) { return p.name == label; }));
         usedNouns.insert(label.section(' ', -1).toCaseFolded());
-        players_.append(Player{id, label});
+        seats[i]=Player{id, label};
     }
-    a.launch(humans, random_.generate());
+    players_=std::move(seats);
+    a.launch(computers, random_.generate());
     phase_ = "playing";
     if (a.game == "elements") {
         phase_ = "preparing";
@@ -864,6 +904,9 @@ void ChannelGame::finishArcade() {
     if (arcade_->winner >= 0) {
         const int victor = arcade_->game == "echo" ? arcade_->nextHuman(-1) : arcade_->winner;
         if (victor >= 0 && victor < players_.size()) winner_ = players_[victor].id;
+        if (const auto* sea = std::get_if<Arcade::Islands>(&arcade_->board);
+            sea && sea->defendingCaptain == victor && !arcade_->substitutes.value(victor).isEmpty())
+            winner_ = arcade_->substitutes.value(victor);
     }
 }
 

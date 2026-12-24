@@ -886,10 +886,6 @@
             <translation>Deblokkeren</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Naam opslaan</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Instellingen</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Hele kamer</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Kantoor</translation>
+            <source>Paste invitation</source>
+            <translation>Uitnodiging plakken</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Computer</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Plaats de kern</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Plaats de val</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Tegen de computer spelen?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Gebouwen</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Tot zinken gebrachte schepen</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Sonarassists</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Gebieden</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Levens</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Magneet</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Langste</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Zetten</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Golf starten</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Storm</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Bied de volgende speler een blinde kaartruil aan.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Tel de vallen direct links en rechts.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Tel de vallen in de twee verlichte kisten.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Laat de uiteinden aansluiten. Maak routes af of omsluit land om je wachters terug te krijgen.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>De meeste wachters leveren punten op. Bij gelijkspel krijgt elke koploper alle punten.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Interactieve meubels</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Tafels</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Zitmeubels</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Ramen</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Media</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Verlichting</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Huishouden</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Decoraties</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Opnieuw</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Vrij</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Aan het einde</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Wachters alleen op nieuwe tegels</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Gebied bezet</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Alle wachters ingezet</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Weg</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Rivier</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Dorp</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Akker</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Open randen</translation>
         </message>
     </context>
 </TS>

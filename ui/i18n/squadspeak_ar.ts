@@ -878,10 +878,6 @@
             <translation>إلغاء الحظر</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>حفظ الاسم</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>الإعدادات</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>كل الغرفة</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>المكتب</translation>
+            <source>Paste invitation</source>
+            <translation>لصق الدعوة</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>الكمبيوتر</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>ضع النواة</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>ضع الفخ</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>هل تريد اللعب ضد الكمبيوتر؟</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>المباني</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>السفن المُغرقة</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>مساهمات السونار</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>المناطق</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>الأرواح المتبقية</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>مغناطيس</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>الأطول</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>النقلات</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>بدء الموجة</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>عاصفة</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>اعرض على اللاعب التالي تبادل بطاقة دون كشفها.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>احسب الفخاخ الملاصقة يمينًا ويسارًا.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>عدّ الفخاخ في الصندوقين المضاءين.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>طابق المخارج. أكمل المسارات أو أحط الأراضي لاستعادة الحراس.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>يفوز صاحب أكثر الحراس. عند التعادل يحصل كل متصدر على كامل النقاط.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>أثاث تفاعلي</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>طاولات</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>مقاعد</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>نوافذ</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>وسائط</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>إضاءة</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>أدوات منزلية</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>زينة</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>إعادة</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>شاغر</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>في نهاية اللعبة</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>ضع الحراس على البلاطات الجديدة فقط</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>المنطقة مشغولة</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>كل الحراس مشغولون</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>طريق</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>نهر</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>قرية</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>مزرعة</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>حواف مفتوحة</translation>
         </message>
     </context>
 </TS>

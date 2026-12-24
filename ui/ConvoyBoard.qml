@@ -49,6 +49,7 @@ ArcadeBoard {
     readonly property bool effectRunning: volleyAnimation.running
     property real time: 1
     property int seen: -1
+    property bool wasResolving: false
     property var oldMarks: []
     // Resolve locally from a single host snapshot. Only the flight is exclusive.
     // The smoke and splash may trail into the next launch.
@@ -59,14 +60,19 @@ ArcadeBoard {
     readonly property int duration:travel+wake+spacing*Math.max(0,shots-1)
     readonly property int flightSlots: Math.ceil((travel+wake)/spacing)
     readonly property real elapsed:time*duration
-    readonly property int arrived:effectRunning ? Math.min(shots,Math.max(0,1+Math.floor((elapsed-travel)/spacing))) : shots
+    // The animation, sound and score use the same moment of contact.
+    readonly property real interception: .78
+    readonly property int arrived: {
+        if(!effectRunning || shots===0)return shots
+        const i=Math.min(shots-1,Math.floor(elapsed/spacing))
+        const distance=d.volley?.[i]?.[3]===3 ? interception : 1
+        return elapsed-i*spacing>=travel*distance ? i+1 : i
+    }
     readonly property int activeShot:effectRunning ? Math.min(shots-1,Math.floor(elapsed/spacing)) : -1
     readonly property var launch:d.volley?.[activeShot] || []
-    readonly property var contact:d.volley?.[arrived-1] || []
-    readonly property bool ownHit:effectRunning && contact[0]===seat && [1,2].includes(contact[3])
     onArrivedChanged: if(effectRunning && d.resolving && arrived>0 && arrived<=d.volley.length) {
         const shot=d.volley[arrived-1],hit=shot[3]
-        const local=shot[0]===seat || shot[1]===seat
+        const local=shot[0]===seat || shot[1]===seat || d.covers?.some(c=>c[0]===arrived-1 && c[1]===seat)
         if(local || hit===2 || shot[5]===seat) {
             const dest=point(shot[1],shot[2])
             cueAt(hit===3?"game-ward":hit===4?"game-melt":
@@ -132,20 +138,6 @@ ArcadeBoard {
         const a=pos(i)
         return Qt.point(a.x+(p%9+.5)*u,a.y+(Math.floor(p/9)+.5)*u)
     }
-    function interceptor(target,p,kind) {
-        const dest=point(target,p)
-        let best=null, distance=Infinity
-        // Only friendly hulls are present in this view. Enemy launches use a
-        // position in the mist and never disclose a hidden ship.
-        for(let i=0;i<count;++i) if(friendly(i)===friendly(target)) for(const ship of d.fleets?.[i]||[]) {
-            if(ship[3]!==kind)continue
-            if(!afloat(i,ship))continue
-            const mid=point(i,ship[1]+Math.floor((ship[0]===0?2:1)/2)*ship[2])
-            const dist=Math.hypot(mid.x-dest.x,mid.y-dest.y)
-            if(dist<distance){distance=dist;best=mid}
-        }
-        return best || Qt.point(dest.x+u*1.5,dest.y+u*1.5)
-    }
     function pick(s) { slot=s; vertical=fleet[s][2]===9; cell=-1 }
     function frameBasin(i) {
         const a=pos(i)
@@ -203,7 +195,9 @@ ArcadeBoard {
         if(seen!==d.wave) {cell=-1;kind=0;ocean.frame(false)}
         if(kind===1 && pingBusy && !locked){kind=0;cell=-1}
         if(locked)cell=-1
-        if(d.resolving && seen===d.wave && !volleyAnimation.running) {
+        // A chat refresh can repeat the settled snapshot after the wake fades.
+        // Only a transition out of aiming is a new salvo.
+        if(d.resolving && !wasResolving && seen===d.wave) {
             ocean.frame(false)
             if(visible) {
                 time=0
@@ -213,6 +207,7 @@ ArcadeBoard {
         }
         if(!d.resolving) { volleyAnimation.stop();time=1;oldMarks=d.marks }
         seen=d.wave
+        wasResolving=d.resolving
     }
     onVisibleChanged: if(!visible){volleyAnimation.stop();time=1}
     NumberAnimation {id:volleyAnimation;target:root;property:"time";from:0;to:1;duration:root.duration}
@@ -305,7 +300,10 @@ ArcadeBoard {
                 opacity: root.emphasis(who)*(hp || root.effectRunning ? 1 : .45)
                 SceneCanvas {
                     id: chart
-                    width:360;height:360;scale:zone.width/360;transformOrigin: Item.TopLeft
+                    // Fixed resolution tiers keep a pinch from repainting all
+                    // twelve sectors on every change of scale.
+                    width:zone.width*ocean.zoom<150 ? 216 : 360
+                    height:width;scale:zone.width/width;transformOrigin: Item.TopLeft
                     // A change on a different coast must not repaint this sector.
                     readonly property var plans: (root.d.orders||[]).filter(o=>o[2]===zone.who)
                     readonly property var guards: root.arrived===root.shots ? (root.d.buoys||[]).filter(b=>b[2]===zone.who) : []
@@ -315,7 +313,7 @@ ArcadeBoard {
                             root.setup ? root.slot : -1,plans,guards,echoes])
                     onKeyChanged:requestPaint()
                     onPaint: {
-                        const c=getContext("2d"); c.reset()
+                        const c=getContext("2d"); c.reset();c.scale(width/360,width/360)
                         function ring(p,span,ink,fill) {
                             c.beginPath(); c.arc(p%9*40+20,Math.floor(p/9)*40+20,span,0,2*Math.PI)
                             if(fill){c.fillStyle=fill;c.fill()}
@@ -486,7 +484,8 @@ ArcadeBoard {
                     border.color:root.aiming && root.target===zone.who ? reticle.ink : zone.inRange ? zone.tint : "#426678"
                     TapHandler { onTapped: ocean.enlarged ? ocean.frame(false) : root.frameBasin(zone.who) }
                     ArcadeAvatar {
-                        pane:root.pane; seat:zone.who; focusBoard:root;showGain:true
+                        pane:root.pane; seat:zone.who; focusBoard:root
+                        planning: !root.locked
                         width:parent.height; height:width; confirmed: !!(root.d.ready & (1<<zone.who))
                     }
                     Text {
@@ -568,7 +567,7 @@ ArcadeBoard {
             readonly property real dx:Math.cos(bearing)
             readonly property real dy:Math.sin(bearing)
             readonly property real unit:Math.max(14,Math.min(34,root.u))
-            readonly property real kick:Theme.reducedMotion || age>=360 ? 0 :
+            readonly property real kick:age>=360 ? 0 :
                 unit*.24*Math.min(1,age/64)*Math.pow(1-Math.max(0,age-64)/296,2)
             x:start.x;y:start.y
             SceneCanvas {
@@ -577,7 +576,7 @@ ArcadeBoard {
                 visible:salvo.age<270
                 rotation:salvo.bearing*180/Math.PI
                 opacity:visible ? Math.min(1,(270-salvo.age)/155) : 0
-                scale:salvo.unit/40*(Theme.reducedMotion ? .8 : 1.2-.45*salvo.age/270)
+                scale:salvo.unit/40*(1.2-.45*salvo.age/270)
                 onPaint: {
                     const c=getContext("2d");c.reset()
                     Art.oval(c,"rgba(255,156,42,.35)",23,28,30,25)
@@ -589,7 +588,7 @@ ArcadeBoard {
             Item {
                 id: plume
                 objectName:"convoySmoke"
-                visible:salvo.age>60 && !Theme.reducedMotion
+                visible:salvo.age>60
                 readonly property real t:Math.max(0,(salvo.age-60)/(root.spacing-60))
                 opacity:Math.min(1,t*5)*(1-t)
                 Repeater {
@@ -633,7 +632,7 @@ ArcadeBoard {
                     root.sideways ? Qt.point(ocean.width/2,Math.max(3,Math.min(ocean.height-3,to.y+drift))) :
                     Qt.point(Math.max(3,Math.min(ocean.width-3,to.x+drift)),ocean.height/2)
                 readonly property point to:root.point(shot[1],shot[2])
-                readonly property real age:root.elapsed-sequence*root.spacing
+                readonly property real age:Math.max(-1,Math.min(root.travel+root.wake,root.elapsed-sequence*root.spacing))
                 readonly property real f:Math.max(0,Math.min(1,age/root.travel))
                 readonly property real phase:age<root.travel ? f*.53 : .53+.47*Math.min(1,(age-root.travel)/root.wake)
                 visible:age>=0 && phase<1
@@ -642,8 +641,10 @@ ArcadeBoard {
                 readonly property real dy:to.y-from.y
                 readonly property string tint:incoming ? Info.color(1-root.side) : root.ink(shot[0])
                 readonly property bool defended:shot[3]===3
+                readonly property var cover:incoming && (defended || shot[3]===4)
+                    ? root.d.covers?.find(row=>row[0]===sequence) : undefined
                 // Interception happens outside the hull, before the shell reaches the cell.
-                readonly property real meet:.78
+                readonly property real meet:root.interception
                 readonly property point collision:Qt.point(from.x+dx*meet,from.y+dy*meet-4*meet*(1-meet)*arc)
                 readonly property real flight:Math.min(f,defended ? meet : 1)
                 objectName:"convoyShot_"+sequence
@@ -651,7 +652,7 @@ ArcadeBoard {
                 // our crew's view. Incoming shots carry no origin or spotter.
                 Loader {
                     active:!shell.incoming && shell.shot.length===6 && shell.phase>=.53 && shell.visible
-                    x:-width/2;y:-height-root.u*(Theme.reducedMotion ? .6 : .4+shell.phase)
+                    x:-width/2;y:-height-root.u*(.4+shell.phase)
                     sourceComponent:Row {
                         objectName:"convoySpotter_"+shell.sequence
                         spacing:2
@@ -662,7 +663,7 @@ ArcadeBoard {
                 }
                 x:from.x+shell.flight*dx; y:from.y+shell.flight*dy-4*shell.flight*(1-shell.flight)*arc
                 SceneMotion.GroundShadow {
-                    visible:!Theme.reducedMotion && shell.f<(shell.defended?shell.meet:1)
+                    visible:shell.f<(shell.defended?shell.meet:1)
                     elevation:4*shell.flight*(1-shell.flight)*shell.arc
                     width:Math.max(13,root.u*.66)
                     x:-width/2;y:elevation-height/2
@@ -697,50 +698,57 @@ ArcadeBoard {
                 }
                 // An escort intercepts in flight. A decoy instead blooms at the
                 // diversion point. Enemy launches begin in mist, never at a hidden hull.
-                Item {
-                    id: interceptorShot
-                    objectName:"convoyIntercept_"+shell.sequence
-                    visible:shell.defended && shell.phase>=.18 && shell.phase<.53
-                    readonly property real collisionTime:.18+(.53-.18)*shell.meet
-                    readonly property real t:Math.max(0,Math.min(1,(shell.phase-.18)/(collisionTime-.18)))
-                    readonly property point launch:shell.defended ? root.interceptor(shell.shot[1],shell.shot[2],2) : shell.to
-                    readonly property real startX:launch.x
-                    readonly property real startY:launch.y
-                    Rectangle {
-                        objectName:"convoyEscortWindow_"+shell.sequence
-                        x:shell.collision.x-shell.x-interceptorShot.x-width/2
-                        y:shell.collision.y-shell.y-interceptorShot.y+root.u*.58
-                        width: Math.min(44,Math.max(20,root.u*1.25)); height:5; radius:2.5
-                        color:"#dc0c2136"
+                Loader {
+                    active:shell.defended
+                    sourceComponent:Item {
+                        id: interceptorShot
+                        objectName:"convoyIntercept_"+shell.sequence
+                        visible:shell.phase>=.18 && shell.phase<.9
+                        readonly property real collisionTime:.53*shell.meet
+                        readonly property real t:Math.max(0,Math.min(1,(shell.phase-.18)/(collisionTime-.18)))
+                        readonly property point launch:shell.cover ? root.point(shell.shot[1],shell.cover[2])
+                            : Qt.point(shell.to.x+root.u*1.5,shell.to.y+root.u*1.5)
+                        readonly property real startX:launch.x
+                        readonly property real startY:launch.y
                         Rectangle {
-                            width:parent.width*Math.min(1,Math.max(0,(.53-shell.phase)/.35))
-                            height:parent.height; radius:parent.radius
-                            color:shell.shot[3]===3 ? "#91eaff" : "#ff9dda"
+                            objectName:"convoyEscortWindow_"+shell.sequence
+                            visible:interceptorShot.t<1
+                            x:shell.collision.x-shell.x-interceptorShot.x-width/2
+                            y:shell.collision.y-shell.y-interceptorShot.y+root.u*.58
+                            width: Math.min(44,Math.max(20,root.u*1.25)); height:5; radius:2.5
+                            color:"#dc0c2136"
+                            Rectangle {
+                                width:parent.width*(1-interceptorShot.t)
+                                height:parent.height; radius:parent.radius
+                                color:"#91eaff"
+                            }
                         }
-                    }
-                    x:startX+(shell.collision.x-startX)*t-shell.x
-                    y:startY+(shell.collision.y-startY)*t-Math.sin(t*Math.PI)*22-shell.y
-                    Repeater {
-                        model:5
+                        x:startX+(shell.collision.x-startX)*t-shell.x
+                        y:startY+(shell.collision.y-startY)*t-Math.sin(t*Math.PI)*22-shell.y
+                        Repeater {
+                            model:5
+                            Rectangle {
+                                required property int index
+                                x:-5+(interceptorShot.startX-shell.collision.x)*.025*(index+1)
+                                visible:interceptorShot.t<1
+                                y:-5+(interceptorShot.startY-shell.collision.y)*.025*(index+1)
+                                width:9-index; height:width; radius:width/2
+                                color:"#91eaff"
+                                opacity:.7-index*.12
+                            }
+                        }
                         Rectangle {
-                            required property int index
-                            x:-5+(interceptorShot.startX-shell.collision.x)*.025*(index+1)
-                            y:-5+(interceptorShot.startY-shell.collision.y)*.025*(index+1)
-                            width:9-index; height:width; radius:width/2
-                            color:shell.shot[3]===3 ? "#91eaff" : "#ff9dda"
-                            opacity:.7-index*.12
+                            x:-5;y:-5;width:10;height:10;radius:5
+                            visible:interceptorShot.t<1
+                            color:"#91eaff"
+                            border.color:"white";border.width:2
                         }
-                    }
-                    Rectangle {
-                        x:-5;y:-5;width:10;height:10;radius:5
-                        color:shell.shot[3]===3 ? "#91eaff" : "#ff9dda"
-                        border.color:"white";border.width:2
-                    }
-                    ArcadeBurst {
-                        width:root.u*3;height:width
-                        x:shell.collision.x-shell.x-width/2;y:shell.collision.y-shell.y-height/2
-                        progress:Math.max(0,(shell.phase-interceptorShot.collisionTime)/(.53-interceptorShot.collisionTime))
-                        ink:shell.shot[3]===3 ? "#91eaff" : "#ff9dda"
+                        ArcadeBurst {
+                            width:root.u*3;height:width
+                            anchors.centerIn:parent
+                            progress:Math.max(0,(shell.phase-interceptorShot.collisionTime)/.4)
+                            ink:"#91eaff"
+                        }
                     }
                 }
                 Text {
@@ -749,49 +757,71 @@ ArcadeBoard {
                     text:"★ +" + (shell.shot[3]===2 ? 3 : 2)
                     font.bold:true;font.pixelSize:Math.min(23,Math.max(16,root.u*.85))
                     color:"#ffdf72";style:Text.Outline;styleColor:"#071e30"
-                    x:-width/2; y:-height-5-(Theme.reducedMotion ? 0 : (shell.phase-.53)*53)
+                    x:-width/2; y:-height-5-((shell.phase-.53)*53)
                     z:4;opacity:Math.min(1,(1-shell.phase)*7)
                 }
-                Row {
-                    objectName:"convoySpent_"+shell.sequence
-                    visible:shell.phase>=.53 && (shell.defended || shell.shot[3]===4)
-                    x:-width/2; y:-height-5
-                    opacity:Math.min(1,(1-shell.phase)*5)
-                    spacing:2
-                    Glyph {
-                        height:loss.height; width:height
-                        symbol:"arcade-"+root.signs[shell.defended?2:3]
-                        color:loss.color
+                Loader {
+                    active:shell.defended || shell.shot[3]===4
+                    x:Math.max(2-shell.x,Math.min(-width/2,ocean.width-width-2-shell.x))
+                    y: {
+                        if(!active)return 0
+                        const top=root.pos(shell.shot[1]).y-shell.y
+                        return Math.max(top+2,Math.min(top+root.box-height-2,top> -height-7 ? 5 : -height-5))
                     }
-                    Text {
-                        id:loss
-                        color:root.hues[shell.defended?2:3]
-                        style:Text.Outline;styleColor:"#12283a";font.bold:true
-                        font.pixelSize:Math.max(14,Math.min(22,root.u))
-                        text:"−1"
-                    }
-                }
-                Item {
-                    // A spent decoy draws the incoming contact away from the hull.
-                    id:decoyPulse
-                    objectName:"convoyDecoy_"+shell.sequence
-                    visible:shell.shot[3]===4 && shell.phase>=.42
-                    x:shell.to.x-shell.x; y:shell.to.y-shell.y
-                    readonly property real p:Math.max(0,Math.min(1,(shell.phase-.42)/.58))
-                    Repeater {
-                        model:3
-                        Rectangle {
-                            required property int index
-                            readonly property real q:Math.max(0,Math.min(1,decoyPulse.p-index*.13))
-                            width:root.u*(.4+q*2.7); height:width; radius:width/2
-                            x:-width/2; y:-height/2; color:"transparent"
-                            border.width:Math.max(1,3-q*2); border.color:"#ff9dda"
-                            opacity:1-q
+                    z:4
+                    sourceComponent:Row {
+                        objectName:"convoySpent_"+shell.sequence
+                        visible:shell.phase>=.53
+                        opacity:Math.min(1,(1-shell.phase)*5)
+                        spacing:2
+                        Loader {
+                            active:!!shell.cover && visible
+                            sourceComponent:ArcadeAvatar {
+                                objectName:"convoyDefender_"+shell.sequence
+                                pane:root.pane;seat:shell.cover?.[1]??0
+                                width:Math.max(20,Math.min(31,root.u*1.35));height:width
+                            }
+                        }
+                        Glyph {
+                            anchors.verticalCenter:parent.verticalCenter
+                            height:loss.height; width:height
+                            symbol:"arcade-"+root.signs[shell.defended?2:3]
+                            color:loss.color
+                        }
+                        Text {
+                            id:loss
+                            anchors.verticalCenter:parent.verticalCenter
+                            color:root.hues[shell.defended?2:3]
+                            style:Text.Outline;styleColor:"#12283a";font.bold:true
+                            font.pixelSize:Math.max(14,Math.min(22,root.u))
+                            text:shell.cover ? "★ +2" : "−1"
                         }
                     }
-                    ArcadeBurst {
-                        width:root.u*2;height:width;x:-width/2;y:-height/2
-                        ink:"#ff9dda";progress:decoyPulse.p
+                }
+                Loader {
+                    active:shell.shot[3]===4
+                    sourceComponent:Item {
+                        // A spent decoy draws the incoming contact away from the hull.
+                        id:decoyPulse
+                        objectName:"convoyDecoy_"+shell.sequence
+                        visible:shell.phase>=.42
+                        x:shell.to.x-shell.x; y:shell.to.y-shell.y
+                        readonly property real p:Math.max(0,Math.min(1,(shell.phase-.42)/.58))
+                        Repeater {
+                            model:3
+                            Rectangle {
+                                required property int index
+                                readonly property real q:Math.max(0,Math.min(1,decoyPulse.p-index*.13))
+                                width:root.u*(.4+q*2.7); height:width; radius:width/2
+                                x:-width/2; y:-height/2; color:"transparent"
+                                border.width:Math.max(1,3-q*2); border.color:"#ff9dda"
+                                opacity:1-q
+                            }
+                        }
+                        ArcadeBurst {
+                            width:root.u*2;height:width;x:-width/2;y:-height/2
+                            ink:"#ff9dda";progress:decoyPulse.p
+                        }
                     }
                 }
                 // Amber means nearby, never a bearing. Match the mark left in the water.
@@ -799,7 +829,7 @@ ArcadeBoard {
                 Rectangle {
                     visible:shell.warm && shell.phase>=.53
                     anchors.centerIn:parent
-                    width:root.u*(Theme.reducedMotion ? 1 : .6+4*(shell.phase-.53))
+                    width:root.u*(.6+4*(shell.phase-.53))
                     height:width;radius:width/2;color:"transparent"
                     border.color:"#ffca70";border.width:2
                     opacity:Math.min(1,(1-shell.phase)*4)
@@ -813,7 +843,7 @@ ArcadeBoard {
             }
         }
     }
-    ArcadeLandscape {id:sky;scene:"convoy";match:root.game.id || "";opacity:.78}
+    ArcadeLandscape {id:sky;scene:"convoy";match:root.game.id || ""; created:root.game.created || 0;opacity:.78}
     // Only the crew receives the spotter seat. Keep the two portraits clear of the impact.
     Loader {
         id: assist
@@ -872,9 +902,17 @@ ArcadeBoard {
     Rectangle {
         id:status
         width:parent.width;height:32;color:"#102d40"
+        Glyph {
+            objectName:"convoyWave"
+            x:8;anchors.verticalCenter:parent.verticalCenter
+            visible:!root.setup
+            symbol:"arcade-clockwise";color:"#ffda92"
+            description:qsTranslate("ForestBoard","Wave %1").arg(root.d.wave)
+        }
         Text {
-            x:10;anchors.verticalCenter:parent.verticalCenter;color:"#ffda92";font.pixelSize:15;font.bold:true
-            text:root.setup ? "⚓  3" : "↻  "+root.d.wave
+            x:root.setup ? 10 : 30;anchors.verticalCenter:parent.verticalCenter;color:"#ffda92";font.pixelSize:15;font.bold:true
+            text:root.setup ? "⚓  3" : root.d.wave
+            Accessible.ignored:!root.setup
         }
         Text {
             id:statusText
@@ -882,13 +920,27 @@ ArcadeBoard {
             x:58;width:parent.width-116;height:parent.height
             horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
             font.pixelSize:13; font.bold:true;fontSizeMode:Text.Fit;minimumPixelSize:9;elide:Text.ElideRight
-            color:"#def6f1"
+            color:!impact ? "#def6f1" : shot[3]>=3 ? root.hues[shot[3]-1] :
+                  hit && shot[1]===root.seat ? "#ffac96" : hit ? "#ffda92" : "#b9e8ff"
             textFormat:Text.PlainText
-            readonly property var shot:root.launch
+            // The score at the impact point can linger, but the next projectile
+            // immediately takes precedence here. Never expose a hidden origin.
+            readonly property bool airborne:root.activeShot>=root.arrived
+            readonly property var shot:!root.d.resolving ? [] : airborne ? root.launch :
+                                       root.d.volley?.[root.arrived-1] || []
+            readonly property bool impact:!airborne && shot.length>0
+            readonly property bool hit:shot[3]===1 || shot[3]===2
             readonly property string origin:shot[0]===-1 ? "?" : root.pane.players[shot[0]]?.name || ""
             readonly property string target:root.pane.players[shot[1]]?.name || ""
-            text:root.locked ? (root.d.resolving ? root.ownHit ? "★ +"+(root.contact[3]===2?3:2) :
-                shot.length ? origin+"  ➤  "+target+"    "+(root.activeShot+1)+"/"+root.shots : root.names[root.kind] : root.d.stats?.[root.seat]?.[0]?"✓   · · ·":"⚓ ↓") :
+            readonly property string summary: {
+                if(!shot.length)return root.names[root.kind]
+                if(airborne)return origin+"  →  "+target+"    "+(root.activeShot+1)+"/"+root.shots
+                if(shot[0]===root.seat && hit)return "★ +"+(shot[3]===2?3:2)
+                if(hit)return target+(shot[3]===2 ? "   −1  ⚓ ↓" : "   −1")
+                if(shot[3]>=3)return target+"   ·   "+root.names[shot[3]-1]
+                return target+"   ·   "+(root.marks[shot[1]]?.[shot[2]]==="3" ? "≈" : "○")
+            }
+            text:root.locked ? (root.d.resolving ? summary : root.d.stats?.[root.seat]?.[0]?"✓   · · ·":"⚓ ↓") :
                  root.setup ? qsTr("Position your ships") :
                  root.names[root.kind]+"   ·   "+(root.aiming ? (root.legalAim?"":"⊘  ")+String.fromCharCode(65+root.cell%9)+(Math.floor(root.cell/9)+1)+root.density+"   ·   "+(root.pane.players[root.target]?.name || "") :
                      root.kind>=2 ? root.pane.players[root.seat]?.name || "" : root.kind===0 && (root.d.orders.some(o=>o[1]===1) || root.d.echoes.some(e=>e[3] && e[4] && e[0]!==root.seat)) ? "◎ → "+root.names[0] : qsTranslate("GameExample","Enemy"))

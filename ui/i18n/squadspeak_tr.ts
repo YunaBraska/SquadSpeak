@@ -886,10 +886,6 @@
             <translation>Engeli kaldır</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Adı kaydet</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Ayarlar</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Tüm oda</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Ofis</translation>
+            <source>Paste invitation</source>
+            <translation>Daveti yapıştır</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Bilgisayar</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Çekirdeği yerleştir</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Tuzağı yerleştir</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Bilgisayara karşı oynansın mı?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Binalar</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Batırılan gemiler</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Sonar asistleri</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Bölgeler</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Canlar</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Mıknatıs</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>En uzun</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Hamleler</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Dalgayı başlat</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Fırtına</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Sıradaki oyuncuya kapalı kart takası öner.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Hemen soldaki ve sağdaki tuzakları say.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Işık alan iki sandıktaki tuzakları say.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Uçları eşleştir. Muhafızları geri almak için yolları tamamla veya araziyi çevrele.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>En çok muhafızı olan puan alır. Beraberlikte her lider tam puan alır.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Etkileşimli mobilyalar</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Masalar</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Oturma grupları</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Pencereler</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Medya</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Aydınlatma</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Ev eşyaları</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Süslemeler</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Yinele</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Boş</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Oyun sonunda</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Muhafızlar sadece yeni taşlara konur</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Bölge dolu</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Tüm muhafızlar görevde</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Yol</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Nehir</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Köy</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Tarla</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Açık kenarlar</translation>
         </message>
     </context>
 </TS>

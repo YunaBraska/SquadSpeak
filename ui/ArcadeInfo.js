@@ -17,7 +17,7 @@ function actionCue(game, kind, pan=0) {
     const sounds=materials[game]
     let sample=kind
     if (sounds) {
-        if (kind==="game-choose" || kind==="game-move") sample="game-"+sounds[0]
+        if (kind==="game-move") sample="game-"+sounds[0]
         else if (kind==="piece-core") sample="game-"+sounds[1]
         else if (kind==="game-trap" || kind==="game-extinguish") sample="game-"+sounds[2]
     }
@@ -51,6 +51,7 @@ const inks = ["#5de5ff","#ff677c","#a7f353","#ce91ff","#ffd04b","#61f1b6","#ff92
 function playerColor(seat) { return inks[seat] || "#dededa" }
 // These modes score occupied cells and baton possession. Fruit only grows the tail.
 function trailFruitScores(mode) { return mode!=="territory" && mode!=="baton" }
+function rank(scores, total) { return 1+scores.filter(value=>value>total).length }
 function variantName(id,game) {
     switch (id) {
     case "loops": return qsTranslate("ArcadeInfo","Loop hunt")
@@ -84,6 +85,12 @@ function mark(c,id,x,y,size,ink) {
         c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.stroke()
     }
     switch(id) {
+    case "swords":
+        line(20,21,3,4,3,3,7,4,12,9)
+        line(14,20,20,14)
+        line(4,21,21,4,21,3,17,4,14,7)
+        line(4,14,10,20)
+        break
     case "fire":
         ring(12,12,8); line(12,1,12,7); line(12,17,12,23); line(1,12,7,12); line(17,12,23,12)
         break
@@ -207,7 +214,7 @@ function lootHints() {
             qsTranslate("LootBoard","Find the half with fewer traps. ↔ means equal."),
             qsTranslate("LootBoard","Mark any chest with a public question mark."),
             qsTranslate("LootBoard","Offer the next player a blind card swap."),
-            qsTranslate("LootBoard","Count traps immediately left and right."),
+            qsTranslate("LootBoard","Count traps in the two lit chests."),
             qsTranslate("LootBoard","Lock a chest until your next turn."),
             qsTranslate("LootBoard","Pay one treasure. The next player opens first."),
             qsTranslate("LootBoard","An eliminated player can suggest a chest.")]

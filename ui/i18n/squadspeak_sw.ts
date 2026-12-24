@@ -886,10 +886,6 @@
             <translation>Toa vizuizi</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Hifadhi jina</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Mipangilio</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Chumba kizima</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Ofisi</translation>
+            <source>Paste invitation</source>
+            <translation>Bandika mwaliko</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Kompyuta</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Weka kiini</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Weka mtego</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Ucheze dhidi ya kompyuta?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Majengo</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Meli zilizozamishwa</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Usaidizi wa sonari</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Maeneo</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Maisha</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Sumaku</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Mrefu zaidi</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Hatua</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Anza wimbi</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Dhoruba</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Mpe anayefuata nafasi ya kubadilishana kadi bila kuziona.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Hesabu mitego iliyo karibu kushoto na kulia.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Hesabu mitego katika masanduku mawili yaliyoangaziwa.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Oanisha njia za kutokea. Kamilisha njia au zunguka ardhi ili kuwarudisha walinzi.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Mwenye walinzi wengi hupata pointi. Wakifungana kileleni kila mmoja hupata pointi zote.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Samani shirikishi</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Meza</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Viti</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Madirisha</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Vyombo vya habari</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Taa</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Vifaa vya nyumbani</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Mapambo</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Rudia</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Wazi</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Mwisho wa mchezo</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Walinzi kwenye vigae vipya tu</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Eneo limekaliwa</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Walinzi wote wanatumika</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Barabara</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Mto</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Kijiji</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Shamba</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Kingo wazi</translation>
         </message>
     </context>
 </TS>

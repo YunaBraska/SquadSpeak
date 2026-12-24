@@ -49,6 +49,12 @@ int rotateCell(int cell, int turns, int size) {
 }
 constexpr int flying = 3;
 constexpr int boss = 4;
+constexpr int paceStep = 12;
+constexpr int maxAcceleration = 3;
+constexpr int pace(int type, int wave) {
+    constexpr int speeds[] = {4, 6, 3, 5, 3};
+    return speeds[type] + std::min(maxAcceleration, wave / paceStep);
+}
 constexpr int costs[] = {12, 14, 16, 12};
 constexpr int ranges[] = {34, 30, 39, 48}; // tenths of a cell
 constexpr int reachBonus = 5, maxRangePerCell = 15, rangePerLevel = 2;
@@ -56,6 +62,8 @@ int effectiveRange(int width, int kind, int level, int reach) {
     return std::min(width * maxRangePerCell, ranges[kind] + (level - 1) * rangePerLevel + reachBonus * reach);
 }
 constexpr int damage[] = {3, 6, 4, 9};
+constexpr int siegeDamage(int kind) { return kind == 3 ? 2 : damage[kind]; }
+constexpr int rallyPower = 2, chargePower = 3;
 constexpr int damagePerLevel = 2, hastePercent = 15;
 constexpr int cooldown[] = {8, 11, 10, 6};
 const QStringList kinds{"frost", "fire", "bolt", "wind"};
@@ -101,11 +109,12 @@ int ForestDefense::allocateId() {
 
 QJsonObject ForestDefense::towerCosts() {
     QJsonObject result;
-    QJsonObject refunds, baseRange, baseDamage, baseInterval;
+    QJsonObject refunds, baseRange, baseDamage, siege, baseInterval;
     for (int i=0; i<kinds.size(); ++i) {
         result.insert(kinds[i], costs[i]);
         baseRange.insert(kinds[i], ranges[i]);
         baseDamage.insert(kinds[i], damage[i]);
+        siege.insert(kinds[i], siegeDamage(i));
         baseInterval.insert(kinds[i], cooldown[i]+1);
         QJsonArray levels;
         for(int level=1;level<=maxLevel;++level) levels.append(buildingRefund(costs[i]+invested(level)));
@@ -114,24 +123,41 @@ QJsonObject ForestDefense::towerCosts() {
     result.insert("refund",refunds);
     result.insert("range",baseRange);
     result.insert("damage",baseDamage);
+    result.insert("siege",siege);
+    result.insert("charge",chargePower);
+    result.insert("rally",rallyPower);
     result.insert("interval",baseInterval);
     result.insert("rangePerLevel",rangePerLevel);
     result.insert("damagePerLevel",damagePerLevel);
     result.insert("hastePercent",hastePercent);
     result.insert("reachBonus",reachBonus);
     result.insert("maxRangePerCell",maxRangePerCell);
+    // The local HUD can predict overtakes from the same rules without
+    // transmitting speeds or arrival times in the simulation snapshots.
+    QJsonArray speeds;
+    for (int type=0; type<=boss; ++type) speeds.append(pace(type,0));
+    result.insert("pace",speeds);
+    result.insert("paceStep",paceStep);
+    result.insert("maxAcceleration",maxAcceleration);
     return result;
 }
 
 void ForestDefense::start(quint32 seed, int seats, int teams, int humans) {
+    QVector<bool> automated;
+    if (seats >= 1 && seats <= 12 && humans >= 1 && humans <= seats) {
+        automated.fill(false,seats);
+        for(int i=humans;i<seats;++i) automated[i]=true;
+    }
+    start(seed,seats,teams,automated);
+}
+
+void ForestDefense::start(quint32 seed, int seats, int teams, const QVector<bool>& automated) {
     *this = ForestDefense{};
-    if (seats < 1 || seats > 12 || teams < 1 || teams > 4 || teams > seats || humans < 1 || humans > seats) return;
+    if (seats < 1 || seats > 12 || teams < 1 || teams > 4 || teams > seats || automated.size()!=seats || !automated.contains(false)) return;
     width_ = mapSize(seats);
     seats_ = seats;
     teams_ = teams;
-    humans_ = humans;
-    automated_.fill(false, seats);
-    for (int i = humans; i < seats; ++i) automated_[i] = true;
+    automated_ = automated;
     random_ = botSeed_ = seed;
     finished_ = false;
     gold_.fill(28, seats);
@@ -255,7 +281,7 @@ void ForestDefense::offerCards() {
     offers_.clear();
     for (int team = 0; team < teams_; ++team) {
         QVector<int> people;
-        for (int i = team; i < humans_; i += teams_)
+        for (int i = team; i < seats_; i += teams_)
             if (!automated_[i]) people.append(i);
         const int picker = !people.isEmpty() && lives_[team] ? people[wave_ % people.size()] : -1;
         // One option supports an existing tower. The other can open a different build.
@@ -335,7 +361,7 @@ bool ForestDefense::act(int seat, const QJsonObject& input) {
         offer[3] = card;
         // A team chooses one card. Automated builders still need their own
         // preparation turn, and human allies may build until the wave starts.
-        for (int i=seat%teams_; i<humans_; i+=teams_)
+        for (int i=seat%teams_; i<seats_; i+=teams_)
             if (!automated_[i]) ready_[i]=1;
         return true;
     }
@@ -639,8 +665,8 @@ void ForestDefense::resolveCombat() {
         if (mobIndex >= 0) {
             auto& mob = mobs_[mobIndex];
             targetCell = mobCell(mob);
-            const int rally = bonus[Vitality] && bonus[Power] && tower.hp*2<=towerHealth(tower) ? 2 : 0;
-            const int charge = charged_[tower.owner % teams_]==tower.kind ? 3 : 0;
+            const int rally = bonus[Vitality] && bonus[Power] && tower.hp*2<=towerHealth(tower) ? rallyPower : 0;
+            const int charge = charged_[tower.owner % teams_]==tower.kind ? chargePower : 0;
             const int power = strikePower(damage[tower.kind] + damagePerLevel * (tower.level - 1) + bonus[Power] + rally + charge,
                                           botSeed_, tick_, tower.cell);
             tower.shots=(tower.shots+1)%3;
@@ -707,7 +733,7 @@ void ForestDefense::resolveCombat() {
         } else {
             auto& other = towers_[towerIndex];
             targetCell = other.cell;
-            other.hp -= (tower.kind == 3 ? 2 : damage[tower.kind]) + damagePerLevel * (tower.level - 1) + bonus[Power];
+            other.hp -= siegeDamage(tower.kind) + damagePerLevel * (tower.level - 1) + bonus[Power];
             if (other.hp <= 0) {
                 reward(tower.owner, costs[other.kind] + invested(other.level));
                 scores_[tower.owner] = std::min(1000000000, scores_[tower.owner] + 7);
@@ -741,8 +767,7 @@ void ForestDefense::resolveCombat() {
                 if (events_.size() < eventLimit) events_.append({cell, towers_[index].cell, 5});
             }
         }
-        constexpr int speeds[] = {4, 6, 3, 5, 3};
-        const int speed = mob.outward ? 8 : speeds[mob.type] + std::min(3, wave_ / 12);
+        const int speed = mob.outward ? 8 : pace(mob.type, wave_);
         mob.progress += mob.slow > 0 ? std::max(1, speed / 2) : speed;
         if (mob.slow > 0) --mob.slow;
         if (mob.progress / 10 >= paths_[mob.path].size() - 1) {
@@ -796,14 +821,14 @@ void ForestDefense::checkEnd() {
 
 void ForestDefense::control(int seat, bool automated) {
     publicBoard_ = {};
-    if (seat < 0 || seat >= humans_ || finished_) return;
+    if (seat < 0 || seat >= seats_ || finished_) return;
     automated_[seat] = automated;
     if (fighting_) return;
     if (!automated && offers_[seat % teams_][3] < 0) ready_[seat] = 0;
     auto& offer = offers_[seat % teams_];
     if (offer[3] < 0 && lives_[seat % teams_] > 0 && (offer[0] == -1 || automated_[offer[0]])) {
         offer[0] = -1;
-        for (int i = seat % teams_; i < humans_; i += teams_)
+        for (int i = seat % teams_; i < seats_; i += teams_)
             if (!automated_[i] && !ready_[i]) { offer[0] = i; break; }
     }
 }
@@ -813,7 +838,7 @@ bool ForestDefense::pending() const {
     if (fighting_) return true;
     for (int seat = 0; seat < seats_; ++seat)
         if (automated_[seat] && !ready_[seat]) return true;
-    for (int seat = 0; seat < humans_; ++seat)
+    for (int seat = 0; seat < seats_; ++seat)
         if (!automated_[seat] && lives_[seat % teams_] && !ready_[seat]) return false;
     return true;
 }
@@ -890,9 +915,10 @@ void ForestDefense::tick() {
         int incoming = 0;
         bool charging = false;
         for (const auto& mob : mobs_) {
-            if (mob.path/2 != seat%teams_) continue;
+            // Earlier defenders may already have frozen this group on this tick.
+            if (mob.path/2 != seat%teams_ || mob.slow || mob.stun) continue;
             ++incoming;
-            if (mob.type==boss && mob.pulse>=20 && !mob.slow && !mob.stun) charging=true;
+            if (mob.type==boss && mob.pulse>=20) charging=true;
         }
         if (!charging && !routine) continue;
         const auto bot = BotProfile::forSeat(botSeed_,seat);

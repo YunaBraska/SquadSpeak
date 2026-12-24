@@ -212,9 +212,16 @@ Convoy::Order Convoy::automatic(Arcade& a, int s, bool spotter) const {
         const int covered=int(std::count_if(orders.begin(),orders.end(),[&](Order o){
             return o.target==t && o.kind==Fire;
         }));
+        // Only one contact per team. A zero return rules out every intact
+        // deck in the cross, even when old hits surround its centre.
+        const auto echo=std::find_if(scans.cbegin(),scans.cend(),[&](const Echo& e){
+            return e.target==t && a.sides[e.seat]==a.sides[s];
+        });
         for (int p=0;p<81;++p) {
             Order cmd{s,scan ? Sonar : Fire,t,p};
             if (!allowed(a,cmd)) continue;
+            const bool scanned=!scan && echo!=scans.cend() && within(p,echo->cell);
+            if (scanned && !echo->count) continue;
             int value=a.roll(12-3*profile.skill)-covered*10;
             cross(p,[&](int q){
                 if (f.open(q)) value+=scan ? 4 : 1;
@@ -225,8 +232,7 @@ Convoy::Order Convoy::automatic(Arcade& a, int s, bool spotter) const {
             if (!scan) {
                 for (auto o:orders)
                     if (o.kind==Sonar && o.target==t && within(p,o.cell)) value+=25;
-                for (auto e:scans)
-                    if (e.target==t && within(p,e.cell)) value+=e.count ? 25 : -25;
+                if (scanned) value+=25;
             }
             if (value>best) { best=value; choice=cmd; }
         }
@@ -248,7 +254,7 @@ void Convoy::openWave(Arcade& a) {
             if(!a.bot(i)) {
                 if(fleets[i].has(Sonar)) {needsScan=false;break;}
                 needsScan=true;
-            } else if(i>=a.humans && fleets[i].has(Sonar)) spotter=i;
+            } else if(a.bot(i) && fleets[i].has(Sonar)) spotter=i;
         }
         if(!needsScan || spotter<0 || contactActive(a,spotter)) continue;
         const auto cmd=automatic(a,spotter,true);
@@ -273,13 +279,13 @@ void Convoy::resolve(Arcade& a) {
     std::sort(orders.begin(),orders.end(),[&](Order x,Order y) {
         return (x.seat+wave)%a.capacity < (y.seat+wave)%a.capacity;
     });
-    volley={};
+    volley.clear();
     for (auto cmd:orders) {
         auto& f=fleets[cmd.seat];
         if (cmd.kind==Fire) {
             // Reserve every projectile before damage. Even the last ship can return fire.
             for (const auto& ship:f.ships) if (f.afloat(ship)) {
-                volley.append(QJsonArray{cmd.seat,cmd.target,cmd.cell,0,ship.cell+ship.step});
+                volley.append(Shot{cmd.seat,cmd.target,cmd.cell,ship.cell+ship.step});
                 break;
             }
         } else {
@@ -290,10 +296,9 @@ void Convoy::resolve(Arcade& a) {
         }
     }
     orders.clear();
-    for (int i=0;i<volley.size();++i) {
-        auto shot=volley[i].toArray();
-        const int from=shot[0].toInt(), target=shot[1].toInt();
-        int cell=shot[2].toInt();
+    for (auto& shot:volley) {
+        const int from=shot.from, target=shot.target;
+        int cell=shot.cell;
         auto& f=fleets[target];
         auto& source=fleets[from];
         const auto occupied=[&](int p){
@@ -306,7 +311,7 @@ void Convoy::resolve(Arcade& a) {
         if (lock!=scans.end()) {
             if (!occupied(cell)) cross(lock->cell,[&](int q){
                 if (!occupied(q) || occupied(cell)) return;
-                for (auto v:volley) if (v.toArray()[1]==target && v.toArray()[2]==q) return;
+                for (const auto& v:volley) if (v.target==target && v.cell==q) return;
                 cell=q;
             });
             // A miss with only reserved contacts leaves the fix for the reserved shot.
@@ -316,27 +321,29 @@ void Convoy::resolve(Arcade& a) {
             return b.target==target && distance(b.cell,cell)<=(b.kind==Decoy?2:1);
         });
         if (guard!=buoys.end()) {
-            shot[3]=guard->kind==Escort?3:4;
-            if (guard->kind==Decoy) shot[2]=guard->cell;
+            shot.result=guard->kind==Escort?3:4;
+            shot.defender=guard->seat;
+            shot.device=guard->cell;
+            if (guard->kind==Decoy) shot.cell=guard->cell;
             ++fleets[guard->seat].saves;
             a.scores[guard->seat]+=2;
             buoys.erase(guard);
         } else {
-            shot[2]=cell;
+            shot.cell=cell;
             f.marks[cell]='1';
             for (auto ship:f.ships) if (ship.covers(cell)) {
                 f.marks[cell]='2';
                 --f.hp;
                 ++source.hits;
                 a.scores[from]+=2;
-                shot[3]=1;
+                shot.result=1;
                 if (!f.afloat(ship)) {
                     ++source.sinks;
                     ++a.scores[from];
-                    shot[3]=2;
+                    shot.result=2;
                 }
                 if (lock!=scans.end()) {
-                    shot.append(lock->seat);
+                    shot.spotter=lock->seat;
                     ++fleets[lock->seat].assists;
                     ++a.scores[lock->seat];
                 }
@@ -344,20 +351,19 @@ void Convoy::resolve(Arcade& a) {
             }
             // A cold miss rules out its orthogonal neighbours. A warm wake
             // only says "nearby", never which direction or how many contacts.
-            if (shot[3]==0) {
+            if (shot.result==0) {
                 bool near=false;
                 cross(cell,[&](int q){near|=occupied(q);});
                 if (near) f.marks[cell]='3';
                 else cross(cell,[&](int q){if (f.open(q)) f.marks[q]='1';});
             }
         }
-        if (shot[3]==1 || shot[3]==2) cross(cell,[&](int q){
+        if (shot.result==1 || shot.result==2) cross(cell,[&](int q){
             if (f.marks[q]!='3') return;
             bool near=false;
             cross(q,[&](int p){near|=occupied(p);});
             if (!near) f.marks[q]='1';
         });
-        volley[i]=shot;
     }
     for (auto& e:scans) {
         const auto& f=fleets[e.target];
@@ -417,24 +423,31 @@ QJsonObject Convoy::view(const Arcade& a,int seat) const {
     for (auto e:scans) if (ally(e.seat)) echoes.append(QJsonArray{e.seat,e.target,e.cell,e.count,int(!e.guided)});
     // The host resolves shots in seat order. Never let the received row order
     // (before or after a known ally) reveal the seat behind an incoming shot.
-    QVector<QJsonArray> incoming;
-    for (auto item:volley) {
-        auto shot=item.toArray();
-        if (ally(shot[0].toInt())) shots.append(shot);
-        else {
-            shot[0]=-1;
-            shot[4]=-1;
-            if (shot.size()==6) shot.removeLast(); // Keep the spotter as private as the shooter.
+    QVector<Shot> incoming;
+    for (const auto& shot:volley) {
+        if (!ally(shot.from)) {
             incoming.append(shot);
+            continue;
         }
+        QJsonArray launch{shot.from,shot.target,shot.cell,shot.result,shot.launch};
+        if (shot.spotter>=0) launch.append(shot.spotter);
+        shots.append(launch);
     }
     std::sort(incoming.begin(),incoming.end(),[](const auto& x,const auto& y) {
-        return x[1]==y[1] ? x[2].toInt()<y[2].toInt() : x[1].toInt()<y[1].toInt();
+        return x.target==y.target ? x.cell<y.cell : x.target<y.target;
     });
-    for (const auto& shot:incoming) shots.append(shot);
-    return {{"water",coast},{"marks",marks},{"fleets",ships},{"stats",stats},{"charges",ammo},
+    QJsonArray covers;
+    for (const auto& shot:incoming) {
+        // Use the recipient's playback order, never the host's seat order.
+        if (delay && shot.defender>=0)
+            covers.append(QJsonArray{int(shots.size()),shot.defender,shot.device});
+        shots.append(QJsonArray{-1,shot.target,shot.cell,shot.result,-1});
+    }
+    QJsonObject view{{"water",coast},{"marks",marks},{"fleets",ships},{"stats",stats},{"charges",ammo},
             {"ready",ready},{"wave",wave},{"orders",plans},{"buoys",devices},{"echoes",echoes},
             {"volley",shots},{"resolving",delay>0},{"left",seconds}};
+    if (!covers.isEmpty()) view.insert("covers",covers);
+    return view;
 }
 
 bool Convoy::valid(const QJsonObject& d,int n) {
@@ -491,6 +504,21 @@ bool Convoy::valid(const QJsonObject& d,int n) {
         } else if (!number(shot[0],n-1) || !visible(shot[0].toInt()) || !number(shot[4],80)) return false;
         if (shot.size()==6 && ((shot[3]!=1 && shot[3]!=2) || !number(shot[5],n-1) ||
             !visible(shot[5].toInt()) || shot[5]==shot[0])) return false;
+    }
+    if (d.contains("covers")) {
+        const auto shots=d["volley"].toArray();
+        if (!d["resolving"].toBool() || !rows("covers",n,{int(shots.size())-1,n-1,80})) return false;
+        int seen=0;
+        for (auto v:d["covers"].toArray()) {
+            const auto cover=v.toArray();
+            const int index=cover[0].toInt(), cell=cover[2].toInt();
+            const auto shot=shots[index].toArray();
+            if ((seen & (1<<index)) || !visible(cover[1].toInt()) || shot[0]!=-1 ||
+                (shot[3]!=3 && shot[3]!=4) || (shot[3]==4 && shot[2]!=cell)) return false;
+            const auto water=d["water"].toArray()[shot[1].toInt()].toArray();
+            if (!(water[cell/9].toInt() & (1<<(cell%9)))) return false;
+            seen|=1<<index;
+        }
     }
     if (!rows("orders",n,{n-1,3,n-1,80}) || !rows("buoys",4*n,{n-1,3,n-1,80}) ||
         !rows("echoes",1,{n-1,n-1,80,5,1})) return false;

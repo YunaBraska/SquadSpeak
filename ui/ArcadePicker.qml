@@ -12,6 +12,8 @@ Popup {
     required property string language
     readonly property var choices: available.filter(id => !!rules[id]?.board)
         .sort((a,b) => rules[a].order-rules[b].order)
+    property bool needsVoice:false
+    signal joinRequested()
     signal selected(var config)
     function invite(id) {
         const config=rules[id]
@@ -21,7 +23,7 @@ Popup {
     parent: Overlay.overlay
     anchors.centerIn: parent
     width: Math.min(650,parent.width-18)
-    height: Math.min(parent.height-24, cards.implicitHeight+header.implicitHeight+padding*2+8)
+    height: Math.min(parent.height-24, (needsVoice ? join.implicitHeight : cards.implicitHeight)+header.implicitHeight+padding*2+8)
     modal: true
     padding: 14
     background: Rectangle { color: Theme.surface; border.color: Theme.border; radius: Theme.panelRadius }
@@ -74,11 +76,25 @@ Popup {
                 onClicked:root.close()
             }
         }
+        ActionButton {
+            id:join
+            objectName:"joinToPlay"
+            visible:root.needsVoice
+            primary:true
+            Layout.fillWidth:true
+            text:qsTranslate("Channels","Join")
+            glyph:"headphones"
+            onClicked:root.joinRequested()
+        }
         Flickable {
             id: scroll
+            visible:!root.needsVoice
+            objectName: "arcadeShelf"
             Layout.fillWidth: true; Layout.fillHeight: true; clip: true; contentHeight: cards.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar {
+                policy: scroll.contentHeight>scroll.height+1 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+            }
             Grid {
                 id: cards
                 width: scroll.width - 8; spacing: 8; columns: width < 470 ? 2 : 3
@@ -96,11 +112,16 @@ Popup {
                         readonly property var config: root.rules[modelData]
                         readonly property var seats: config.sizes
                         readonly property string count: (seats[seats.length-1]-seats[0]+1!==seats.length && seats.length<=4) ? seats.join("·") : seats[0]+"–"+seats[seats.length-1]
-                        readonly property string format: modelData==="funken" ? "☆" : modelData==="echo" ? "♥" :
-                            ["cloud","storm","frontier","convoy","relic","elements","word","draw"].includes(modelData) ? "⚑" :
-                            ["forest","neon"].includes(modelData) ? "⚑ / ◉" : "◉"
-                        readonly property string clock: config.seconds>0 ? Info.clock(config.seconds) + (["word","draw"].includes(modelData) ? " ↻" : "") : "∞"
+                        readonly property bool teams:config.teams>1 && config.teams<config.capacity
+                        readonly property bool flexible:modelData==="forest" || modelData==="neon" || config.modes.includes("baton")
+                        readonly property string format: modelData==="funken" ? "star" : config.teams===1 ? "arcade-rescue" :
+                                                         teams || flexible ? "flag" : "arcade-loops"
+                        readonly property string clock: config.seconds>0 ? Info.clock(config.seconds) : "∞"
                         Accessible.description: count+" · "+clock
+                        onVisualFocusChanged: if(visualFocus) {
+                            if(y<scroll.contentY)scroll.contentY=y
+                            else if(y+height>scroll.contentY+scroll.height)scroll.contentY=y+height-scroll.height
+                        }
                         onClicked: root.invite(modelData)
                         background: Rectangle {
                             color: option.down ? Theme.raised : Theme.surface
@@ -119,8 +140,10 @@ Popup {
                                         id: metadata; anchors.centerIn: parent; spacing: 4
                                         Glyph { symbol: "person"; width: 13; height: 13; color: "#ffffff"; description: option.count }
                                         Text { text:option.count; color:"white"; font.pixelSize:11; font.bold:true }
-                                        Text { text:option.format; color:"#88efdd"; font.pixelSize:11; font.bold:true }
+                                        Glyph { symbol:option.format; width:13; height:13; color:"#88efdd" }
+                                        Glyph { visible:option.flexible; symbol:"arcade-loops"; width:13; height:13; color:"#88efdd" }
                                         Text { text:option.clock; color:"#ffdf98"; font.pixelSize:11; font.bold:true }
+                                        Glyph { visible:option.modelData==="word" || option.modelData==="draw"; symbol:"arcade-clockwise"; width:13; height:13; color:"#ffdf98" }
                                     }
                                 }
                             }

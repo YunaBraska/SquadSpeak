@@ -159,7 +159,7 @@ function ripples(c,r,deck) {
     }
 }
 // All artwork uses a 72 x 57 ground plane. The backing store stays bounded as the camera zooms.
-function meadow(c,w,h,seed,season,layout) {
+function meadow(c,w,h,seed,season,layout,patch) {
     const r=Scenery.randomFor(seed+483)
     const g=c.createLinearGradient(0,0,w,h)
     const hues=season===3 ? ["#3e6775","#9fced1","#74a1ac"] :
@@ -173,6 +173,8 @@ function meadow(c,w,h,seed,season,layout) {
     for(let i=0;i<w*h/24000;i++) {
         const x=r()*w,y=r()*h,d=75+r()*98
         const tint=r()<.5?(season===3?"#faffff":"#fff985"):"#103c38"
+        // Consume the same random choices as the full meadow, even outside the clip.
+        if(patch && (Math.abs(x-patch.cx)>108+d*1.4 || Math.abs(y-patch.cy)>85.5+d))continue
         Scenery.glow(c,x,y,d*1.4,d,tint,.19)
     }
     // The full build grid is shown only during placement.
@@ -220,12 +222,35 @@ function grass(c,r,snow) {
         }
     }
 }
+// All layers can receive coalesced snapshots. Compare each canvas with its own
+// last paint and skip unchanged runs before crossing into per-cell drawing.
+function changes(cells,previous) {
+    if(previous.length!==cells.length)previous=""
+    const changed=[]
+    for(let i=0;i<cells.length;i+=64) {
+        if(previous && cells.slice(i,i+64)===previous.slice(i,i+64))continue
+        const end=Math.min(i+64,cells.length)
+        for(let j=i;j<end;++j) if(cells[j]!==previous[j]) changed.push(j)
+    }
+    return changed
+}
 function reveal(c,tiles,old,cols,seed,homes,statue,season,layout,patch) {
     const vertices=new Set(), wet=new Set()
-    for(let i=0;i<tiles.length;i++) {
+    const depleted=[]
+    const cells=patch ? [] : changes(tiles,old)
+    if(patch) {
+        const {x,y,radius}=patch
+        for(let row=Math.max(0,y-radius);row<=y+radius && row*cols<tiles.length;row++)
+            for(let col=Math.max(0,x-radius);col<=x+radius && col<cols;col++)
+                cells.push(row*cols+col)
+    }
+    for(const i of cells) {
         const k=tiles[i]
-        if(k==="?" || k===old[i])continue
-        if(patch && (Math.abs(i%cols-patch.x)>patch.radius || Math.abs(Math.floor(i/cols)-patch.y)>patch.radius))continue
+        if(k==="?")continue
+        if(k==="G" && (old[i]==="M" || old[i]==="F")) {
+            depleted.push(i)
+            continue
+        }
         const v=i+Math.floor(i/cols)
         // New land can cover a neighbouring bank with a tree or a rock.
         if(old || isWater(k)) {
@@ -269,6 +294,18 @@ function reveal(c,tiles,old,cols,seed,homes,statue,season,layout,patch) {
             }
         }
         ripples(c,Scenery.randomFor(i*4331+seed),deck)
+        c.restore()
+    }
+    // A felled tree can overlap the next tile. Restore the 3x3 footprint and
+    // include neighbours whose crowns, rocks or banks project into that clip.
+    for(const i of depleted) {
+        const x=i%cols,y=Math.floor(i/cols)
+        c.save()
+        c.beginPath()
+        c.rect((x-1)*72,(y-1)*57,216,171)
+        c.clip()
+        meadow(c,cols*72,tiles.length/cols*57,seed,season,layout,{cx:(x+.5)*72,cy:(y+.5)*57})
+        reveal(c,tiles,"",cols,seed,homes,statue,season,layout,{x,y,radius:3})
         c.restore()
     }
 }

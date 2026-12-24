@@ -167,7 +167,7 @@ Repeater {
             text:"zᶻ";color:"#fff9df";font.pixelSize:15;font.bold:true
             style:Text.Outline;styleColor:"#5e5364"
         }
-        ArcadeBurst {id:glow;anchors.centerIn:parent;width:71;height:71;ink:"#ff94a0"}
+        ArcadeBurst {id:glow;stationary:Theme.reducedMotion;anchors.centerIn:parent;width:71;height:71;ink:"#ff94a0"}
         Timer {id:hearts;interval:1400;property string actor:"";property double arrival:0}
         Label {
             visible:hearts.running && !!hearts.actor && !!text

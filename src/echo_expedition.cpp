@@ -234,6 +234,11 @@ EchoExpedition::Move EchoExpedition::suggested(const Arcade& a) const {
             if (hp_ + delta <= 0) continue;
             const int lost = lostSite(i, role);
             if (lost == Archive || (lost >= 0 && need() && sites_[lost].relay && !relay)) continue;
+            // Only people can invite a companion. Don't spend their encounter
+            // on a detour, either by visiting it or by letting the wave take it.
+            if (computer && !task && !relay && i != Archive && food_ >= 2 &&
+                !support_[visitor_] && !sites_[meeting_].used &&
+                (i == meeting_ || lost == meeting_ || food_ == 2)) continue;
             // Keep enough food and a free role to reach the next objective.
             if (computer && i != Archive && needClue) {
                 const bool refuel = (i == Depot && gear_[turn_] == Pack) || (i == Camp && assisted(Fox));
