@@ -3226,6 +3226,20 @@ TestCase {
         verify(fixtures.pressAccessible(child("arcadeLaunch")))
         tryVerify(()=>!!child("forestCard_0")?.visible)
         const camera=child("arcadeViewport_forest")
+        if (!view.touchControls) {
+            const map=child("forestCellPicker"), n=pane.game.data.width, gate=pane.game.data.paths[0][0]
+            const x=(gate%n+.5)/n, y=(Math.floor(gate/n)+.5)/n
+            const centre=()=>camera.height>camera.width ? map.mapToItem(camera,y*map.width,(1-x)*map.height)
+                                                      : map.mapToItem(camera,x*map.width,y*map.height)
+            tryVerify(()=>camera.contains(centre()))
+            const at=centre(), scale=camera.zoom
+            mouseWheel(camera,at.x,at.y,0,120)
+            tryVerify(()=>camera.zoom>scale)
+            orient(true)
+            tryVerify(()=>camera.contains(centre()),1000,"The gate follows the rotated path after manual zoom")
+            orient(false)
+            tryVerify(()=>camera.contains(centre()))
+        }
         if(camera.enlarged)verify(fixtures.pressAccessible(child("arcadeZoom")))
         tryVerify(()=>!camera.enlarged)
         const state=pane.game.data, n=state.width

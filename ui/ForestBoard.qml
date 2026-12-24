@@ -401,6 +401,7 @@ ArcadeBoard {
     readonly property int side: Math.max(1, defenseState.width || 1)
     // Put the two opposing gates at the ends of the long axis in portrait.
     readonly property bool rotate: teams <= 2 && viewport.height > viewport.width
+    onRotateChanged: viewport.rotateFocus(rotate)
     function gateAngle(index) { return (teams<=2 ? 180 : 90)*index - (rotate ? 90 : 0) }
     function cellX(cell) { return rotate ? Math.floor(cell / side) : cell % side }
     function cellY(cell) { return rotate ? side - 1 - cell % side : Math.floor(cell / side) }

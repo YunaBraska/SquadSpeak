@@ -149,6 +149,11 @@ Flickable {
             manualCenter=Qt.point((left+width/2-insetX)/(zoom*mapWidth),
                                   (top+height/2-insetY)/(zoom*mapHeight))
     }
+    function rotateFocus(counterclockwise) {
+        if (!manualView || !enlarged) return
+        const c=manualCenter
+        centerAt(counterclockwise ? Qt.point(c.y,1-c.x) : Qt.point(1-c.y,c.x))
+    }
     function reframe() {
         if (width<=0 || height<=0) return
         if (!manualView) frame(startClose)
