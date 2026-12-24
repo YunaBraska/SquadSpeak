@@ -16977,8 +16977,12 @@ TestCase {
             const last = findChild(list, "discovered_" + lastId)
             verify(last !== null)
             compare(findChild(last, "addDiscovered_" + lastId).text, "Add")
-            waitForRendering(last)
-            const lastItem = list.itemAtIndex(list.count - 1)
+            // A new announcement can append a row while the view renders.
+            // Check the host we scrolled to, just as we do for the anchor above.
+            waitForRendering(list)
+            const lastIndex = list.model.findIndex(function(host) { return host.id === lastId })
+            verify(lastIndex >= 0)
+            const lastItem = list.itemAtIndex(lastIndex)
             verify(lastItem !== null)
             const positionY = lastItem.y - list.contentY
             verify(positionY >= -1 && positionY + lastItem.height <= list.height + 1,
