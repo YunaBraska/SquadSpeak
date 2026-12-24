@@ -10129,17 +10129,17 @@ TestCase {
         // Advance along the open lane with the on-screen stick.
         const pad=hostControl("neonMovePad")
         const startX=me()[0]
+        // A collected boost disappears from the map, then respawns under a
+        // stationary player. Stop clear of its original tile for the six-hit duel.
+        const boosts=host.game.data.gems.filter(g=>g[2]===2)
         const touch=touchEvent(pad)
         touch.press(0,pad,pad.width/2,pad.height*.035).commit()
         try {
-            tryVerify(()=>Math.abs(me()[0]-startX)>1.5)
+            tryVerify(()=>Math.abs(me()[0]-startX)>1.5 &&
+                      boosts.every(g=>Math.hypot(me()[0]-g[0],me()[1]-g[1])>1))
         } finally { touch.release(0,pad,pad.width/2,pad.height*.035).commit() }
-        // The seeded lane can grant double damage on approach. This scenario
-        // checks six single hits and the same count in the final table.
         tryVerify(()=>me()[8]===0,6500,"Let any damage pickup expire before checking base damage")
         shot(view,"neon-contact")
-        // The approach can cross a random double-damage pickup. This duel tests six normal hits.
-        tryVerify(()=>me()[8]===0,10000,"Waiting for normal damage after the pickup")
         let lastTap=0
         for(let life=2;life>0;--life) {
             for(let hit=1;hit<=3;++hit) {
