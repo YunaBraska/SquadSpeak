@@ -76,6 +76,8 @@ ArcadeBoard {
     readonly property int slot: editing?.number ?? -1
     // Keep both lanes readable until the last rank has reached the gate.
     readonly property bool planning: !d.fighting
+    readonly property real deploymentOpacity: reveal.running ? reveal.amount : 1
+    readonly property bool canDeploy: planning && deploymentOpacity>.3
     onPlanningChanged: {
         if (planning && visible && d.wave>1) { reveal.amount=0; reveal.restart() }
         else reveal.stop()
@@ -134,8 +136,8 @@ ArcadeBoard {
             model: 2
             Item {
                 id: road
-                opacity:reveal.running ? reveal.amount : 1
-                enabled:opacity>.3
+                opacity:root.deploymentOpacity
+                enabled:root.canDeploy
                 required property int index
                 anchors.fill: parent
                 // Match the host's previous wave, including hits outside the camera.
@@ -253,15 +255,25 @@ ArcadeBoard {
                         }
                     }
                 }
-                Repeater {
-                    model: root.d.fighting ? 0 : 4
-                    Rectangle {
-                        required property int index
-                        readonly property point pos:root.deployment(road.index,index,1-root.team)
-                        width:root.token*.68; height:width
-                        x:pos.x-width/2; y:pos.y-height/2
-                        radius:width/2; color:"#cf211936"; border.color:Info.color(1-root.team); border.width:2
-                        Text { anchors.centerIn:parent; text:"?"; color:parent.border.color; font.bold:true; font.pixelSize:parent.width*.55 }
+                // One veil per approach. Keep the eight actionable slots on our side.
+                Glyph {
+                    readonly property point pos:root.deployment(road.index,1.5,1-root.team)
+                    visible:root.planning
+                    x:pos.x-width/2; y:pos.y-height/2
+                    width:Math.max(18,root.token*.49); height:width
+                    symbol:"eyeOff"
+                    color:"#fff8dc"
+                    Accessible.ignored:true
+                    SceneCanvas {
+                        anchors.centerIn:parent; z:-1
+                        width:120; height:80; scale:parent.width/26
+                        onPaint:{
+                            const c=getContext("2d")
+                            c.reset()
+                            Scenery.glow(c,60,40,60,40,"#26374b",.95)
+                            Scenery.cloudStrip(c,120,80,road.index+17)
+                            Scenery.glow(c,60,40,34,30,"#101931",1)
+                        }
                     }
                 }
             }
@@ -533,7 +545,7 @@ ArcadeBoard {
                         y: !field.enlarged && !root.tall && index>=4 ? height+2 : 0
                         width: roster.size
                         height: width
-                        planning: root.planning
+                        planning: root.canDeploy
                         confirmed: !!root.d.ready?.[seat] && root.planning
                     }
                 }

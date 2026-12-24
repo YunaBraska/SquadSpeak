@@ -11724,6 +11724,68 @@ TestCase {
         return {host,guest}
     }
 
+    function test_cloudCaptainsCanReadBothFlanksThroughTheRematch() {
+        const {host,guest,panes,hostControl,id,shot,leaveGame}=joinDuelFromGarden("cloud")
+        const item=(p,name)=>visualChild(p.contentItem,name)
+        function launch() {
+            clickAfterLayout(hostControl("arcadeLaunch"))
+            tryVerify(()=>panes.every(p=>p.playing && item(p,"cloudSlot_0")?.visible &&
+                                      p.game.data.wave===1 && p.game.data.lives[0]===32))
+        }
+        launch()
+        // The formations never meet. Four giants deliver eight points, four foxes four.
+        for(let wave=1;wave<=4;wave++) {
+            for(const [seat,p] of panes.entries()) {
+                tryVerify(()=>!!item(p,"decisionLight_"+seat)?.visible)
+                verify(item(p,"cloudSlot_"+(4*seat))?.enabled,"The turn light must wait until deployment is possible")
+                const kind=seat===0?2:1
+                for(let i=0;i<4;i++) {
+                    const slot=4*seat+i
+                    clickAfterLayout(item(p,"cloudSlot_"+slot))
+                    const pick=()=>item(p,"cloudKind_"+kind)
+                    tryVerify(()=>!!pick()?.visible)
+                    clickAfterLayout(pick())
+                    tryVerify(()=>p.game.data.line[slot]===kind)
+                }
+                if(seat===0) {
+                    tryVerify(()=>guest.game.data.ready[0])
+                    verify(guest.game.data.line.every(k=>k===-1),"Ready must not disclose a rival's choices")
+                    if(wave===1)shot(controllerView,"cloud-hidden")
+                }
+            }
+            tryVerify(()=>panes.every(p=>p.game.data.fighting))
+            if(wave===1)shot(view,"cloud-sortie")
+            if(wave===4)break
+            tryVerify(()=>panes.every(p=>p.game.data.wave===wave+1),20000)
+            for(const [seat,p] of panes.entries()) {
+                compare(p.game.data.lives,[32-4*wave,32-8*wave])
+                compare(p.game.data.breach,1<<(1-seat))
+                compare(p.me.score,(seat===0?8:4)*wave)
+                tryVerify(()=>!!item(p,"cloudScorer_"+seat+"_3")?.visible)
+            }
+            if(wave===1) {
+                tryVerify(()=>!!hostControl("decisionLight_0")?.visible)
+                verify(hostControl("cloudSlot_0").enabled,"A lit portrait must mean I can place a unit now")
+                shot(view,"cloud-flanks")
+            }
+        }
+        tryVerify(()=>panes.every(p=>p.game.phase==="finished" && !!item(p,"arcadeResultsTable")?.visible),20000)
+        for(const p of panes) {
+            compare(p.game.winner,channel.ownId)
+            compare(p.players[0].score,32)
+            compare(p.players[1].score,16)
+        }
+        tryCompare(hostControl("arcadeResults").parent,"opacity",1)
+        shot(view,"cloud-end")
+        clickAfterLayout(hostControl("arcadeRematch"))
+        tryVerify(()=>host.game.id!==id && host.game.phase==="waiting")
+        const {join}=openReplayInvitation(guest,id,host.game.id)
+        clickAfterLayout(join)
+        tryVerify(()=>host.players.length===2 && guest.game.id===host.game.id && guest.game.phase==="waiting")
+        launch()
+        leaveGame()
+    }
+
     function test_cloudDefeatedFightersDoNotScoreCastleDamage() {
         const {host,guest}=deployCloudUnits(false)
         gameFeedback.target=host
