@@ -4699,6 +4699,34 @@ TestCase {
         mouseClick(tabs)
         tryVerify(()=>tabs.checked && panel.visible,1500,"The chat tab must open the sidebar")
         verify(waitForPolish(view))
+        // A phone can keep the window at its native width despite the resize request.
+        // Exercise the same conversation with the handle the user actually sees.
+        function checkDrawer() {
+            const drawer=findChild(view,"sceneDrawer"), grip=findChild(view,"historyGrip")
+            tryVerify(()=>drawer.visible && grip.enabled && grip.visible && panel.readable && office.visible)
+            verify(!findChild(view,"channelResize").visible)
+            compare(draft.text,"Kaffee?")
+            const height=drawer.height
+            mouseDrag(grip,grip.width/2,grip.height/2,0,-92,Qt.LeftButton,Qt.NoModifier,100)
+            tryVerify(()=>drawer.height>height+55)
+            mouseClick(findChild(view,"panelHosts"))
+            tryVerify(()=>findChild(view,"channelsScroll").visible && !panel.readable && office.visible)
+            mouseClick(tabs)
+            tryVerify(()=>panel.readable && office.visible && drawer.height>height+55)
+            compare(draft.text,"Kaffee?")
+            verify(!findChild(view,"voiceActivity").visible)
+            if(imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/studio-drawer.png"))
+            }
+        }
+        if(view.width<840) {
+            verify(Qt.platform.os==="ios" || Qt.platform.os==="android","The desktop test must run at the requested width")
+            verify(!view.docked)
+            draft.text="Kaffee?"
+            checkDrawer()
+            return
+        }
         verify(view.docked,"On desktop the first open should be on the left")
         const hammer=findChild(view,"panelBuild")
         verify(hammer.visible && !findChild(office,"studio_build").visible,"One build action in the open wide sidebar")
@@ -4732,9 +4760,13 @@ TestCase {
             verify(fixtures.saveWindow(view,imageDirectory+"/studio-sidebar.png"))
         }
         view.width=390
+        verify(waitForFrame(view.contentItem))
+        if(view.width>=840) {
+            verify(Qt.platform.os==="ios" || Qt.platform.os==="android")
+            mouseClick(findChild(view,"pinScenePanel"))
+        }
         tryVerify(()=>tabs.visible && !handle.visible && office.visible && panel.readable)
-        compare(draft.text,"Kaffee?")
-        verify(!findChild(view,"voiceActivity").visible)
+        checkDrawer()
     }
     function test_studioAudioUsesTheGameSpeakerStrip() {
         if (!deviceAudioTests) skip("Requires device audio")
