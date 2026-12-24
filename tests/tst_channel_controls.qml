@@ -10837,6 +10837,20 @@ TestCase {
         verify(camera.contains(p),"The castle should be on screen on the first frame")
         verify(pane.game.data.sites.length>0)
     }
+
+    function verifyRelayPortraits(pane) {
+        const avatars=pane.game.players.map((_,i)=>visualChild(pane.contentItem,"arcadeAvatar_"+i))
+        // The canvases paint independently. Wait for progress, not the entire roster at once.
+        let pending=avatars.map(avatar=>visualChild(avatar,"avatarCanvas"))
+        while(pending.length) {
+            tryVerify(()=>pending.some(canvas=>canvas.portraitReady),undefined,
+                      "Waiting for relay portraits: "+pending.map(canvas=>canvas.parent.objectName))
+            pending=pending.filter(canvas=>!canvas.portraitReady)
+        }
+        for(const avatar of avatars)
+            verify(avatar.visible && visualChild(avatar,"portraitFallback")?.visible===false,avatar.objectName)
+    }
+
     function test_relayCollisionNamesTheOtherRunnerOutsideTheArena_data() {
         return [{tag:"phone",w:390,h:760},{tag:"reduced",w:320,h:568},{tag:"wide",w:1100,h:740}]
     }
@@ -10853,7 +10867,7 @@ TestCase {
         verify(other>0)
         // The collision happens 11.6 seconds into a match. Let the starting
         // roster finish loading before advancing the replay to that tick.
-        tryVerify(()=>before.players.every((_,i)=>visualChild(child("arcadeAvatar_"+i),"portraitFallback")?.visible===false))
+        verifyRelayPortraits(pane)
         pane.game=hit
         tryVerify(()=>!!child("trailCollisionOwner")?.visible &&
             !visualChild(child("trailCollisionOwner"),"portraitFallback")?.visible)
@@ -10955,7 +10969,7 @@ TestCase {
         const carrier=game.data.token[2]
         verify(carrier>0)
         tryVerify(()=>!!child("relayGrip")?.visible)
-        tryVerify(()=>game.players.every((p,i)=>visualChild(child("arcadeAvatar_"+i),"portraitFallback")?.visible===false))
+        verifyRelayPortraits(pane)
         const bounds=i=>i.mapToItem(pane.contentItem,Qt.rect(0,0,i.width,i.height))
         const local=child("snakeName_0").parent, other=child("snakeName_"+carrier).parent
         pane.anchors.fill=null
@@ -11066,7 +11080,7 @@ TestCase {
         }
         tryVerify(()=>!!child("trailArena")?.visible)
         tryVerify(()=>!!child("relayGrip")?.visible,1200,"A pickup shows a closed lock on the holder")
-        tryVerify(()=>pickup.players.every((p,i)=>visualChild(child("arcadeAvatar_"+i),"portraitFallback")?.visible===false))
+        verifyRelayPortraits(pane)
         snap("pickup")
         const grip=()=>child("relayGrip")
         compare(grip().remaining,5)
