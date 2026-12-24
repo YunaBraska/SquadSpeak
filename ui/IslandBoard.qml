@@ -56,7 +56,7 @@ ArcadeBoard {
     readonly property var inks: Array.from({length:seatCount},(_,i)=>Info.playerColor(i))
     readonly property bool tall: height>width
     onTallChanged: if (ocean.manualView && ocean.enlarged)
-        ocean.manualCenter=Qt.point(ocean.manualCenter.y,ocean.manualCenter.x)
+        ocean.centerAt(Qt.point(ocean.manualCenter.y,ocean.manualCenter.x))
     readonly property bool compactChart: size<44 && chart.length>0
     readonly property bool effectRunning: effects.running || wake.running
     Timer { id: effects; interval: 750 }

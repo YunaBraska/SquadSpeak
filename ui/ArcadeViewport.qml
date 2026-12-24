@@ -107,11 +107,12 @@ Flickable {
         }
     }
 
-    function positionAt(x,y,animate=false) {
+    function positionAt(x,y,animate=false,focus=null) {
         travel.stop()
         const left=Math.max(0,Math.min(contentWidth-width,x))
         const top=Math.max(0,Math.min(contentHeight-height,y))
-        rememberFocus(left,top)
+        if (focus && manualView) manualCenter=focus
+        else rememberFocus(left,top)
         if (animate) {
             across.to=left; down.to=top
             travel.start()
@@ -132,8 +133,7 @@ Flickable {
     }
     onVisibleChanged: if(!visible) travel.stop()
     function centerAt(point) {
-        positionAt(insetX+point.x*mapWidth*zoom-width/2,insetY+point.y*mapHeight*zoom-height/2)
-        if (manualView) manualCenter=point
+        positionAt(insetX+point.x*mapWidth*zoom-width/2,insetY+point.y*mapHeight*zoom-height/2,false,point)
     }
     function frame(close) {
         cancelFlick()
@@ -159,10 +159,10 @@ Flickable {
     onMovementEnded: rememberFocus(contentX,contentY)
     function toggle() { manualView=true; frame(!enlarged) }
     Component.onCompleted: frame(startClose)
-    // Resolve the map and its margins first. Destruction cancels pending work.
-    Timer { id: resizeFrame; interval: 0; onTriggered: view.reframe() }
-    onWidthChanged: resizeFrame.restart()
-    onHeightChanged: resizeFrame.restart()
+    onWidthChanged: reframe()
+    onHeightChanged: reframe()
+    onMapWidthChanged: if (manualView) reframe()
+    onMapHeightChanged: if (manualView) reframe()
 
     // Preserve the point under the fingers, including the margins of a fitted board.
     function zoomAt(factor,x,y) {
