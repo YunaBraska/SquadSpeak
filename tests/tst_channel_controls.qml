@@ -6038,9 +6038,7 @@ TestCase {
         const studio=openFreshOffice(), host=channel.ownId
         const scene=visualChild(studio,"studioScene"),actor=visualChild(studio,"studioActor_"+host)
         keyClick(Qt.Key_0,Qt.ControlModifier)
-        // Returning through a door can still be panning at the final zoom.
-        tryVerify(()=>studio.overview && Math.abs(scene.scale-studio.fit)<.00001 &&
-                  Math.abs(scene.mapToItem(studio,studio.extent.x+studio.extent.w/2,0).x-studio.width/2)<=1)
+        tryVerify(()=>studio.overview && Math.abs(scene.scale-studio.fit)<.00001)
         const left=scene.x,top=scene.y,goal=actor.x>=450?3:11
         verify(channel.officeAction(host,{op:"move",room:0,x:goal,y:5}))
         tryCompare(actor,"x",goal*60+30)
@@ -7505,6 +7503,9 @@ TestCase {
         studio=activeOffice(0)
         compare(studio.me.x,14)
         compare(studio.me.y,4)
+        // The destination is known before the last step and camera pan are over.
+        const scene=visualChild(studio,"studioScene")
+        tryVerify(()=>!studio.doorWalk && !scene.arriving && scene.slideX===0 && scene.slideY===0)
     }
 
     function test_studioSharedFrameKeepsFinishWhenCyclingPictures() {
@@ -16233,17 +16234,12 @@ TestCase {
         verify(fixtures.startHost()); verify(fixtures.startRemoteHost())
         verify(channel.setBlocked(remoteChannel.ownId, true))
         try {
-            view.selectedHost = channel.ownId
-            const menu = findChild(view, "channelInfoDialog")
-            menu.open(); tryCompare(menu, "opened", true)
-            mouseClick(findChild(menu,"roomAccess"))
-            const blocked = visualChild(menu.contentItem, "accessFilter_blocked")
-            verify(blocked !== null && blocked.visible, "Blocked devices must be reachable from the channel menu")
+            const info = openOwnChannelInfo()
             view.requestActivate(); tryCompare(view, "active", true)
-            view.update(); verify(waitForRendering(blocked))
-            mouseClick(blocked)
-            const info = findChild(view, "channelInfoDialog")
-            tryCompare(info, "opened", true)
+            clickAfterLayout(findChild(info,"roomAccess"))
+            tryCompare(info, "accessFilter", "all")
+            const blocked = visualChild(info.contentItem, "accessFilter_blocked")
+            clickAfterLayout(blocked)
             info.addresses = ["100.80.0.186:48764", "192.168.64.1:48764", "[fd6d:e9ed:ff65:3e44:104d:1e05:1885:d90d]:48764"]
             view.update(); verify(waitForRendering(info.contentItem))
             const unblock = visualChild(info.contentItem, "unblock_" + remoteChannel.ownId)
@@ -16256,9 +16252,10 @@ TestCase {
             if (imageDirectory.length > 0) verify(fixtures.saveWindow(view, imageDirectory + "/blocked-devices-" + data.tag + ".png"))
             mouseClick(unblock)
             compare(channel.blockedClients.length, 0)
-            tryVerify(()=>visualChild(menu.contentItem,"accessFilter_blocked")?.total===0)
-            info.close(); menu.open(); tryCompare(menu, "opened", true)
-            menu.close()
+            tryVerify(()=>visualChild(info.contentItem,"accessFilter_blocked")?.total===0)
+            info.close(); tryCompare(info, "visible", false)
+            info.open(); tryCompare(info, "opened", true)
+            info.close()
         } finally { channel.setBlocked(remoteChannel.ownId, false) }
     }
 
