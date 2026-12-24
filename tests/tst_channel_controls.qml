@@ -16925,10 +16925,13 @@ TestCase {
         let endpoints = {}, ids = {}
         for (const host of channel.savedChannels) ids[host.id] = true
         for (const host of list.model) {
-            verify(!ids[host.id], "Saved host must not be offered again")
+            verify(!ids[host.id], "Each unsaved room may be offered only once")
+            ids[host.id] = true
             const endpoint = host.address + ":" + host.port
-            verify(!endpoints[endpoint], "An endpoint may appear only once")
-            endpoints[endpoint] = true
+            // One host can offer several distinct rooms over the same port.
+            verify(!endpoints[endpoint] || endpoints[endpoint] === host.deviceId,
+                "Different devices may not claim the same endpoint")
+            endpoints[endpoint] = host.deviceId
         }
         for (const size of [[360, 420], [520, 700]]) {
             view.width = size[0]; view.height = size[1]
@@ -21144,6 +21147,7 @@ TestCase {
         }
         findChild(view, "discoverDialog").close()
         tryCompare(field, "visible", false)
+        field.clear() // The dialog keeps manual addresses for the next visit.
         verify(session.available)
         view.close()
     }
