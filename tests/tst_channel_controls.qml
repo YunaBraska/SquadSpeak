@@ -2840,6 +2840,28 @@ TestCase {
         tryVerify(()=>!!child("guard")?.visible)
     }
 
+    function test_frontierWallKeepsJoiningItsNeighbourAfterTheNextTurn_data() {
+        return [{tag:"east",edge:1},{tag:"south",edge:2}]
+    }
+    function test_frontierWallKeepsJoiningItsNeighbourAfterTheNextTurn(row) {
+        const {host,child}=launchFrontierDuel(390,760)
+        const d=host.game.data, cell=d.home+2-d.w
+        const to=cell+(row.edge===1 ? 1 : d.w)
+        verify(host.act("play",{input:{op:"build",kind:10,cell,to}}))
+        const wall=()=>child("frontier_site_"+cell)
+        tryVerify(()=>!!wall()?.visible && !!child("frontier_site_"+to)?.visible)
+        tryVerify(()=>wall().job===0,12000)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-wall-"+row.edge+".png"))
+        compare(wall().links,row.edge,"The fence must stay continuous while the two posts stand")
+        compare(child("frontier_site_"+to).links,row.edge<<2,"Both halves must meet at the boundary")
+        mouseClick(child("frontier_site_"+to))
+        tryVerify(()=>child("frontier_sell")?.enabled)
+        verify(fixtures.pressAccessible(child("frontier_sell")))
+        tryVerify(()=>!child("frontier_site_"+to))
+        compare(wall().links,0)
+    }
+
     function test_frontierSellingTheBarracksDoesNotReportAnAttack() {
         resizeGameWindow(840,740)
         const {host}=joinArcadeFromChat({game:"frontier",capacity:2,teams:2})
@@ -3090,6 +3112,33 @@ TestCase {
         verify(state(rider)[6]!==to,"The adjacent rider must not follow the soldier's order")
         verify(fixtures.pressAccessible(actor(rider)))
         tryVerify(()=>caption.text.includes(actor(rider).Accessible.name) && caption.text.includes("× 1"))
+    }
+
+    function test_frontierKeepsTheLastMarchDirectionWhenTheCameraReturns() {
+        resizeGameWindow(390,760)
+        const {host}=joinArcadeFromChat({game:"frontier",capacity:12,teams:2})
+        verify(host.act("launch"))
+        const child=name=>visualChild(host.contentItem,name)
+        tryVerify(()=>host.game.phase==="playing" && !!child("frontierOverview")?.visible)
+        const d=host.game.data, id=d.units.find(u=>u[1]===0 && u[2]===2)[0]
+        const rider=child("frontier_unit_"+id)
+        tryVerify(()=>rider.visible)
+        tapControl(child("frontier_statue"))
+        tryVerify(()=>!rider.visible)
+        // The mounted scout starts directly north of the infantry.
+        const cell=d.home+1+d.w
+        verify(host.act("play",{input:{op:"move",id,kind:0,cell}}))
+        tryVerify(()=>host.game.data.units.some(u=>u[0]===id && u[3]===10*(cell%d.w) &&
+                  u[4]===10*Math.floor(cell/d.w)),5000)
+        verify(!rider.visible)
+        const mini=child("frontierOverview")
+        mouseClick(mini,3+(cell%d.w+.5)*(mini.width-6)/d.w,
+                   3+(Math.floor(cell/d.w)+.5)*(mini.height-6)/d.map.length)
+        tryVerify(()=>rider.visible)
+        const actor=rider.children.find(item=>item instanceof ArcadeFigure)
+        verify(!actor.moving)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-return-direction.png"))
+        compare(actor.bearing,2,"A scout riding south off camera must still face south at rest")
     }
 
     function test_frontierCrossingFightersRemainIndividuallyVisible() {
@@ -21581,8 +21630,12 @@ TestCase {
         }
         view.afterAnimating.connect(sample)
         try {
-            mouseClick(child("studioGo_1"))
-            tryVerify(()=>channel.joinedHostId===destination && child("studio")?.at===1)
+            const entrance=child("studioGo_1")
+            if(view.touchControls)tapControl(entrance)
+            else clickAfterLayout(entrance)
+            tryVerify(()=>original.tool!=="doors",1000,"The room button must accept the first tap")
+            tryVerify(()=>channel.joinedHostId===destination && child("studio")?.at===1,5000,
+                      "Walking through the east door must join the adjacent room")
             verify(waitForFrame(view.contentItem))
         } finally {view.afterAnimating.disconnect(sample)}
         verify(!lost,"A crossing must not briefly hide the room")

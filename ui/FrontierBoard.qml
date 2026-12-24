@@ -264,7 +264,13 @@ ArcadeBoard {
         cueAt(good?"piece-core":kind===6?"game-fire":kind===3?"game-wind":"game-trap",field,px(c),py(c),!personal)
     }
     function syncSites(rows) {
-        const current=new Map(rows.map(b=>[b[0],b]))
+        // Reconciliation consumes current. Neighbours must remain queryable
+        // in either build order until every connecting fence is drawn.
+        const current=new Map(), walls=new Map()
+        for(const b of rows) {
+            current.set(b[0],b)
+            if(b[2]===10) walls.set(b[0],b[1]%2)
+        }
         for(let i=0;i<siteModel.count;++i) {
             const b=siteModel.get(i), at=b.unitId, next=current.get(at)
             // A sale or a retreat into fog is not a hit. Only the owner
@@ -281,9 +287,15 @@ ArcadeBoard {
             else if(b.job && !next[4] && b.owner===seat) impact(at,true,false)
         }
         // Each cell keeps its building and avatar when other sites change.
-        const gate=(at,side)=>current.get(at)?.[2]===10 && current.get(at)[1]%2===side
+        function links(at,side) {
+            const col=at%cols
+            return (col<cols-1 && walls.get(at+1)===side ? 1:0) |
+                   (walls.get(at+cols)===side ? 2:0) |
+                   (col>0 && walls.get(at-1)===side ? 4:0) |
+                   (walls.get(at-cols)===side ? 8:0)
+        }
         siteModel.reconcile(current,b=>({
-            links:b[2]===10 ? ((b[0]%cols<cols-1 && gate(b[0]+1,b[1]%2)?1:0) | (gate(b[0]+cols,b[1]%2)?2:0)) : 0,
+            links:b[2]===10 ? links(b[0],b[1]%2) : 0,
             owner:b[1], kind:b[2], hp:b[3], job:b[4], remaining:b[5], queued:(b[6]?.length || 1)-1
         }))
     }
@@ -757,17 +769,6 @@ ArcadeBoard {
                     x:root.px(cell)-width/2;y:root.py(cell)-height*(castle?.63:.60)
                     width:root.tile*(castle?2.06:site.kind===10?1.13:1.32);height:width
                     visible:viewport.inView(x-width/2,y-height,width*2)
-                    Loader {
-                        active:site.links!==0 && site.visible
-                        width:root.tile*1.52;height:root.rowHeight*1.62
-                        x:site.width*.37;y:site.height*.32
-                        opacity:site.job===1?.59:1
-                        sourceComponent:SceneCanvas {
-                            readonly property int edges:site.links
-                            onEdgesChanged:requestPaint()
-                            onPaint:Art.joinGates(getContext("2d"),edges,width,height)
-                        }
-                    }
                     SceneCanvas {
                         visible:root.selected?.[0]===site.cell
                         anchors.horizontalCenter:parent.horizontalCenter
@@ -786,7 +787,9 @@ ArcadeBoard {
                         opacity:site.job===1?.59:1
                         onKindChanged:requestPaint()
                         onInkChanged:requestPaint()
-                        onPaint:{const c=getContext("2d"); c.reset();Art.house(c,kind,66,79,104,ink,true)}
+                        readonly property int edges:site.links
+                        onEdgesChanged:requestPaint()
+                        onPaint:{const c=getContext("2d"); c.reset();Art.house(c,kind,66,79,104,ink,true,edges)}
                         Loader {
                             active:site.kind===3
                             x:22;y:9
