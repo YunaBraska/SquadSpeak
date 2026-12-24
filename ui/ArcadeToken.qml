@@ -22,6 +22,37 @@ SceneCanvas {
             kind:(edge.kind+1)%3; ink:edge.rival; styleName:edge.styleName; mirrored:true
         }
     }
+    // The host changes the five notches only every half second. A locked
+    // baton and a catchable one differ in both silhouette and colour.
+    component RelayMark: Rectangle {
+        id: medal
+        required property int remaining
+        property string carrier: ""
+        readonly property bool locked: remaining>0
+        implicitWidth:24; implicitHeight:width; radius:width/2
+        color:locked ? "#152338" : "#ffda65"
+        border.width:1; border.color:locked ? "#94b6ca" : "#fff3c4"
+        Accessible.role:Accessible.Graphic
+        Accessible.name:qsTranslate("ArcadeInfo","Relay")+" "+carrier+" · "+
+            (locked ? (remaining/2).toLocaleString(Qt.locale(),"f",remaining%2)+" s" : qsTranslate("ForestBoard","Ready"))
+        Glyph {
+            anchors.centerIn:parent
+            width:parent.width*(medal.locked ? .62 : .78); height:width
+            symbol:medal.locked ? "lock" : "arcade-baton"
+            color:medal.locked ? "#fff3c4" : "#30200b"
+            Accessible.ignored:true
+        }
+        Repeater {
+            model:medal.remaining
+            Rectangle {
+                required property int index
+                width:medal.width*.13;height:width;radius:width/2
+                x:(medal.width-width)/2+medal.width*.42*Math.sin(index*Math.PI*.4)
+                y:(medal.width-width)/2-medal.width*.42*Math.cos(index*Math.PI*.4)
+                color:"#ffe68c"
+            }
+        }
+    }
     // A counter stays numeric when a system font has no game symbols.
     component Counter: Text {
         id: counter

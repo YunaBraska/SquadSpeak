@@ -109,7 +109,7 @@ ArcadeBoard {
     // Only group healthy neighbours at overview scale. Commands, injuries
     // and fog of war retain individual targets. Positions are tenths of a tile.
     readonly property bool distant: !directing && tile*viewport.zoom<14
-    onDistantChanged: if(fighters) syncFighters()
+    onDistantChanged: if(scenery?.exposed && fighters) syncFighters()
     // The host never discloses enemies in fog. Mark only a previously seen position
     // and forget it when it becomes visible again, even if the soldier is gone.
     ListModel { id:contacts }
@@ -120,12 +120,16 @@ ArcadeBoard {
                 contacts.remove(i)
         }
     }
-    Timer { interval:500;repeat:true;running:root.visible && contacts.count>0;onTriggered:root.forgetContacts() }
+    Timer { interval:500;repeat:true;running:scenery.exposed && contacts.count>0;onTriggered:root.forgetContacts() }
     onTerrainChanged:if(contacts && contacts.count)forgetContacts()
     function syncFighters() {
-        const rows=new Map(), leaders=[], guards=new Set(d.guard||[])
+        const rows=new Map(), leaders=[], guards=new Set(d.guard||[]), stacks=new Map()
         for (const [id,owner,kind,posX,posY,hp] of units) {
-            const row={owner,kind,posX,posY,hp,size:1,guarded:guards.has(id)}
+            const cell=Math.round(posX/10)+cols*Math.round(posY/10)
+            const row={owner,kind,cell,posX,posY,hp,size:1,guarded:guards.has(id),crowd:1,dx:0,dy:0}
+            const pile=stacks.get(cell)
+            if(pile) pile.push(row)
+            else stacks.set(cell,[row])
             if (distant && hp>=costs.troopHp[kind]) {
                 const lead=leaders[owner]
                 if (lead && Math.hypot(posX-lead.posX,posY-lead.posY)<=16) {
@@ -135,11 +139,28 @@ ArcadeBoard {
             }
             rows.set(id,row)
         }
+        // Keep spacing independent of camera scale. Changing rank or losing a
+        // neighbour must not count as a step or rotate a stationary soldier.
+        for(const pile of stacks.values()) {
+            if(pile.length===1) continue
+            // Follow fractional progress even while a squad shares a cell.
+            let x=0, y=0
+            for(const member of pile) { x+=member.posX; y+=member.posY }
+            x/=pile.length; y/=pile.length
+            const across=Math.ceil(Math.sqrt(pile.length)), deep=Math.ceil(pile.length/across)
+            for(let i=0;i<pile.length;++i) {
+                const row=pile[i], rank=Math.floor(i/across)
+                const n=Math.min(across,pile.length-rank*across)
+                row.crowd=pile.length
+                row.dx=Math.round(x+(i%across-(n-1)/2)*Math.min(7,18/across))-row.posX
+                row.dy=Math.round(y+(rank-(deep-1)/2)*Math.min(7,18/deep))-row.posY
+            }
+        }
         for(let j=contacts.count-1;j>=0;--j) if(rows.has(contacts.get(j).who))contacts.remove(j)
         for(let i=0;i<fighters.count;++i) {
             const old=fighters.get(i)
             if(old.owner%2===seat%2 || rows.has(old.unitId)) continue
-            const at=Math.round(old.posX/10)+cols*Math.round(old.posY/10)
+            const at=old.cell
             const ground=(d.map||[])[Math.floor(at/cols)]?.[at%cols]
             if(!ground || ground===ground.toUpperCase() || game.phase!=="playing") continue
             for(let j=contacts.count-1;j>=0;--j) if(distance(contacts.get(j).at,at)<2)contacts.remove(j)
@@ -148,12 +169,8 @@ ArcadeBoard {
         }
         fighters.reconcile(rows,row=>row)
     }
-    Component.onCompleted: {
-        animationStart=pane.animationTime
-        syncFighters()
-        if(!siteModel.count) syncSites(sites)
-    }
-    onUnitsChanged: if(fighters) syncFighters()
+    Component.onCompleted: animationStart=pane.animationTime
+    onUnitsChanged: if(scenery?.exposed && fighters) syncFighters()
     property int impactIndex: 0
     property int threatened: -1
     Timer { id: alarm; interval: 1900 }
@@ -166,11 +183,27 @@ ArcadeBoard {
     function px(n) { return (n%cols+.5)*tile }
     function py(n) { return (Math.floor(n/cols)+.5)*rowHeight }
     function color(s) { return Info.color(s%2) }
-    function goHome() { viewport.frame(true); reset() }
+    function goHome() { viewport.landmark=Qt.point(-1,-1); viewport.frame(true); reset() }
     function reset() { mode="main"; cell=-1; individual=0; group=-1; tactic=""; waypoint=-1; wallEnd=-1 }
     function order(input) {
         if(!play(input)) { cue("game-trap");return }
         cue("game-move")
+        if(input.op==="move") {
+            marker=input.cell
+            if(input.via!==undefined) march.from=Qt.point(px(input.via),py(input.via))
+            else {
+                // Use the squad centre for this direction cue. No extra network coordinates.
+                let x=0,y=0,n=0
+                for(const u of units) {
+                    if(u[1]!==seat || (individual ? u[0]!==individual : group && u[2]!==group))continue
+                    x+=u[3];y+=u[4];++n
+                }
+                if(n) march.from=Qt.point((x/(10*n)+.5)*tile,(y/(10*n)+.5)*rowHeight)
+                else march.from=march.to
+            }
+            march.launch()
+            ping.restart()
+        }
         if(input.op==="rally")mode="site"
         else if(input.op!=="train" && input.op!=="cancel")reset()
     }
@@ -196,10 +229,9 @@ ArcadeBoard {
         } else if(mode==="move") {
             if("WR".includes(terrain[i].toUpperCase())) return
             if(tactic==="via" && waypoint<0) { waypoint=i;cue("game-move");return }
-            const input={op:"move",id:individual,kind:group,cell:i}
+            const input={op:"move",id:individual,kind:individual ? 0 : group,cell:i}
             if(tactic==="guard")input.guard=true
             if(waypoint>=0 && waypoint!==i)input.via=waypoint
-            marker=i; ping.restart()
             order(input)
         } else {
             reset()
@@ -210,7 +242,7 @@ ArcadeBoard {
     }
     function aim(id,k) { reset();individual=id;group=k;mode="move" }
     function impact(c,good,personal,kind=-1) {
-        if(!visible || !viewport.inView(px(c),py(c),tile))return
+        if(!scenery.exposed || !viewport.inView(px(c),py(c),tile))return
         const local=impacts.itemAt(impactIndex)
         if(!local)return
         impactIndex=(impactIndex+1)%impacts.count
@@ -246,21 +278,22 @@ ArcadeBoard {
     }
     onDChanged: {
         if(!d.sites) return
-        if(siteModel) syncSites(d.sites)
+        if(scenery?.exposed && siteModel) syncSites(d.sites)
         if(mode==="supply" && cell!==d.haul?.[1] && cell!==d.haul?.[3])reset()
-        if(lastGold>=0 && (d.gold>lastGold || d.wood>lastWood)) {
+        if(scenery?.exposed && lastGold>=0 && (d.gold>lastGold || d.wood>lastWood)) {
             gainGold=Math.max(0,d.gold-lastGold)
             gainWood=Math.max(0,d.wood-lastWood)
-            if (gainWood && !lumberShown && d.workers>d.miners && visible) {
+            if (gainWood && !lumberShown && d.workers>d.miners) {
                 lumberShown=true
                 lumber.launch()
+                cue("game-tower",true)
             }
-            if (!delivery.running && visible) cue(gainWood ? "game-tower" : "game-coins",true)
+            // Later trips keep the visual tally without repeating the lesson sound.
             delivery.restart()
         }
         if(d.monument && d.monument[1]!==priorHolder) {
             priorHolder=d.monument[1]
-            if(priorHolder>=0) {
+            if(scenery?.exposed && priorHolder>=0) {
                 relay.restart()
                 impact(d.monument[0],priorHolder===seat%2,true)
             }
@@ -296,14 +329,28 @@ ArcadeBoard {
         // the command strip leaves a short landscape viewport.
         detailZoom: Math.max(1.3,Math.min(92,width/7.8,Math.max(25,height/6.4))*root.cols/mapWidth)
         startClose:true
-        home: Qt.point((root.home%root.cols+.5+root.direction*.27)/root.cols,(Math.floor(root.home/root.cols)+.5)/root.rows)
+        // This map keeps its axes when the device rotates. Reframe on the last
+        // chosen landmark instead of pulling the camera back to the village.
+        property point landmark:Qt.point(-1,-1)
+        // Leaving detail view explicitly resets the next zoom to the castle.
+        onEnlargedChanged:if(!enlarged)landmark=Qt.point(-1,-1)
+        home: landmark.x>=0 ? landmark : Qt.point((root.home%root.cols+.5+root.direction*.27)/root.cols,
+                                                (Math.floor(root.home/root.cols)+.5)/root.rows)
+        function visit(at) {
+            landmark=Qt.point(root.px(at)/mapWidth,root.py(at)/mapHeight)
+            frame(true)
+        }
+        onMovementEnded:if(enlarged && manualView)
+            landmark=Qt.point((area.x+area.width/2)/mapWidth,(area.y+area.height/2)/mapHeight)
         ArcadeViewport.Contact {
+            id:edgeAlert
             objectName:"frontierAlert"
             parent: viewport
             camera: viewport
             urgent: true
             destination: Qt.point(root.px(root.threatened),root.py(root.threatened))
             edge: alarm.running ? viewport.outsideEdge(destination.x,destination.y) : -1
+            onClicked:viewport.landmark=Qt.point(destination.x/viewport.mapWidth,destination.y/viewport.mapHeight)
             Accessible.name: (root.threatened===root.home ? root.buildings[0] : qsTranslate("ArcadePane","Damage"))+" !"
         }
         ArcadeViewport.Surface {
@@ -370,17 +417,9 @@ ArcadeBoard {
                     // Snapshot the QML strings once, as in the fog layer. Looking up
                     // the whole map across the QML boundary per tile stalls movement.
                     const cells=known
-                    let old=painted
+                    const old=painted
                     if(!visible || !cells || old===cells)return
                     const c=getContext("2d")
-                    if(old) {
-                        for(let i=0;i<cells.length;i++) {
-                            if(cells[i]==="G" && (old[i]==="M" || old[i]==="F")) {
-                                old=""
-                                break
-                            }
-                        }
-                    }
                     if(!old) {
                         c.reset()
                         c.scale(width/(root.cols*72),height/(root.rows*57))
@@ -430,9 +469,9 @@ ArcadeBoard {
                         c.reset()
                         c.fillStyle="#0d282d";c.fillRect(0,0,width,height)
                     }
-                    for(let i=0;i<cells.length;i++) {
+                    for(const i of World.changes(cells,old)) {
                         const t=cells[i]
-                        if(old.length===cells.length ? old[i]===t : t==="?")continue
+                        if(!old && t==="?")continue
                         const x=i%cols+1, y=Math.floor(i/cols)+1
                         c.clearRect(x,y,1,1)
                         if(t!=="?" && t===t.toUpperCase())continue
@@ -455,7 +494,7 @@ ArcadeBoard {
                         anchors.centerIn:parent
                         text:"?";font.bold:true;font.pixelSize:14;color:"#ffd28d"
                     }
-                    NumberAnimation on opacity { from:.95;to:.24;duration:8000;running:!Theme.reducedMotion }
+                    NumberAnimation on opacity { from:.95;to:.24;duration:8000;running:visible }
                 }
             }
             Repeater {
@@ -464,6 +503,7 @@ ArcadeBoard {
                     id:source
                     required property int index
                     readonly property int at:root.d.haul?.[1+2*index]??-1
+                    objectName:"frontierSource_"+at
                     readonly property bool blocked:!!(root.d.blocked & (1<<index))
                     visible:at>=0 && (blocked || !root.distant) && viewport.inView(x,y,width)
                     z:3;width:root.tile*.46;height:width
@@ -471,18 +511,19 @@ ArcadeBoard {
                     Rectangle {
                         anchors.centerIn:parent
                         width:24;height:width;radius:width/2
-                        color:source.blocked?"#c23636":"#df1a3137"
+                        color:source.blocked?"#932f35":"#df1a3137"
                         border.color:root.cell===source.at?"white":source.blocked?"#ffcc76":"#dda955"
                         border.width:1.3
-                        scale:(source.visible && source.blocked?1+.16*scenery.pulse(1150):1)/viewport.zoom
+                        scale:(root.tile*viewport.zoom<14?.62:source.visible && source.blocked?1+.16*scenery.pulse(1150):1)/viewport.zoom
                         Emblem {
-                            visible:!source.blocked;anchors.centerIn:parent
+                            anchors.centerIn:parent
                             width:parent.width*.78;height:width
                             icon:source.index?"wood":"gold"
                         }
-                        Text {
-                            visible:source.blocked;anchors.centerIn:parent;text:"!"
-                            color:"white";font.bold:true;font.pixelSize:parent.width*.76
+                        Rectangle {
+                            visible:source.blocked;anchors.centerIn:parent
+                            width:parent.width*.84;height:2.5;rotation:-45
+                            color:"#fff4de";radius:1
                         }
                     }
                     TapHandler {
@@ -602,6 +643,16 @@ ArcadeBoard {
                 width:Math.max(25/viewport.zoom,root.tile*.7);height:width
                 icon:"flag";ink:root.color(root.seat)
             }
+            SceneMotion.Trace {
+                id:march
+                objectName:"frontierMarchTrace"
+                zoom:viewport.zoom
+                z:4
+                from:Qt.point(0,0)
+                to:Qt.point(root.px(root.marker),root.py(root.marker))
+                ink:"#fff099"
+                duration:700
+            }
             Rectangle {
                 visible:root.cell<0 && ping.running
                 width:72;height:72;radius:36
@@ -635,9 +686,41 @@ ArcadeBoard {
             }
             TapHandler {
                 gesturePolicy:TapHandler.DragThreshold
+                // Remember the fighter under the finger at press time. Resolve the
+                // closest drawn centre once, even if ranks cross before release.
+                property int pressedUnit:0
+                onPressedChanged: {
+                    if(!pressed)return
+                    pressedUnit=0
+                    if(root.directing)return
+                    const p=point.position
+                    const reach=point.device.type===PointerDevice.TouchScreen && !root.distant ? 22/viewport.zoom : 0
+                    let best=Infinity
+                    for(let i=0;i<army.count;++i) {
+                        const u=army.itemAt(i)
+                        if(!u?.selectable)continue
+                        const dx=p.x-u.x-u.width/2,dy=p.y-u.y-u.height/2
+                        if(Math.max(Math.abs(dx),Math.abs(dy))>Math.max(reach,u.width/2))continue
+                        const distance=dx*dx+dy*dy
+                        if(distance>=best)continue
+                        best=distance
+                        pressedUnit=u.unitId
+                    }
+                }
                 onTapped: eventPoint=>{
+                    if(pressedUnit) {
+                        const fighter=root.units.find(u=>u[0]===pressedUnit && u[1]===root.seat)
+                        if(fighter && !root.directing)root.aim(pressedUnit,fighter[2])
+                        return
+                    }
                     const p=eventPoint.position
-                    root.pick(Math.floor(p.x/root.tile)+Math.floor(p.y/root.rowHeight)*root.cols)
+                    const row=p.y/root.rowHeight
+                    const at=Math.floor(p.x/root.tile)+Math.floor(row)*root.cols
+                    // The keep projects into the next tile. Keep a strip of grass
+                    // accessible behind it, and never redirect an explicit order.
+                    const roof=at+root.cols===root.home && row%1>=.25 &&
+                               !root.directing && !root.sites.some(b=>b[0]===at)
+                    root.pick(roof ? root.home : at)
                 }
             }
             Repeater {
@@ -800,11 +883,12 @@ ArcadeBoard {
                 }
             }
             Repeater {
+                id:army
                 model:fighters
                 delegate: Item {
                     id:unit
                     opacity:root.emphasis(owner)
-                    z:3+.5*Math.floor(posY/5)/Math.max(1,root.rows*2)
+                    z:selected ? 3.75 : 3+.5*Math.floor(posY/5)/Math.max(1,root.rows*2)
                     required property int unitId
                     required property int size
                     required property bool guarded
@@ -812,20 +896,33 @@ ArcadeBoard {
                     required property int kind
                     required property int posX
                     required property int posY
-                    readonly property int cell: Math.round(posX/10)+Math.round(posY/10)*root.cols
+                    required property int dx
+                    required property int dy
+                    required property int cell
+                    required property int crowd
                     required property int hp
                     readonly property bool selected: owner===root.seat && root.mode==="move" &&
                         (root.individual?unitId===root.individual:(!root.group||kind===root.group))
                     objectName:"frontier_unit_"+unitId
-                    width:root.tile*.94;height:width
+                    readonly property bool selectable:visible && size===1 && !root.directing && owner===root.seat
+                    Accessible.role:Accessible.Button
+                    Accessible.name:root.people[kind]
+                    Accessible.ignored:!selectable
+                    Accessible.onPressAction:if(selectable)root.aim(unitId,kind)
+                    width:root.tile*(crowd===1?.94:crowd===2?.8:crowd<=4?.67:.56);height:width
                     SceneMotion.Travel {
                         id:travel; stride:unit.kind===2 ? 15 : 11
                         clock:scenery;duration:185
                         destination:Qt.point(unit.posX,unit.posY)
                         animate:unit.visible
                     }
-                    x:(travel.cx/10+.5)*root.tile-width/2
-                    y:(travel.cy/10+.5)*root.rowHeight-height*.49
+                    property point spacing:Qt.point(dx,dy)
+                    Behavior on spacing {
+                        enabled:unit.visible && scenery.activeScene
+                        PropertyAnimation { duration:travel.duration }
+                    }
+                    x:((travel.cx+spacing.x)/10+.5)*root.tile-width/2
+                    y:((travel.cy+spacing.y)/10+.5)*root.rowHeight-height*.49
                     visible:size>0 && viewport.inView(x,y,width)
                     Loader {
                         active:unit.size>1 && unit.visible
@@ -851,14 +948,24 @@ ArcadeBoard {
                             }
                         }
                     }
-                    Rectangle {
-                        anchors.fill:parent;radius:width/2;visible:unit.selected
-                        border.color:"#fff193";border.width:width*.06;color:"#44fff8af"
+                    Loader {
+                        // Draw at a stable resolution. A fighter can span only four map units.
+                        active:unit.selected && unit.visible
+                        anchors.centerIn:parent;anchors.alignWhenCentered:false
+                        scale:unit.width/64
+                        sourceComponent:Rectangle {
+                            width:70;height:width;radius:width/2
+                            color:"#44fff8af";border.width:9;border.color:"#512c21"
+                            Rectangle {
+                                anchors.fill:parent;anchors.margins:3;radius:width/2
+                                color:"transparent";border.width:4;border.color:"#fff193"
+                            }
+                        }
                     }
                     ArcadeFigure {
                         id:fighter
                         visible:unit.size===1
-                        anchors.centerIn:parent
+                        anchors.centerIn:parent;anchors.alignWhenCentered:false
                         width:unit.width*.9;height:width
                         kind:unit.kind; ink:root.color(unit.owner)
                         upgraded:unit.owner===root.seat && !!((root.d.tech & (1<<root.costs.train[unit.kind].upgrade)) || (root.d.specialists & (1<<unit.kind)))
@@ -891,11 +998,6 @@ ArcadeBoard {
                             if(!root.d.shots?.some(s=>s[1]===unit.cell))root.impact(unit.cell,false,unit.owner===root.seat)
                         }
                     }
-                    MouseArea {
-                        anchors.fill:parent
-                        enabled:unit.size===1 && !root.directing && unit.owner===root.seat
-                        onClicked:root.aim(unit.unitId,0)
-                    }
                 }
             }
             Item {
@@ -915,7 +1017,7 @@ ArcadeBoard {
                         required property int start
                         required property int end
                         required property int kind
-                        readonly property int duration:kind===6?490:melee?215:310
+                        readonly property int duration:kind===6?490:melee?340:310
                         property double launched:0
                         // A shot and its contact share the same scene time. Drop
                         // old effects when the view is hidden, never replay them.
@@ -933,8 +1035,10 @@ ArcadeBoard {
                         readonly property bool arrow:kind===3 || kind===0
                         readonly property bool melee:kind===1 || kind===2
                         readonly property color ink:kind===5?"#8bffae":kind===4?"#cfa0ff":kind===6?"#ff8b38":"#fff0bd"
-                        x:root.px(start)+dx*t
-                        y:root.py(start)+dy*t-root.tile*(.16+(kind===6?.95:.2)*4*t*(1-t))
+                        // Sweep at arm's reach. Only projectiles cross the whole gap.
+                        readonly property real reach:melee ? .43+.27*t : t
+                        x:root.px(start)+dx*reach
+                        y:root.py(start)+dy*reach-root.tile*(.16+(melee?0:kind===6?.95:.2)*4*t*(1-t))
                         rotation: Math.atan2(dy,dx)*180/Math.PI
                         opacity:Math.min(1,(1-t)*5)
                         Rectangle {
@@ -945,9 +1049,11 @@ ArcadeBoard {
                         }
                         Loader {
                             active:bolt.melee
+                            objectName:active ? "frontierMelee_"+bolt.end : ""
                             anchors.centerIn:parent
-                            width:root.tile*.98;height:width
-                            rotation:Theme.reducedMotion ? 0 : bolt.t*142-78
+                            // The map can be only a few pixels per tile before camera zoom.
+                            width:64;height:width;scale:root.tile*1.1/width
+                            rotation:bolt.t*142-78
                             sourceComponent:SceneMotion.Sweep {}
                         }
                         Rectangle {
@@ -998,6 +1104,7 @@ ArcadeBoard {
     SceneCanvas {
         anchors.centerIn:viewport
         width:320;height:320
+        smooth: GraphicsInfo.api!==GraphicsInfo.Software
         transformOrigin:Item.Center
         transform:Scale { origin.x:160;origin.y:160;xScale:viewport.width/320;yScale:viewport.height/320 }
         onPaint:{
@@ -1009,8 +1116,19 @@ ArcadeBoard {
         }
     }
     ArcadeLandscape {
-        id:scenery; scene:"frontier"; match:root.game.id
+        id:scenery; scene:"frontier"; match:root.game.id || ""; created:root.game.created || 0
         anchors.fill:viewport
+        onExposedChanged: {
+            // Resume at the live positions, without replaying unseen travel or damage.
+            if(exposed) {
+                root.forgetContacts()
+                root.syncFighters()
+                root.syncSites(root.sites)
+            } else {
+                fighters.clear()
+                siteModel.clear()
+            }
+        }
     }
     Rectangle {
         anchors.bottom:viewport.bottom;anchors.bottomMargin:8
@@ -1062,8 +1180,7 @@ ArcadeBoard {
                 if(!visible)return
                 const c=getContext("2d"),cells=mask,cols=root.cols,old=painted
                 if(old.length!==cells.length)c.reset()
-                for(let i=0;i<cells.length;i++) {
-                    if(old.length===cells.length && old[i]===cells[i])continue
+                for(const i of World.changes(cells,old)) {
                     const x=i%cols,y=Math.floor(i/cols)
                     if(cells[i]==="?"){c.clearRect(x,y,1,1);continue}
                     const k=cells[i].toUpperCase(),lit=k===cells[i]
@@ -1096,16 +1213,6 @@ ArcadeBoard {
             }
         }
         Rectangle {
-            objectName: "frontierMapAlert"
-            visible: alarm.running
-            z: 2
-            x:3+(root.threatened%root.cols+.5)*overview.displayWidth/root.cols-width/2
-            y:3+(Math.floor(root.threatened/root.cols)+.5)*overview.displayHeight/root.rows-height/2
-            width:15; height:width; radius:width/2
-            color:"#bc761d30"; border.color:"#ffdb8d"; border.width:1.5
-            Text { anchors.centerIn:parent; text:"!"; color:"white"; font.bold:true; font.pixelSize:11 }
-        }
-        Rectangle {
             x:3+Math.max(0,viewport.contentX-viewport.insetX)*overview.displayWidth/(viewport.zoom*viewport.mapWidth)
             y:3+Math.max(0,viewport.contentY-viewport.insetY)*overview.displayHeight/(viewport.zoom*viewport.mapHeight)
             width:Math.min(overview.displayWidth,viewport.width*overview.displayWidth/(viewport.zoom*viewport.mapWidth))
@@ -1125,14 +1232,50 @@ ArcadeBoard {
                 const x=Math.min(.999,Math.max(0,(mouse.x-3)/overview.displayWidth))
                 const y=Math.min(.999,Math.max(0,(mouse.y-3)/overview.displayHeight))
                 if(root.directing)root.pick(Math.floor(x*root.cols)+root.cols*Math.floor(y*root.rows))
-                else viewport.centerAt(Qt.point(x,y))
+                else {
+                    viewport.landmark=Qt.point(x,y)
+                    viewport.centerAt(viewport.landmark)
+                }
             }
         }
     }
 
 
+    // A warning always navigates, even while the minimap accepts army orders.
+    // With no minimap the same target sits directly over the threatened site.
+    Button {
+        id:mapAlert
+        objectName:"frontierMapAlert"
+        parent:mini.visible ? mini : viewport
+        visible:alarm.running && (mini.visible || !edgeAlert.visible)
+        Accessible.name:edgeAlert.Accessible.name
+        width:44; height:width; z:8; padding:0
+        readonly property point target:edgeAlert.destination
+        x:(mini.visible ? 3+target.x*overview.displayWidth/viewport.mapWidth :
+                         (target.x-viewport.area.x)*viewport.zoom)-width/2
+        y:(mini.visible ? 3+target.y*overview.displayHeight/viewport.mapHeight :
+                         (target.y-viewport.area.y)*viewport.zoom)-height/2
+        background:null
+        contentItem:Item {
+            Rectangle {
+                anchors.centerIn:parent
+                width:mini.visible ? 20 : 26; height:width; radius:width/2
+                color:mapAlert.down ? "#582737" : "#932f35"
+                border.color:mapAlert.visualFocus ? "white" : "#ffdf9a"; border.width:2
+                Text { anchors.centerIn:parent; text:"!"; color:"white"; font.bold:true; font.pixelSize:14 }
+            }
+        }
+        onClicked: {
+            if(viewport.enlarged) {
+                viewport.landmark=Qt.point(target.x/viewport.mapWidth,target.y/viewport.mapHeight)
+                viewport.reveal(target)
+            } else viewport.visit(root.threatened)
+        }
+    }
+
     SceneMotion.Handoff {
         id:lumber
+        clearAbove:hud.height
         from:field.mapToItem(root,root.px(root.home),root.py(root.home))
         to:hud.mapToItem(root,hud.width*.35,hud.height/2)
         width:26;height:26;duration:1060;z:8
@@ -1171,7 +1314,7 @@ ArcadeBoard {
                         fontSizeMode:Text.HorizontalFit;minimumPixelSize:9
                         font.features: {"tnum":1}
                         text:resource.index===0 ? root.d.gold : resource.index===1 ? root.d.wood : root.d.pop+"/"+root.d.cap
-                        font.bold:true;font.pixelSize:root.width<360?13:16
+                        font.bold:true;font.pixelSize:Theme.fontSize(root.width<360?13:16)
                         color:["#ffdb77","#ffd5a1","#d7efcd"][resource.index]
                     }
                 }
@@ -1185,8 +1328,7 @@ ArcadeBoard {
                 contentItem:Emblem {icon:"statue";ink:root.banner}
                 padding:2
                 onClicked: {
-                    viewport.frame(true)
-                    viewport.centerAt(Qt.point((root.statue%root.cols+.5)/root.cols,(Math.floor(root.statue/root.cols)+.5)/root.rows))
+                    viewport.visit(root.statue)
                     if(root.directing)root.pick(root.statue)
                     relay.restart()
                 }
@@ -1199,7 +1341,8 @@ ArcadeBoard {
                     width:Math.min(implicitWidth,Math.max(28,root.width*.16))
                     elide:Text.ElideRight
                     color:"#c5f3e7";text:root.arcade.teamName(Math.max(0,root.seat)%2)
-                    font.bold:true;font.pixelSize:12
+                    font.bold:true;font.pixelSize:Theme.fontSize(12)
+                    fontSizeMode:Text.HorizontalFit;minimumPixelSize:12
                 }
             }
         }
@@ -1209,7 +1352,10 @@ ArcadeBoard {
         anchors.bottom:parent.bottom;anchors.right:parent.right
         width:root.lowLandscape?Math.min(176,root.width*.27):parent.width
         readonly property bool compact:root.height<368
-        height:root.lowLandscape?root.height-hud.height:compact?78:94
+        // Reserve the same caption space for every command at a given text size.
+        // Changing selection must not resize the map underneath the pointer.
+        readonly property int growth:Math.max(0,Math.min(12,Theme.fontSize(12)-12))
+        height:root.lowLandscape?root.height-hud.height:(compact?78:94)+growth*5
         gradient:Gradient {
             GradientStop {position:0;color:"#173a33"}
             GradientStop {position:1;color:"#082628"}
@@ -1217,13 +1363,19 @@ ArcadeBoard {
         Rectangle {width:parent.width;height:1;color:"#c4a160"}
         Label {
             id:trayCaption
-            x:8;y:3;width:parent.width-16
-            font.pixelSize:12;font.bold:true
+            objectName:"frontierInstruction"
+            x:root.lowLandscape?3:8;y:3;width:parent.width-2*x
+            font.pixelSize:Theme.fontSize(12);font.bold:true
+            fontSizeMode:Text.Fit;minimumPixelSize:12
             color:"#ffe4a8";horizontalAlignment:Text.AlignHCenter
-            elide:root.lowLandscape?Text.ElideNone:Text.ElideRight
-            height:root.lowLandscape?30:16
-            wrapMode:root.lowLandscape?Text.WordWrap:Text.NoWrap
-            maximumLineCount:root.lowLandscape?2:1
+            elide:Text.ElideRight
+            height:root.lowLandscape?maximumLineCount*15+tray.growth*2:16+tray.growth*3
+            // System line spacing varies by platform. Leave room for descenders.
+            lineHeightMode:root.lowLandscape?Text.FixedHeight:Text.ProportionalHeight
+            lineHeight:root.lowLandscape?height/maximumLineCount-1:1
+            wrapMode:Text.Wrap
+            maximumLineCount:root.lowLandscape ? (width<136?3:2) : tray.growth>0?2:1
+            verticalAlignment:Text.AlignVCenter
             text: !root.alive ? qsTranslate("GamePane","Defeat") :
                   root.mode==="wall" ? "▥  "+root.buildings[10]+"    ↔   ↕     × "+root.span :
                   root.mode==="supply" ? "◆  /  ▤     ↔     "+root.people[0] :
@@ -1235,7 +1387,9 @@ ArcadeBoard {
                       (root.cell===root.d.depot?"   +"+root.costs.woodBonus+" "+qsTr("Wood"):"") :
                   root.mode==="build" ? "" :
                   root.mode==="specialize" ? root.upgrade+"    1 / 2" :
-                  root.mode==="army"||root.mode==="move"?qsTr("Select troops, then tap a destination"):
+                  root.mode==="move" ? (root.group ? root.people[root.group] : qsTr("Army"))+" × "+
+                      (root.individual ? 1 : root.readyTroops(root.group))+"   →   ⌖" :
+                  root.mode==="army"?qsTr("Select troops, then tap a destination"):
                   root.mode==="work" ? qsTranslate("ArcadePane","Gold")+" "+root.d.miners+"    "+qsTr("Wood")+" "+(root.d.workers-root.d.miners) :
                   qsTr("Tap open ground to build")
         }
@@ -1243,7 +1397,8 @@ ArcadeBoard {
             id:commandRow
             width:Math.min(parent.width-10,900);anchors.horizontalCenter:parent.horizontalCenter
             anchors.top:parent.top;anchors.bottom:parent.bottom
-            anchors.topMargin:root.mode==="build"?6:trayCaption.height+5;anchors.bottomMargin:5
+            anchors.topMargin:root.mode==="build"?6:trayCaption.height+anchors.bottomMargin
+            anchors.bottomMargin:root.lowLandscape?3:5
             columns:root.lowLandscape?1:3;columnSpacing:4;rowSpacing:4;visible:root.alive
             Button {
                 id:back;objectName:"frontier_back"
@@ -1261,8 +1416,8 @@ ArcadeBoard {
             Flickable {
                 id:options
                 Layout.fillWidth:true;Layout.fillHeight:true
-                readonly property int cardWidth:88
-                readonly property int cardHeight:50
+                readonly property int cardWidth:88+tray.growth*2
+                readonly property int cardHeight:(root.mode==="main"?44:50)+tray.growth*2
                 readonly property bool vertical:root.lowLandscape
                 readonly property real available:vertical?commandRow.height-(back.visible?31:0):commandRow.width-(back.visible?36:0)
                 readonly property bool paged: vertical?available<root.commands.length*(cardHeight+4)-4:
@@ -1290,7 +1445,7 @@ ArcadeBoard {
                     readonly property var modelData:root.commands[index] || ({id:"",name:"",icon:""})
                     objectName:"frontier_"+modelData.id
                     readonly property var cost: modelData.cost || []
-                    readonly property bool stacked:width<124 && !root.lowLandscape
+                    readonly property bool stacked:width<124+tray.growth*5 && !root.lowLandscape
                     text:modelData.name
                     Layout.fillWidth:true;Layout.preferredWidth:1;Layout.minimumWidth:1;Layout.fillHeight:true
                     padding:0
@@ -1305,21 +1460,22 @@ ArcadeBoard {
                         Emblem {
                             id:picture
                             icon:option.modelData.icon;ink:root.color(root.seat)
-                            width:option.stacked ? Math.max(16,Math.min(46,parent.height-31)) : Math.min(parent.height*.78,option.width*.29)
+                            width:option.stacked ? Math.max(16,Math.min(46,parent.height-details.height)) : Math.min(parent.height*.78,option.width*.29)
                             height:width
                             x:option.stacked ? (parent.width-width)/2 : Math.max(4,(parent.width-details.width-width-6)/2)
-                            y:option.stacked ? (parent.height-31-height)/2 : (parent.height-height)/2
+                            y:option.stacked ? (parent.height-details.height-height)/2 : (parent.height-height)/2
                         }
                         Column {
                             id:details
                             x:option.stacked?2:picture.x+picture.width+4
-                            y:option.stacked?parent.height-31:(parent.height-height)/2
-                            width:option.stacked?parent.width-4:Math.min(132,parent.width-picture.width-12)
+                            y:option.stacked?parent.height-height:(parent.height-height)/2
+                            width:option.stacked?parent.width-4:Math.min(132+tray.growth*10,parent.width-picture.width-12)
                             spacing:option.stacked?0:3
                             Text {
-                                width:parent.width;height:option.stacked?15:19
+                                objectName:"orderName"
+                                width:parent.width;height:(option.stacked?15:19)+tray.growth*1.25
                                 text:option.text
-                                font.pixelSize:option.stacked?12:14;font.bold:true;fontSizeMode:Text.HorizontalFit
+                                font.pixelSize:Theme.fontSize(option.stacked?12:14);font.bold:true;fontSizeMode:Text.Fit
                                 minimumPixelSize:9;elide:Text.ElideRight
                                 color:"#fff2d6";horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
                             }
@@ -1328,28 +1484,30 @@ ArcadeBoard {
                                 visible:!option.cost.length
                                 width:parent.width
                                 readonly property int size:option.stacked?16:23
-                                height:opponents.count?size:15
+                                height:Math.max(opponents.count?size:15,15+tray.growth*1.25)
                                 Repeater {
                                     id:opponents
                                     model:option.modelData.targets||[]
                                     delegate:Emblem {
                                         required property string modelData
+                                        objectName:modelData==="guard"?"frontierProtection":""
                                         icon:modelData;ink:root.color(root.seat+1)
                                         width:effectRow.size;height:width
+                                        y:(effectRow.height-height)/2
                                     }
                                 }
                                 Text {
                                     objectName:"orderHint"
                                     width:parent.width-opponents.count*parent.size;height:parent.height
                                     text:option.modelData.bonus||option.modelData.hint||""
-                                    font.pixelSize:12;fontSizeMode:Text.HorizontalFit;minimumPixelSize:9;elide:Text.ElideRight
+                                    font.pixelSize:Theme.fontSize(12);fontSizeMode:Text.Fit;minimumPixelSize:9;elide:Text.ElideRight
                                     color:"#ffdc90";horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
                                 }
                             }
                             Row {
                                 visible:option.cost.length>0
                                 anchors.horizontalCenter:parent.horizontalCenter
-                                height:15;spacing:option.stacked?3:6
+                                height:15+tray.growth;spacing:option.stacked?3:6
                                 Repeater {
                                     model:2
                                     delegate: Row {
@@ -1363,10 +1521,12 @@ ArcadeBoard {
                                             anchors.verticalCenter:parent.verticalCenter
                                         }
                                         Text {
+                                            objectName:"orderPrice_"+price.index
                                             readonly property int deficit:(option.cost[price.index]||0)-(price.index?root.d.wood:root.d.gold)
                                             text:deficit>0?"−"+deficit:option.cost[price.index]||0
                                             color:deficit>0?"#ff977e":"#ffdc90"
-                                            font.pixelSize:option.stacked?10:12;font.bold:true
+                                            anchors.verticalCenter:parent.verticalCenter
+                                            font.pixelSize:Theme.fontSize(option.stacked?10:12);font.bold:true
                                         }
                                     }
                                 }
@@ -1414,7 +1574,7 @@ ArcadeBoard {
             const n=costs.train[k].bonus
             const effect=["", "⛨  ←  "+people[3]+"   −"+n,"⚔  "+people[3]+" / "+people[6]+"   +"+n,
                 qsTranslate("ForestBoard","Range")+"  +"+n, "✹   ◎ "+n,"♥   −"+(n/5)+" s","⚔  "+buildings[4]+" / "+buildings[10]+"   +"+n]
-            const targets=k===1?["person3"]:k===2?["person3","person6"]:k===6?["house4","house10"]:[]
+            const targets=k===1?["person3","guard"]:k===2?["person3","person6"]:k===6?["house4","house10"]:[]
             return {id:"specialize_"+k,icon:"person"+k,name:people[k],hint:effect[k],targets,
                     bonus:targets.length?(k===1?"−":"+")+n:""}
         })

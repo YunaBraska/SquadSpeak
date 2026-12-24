@@ -44,6 +44,9 @@ set(squad_resource_files icons/app.png icons/teamspeak.png icons/mumble.png avat
     games/arcade/banner-trail.png
     games/arcade/banner-word.png
 )
+if(ANDROID)
+    list(APPEND squad_resource_files icons/symbols.ttf)
+endif()
 foreach(squad_file IN LISTS squad_qml_files squad_resource_files)
     set_source_files_properties("${squad_file}" PROPERTIES QT_RESOURCE_ALIAS "ui/${squad_file}")
 endforeach()

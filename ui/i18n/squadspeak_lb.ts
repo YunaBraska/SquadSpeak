@@ -886,10 +886,6 @@
             <translation>Spär Apparat</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Spueren Numm</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Astellungen</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>De ganze Raum</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Büro</translation>
+            <source>Paste invitation</source>
+            <translation>Invitatioun apechen</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Computer</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Kär placéieren</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Fal setzen</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Géint de Computer spillen?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Gebaier</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Versenkt Schëffer</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Sonarhëllefen</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Gebidder</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Liewen</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Magnéit</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Längst</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Zich</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Well starten</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Stuerm</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Bitt deem nächsten e blanne Kaartentausch un.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Ziel d’Fallen direkt lénks a riets.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Ziel d’Falen an deenen zwou beliichte Këschten.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Verbind déi passend Enner. Schléiss Weeër of oder ëmstell d'Land, fir d'Wiechter zeréckzekréien.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Déi meescht Wiechter brénge Punkten. Bei Gläichstand kritt jiddwereen un der Spëtzt all Punkten.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Interaktiv Miwwelen</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Dëscher</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Sëtzmiwwelen</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Fënsteren</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Medien</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Beliichtung</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Stot</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Dekoratioun</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Nees maachen</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Fräi</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Um Enn vum Spill</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Wiechter nëmmen op nei Plättercher</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Gebitt besat</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>All Wiechter sinn am Asaz</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Strooss</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Floss</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Duerf</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Feld</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Oppe Kanten</translation>
         </message>
     </context>
 </TS>

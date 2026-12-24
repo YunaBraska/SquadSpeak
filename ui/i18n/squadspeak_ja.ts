@@ -886,10 +886,6 @@
             <translation>ブロック解除</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>名前を保存</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>設定</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>部屋全体</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>オフィス</translation>
+            <source>Paste invitation</source>
+            <translation>招待を貼り付け</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>コンピュータ</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>コアを配置</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>罠を配置</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>コンピュータと対戦しますか？</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>建物</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>撃沈数</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>ソナーによる支援</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>エリア</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>残機</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>磁石</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>最長</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>手数</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>ウェーブ開始</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>嵐</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>次の人に裏向きのカード交換を提案する。</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>すぐ左右の宝箱にある罠の数を調べる。</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>光った2つの宝箱にある罠の数を確認。</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>出口を合わせよう。道や川を完成させるか、土地を囲むと番人が戻ります。</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>守り手が最も多い人が得点します。同数で首位なら全員が満点を獲得します。</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>操作できる家具</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>テーブル</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>椅子・ソファ</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>窓</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>メディア</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>照明</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>生活用品</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>飾り</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>やり直す</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>未占有</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>ゲーム終了時</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>守り手はタイルを置く時だけ配置可能</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>占領済み</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>全員配置済み</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>道</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>川</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>村</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>畑</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>未接続の辺</translation>
         </message>
     </context>
 </TS>

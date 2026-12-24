@@ -21,10 +21,10 @@ bool baseLinked(int a, int b, int players) {
 
 void Arcade::Cloud::plan(Arcade& a) {
     fighting = false;
-    // Each wave changes the same conditions for both armies.
-    wind = (wind + 1 + a.roll(4)) % 5;
     ready.fill(false, a.capacity);
     if (lines.isEmpty()) {
+        // Both armies keep the same seeded conditions for the whole match.
+        wind = a.roll(5);
         lines.fill(QVector<int>(8, -1), a.capacity);
         kills.fill(0, a.capacity);
         lives.fill(24 + 4 * a.capacity, 2);
@@ -38,6 +38,7 @@ void Arcade::Cloud::begin(Arcade& a) {
     blocks = {};
     strikes = {};
     breached[0] = breached[1] = 0;
+    scorers.fill(QJsonArray{},a.capacity);
     lastDuel[0] = lastDuel[1] = -1;
     units.clear();
     for (int i = 0; i < a.capacity; ++i)
@@ -193,6 +194,8 @@ bool Arcade::Cloud::tick(Arcade& a) {
             const int hit = std::min(life, 1 + (u.kind == 2) + (wave - 1) / 8);
             life -= hit;
             breached[1 - u.owner % 2] |= 1 << u.lane;
+            // Three kinds per lane, at most four successes per seat and wave.
+            if (hit) scorers[u.owner].append(3*u.lane+u.kind);
             a.scores[u.owner] += hit;
             u.hp = 0;
         }
@@ -217,6 +220,7 @@ QJsonObject Arcade::Cloud::view(const Arcade&, int s) const {
     if (!fighting && (lastDuel[0]>=0 || lastDuel[1]>=0))
         view.insert("duels",QJsonArray{lastDuel[0],lastDuel[1]});
     if (!fighting && breached[s%2]) view.insert("breach",breached[s%2]);
+    if (!fighting && !scorers.value(s).isEmpty()) view.insert("scorers",scorers[s]);
     if (fighting && !blocks.isEmpty()) view.insert("blocks", blocks);
     if (fighting && !strikes.isEmpty()) view.insert("strikes", strikes);
     return view;
@@ -278,7 +282,7 @@ bool Arcade::Islands::act(Arcade& a, int seat, const QJsonObject& in) {
         ports[i].owner != seat) return false;
     auto& routes = ports[i].routes;
     if (routes.removeOne(j)) return true;
-    if (!linked(i, j, a.capacity) || routes.size() == 3) return false;
+    if (!linked(i, j, a.capacity) || routes.size() >= routeLimit) return false;
     QSet<int> reached;
     QVector<int> queue{j};
     while (!queue.isEmpty()) {
@@ -359,7 +363,7 @@ bool Arcade::Islands::tick(Arcade& a) {
                     // A route is a toggle. Keep a working supply line until the
                     // threat passes, even if the offensive target changes.
                     if (!p.routes.contains(relief)) {
-                        const int paused = p.routes.size() == 3 ? p.routes.takeLast() : -1;
+                        const int paused = p.routes.size() == routeLimit ? p.routes.takeLast() : -1;
                         if (!act(a,p.owner,{{"op","route"},{"from",i},{"to",relief}}) && paused >= 0)
                             p.routes.append(paused);
                     }
@@ -380,7 +384,7 @@ bool Arcade::Islands::tick(Arcade& a) {
                     if (target >= 0) {
                         // A captured port turns its attack route into a supply line.
                         // Reuse a spare line before abandoning a contested front.
-                        if (p.routes.size() == 3) {
+                        if (p.routes.size() == routeLimit) {
                             int spare = -1;
                             for (int j : p.routes) {
                                 if (ports[j].owner != p.owner || incoming[j]) continue;
@@ -388,7 +392,7 @@ bool Arcade::Islands::tick(Arcade& a) {
                             }
                             if (spare >= 0) p.routes.removeOne(spare);
                         }
-                        if (p.routes.size() < 3)
+                        if (p.routes.size() < routeLimit)
                             act(a, p.owner, {{"op","route"},{"from",i},{"to",target}});
                     }
                 }
@@ -436,6 +440,7 @@ bool Arcade::Islands::tick(Arcade& a) {
         else if (p.stock > 0) --p.stock;
         else if (p.armor > 0) --p.armor;
         else {
+            defendingCaptain = -1;
             if (p.owner >= 0) --a.scores[p.owner];
             p.owner = ship.owner;
             p.stock = 1;

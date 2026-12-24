@@ -886,10 +886,6 @@
             <translation>Zhblloko pajisjen</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Ruaj emrin</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Cilësimet</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>I gjithë dhomëi</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Zyrë</translation>
+            <source>Paste invitation</source>
+            <translation>Ngjit ftesën</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Kompjuter</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Vendos bërthamën</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Vendos kurthin</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Të luash kundër kompjuterit?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Ndërtesa</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Anije të fundosura</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Asistime me sonar</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Zona</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Jetë</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Magnet</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Më e gjata</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Lëvizje</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Nis valën</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Stuhi</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Ofroji lojtarit tjetër shkëmbim letrash pa i parë.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Numëro kurthet menjëherë majtas dhe djathtas.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Numëro kurthet në dy arkat e ndriçuara.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Përputh daljet. Përfundo rrugët ose rretho tokën për të rimarrë rojet.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Pikët i merr ai që ka më shumë roje. Kur ka barazim, secili kryesues merr pikët e plota.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Mobilie ndërvepruese</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Tavolina</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Ndenjëse</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Dritare</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Media</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Ndriçim</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Shtëpi</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Zbukurime</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Ribëj</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>E lirë</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Në fund të lojës</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Roje vetëm në pllaka të reja</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Zona e zënë</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Të gjitha rojet në përdorim</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Rrugë</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Lumë</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Fshat</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Arë</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Anë të hapura</translation>
         </message>
     </context>
 </TS>

@@ -886,10 +886,6 @@
             <translation>Ապաշրջափակել սարքը</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Պահպանել անունը</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Կարգավորումներ</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Ամբողջ սենյակը</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Գրասենյակ</translation>
+            <source>Paste invitation</source>
+            <translation>Տեղադրել հրավերը</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Համակարգիչ</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Տեղադրիր միջուկը</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Տեղադրիր թակարդը</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Խաղա՞լ համակարգչի դեմ։</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Շենքեր</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Խորտակված նավեր</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Օգնություն սոնարով</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Տարածքներ</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Կյանքեր</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Մագնիս</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Ամենաերկար</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Քայլեր</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Սկսել ալիքը</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Փոթորիկ</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Հաջորդ խաղացողին առաջարկիր փակ քարտերի փոխանակում։</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Հաշվիր անմիջապես ձախ և աջ թակարդները։</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Հաշվիր երկու լուսավորված սնդուկների թակարդները։</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Համադրիր ելքերը։ Ավարտիր ուղիները կամ շրջապատիր տարածքը՝ պահապաններին վերադարձնելու համար։</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Միավորները ստանում է ամենաշատ պահակներ ունեցողը։ Հավասարության դեպքում բոլոր առաջատարները ստանում են լրիվ միավորները։</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Ինտերակտիվ կահույք</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Սեղաններ</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Նստատեղեր</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Պատուհաններ</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Մեդիա</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Լուսավորություն</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Կենցաղային իրեր</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Զարդարանքներ</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Կրկնել</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Ազատ է</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Խաղի վերջում</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Պահակներ՝ միայն նոր սալիկների վրա</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Տարածքը զբաղված է</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Բոլոր պահակները զբաղված են</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Ճանապարհ</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Գետ</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Գյուղ</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Արտ</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Բաց եզրեր</translation>
         </message>
     </context>
 </TS>

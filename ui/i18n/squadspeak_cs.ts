@@ -886,10 +886,6 @@
             <translation>Odblokovat</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Uložit jméno</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Nastavení</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Celý místnost</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Kancelář</translation>
+            <source>Paste invitation</source>
+            <translation>Vložit pozvánku</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Počítač</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Umísti jádro</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Umísti past</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Hrát proti počítači?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Budovy</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Potopené lodě</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Asistence sonarem</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Oblasti</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Životy</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Magnet</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Nejdelší</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Tahy</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Spustit vlnu</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Bouře</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Nabídni dalšímu hráči výměnu karet naslepo.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Spočítej pasti hned vlevo a vpravo.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Spočítej pasti ve dvou osvětlených truhlách.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Propoj výjezdy. Dokonči cesty nebo obklop území a získáš strážce zpět.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Boduje hráč s nejvíce strážemi. Při shodě dostanou všichni vedoucí plný počet bodů.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Interaktivní nábytek</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Stoly</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Sezení</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Okna</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Média</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Osvětlení</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Domácnost</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Dekorace</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Znovu</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Neobsazeno</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Na konci hry</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Stráže jen na nové dílky</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Oblast je obsazená</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Všechny stráže jsou v poli</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Cesta</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Řeka</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Vesnice</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Pole</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Volné hrany</translation>
         </message>
     </context>
 </TS>

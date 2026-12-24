@@ -27,6 +27,9 @@ ArcadeBoard {
         // Leave room behind the leading rank at spawn, tapering to the true
         // contact line. Sort at snapshot time so a faster fox can overtake.
         const gap=Math.min(.066,figureSize*(game.capacity<=2 ? .46 : .84)/Math.max(1,width,height))
+        // Full rosters flank both gates. Leave room for the back rank, its
+        // marker and the staggered start. The two sides still meet at 50%.
+        const margin=tall && game.capacity>8 ? Math.min(.25,portraitBand+.03+(figureSize/2+12)/Math.max(1,height)) : .07
         for(const file of files) {
             if(!file)continue
             const enemy=file[0][0]%2
@@ -35,7 +38,7 @@ ArcadeBoard {
             for(const u of file) {
                 const f=(enemy?1000-u[3]:u[3])/1000
                 const spawn=Math.max(0,1-2*f)*3*gap
-                const p=Math.min(limit,.07+.86*f+spawn)
+                const p=Math.min(limit,margin+(1-2*margin)*f+spawn)
                 positions[u[5]]=enemy?1-p:p
                 limit=p-gap
             }
@@ -45,6 +48,8 @@ ArcadeBoard {
     readonly property int count: line.filter(k=>k>=0).length
     readonly property alias camera: field
     readonly property bool tall: height>width
+    // The first slot is 17% from the gate and extends half a token back.
+    readonly property real portraitBand: .17-.084/2
     readonly property int team: seat%2
     readonly property real token: Math.min(60, Math.max(26,Math.max(width,height)*.084))
     // Offset alternating files along the lane so small fighters can stand
@@ -66,11 +71,12 @@ ArcadeBoard {
         const distance=.17+i*.086
         return spot(lane,side ? 1-distance : distance)
     }
-    property int slot: -1
+    property Button editing: null
+    readonly property int slot: editing?.number ?? -1
     // Keep both lanes readable until the last rank has reached the gate.
     readonly property bool planning: !d.fighting
     onPlanningChanged: {
-        if (planning && visible && !Theme.reducedMotion && d.wave>1) { reveal.amount=0; reveal.restart() }
+        if (planning && visible && d.wave>1) { reveal.amount=0; reveal.restart() }
         else reveal.stop()
     }
     SequentialAnimation {
@@ -79,7 +85,7 @@ ArcadeBoard {
         PauseAnimation { duration: 280 }
         NumberAnimation { target:reveal; property:"amount"; from:0; to:1; duration:260; easing.type:Easing.OutCubic }
     }
-    onDChanged: if(d.duels && !d.fighting && d.wave!==debrief.wave) {
+    onDChanged: if((d.duels || d.scorers) && !d.fighting && d.wave!==debrief.wave) {
         debrief.wave=d.wave
         debrief.restart()
     }
@@ -87,19 +93,42 @@ ArcadeBoard {
     readonly property bool effectRunning: effects.running || breach.running
     Timer { id: effects; interval: 450 }
     Timer { id: breach; interval: 1420 }
+    component WaveChange: SceneMotion.Change {
+        property int opening: -1
+        readonly property bool planning: root.planning
+        onPlanningChanged: {
+            if (!planning) opening=value
+            else if (opening>=0) Qt.callLater(summarize)
+        }
+        // The last hit and the planning phase can arrive in the same snapshot.
+        // Reuse the label without firing the impact animation or sound again.
+        function summarize() {
+            if (planning && parent?.visible && value>=0 && value!==opening) display(value-opening)
+        }
+    }
+    // Keep both teams outside the pan area. The world itself keeps its size.
+    readonly property real bandHeight: Math.min(50,Math.max(32,height*.09))
+    readonly property real teamBand: field.enlarged ? bandHeight : 0
     ArcadeViewport {
         id: field
         gameId: "cloud"
-        detailZoom: Math.max(2,Math.min(3.2,36/Math.max(1,root.figureSize)))
-        anchors.fill: parent
-        home: root.tall ? Qt.point(.5,root.team ? .31 : .69) : Qt.point(root.team ? .69 : .31,.5)
-        onMovementStarted: root.slot=-1
-        onZoomChanged: root.slot=-1
+        readonly property point first: root.deployment(0,0,root.team)
+        readonly property point last: root.deployment(1,3,root.team)
+        // The zoom button frames the whole formation. Pinching can go closer.
+        readonly property real fit: Math.min(width/(Math.abs(first.x-last.x)+root.token),
+            (root.height-2*root.bandHeight)/(Math.abs(first.y-last.y)+root.token))
+        detailZoom: Math.max(1.2,Math.min(2,fit))
+        width: root.width; y:root.teamBand
+        height: Math.max(1,root.height-2*y)
+        mapHeight:root.height
+        home: Qt.point((first.x+last.x)/(2*Math.max(1,width)),(first.y+last.y)/(2*Math.max(1,mapHeight)))
+        onMovementStarted: root.editing=null
+        onZoomChanged: root.editing=null
     }
     ArcadeViewport.Surface {
         id: roads
         camera: field
-        ArcadeLandscape { id:scenery; scene:"cloud"; match:root.game.id || "" }
+        ArcadeLandscape { id:scenery; scene:"cloud"; match:root.game.id || ""; created:root.game.created || 0 }
         Repeater {
             model: 2
             Item {
@@ -108,10 +137,44 @@ ArcadeBoard {
                 enabled:opacity>.3
                 required property int index
                 anchors.fill: parent
+                // Match the host's previous wave, including hits outside the camera.
+                readonly property var scorers: root.planning ? (root.d.scorers || []).filter(code=>Math.floor(code/3)===index) : []
+                readonly property bool recap: debrief.running && root.planning && root.slot<0
+                readonly property point bridge: root.spot(index,.5)
                 Loader {
-                    active:debrief.running && (root.d.duels?.[road.index] ?? -1)>=0 && !root.d.fighting && root.slot<0
-                    readonly property point pos:root.spot(road.index,.5)
-                    x:pos.x-width/2;y:pos.y-height/2
+                    active:road.recap && road.scorers.length>0
+                    x:road.bridge.x-width/2; y:road.bridge.y-height/2
+                    sourceComponent:Rectangle {
+                        id:crossing
+                        readonly property real size:Math.min(34,Math.max(root.width,root.height)*.052,
+                                                              Math.min(root.width,root.height)*.36/(road.scorers.length+1))
+                        width:row.implicitWidth+8; height:row.implicitHeight+8
+                        color:"#ee14263b"; border.color:"#ffdb72"; radius:Math.min(14,height/2)
+                        Grid {
+                            id:row
+                            anchors.centerIn:parent
+                            columns:root.tall ? road.scorers.length+1 : 1
+                            Text {
+                                width:crossing.size; height:width; horizontalAlignment:Text.AlignHCenter
+                                verticalAlignment:Text.AlignVCenter
+                                text:"♜";color:"#ffdb72";font.pixelSize:height*.8
+                            }
+                            Repeater {
+                                model:road.scorers
+                                ArcadeFigure {
+                                    required property int index
+                                    required property int modelData
+                                    objectName:"cloudScorer_"+road.index+"_"+index
+                                    width:crossing.size; height:width
+                                    styleName:"cloud"; kind:modelData%3; ink:Info.color(root.team)
+                                }
+                            }
+                        }
+                    }
+                }
+                Loader {
+                    active:road.recap && !road.scorers.length && (root.d.duels?.[road.index] ?? -1)>=0
+                    x:road.bridge.x-width/2;y:road.bridge.y-height/2
                     width:Math.min(96,root.token*1.72);height:width*.46
                     sourceComponent:Row {
                         id:pair
@@ -137,12 +200,14 @@ ArcadeBoard {
                         width:root.token; height:width; x:pos.x-width/2; y:pos.y-height/2
                         padding: 0
                         enabled: !root.d.ready?.[root.seat] && (kind>=0 || root.count<4)
-                        Accessible.name: qsTr("Lane %1, slot %2").arg(road.index+1).arg(index+1)
+                        Accessible.name: qsTr("Lane %1, slot %2").arg(road.index+1).arg(index+1)+
+                                         (kind>=0 ? " · "+chooser.names[kind] : "")
+                        Accessible.expanded: root.slot===number
                         background: Rectangle {
                             width:cell.width*.83; height:width; anchors.centerIn:parent
                             radius:width/2; color:cell.kind>=0 ? "#8c18374a" : "#c31c344b"
-                            border.width:2
-                            border.color:root.slot===cell.number ? "#ffde7a" : cell.hovered ? "white" :
+                            border.width:cell.visualFocus || root.editing===cell ? 3 : 2
+                            border.color:root.editing===cell ? "#ffde7a" : cell.visualFocus || cell.hovered ? "white" :
                                 root.d.breach & (1<<road.index) ? "#ff9676" : Info.color(root.team)
                             Text {
                                 visible:cell.index===0 && !!(root.d.breach & (1<<road.index))
@@ -159,7 +224,7 @@ ArcadeBoard {
                             ArcadeFigure {
                                 anchors.fill: parent; visible: cell.kind>=0
                                 kind: Math.max(0,cell.kind); ink: Info.color(root.team); course:root.advance(root.team)
-                                styleName: "cloud"
+                                styleName: "cloud"; zoom: field.zoom
                             }
                             Text {
                                 anchors.centerIn: parent
@@ -180,7 +245,11 @@ ArcadeBoard {
                             }
                             Text { visible: cell.swarm; anchors.centerIn: parent; text: "»"; color: parent.border.color; font.bold: true }
                         }
-                        onClicked:root.slot=root.slot===number?-1:number
+                        onClicked: {
+                            root.editing=root.editing===cell ? null : cell
+                            if(root.editing && activeFocus && focusReason!==Qt.MouseFocusReason)
+                                choices.itemAt(kind===0 ? 1 : 0).forceActiveFocus(Qt.TabFocusReason)
+                        }
                     }
                 }
                 Repeater {
@@ -308,7 +377,7 @@ ArcadeBoard {
                     function settle() { if(t>=1)started=0 }
                     onTChanged: if(t>=1 && started)Qt.callLater(settle)
                     readonly property bool heavy:fighter.kind===2
-                    readonly property real lean:Theme.reducedMotion || t>=1 ? 0 :
+                    readonly property real lean:t>=1 ? 0 :
                         Math.min(1,t*5)*Math.min(1,(1-t)*1.6)*Math.min(distance,soldier.width*1.35)
                     objectName:visible ? "cloudMelee" : ""
                     visible:t<1 && t>=.16
@@ -324,13 +393,13 @@ ArcadeBoard {
                         color:"transparent";radius:width/2
                         border.color:"#ffcd76"
                         border.width:Math.max(1.6,soldier.width*.062)
-                        scale:Theme.reducedMotion ? 1 : .65+.6*melee.t
+                        scale:.65+.6*melee.t
                     }
                     Loader {
                         active:melee.visible && !melee.heavy
                         x:melee.distance+soldier.width*.4-width/2; y:-height/2
                         width:soldier.width*.78; height:soldier.height
-                        rotation:Theme.reducedMotion ? -20 : -38+melee.t*46
+                        rotation:-38+melee.t*46
                         sourceComponent:SceneMotion.Sweep {claws:true}
                     }
                 }
@@ -358,7 +427,7 @@ ArcadeBoard {
                     return (fileIndex-(files-1)/2)*gap + (index%2 ? spread : -spread)
                 }
                 readonly property point pos: {
-                    if (!through || Theme.reducedMotion) return root.spot(u[1]||0,progress,offset)
+                    if (!through) return root.spot(u[1]||0,progress,offset)
                     const gate=Scenery.cloudKeep(root.width,root.height,u[0]%2===0)
                     // Keep the scoring file visible against the battlements.
                     const spread=((index%4)-1.5)*Math.min(width*.62,Math.min(root.width,root.height)*.053)
@@ -395,8 +464,8 @@ ArcadeBoard {
                     ink: Info.color(owner%2)
                     opacity: root.emphasis(owner)*(1-soldier.exitProgress*soldier.exitProgress)
                     transformOrigin: Item.Bottom
-                    rotation: Theme.reducedMotion || soldier.through ? 0 : (mirrored ? 1 : -1)*soldier.exitProgress*32
-                    scale: Theme.reducedMotion ? 1 : soldier.through ?
+                    rotation: soldier.through ? 0 : (mirrored ? 1 : -1)*soldier.exitProgress*32
+                    scale: soldier.through ?
                         1+(selected ? Math.min(.72,16/width) : .15)*Math.sin(Math.PI*soldier.exitProgress) :
                         1-.48*soldier.exitProgress-.18*soldier.duck
                     transform: Translate {
@@ -407,7 +476,7 @@ ArcadeBoard {
                     }
                     health: soldier.through ? 1 : soldier.hp / soldier.fullHealth
                     course: {
-                        if (!soldier.through || Theme.reducedMotion) return root.advance(owner%2)
+                        if (!soldier.through) return root.advance(owner%2)
                         const from=root.spot(soldier.u[1],soldier.progress,soldier.offset)
                         return Qt.point(soldier.pos.x-from.x,soldier.pos.y-from.y)
                     }
@@ -431,37 +500,59 @@ ArcadeBoard {
     }
     Repeater {
         model: 2
-        Column {
+        Item {
             id: side
             required property int index
+            readonly property bool lower: (root.tall || field.enlarged) && !index
             x: index ? root.width-width-6 : 6
-            width: Math.min(214,root.width*.36)
-            y: root.tall && !index ? root.height-height-8 : 7
-            spacing: 4
-            Grid {
-                columns: Math.min(4,root.game.capacity/2)
-                layoutDirection: side.index ? Qt.RightToLeft : Qt.LeftToRight
-                anchors.right: side.index ? parent.right : undefined
-                spacing: 2
+            width: field.enlarged ? root.width-22-(index ? conditions.width : filled.width) : Math.min(214,root.width*.36)
+            readonly property int barSpace: root.tall && root.game.capacity>8 ? 26 : 19
+            height: field.enlarged ? root.teamBand : roster.height+barSpace
+            y: (lower ? root.height-height : 0) + (field.enlarged ? 0 : lower ? -8 : 7)
+            Item {
+                id: roster
+                // In portrait, spill the second row across the keep, never down the lane.
+                readonly property int count: root.game.capacity/2
+                readonly property real limit: root.tall ? root.height*root.portraitBand-side.barSpace-8 :
+                                              root.height*(count>4?.059:.074)
+                readonly property real size: field.enlarged ? Math.min(root.teamBand-6,(width+2)/count-2) :
+                                             Math.max(12,Math.min(43,limit,(side.width+2)/Math.min(count,4)-2))
+                width: field.enlarged ? side.width-castleHealth.width-9 : side.width
+                height: !field.enlarged && !root.tall && count>4 ? size*2+2 : size
+                x: field.enlarged && !side.index ? side.width-width : 0
+                y: field.enlarged ? (side.height-height)/2 : root.tall && side.index ? side.barSpace : 0
                 Repeater {
-                    model: root.game.capacity/2
+                    model: roster.count
                     ArcadeAvatar {
                         required property int index
-                        focusBoard:root; pane: root.pane; seat: index*2+side.index; showGain:true
-                        width: Math.min(43,(side.width-8)/Math.min(root.game.capacity/2,4),root.height*(root.game.capacity>8?.059:.074))
+                        focusBoard:root; pane: root.pane; seat: index*2+side.index
+                        readonly property real offset: field.enlarged ? index*(width+2) : root.tall && index>=4 ?
+                            root.width-12-(roster.count-index)*(width+2)+2 : index%4*(width+2)
+                        x: side.index ? roster.width-offset-width : offset
+                        y: !field.enlarged && !root.tall && index>=4 ? height+2 : 0
+                        width: roster.size
                         height: width
-                        confirmed: !!root.d.ready?.[seat] && !root.d.fighting
+                        planning: root.planning
+                        confirmed: !!root.d.ready?.[seat] && root.planning
                     }
                 }
             }
             Rectangle {
                 id: castleHealth
                 objectName: "cloudHealth_"+side.index
-                SceneMotion.Change {
+                x: field.enlarged && side.index ? side.width-width : 0
+                y: field.enlarged ? (side.height-height)/2 : root.tall && side.index ? 0 : side.height-height
+                WaveChange {
+                    objectName: side.index===root.team ? "arcadeGain_"+root.seat : ""
+                    value: side.index===root.team ? (root.game.players?.[root.seat]?.score ?? -1) : -1
+                    x: side.index ? parent.width-width-4 : 4
+                    y: side.lower ? -castleHealth.y-height-6 : side.height-castleHealth.y+6
+                }
+                WaveChange {
                     objectName: "cloudLoss_"+side.index
                     value: root.d.lives?.[side.index] ?? -1
-                    x: side.index ? 2 : parent.width-width-2
-                    y: root.tall && !side.index ? -height : parent.height+2
+                    x: side.index ? -width-6 : parent.width+6
+                    y: (parent.height-height)/2
                     onIndicated: if (amount<0) {
                         const keep=keeps.itemAt(side.index)
                         if (keep && !keep.running) keep.restart()
@@ -469,7 +560,8 @@ ArcadeBoard {
                         breach.restart()
                     }
                 }
-                width: parent.width; height: 14; radius: 7; color: "#dc10182b"; border.color: "#99ffffff"
+                width: field.enlarged ? Math.min(160,side.width*.25) : parent.width
+                height: 14; radius: 7; color: "#dc10182b"; border.color: "#99ffffff"
                 readonly property real fraction: root.lifeFraction(side.index)
                 Accessible.role: Accessible.ProgressBar
                 Accessible.name: Math.round(fraction*100)+"%"
@@ -503,41 +595,97 @@ ArcadeBoard {
                     height: 10; y: 2; radius: 5; width: (parent.width-4)*parent.fraction
                     x: side.index ? parent.width-2-width : 2
                     color: Info.color(side.index)
-                    Behavior on width { NumberAnimation { duration: Theme.reducedMotion ? 0 : 350 } }
+                    Behavior on width { enabled: !field.enlarged; NumberAnimation { duration: 350 } }
                 }
             }
         }
     }
     Rectangle {
-        x: root.tall ? 8 : (parent.width-width)/2; y: 9
-        color: "#dc151d34"; radius: 14; width: root.width*.21; height: 30
-        Text { anchors.centerIn: parent; font.bold: true; color: "#ffeea4"; text: [root.tall?"⇐":"⇑",root.tall?"⇒":"⇓","❄","☀","☁"][root.d.wind]+"  "+root.d.wave }
+        id:conditions
+        x: root.tall || field.enlarged ? 8 : (parent.width-width)/2
+        y: field.enlarged ? (root.teamBand-height)/2 : 5
+        color: "#dc151d34"; radius: height/2; width: weather.implicitWidth+24; height: 24
+        Text { id:weather; anchors.centerIn: parent; font.bold: true; color: "#ffeea4"; text: [root.tall?"⇐":"⇑",root.tall?"⇒":"⇓","❄","☀","☁"][root.d.wind]+"  "+root.d.wave }
+    }
+    Repeater {
+        model:field.enlarged ? 2 : 0
+        ArcadeViewport.Contact {
+            required property int index
+            objectName:"cloudLane_"+index
+            camera:field
+            // Pan across lanes without losing the point along the route.
+            readonly property point bridge:root.spot(index,.5)
+            destination:root.tall ? Qt.point(bridge.x,field.area.y+field.area.height/2)
+                                  : Qt.point(field.area.x+field.area.width/2,bridge.y)
+            edge:field.outsideEdge(destination.x,destination.y)
+            count:index+1
+            visible:edge>=0 && root.slot<0
+            y:edge===3 ? field.y : edge===1 ? field.y+field.height-height : (parent.height-height)/2
+            Accessible.name:qsTr("Lane %1, slot %2").arg(index+1).arg("1–4")
+        }
     }
     Rectangle {
         id: chooser
+        function close(keyboard) {
+            if(keyboard)root.editing?.forceActiveFocus(Qt.TabFocusReason)
+            root.editing=null
+        }
+        Keys.onEscapePressed:close(true)
         visible: root.slot>=0 && !root.d.fighting
         readonly property int current: root.line[root.slot] ?? -1
         readonly property var names: [qsTr("Sprout"),qsTr("Fox"),qsTr("Giant")]
-        readonly property real side: Math.min(96,(root.width-24)/4)
-        readonly property point center:root.deployment(Math.floor(root.slot/4),root.slot%4,root.team)
-        readonly property real cy:center.y*field.zoom-field.contentY
-        x: Math.max(2,Math.min(root.width-width-2,center.x*field.zoom-field.contentX-width/2))
-        y: Math.max(2,Math.min(root.height-height-2,cy+(cy>root.height/2 ? -height-root.token*.62*field.zoom : root.token*.62*field.zoom)))
-        width: kinds.width+8; height: Math.max(52,side*.77)+8; radius: Theme.controlRadius+3
+        // Keep every editable position clear. An accidental fourth choice
+        // would launch the wave immediately. At high zoom use the lane gap.
+        readonly property var layout: {
+            if(!visible)return {x:0,y:0,columns:4,w:44,h:44}
+            const point=i=>{
+                const p=root.deployment(Math.floor(i/4),i%4,root.team)
+                return Qt.point(p.x*field.zoom-field.contentX,field.y+p.y*field.zoom-field.contentY)
+            }
+            const a=point(0),b=point(7),selection=point(root.slot)
+            const gap=root.token*.5*field.zoom+3, count=current>=0?4:3
+            const w=root.width,h=root.height
+            function fit(left,top,right,bottom) {
+                left=Math.max(2,left); top=Math.max(field.y+2,top)
+                right=Math.min(w-2,right); bottom=Math.min(field.y+field.height-2,bottom)
+                const available=right-left-4
+                const columns=available>=48*count ? count : available>=96 ? 2 : 1
+                const rows=Math.ceil(count/columns)
+                const sw=Math.min(88,Math.floor(available/columns)-4)
+                const sh=Math.min(68,Math.floor((bottom-top-4)/rows)-4)
+                if(sw<44 || sh<44)return null
+                const width=(sw+4)*columns+4, height=(sh+4)*rows+4
+                return {columns,w:sw,h:sh,
+                        x:Math.max(left,Math.min(right-width,selection.x-width/2)),
+                        y:Math.max(top,Math.min(bottom-height,selection.y-height/2))}
+            }
+            const left=Math.min(a.x,b.x),right=Math.max(a.x,b.x)
+            const top=Math.min(a.y,b.y),bottom=Math.max(a.y,b.y)
+            const above=()=>fit(0,0,w,top-gap),below=()=>fit(0,bottom+gap,w,h)
+            const before=()=>fit(0,0,left-gap,h),after=()=>fit(right+gap,0,w,h)
+            const space=root.tall
+                ? (root.team ? below()||above() : above()||below()) || fit(left+gap,0,right-gap,h) || before() || after()
+                : (root.team ? before()||after() : after()||before()) || fit(0,top+gap,w,bottom-gap) || above() || below()
+            return space || fit(0,0,w,h) || {x:0,y:0,columns:count,w:44,h:44}
+        }
+        x:layout.x; y:layout.y
+        width: kinds.width+8; height:kinds.height+8; radius: Theme.controlRadius+3
         z: 3
         color: "#ef0e1e32"
-        Row {
+        Grid {
             id: kinds
+            columns:chooser.layout.columns
             spacing: 4
             anchors.centerIn: parent
             Repeater {
+                id:choices
                 model: 4
                 Button {
                     id: pick
                     required property int index
                     objectName: "cloudKind_"+index
                     visible:index!==3 || chooser.current>=0
-                    width: index===3 ? 46 : chooser.side; height: chooser.height-8; padding: 2
+                    width:chooser.layout.w; height:chooser.layout.h; padding:2
                     Accessible.name: index===3 ? qsTr("Remove") :
                         chooser.names[index]+" › "+chooser.names[(index+1)%3]
                     Accessible.checked: index===chooser.current
@@ -565,18 +713,20 @@ ArcadeBoard {
                     }
                     onClicked: {
                         root.play({op:"place",lane:Math.floor(root.slot/4),slot:root.slot%4,kind:index===3?-1:index})
-                        root.cue(["piece-water","piece-fire","piece-ice","game-move"][index]); root.slot=-1
+                        root.cue(["piece-water","piece-fire","piece-ice","game-move"][index])
+                        chooser.close(activeFocus && focusReason!==Qt.MouseFocusReason)
                     }
                 }
             }
         }
     }
     Rectangle {
-        anchors.bottom: parent.bottom; anchors.bottomMargin: 7
-        x: root.tall ? root.width-width-8 : (root.width-width)/2
-        visible: !root.d.fighting; color: "#dc182033"; radius: 15; width: 120; height: 30
+        id:filled
+        anchors.bottom: parent.bottom; anchors.bottomMargin: field.enlarged ? (root.teamBand-height)/2 : 5
+        x: root.tall || field.enlarged ? root.width-width-8 : (root.width-width)/2
+        visible: !root.d.fighting; color: "#dc182033"; radius: 12; width: field.enlarged ? 72 : 100; height: 24
         Row {
-            anchors.centerIn: parent; spacing: 8
+            anchors.centerIn: parent; spacing: field.enlarged ? 3 : 8
             Repeater {
                 model: 4
                 Rectangle { required property int index; width: 13; height: 13; radius: 7; color: index<root.count?"#ffdb72":"#43557a"; border.color: "#e5e9f8" }

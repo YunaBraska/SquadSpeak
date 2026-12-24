@@ -886,10 +886,6 @@
             <translation>ডিভাইস আনব্লক করুন</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>নাম সংরক্ষণ করুন</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>সেটিংস</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>পুরো ঘর</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>অফিস</translation>
+            <source>Paste invitation</source>
+            <translation>আমন্ত্রণ পেস্ট করুন</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>কম্পিউটার</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>কেন্দ্র বসান</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>ফাঁদ পাতুন</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>কম্পিউটারের বিরুদ্ধে খেলবে?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>ভবন</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>ডোবানো জাহাজ</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>সোনার দিয়ে সহায়তা</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>অঞ্চল</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>জীবন</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>চুম্বক</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>দীর্ঘতম</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>চাল</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>ঢেউ শুরু করুন</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>ঝড়</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>পরের খেলোয়াড়কে না দেখে তাস বদলের প্রস্তাব দিন।</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>ঠিক বাঁ ও ডান পাশের ফাঁদ গুনুন।</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>আলোকিত দুটি সিন্দুকে ফাঁদ গুনুন।</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>প্রান্তগুলো মেলাও। পথ সম্পূর্ণ করো বা জমি ঘিরে প্রহরীদের ফেরত নাও।</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>সবচেয়ে বেশি প্রহরী থাকলে পয়েন্ট মেলে। সমতায় শীর্ষে থাকা সবাই পুরো পয়েন্ট পায়।</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>ইন্টার‌্যাকটিভ আসবাব</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>টেবিল</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>বসার আসবাব</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>জানালা</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>মিডিয়া</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>আলো</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>গৃহস্থালি</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>সাজসজ্জা</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>আবার করুন</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>দখলমুক্ত</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>খেলার শেষে</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>নতুন টালিতেই প্রহরী বসান</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>এলাকা দখল করা</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>সব প্রহরী কাজে আছে</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>রাস্তা</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>নদী</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>গ্রাম</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>খেত</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>খোলা প্রান্ত</translation>
         </message>
     </context>
 </TS>

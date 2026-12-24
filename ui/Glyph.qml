@@ -61,6 +61,23 @@ SceneCanvas {
         } else if (symbol === "rug") {
             c.strokeRect(5,6,14,12); line([8,12,12,9,16,12,12,15,8,12])
             for (let y=7;y<=17;y+=5) { line([2,y,5,y]); line([19,y,22,y]) }
+        } else if (symbol === "grid") {
+            for (const x of [3,14]) for (const y of [3,14]) c.strokeRect(x,y,7,7)
+        } else if (symbol === "table") {
+            line([2,10,5,5,19,5,22,10,2,10,2,12,22,12,22,10])
+            line([4,12,4,20]); line([20,12,20,20]); line([8,12,8,16]); line([16,12,16,16])
+        } else if (symbol === "window") {
+            c.strokeRect(4,3,16,17); line([12,3,12,20]); line([4,10,20,10]); line([2,20,22,20])
+        } else if (symbol === "plant") {
+            line([6,14,18,14,16,21,8,21,6,14]); line([12,14,12,10])
+            c.beginPath(); c.moveTo(12,11)
+            c.quadraticCurveTo(3,12,3,4); c.quadraticCurveTo(11,4,12,11)
+            c.quadraticCurveTo(12,2,21,2); c.quadraticCurveTo(21,11,12,11); c.stroke()
+        } else if (symbol === "bulb") {
+            c.beginPath(); c.arc(12,10,6,Math.PI-.95,2*Math.PI+.95)
+            c.lineTo(15,17); c.lineTo(9,17); c.closePath(); c.stroke()
+            line([10,21,14,21]); line([2,10,3,10]); line([21,10,22,10])
+            line([4,3,5,4]); line([19,4,20,3])
         } else if (symbol === "tabletop") {
             line([3,14,21,14]); line([5,14,5,21]); line([19,14,19,21])
             line([8,5,15,5,15,9,13,11,10,11,8,9,8,5]); line([15,6,18,6,18,9,15,9])

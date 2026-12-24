@@ -67,11 +67,14 @@ Rectangle {
         if(crowded)return {}
         // Fill the lowest free lane in reading order. Counting neighbours
         // assigned the same lane to adjacent names in a line of people.
-        const result={}, lanes={}
-        const order=occupantIds.slice().sort((a,b)=>people[a].x-people[b].x)
+        // The delegate list can still contain a departed id on reconnect.
+        // Sort names and read positions from the very same room snapshot.
+        const roster=people, local=roster[own], result={}, lanes={}
+        const order=Object.keys(roster).sort((a,b)=>roster[a].x-roster[b].x)
         for(const id of order) {
-            const p=people[id], row=lanes[p.y] || (lanes[p.y]=[])
-            let lane=0
+            const p=roster[id], row=lanes[p.y] || (lanes[p.y]=[])
+            // Reserve the lowest lane for our name when a neighbour arrives.
+            let lane=id!==own && local && p.y===local.y && Math.abs(p.x-local.x)<4 ? 1 : 0
             while(p.x-row[lane]<4)++lane
             result[id]=lane
             row[lane]=p.x
@@ -94,6 +97,7 @@ Rectangle {
     readonly property bool linksAllowed:!!office.manager && (canLink || doors.length>0 || !!office.extended)
     readonly property bool tvActive: !!share && (!!network.screenView.available || (share.active && share.hostId===office.host))
     SceneMotion {
+        reduceAmbience:Theme.reducedMotion
         id:motion
         visible:!planLoader.active
         followPointer:!root.inspector && !root.tool && !root.historyVisible && !root.doorWalk && !root.overview
@@ -178,7 +182,7 @@ Rectangle {
     }
     readonly property real frameWidth:width-(build && editor.side && !editor.attached?editor.width+12:0)
     readonly property real availableHeight:Math.max(0,height-toolbarInset)
-    readonly property real frameHeight:Math.max(0,availableHeight-(shifting?tools.height+10:build && !editor.side?editor.height+12:0))
+    readonly property real frameHeight:Math.max(0,availableHeight-(shifting && !tools.inEditor?tools.height+10:build && !editor.side?editor.height+12:0))
     readonly property var extent:Art.bounds(room,build?[]:doors)
     readonly property real fit:Math.min((frameWidth-18)/extent.w,(frameHeight-(build?58:110))/extent.h)
     property bool overview:false
@@ -186,7 +190,12 @@ Rectangle {
     property real scrollX:0
     property real scrollY:0
     readonly property real baseZoom:Math.max(width<580?.82:.70,Math.min(1.34,width/885,(height-32)/630))
-    readonly property real zoom:Math.max(.005,magnification*(build||overview||shifting?fit:baseZoom))
+    // The closed tool row stays above the drawer. Keep headwear, the name
+    // and both feet in the remaining strip without losing the user's zoom.
+    readonly property real walkHeight:Math.max(1,frameHeight-buttons.height-16)
+    readonly property bool freeCamera:build || overview || shifting
+    readonly property real zoom:Math.max(.005,freeCamera ? magnification*fit :
+        Math.min(magnification*baseZoom,(walkHeight-6)/124))
     function changeZoom(factor) {
         if (!isFinite(factor) || factor<=0 || fit<=0) return
         const next=Math.min(2.75,Math.max(Math.min(fit,baseZoom),zoom*factor))
@@ -474,10 +483,7 @@ Rectangle {
             }
             Timer {
                 id:refresh;interval:1000
-                onTriggered:{
-                    const next=root.sheet, last=raster.points
-                    if(last.length!==next.length || last.some((v,i)=>v!==next[i]))raster.points=next
-                }
+                onTriggered:raster.points=root.sheet
             }
         }
     }
@@ -674,10 +680,19 @@ Rectangle {
             action("move",{x:x,y:y,sit:canSit && !(me.sit && me.x===x && me.y===y)})
         }
     }
+    function seatedAt(x,y) {
+        return occupantIds.find(id=>{
+            const p=people[id]
+            return p?.room===at && p.sit && p.x===x && p.y===y
+        }) || ""
+    }
+    readonly property string editedSeat:build && editor.selected && !editor.surface &&
+        catalog.seats.includes(editor.current?.[2]) ? seatedAt(editor.column,editor.row) : ""
+    onEditedSeatChanged:if(!editedSeat)problem.stop()
     function meet(table) {
         const distance=v=>Math.abs(v[0]-table[0])+Math.abs(v[1]-table[1])
         const seats=room.items.filter(v=>!v[5] && catalog.seats.includes(v[2]) && ![8,10,72,89].includes(v[2])
-            && distance(v)<=3 && !Object.values(people).some(p=>p.room===at && p.sit && p.x===v[0] && p.y===v[1]))
+            && distance(v)<=3 && !seatedAt(v[0],v[1]))
         const seat=seats.sort((a,b)=>distance(a)-distance(b))[0]
         if(seat)interact(seat[0],seat[1],false)
         else problem.restart()
@@ -771,7 +786,10 @@ Rectangle {
         scrollX=(scene.width/2-60*(cell%room.w+.5))*zoom
         scrollY=(scene.height/2-96-48*Math.floor(cell/room.w))*zoom
     }
-    onCanEditChanged: if(!canEdit && (build || shifting || tool==="picture" || tool==="rooms"))tool=""
+    onCanEditChanged: if(!canEdit) {
+        editor.clearHistory()
+        if(build || shifting || tool==="picture" || tool==="rooms")tool=""
+    }
     onCanDismantleChanged:if(!canDismantle && build)tool=""
     onOfficeChanged: if(tool==="rooms" && office.rooms?.length>previousRooms)tool=""
     property int previousRooms: 0
@@ -821,7 +839,7 @@ Rectangle {
             if(expired)root.speech=next
         }
     }
-    Timer { id:problem;interval:3200 }
+    Timer { id:problem;interval:3200;onRunningChanged:if(running)ack.stop() }
     component Passage: Item {
         id:threshold
         required property int side
@@ -1226,7 +1244,14 @@ Rectangle {
             arriving=camera.moving
         }
         readonly property real safeX:root.frameWidth*.22/Math.max(.005,scale)
-        readonly property real safeY:root.frameHeight*.20/Math.max(.005,scale)
+        // A seated resident with headwear reaches 113 units above the origin.
+        // Shrink the dead zone before letting the chat cover the resident.
+        readonly property real topLimit:113*scale+3
+        readonly property real bottomLimit:root.walkHeight-11*scale-3
+        readonly property real safeY:Math.max(0,Math.min(root.frameHeight*.20,
+            (bottomLimit-topLimit)/2)/Math.max(.005,scale))
+        readonly property real footLine:Math.max(topLimit+safeY*scale,
+            Math.min(bottomLimit-safeY*scale,root.frameHeight/2+16*scale))
         function follow(center,position,limit) {
             if (arriving || !camera.ready || !camera.animate || Theme.reducedMotion || root.overview) return position
             const delta=position-center
@@ -1245,13 +1270,20 @@ Rectangle {
         // Keep the actual character visible above the wardrobe, including on phones.
         property real wardrobeInset:root.tool==="look" && !root.overview ? tools.height/2 : 0
         Behavior on wardrobeInset { NumberAnimation { duration:Theme.reducedMotion?0:180; easing.type:Easing.OutCubic } }
-        y:aligned(root.frameHeight/2+slideY-wardrobeInset-(root.overview||root.build||root.shifting?root.extent.y+root.extent.h/2:focusY-16)*scale+
+        y:aligned(slideY-wardrobeInset+(root.freeCamera ?
+            root.frameHeight/2-(root.extent.y+root.extent.h/2)*scale : footLine-focusY*scale)+
             (root.build?22+Math.min(maxY,Math.max(-maxY,root.scrollY)):root.overview?-6:0))
         Behavior on scale { enabled:!root.build; NumberAnimation {duration:Theme.reducedMotion?0:180} }
         SceneMotion.Travel {
             id:camera
             onCxChanged:scene.focusX=scene.follow(scene.focusX,cx,scene.safeX)
-            onCyChanged:scene.focusY=scene.follow(scene.focusY,cy,scene.safeY)
+            onCyChanged: {
+                // Camera easing must not carry the feet under the toolbar.
+                const eased=scene.follow(scene.focusY,cy,scene.safeY)
+                const scale=Math.max(.005,scene.scale)
+                scene.focusY=Math.max(cy-(scene.bottomLimit-scene.footLine)/scale,
+                    Math.min(eased,cy+(scene.footLine-scene.topLimit)/scale))
+            }
             onMovingChanged: {
                 if(moving)arrivalMark.stop()
                 else {
@@ -1268,6 +1300,10 @@ Rectangle {
         }
         SceneCanvas {
             id:background;anchors.fill:parent
+            // A newly loaded office can have working controls one frame
+            // before the room has been painted. Reuse the live canvas signal.
+            property bool presented:false
+            onPainted: if (!presented) presented=true
             smooth: GraphicsInfo.api!==GraphicsInfo.Software || scene.scale<.8
             readonly property string theme:[root.room.w,root.room.h,root.room.theme,root.room.style,root.room.tiles,root.room.walls,root.season,root.dates.festival,root.build?editor.mode:"",root.windowLayout,root.connections].join("/")
             onThemeChanged:requestPaint()
@@ -1339,7 +1375,7 @@ Rectangle {
             readonly property bool wall:editor.surface===1 && editor.group<0 && !editor.corner.length
             x:area[0]*60;y:wall?0:72+area[1]*48;z:3990
             width:(area[2]-area[0]+1)*60;height:wall?72:(area[3]-area[1]+1)*48;radius:6
-            color:"#22ffed8b";border.color:editor.conflict||editor.blocked?"#ff655b":"#fff7b4";border.width:3/scene.scale
+            color:"#22ffed8b";border.color:editor.conflict||editor.blocked||root.editedSeat && problem.running?"#ff655b":"#fff7b4";border.width:3/scene.scale
             Rectangle {
                 anchors.fill:parent;anchors.margins:-1/scene.scale
                 color:"transparent";border.width:1/scene.scale;border.color:"#393443";radius:parent.radius
@@ -1454,10 +1490,7 @@ Rectangle {
                     })) ? 3700 : mount===3?.1:y+(mount===2?1:0)
                 visible:inFrame && !(mount===1 && Art.glass(kind))
                 readonly property bool desk:(kind===8 || kind===72) && mount===0
-                readonly property var occupant:desk?root.members.find(m=>{
-                    const p=root.people[m.id]
-                    return p?.room===root.at && p.sit && p.x===spec[0] && p.y===spec[1]
-                }):null
+                readonly property var occupant:desk?root.memberById[root.seatedAt(spec[0],spec[1])]:null
                 Item {
                     y:obj.mount===2?-28:0
                     transformOrigin:Item.Bottom
@@ -1859,14 +1892,18 @@ Rectangle {
                 }
                 Passage {
                     id:passage;objectName:"studioPassage_"+gate.spot.to;side:gate.spot.side||0;style:gate.spot.entry||0
+                    // The north arch is behind anyone standing in the entrance.
+                    // Leave the room sign and edit controls above the occupants.
+                    parent:scene
+                    z:side===0 && !root.build ? gate.y : gate.z-1
                     vault:!!gate.spot.portal || !!gate.spot.locked
                     nearRoom:root.room
                     farRoom: !root.build && !vault && !!gate.spot.w && !!gate.spot.dest && gate.spot.end>gate.spot.start &&
                         (lateral ? gate.spot.ry+gate.spot.dest.y*48===gate.spot.y*48
                                  : gate.spot.rx+gate.spot.dest.x*60===gate.spot.x*60) ? root.rooms[gate.spot.to] : null
                     lamp:vault?sign.light:"#83efdf"
-                    x:(side===1?scene.width-gate.x:side===3?-gate.x:0)-width/2
-                    y:lateral ? -height/2 : (side===0?0:scene.height)+Art.seamOffset-gate.y-height/2
+                    x:(side===1?scene.width:side===3?0:gate.x)-width/2
+                    y:(lateral ? gate.y : (side===0?0:scene.height)+Art.seamOffset)-height/2
                     MouseArea {
                         anchors.fill:parent
                         enabled:!root.editingRoom || (root.build && root.office.manager && root.canEdit && (!gate.spot.portal || !!root.office.extended))
@@ -1906,7 +1943,7 @@ Rectangle {
                     // still arriving. Keep the north sign below its feet throughout.
                     readonly property real belowArrival:Math.max(86,camera.cy-gate.y+16)
                     y:passage.joined && !gate.occupied && !passage.lateral && root.overview && scene.scale<=root.fit*1.25
-                        ? (gate.spot.side===0 ? passage.y-40-height*(scale+1)/2 : passage.y+passage.height+6+height*(scale-1)/2)
+                        ? passage.y-gate.y+(gate.spot.side===0 ? -40-height*(scale+1)/2 : passage.height+6+height*(scale-1)/2)
                         : gate.spot.side===0 ? (gate.occupied?belowArrival:44)+height*(scale-1)/2 :
                         gate.occupied && gate.spot.side%2 ? 18+height*(scale-1)/2 :
                         -(gate.occupied?138:gate.spot.side===2?18:passage.height/2+4)-height*(scale+1)/2
@@ -2043,7 +2080,9 @@ Rectangle {
                 readonly property bool onBed:(self || seated) &&
                     root.room.items.some(v=>!v[5] && (v[2]===10 || v[2]===89) && v[0]===person.x && v[1]===person.y)
                 readonly property bool idle:(resting || !!member.sleeping) && !talking
-                visible:!root.build && (self || root.nearViewport(x-150,y-220,300,340))
+                // Show the occupant without intercepting edits on the selected seat.
+                visible:root.build ? root.editedSeat===unitId : self || root.nearViewport(x-150,y-220,300,340)
+                enabled:!root.build
                 scale:root.crowded && !self && !talking && !personHit.containsMouse ? .78 : 1
                 x:self?camera.cx:walk.cx;y:self?camera.cy:walk.cy;z:root.speech[unitId]?3600:y+2+(self?.1:0)
                 readonly property var path:self?camera:walk
@@ -2119,7 +2158,7 @@ Rectangle {
                 }
                 Rectangle {
                     id:nameplate;objectName:"studioNameplate_"+actor.unitId
-                    visible:!root.build && (!root.crowded || actor.self || actor.talking || personHit.containsMouse || personHit.activeFocus)
+                    visible:root.build || !root.crowded || actor.self || actor.talking || personHit.containsMouse || personHit.activeFocus
                     // Fade only across the local portrait. Do not shift the label or
                     // compare each pair of residents as they pass one another.
                     opacity:{
@@ -2138,7 +2177,13 @@ Rectangle {
                     width:labels.width+14;height:24
                     x:{
                         const centre=-width/2
-                        if(!visible || actor.walking || above>1)return centre
+                        if(!visible || above>1)return centre
+                        // Keep the label and its tap target inside the lateral doorpost.
+                        const p=actor.person
+                        if((p.x===0 || p.x===root.room.w-1) &&
+                           root.doors.some(d=>d.side%2 && d.x===p.x && d.y===p.y))
+                            return p.x===0?Math.max(centre,-18):Math.min(centre,18-width)
+                        if(actor.walking)return centre
                         for(const v of root.consoles) {
                             if(actor.person.y-v[1]!==1)continue
                             const side=actor.person.x-v[0]
@@ -2153,6 +2198,7 @@ Rectangle {
                     border.color:actor.talking?"#70ffc0":"#ffe0a0"
                     Row {
                         id:labels;anchors.centerIn:parent;spacing:4;height:parent.height
+                        Glyph { width:15;height:15;anchors.verticalCenter:parent.verticalCenter;visible:root.build;symbol:"lock";color:"white" }
                         Glyph { width:15;height:15;anchors.verticalCenter:parent.verticalCenter;visible:!!actor.member.muted;symbol:"mute";color:"white"
                             objectName:"studioMuted_"+actor.unitId;description:qsTranslate("VoiceAvatar","Muted") }
                         Glyph { width:15;height:15;anchors.verticalCenter:parent.verticalCenter;visible:!!actor.member.deafened;symbol:"deafen";color:"white"
@@ -2223,7 +2269,7 @@ Rectangle {
     }
     StudioBuilder {
         id:editor;studio:root;visible:root.build
-        onPlaced:ack.restart()
+        onPlaced:{problem.stop();ack.restart()}
         onColumnChanged:ack.stop()
         onRowChanged:ack.stop()
         onSurfaceChanged:ack.stop()
@@ -2441,12 +2487,28 @@ Rectangle {
             }
         }
     }
+    // At an external threshold the previous host's room is already gone.
+    // Use the destination's name rather than retaining a picture of that room.
+    Label {
+        id:arrivalTitle
+        anchors.centerIn:parent
+        visible:!background.presented && !!root.office.canReturn
+        width:Math.max(0,parent.width-36)
+        text:visible ? root.office.name || root.title : ""
+        textFormat:Text.PlainText
+        font.bold:true; font.pixelSize:20; color:"#fff4dc"
+        horizontalAlignment:Text.AlignHCenter; elide:Text.ElideRight
+    }
     Rectangle {
-        id:tools;objectName:"studioTools";visible:!root.inspector && !planLoader.active && root.tool!=="ink" && !root.build && !travel.visible;anchors.bottom:parent.bottom;anchors.bottomMargin:6+root.toolbarInset;anchors.horizontalCenter:parent.horizontalCenter
-        color:Theme.surface;radius:root.tool?Theme.panelRadius:height/2
-        border.color:Theme.border;border.width:root.tool?1:0
-        width:Math.min(root.width-10,root.tool?(root.tool==="rooms"?544:400):buttons.implicitWidth+16)
-        height:buttons.height+10+(root.tool?tray.height+6:0)
+        id:tools;objectName:"studioTools"
+        readonly property bool inEditor:!!root.editorSlot && !root.build
+        parent:inEditor ? root.editorSlot : root
+        visible:!arrivalTitle.visible && !root.inspector && !planLoader.active && root.tool!=="ink" && !root.build && !travel.visible
+        anchors.bottom:parent.bottom;anchors.bottomMargin:inEditor?0:6+root.toolbarInset;anchors.horizontalCenter:parent.horizontalCenter
+        color:Theme.surface;radius:inEditor?0:root.tool?Theme.panelRadius:height/2
+        border.color:Theme.border;border.width:root.tool && !inEditor?1:0
+        width:inEditor?parent.width:Math.min(root.width-10,root.tool?400:buttons.implicitWidth+16)
+        height:inEditor?parent.height:buttons.height+10+(root.tool?tray.height+6:0)
         Row {
             id:buttons;visible:!root.shifting;height:visible?implicitHeight:0;spacing:3;y:5;anchors.horizontalCenter:parent.horizontalCenter
             StudioButton {
@@ -2501,7 +2563,8 @@ Rectangle {
             id:tray
             y:buttons.height+10;x:7;width:parent.width-14
             visible:!!root.tool;clip:true;boundsBehavior:Flickable.StopAtBounds
-            height:Math.max(0,Math.min(root.availableHeight-110,root.tool==="rooms"?372:242,contentHeight));contentHeight:fields.implicitHeight
+            height:tools.inEditor?Math.max(0,tools.height-y-6):Math.max(0,Math.min(root.availableHeight-110,242,contentHeight))
+            contentHeight:fields.implicitHeight
             onVisibleChanged:contentY=0
             Connections {target:root;function onToolChanged(){tray.contentY=0}}
             ScrollBar.vertical:ScrollBar{}
@@ -3157,7 +3220,7 @@ Rectangle {
     }
     Label {
         anchors.centerIn:parent;width:Math.min(parent.width-24,implicitWidth)
-        visible:problem.running;color:"white";padding:10;wrapMode:Text.Wrap
+        visible:problem.running && !root.editedSeat;color:"white";padding:10;wrapMode:Text.Wrap
         text:qsTr("Check room size, position and permissions")
         background:Rectangle {color:"#953e55";radius:7}
     }

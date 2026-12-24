@@ -886,10 +886,6 @@
             <translation>Buka blokir</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Simpan nama</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Pengaturan</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Seluruh ruangan</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Kantor</translation>
+            <source>Paste invitation</source>
+            <translation>Tempel undangan</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Komputer</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Tempatkan inti</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Pasang jebakan</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Main melawan komputer?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Bangunan</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Kapal ditenggelamkan</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Bantuan sonar</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Wilayah</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Nyawa</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Magnet</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Terpanjang</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Langkah</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Mulai gelombang</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Badai</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Tawarkan tukar kartu tertutup ke pemain berikutnya.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Hitung jebakan persis di kiri dan kanan.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Hitung jebakan di dua peti yang menyala.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Cocokkan ujung jalur. Selesaikan jalur atau kelilingi lahan untuk mendapatkan kembali penjaga.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Penjaga terbanyak mendapat poin. Jika seri, setiap pemimpin mendapat poin penuh.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Furnitur interaktif</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Meja</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Tempat duduk</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Jendela</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Media</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Pencahayaan</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Rumah tangga</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Dekorasi</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Ulangi</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Bebas</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Di akhir permainan</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Penjaga hanya di ubin baru</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Wilayah ditempati</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Semua penjaga bertugas</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Jalan</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Sungai</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Desa</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Ladang</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Sisi terbuka</translation>
         </message>
     </context>
 </TS>

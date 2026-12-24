@@ -886,10 +886,6 @@
             <translation>Разблакіраваць прыладу</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Захаваць імя</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Налады</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Увесь пакой</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Офіс</translation>
+            <source>Paste invitation</source>
+            <translation>Уставіць запрашэнне</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Камп’ютар</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Размясці ядро</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Пастаў пастку</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Згуляць супраць камп’ютара?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Будынкі</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Патопленыя караблі</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Дапамога сонарам</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Вобласці</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Жыцці</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Магніт</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Даўжыня</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Хады</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Пачаць хвалю</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Бура</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Прапануй наступнаму гульцу абмен картамі ўсляпую.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Палічы пасткі адразу злева і справа.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Палічы пасткі ў двух падсвечаных куфрах.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Сумяшчай выхады. Завяршай шляхі або атачай землі, каб вярнуць вартаўнікоў.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Ачкі за большасць вартавых. Пры роўнасці кожны лідар атрымлівае ўсе ачкі.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Інтэрактыўная мэбля</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Сталы</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Сядзенні</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Вокны</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Медыя</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Асвятленне</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Побытавыя рэчы</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Упрыгожванні</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Паўтарыць</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Нічыя землі</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>У канцы гульні</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Варта толькі на новых плітках</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Вобласць занятая</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Усе вартавыя занятыя</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Дарога</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Рака</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Вёска</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Поле</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Адкрытыя краі</translation>
         </message>
     </context>
 </TS>

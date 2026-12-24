@@ -886,10 +886,6 @@
             <translation>Bỏ chặn</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Lưu tên</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Cài đặt</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Cả phòng</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Văn phòng</translation>
+            <source>Paste invitation</source>
+            <translation>Dán lời mời</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Máy tính</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Đặt lõi</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Đặt bẫy</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Chơi với máy tính?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Công trình</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Tàu đã đánh chìm</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Hỗ trợ bằng sonar</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Khu vực</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Mạng</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Nam châm</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Dài nhất</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Nước đi</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Bắt đầu đợt</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Bão</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Mời người kế tiếp đổi một lá bài úp.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Đếm bẫy ở hai rương ngay bên trái và phải.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Đếm bẫy trong hai rương được chiếu sáng.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Ghép các đầu nối tương ứng. Hoàn thành tuyến đường hoặc bao quanh vùng đất để lấy lại lính gác.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Ai có nhiều lính gác nhất sẽ ghi điểm. Nếu hòa, mỗi người dẫn đầu đều nhận đủ điểm.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Nội thất tương tác</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Bàn</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Ghế</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Cửa sổ</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Đa phương tiện</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Chiếu sáng</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Đồ gia dụng</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Đồ trang trí</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Làm lại</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Chưa có chủ</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Khi kết thúc ván</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Chỉ đặt lính gác trên ô mới</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Vùng đã có chủ</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Đã dùng hết lính gác</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Đường</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Sông</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Làng</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Ruộng</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Cạnh mở</translation>
         </message>
     </context>
 </TS>

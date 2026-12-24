@@ -886,10 +886,6 @@
             <translation>Деблокирајте уређај</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Сачувај име</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Подешавања</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Цео соба</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Канцеларија</translation>
+            <source>Paste invitation</source>
+            <translation>Налепи позив</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Рачунар</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Постави језгро</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Постави замку</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Играти против рачунара?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Грађевине</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Потопљени бродови</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Асистенције сонаром</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Области</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Животи</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Магнет</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Најдужа</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Потези</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Покрени талас</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Олуја</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Понуди следећем играчу размену карата наслепо.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Преброј замке одмах лево и десно.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Преброј замке у два осветљена ковчега.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Споји излазе. Доврши путеве или окружи земљиште да вратиш чуваре.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Бодове добија играч са највише чувара. При изједначењу сви водећи добијају све бодове.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Интерактивни намештај</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Столови</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Намештај за седење</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Прозори</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Медији</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Расвета</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Домаћинство</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Украси</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Понови</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Слободно</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>На крају игре</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Чувари само на новим плочицама</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Област заузета</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Сви чувари су заузети</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Пут</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Река</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Село</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Њива</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Отворене ивице</translation>
         </message>
     </context>
 </TS>

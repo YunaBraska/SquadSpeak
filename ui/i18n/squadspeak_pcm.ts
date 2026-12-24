@@ -882,10 +882,6 @@
             <translation>Unblock</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Save di name</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Settings</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Di whole room</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Ofis</translation>
+            <source>Paste invitation</source>
+            <translation>Paste invite</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Computer</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Put di core</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Put di trap</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>You wan play against computer?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Buildings</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Ship wey dem sink</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Sonar help</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Areas</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Life</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Magnet</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Longest</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Moves</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Start wave</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Storm</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Ask di next player make una swap card without looking.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Count trap wey dey just for left and right.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Count di traps for di two chests wey light up.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Join di ends wey match. Finish di routes or surround di land to get your guards back.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Na who get pass for guards go score. If dem tie for first, each person go get all di points.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Furniture wey you fit use</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Tébul dem</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Chair dem</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Window dem</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Media</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Light dem</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>House tins</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Decoration dem</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Do am again</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>E dey free</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Wen game end</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Put guard only for new tile</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Dem don take dis area</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>All di guards dey work</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Road</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>River</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Village</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Farm</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Open edges</translation>
         </message>
     </context>
 </TS>

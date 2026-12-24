@@ -886,10 +886,6 @@
             <translation>Avblockera</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Spara namn</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Inställningar</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Hela rummet</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Kontor</translation>
+            <source>Paste invitation</source>
+            <translation>Klistra in inbjudan</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Dator</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Placera kärnan</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Placera fällan</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Spela mot datorn?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Byggnader</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Sänkta skepp</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Sonarassist</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Områden</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Liv</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Magnet</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Längsta</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Drag</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Starta våg</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Storm</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Erbjud nästa spelare att byta kort i blindo.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Räkna fällorna direkt till vänster och höger.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Räkna fällorna i de två upplysta kistorna.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Passa ihop ändarna. Slutför leder eller omringa mark för att få tillbaka vakterna.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Flest vakter ger poäng. Vid lika får alla ledare full poäng.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Interaktiva möbler</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Bord</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Sittmöbler</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Fönster</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Medier</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Belysning</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Hushåll</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Dekorationer</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Gör om</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Ledigt</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Vid spelets slut</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Vakter bara på nya brickor</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Området är upptaget</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Alla vakter används</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Väg</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Flod</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>By</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Åker</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Öppna kanter</translation>
         </message>
     </context>
 </TS>

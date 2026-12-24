@@ -18,6 +18,19 @@ Item {
     readonly property real uiScale: Math.min(1.65,Math.max(1,width/640))
     readonly property real identityWidth: Math.min(230*uiScale,Math.max(88,width*(columns.length>=5 ? (showTeams ? .42 : .37) : .46)))
     readonly property real columnWidth: (width-identityWidth)/Math.max(1,columns.length)
+    // Measure the full translated headings, including after a language change.
+    FontMetrics { id: smallest; font.bold:true; font.pixelSize:9 }
+    readonly property var shortNames: definitions.map(c=>{
+        const fits=smallest.advanceWidth(c.label)<=columnWidth-2
+        if(c.compact && (columnWidth<58 || !fits))return c.compact
+        return fits ? "" : smallest.elidedText(c.label,Qt.ElideRight,Math.max(0,columnWidth-2))
+    })
+    component MetricIcon: Glyph {
+        required property string mark
+        visible:mark.startsWith("arcade-") || mark==="hammer"
+        symbol:visible ? mark : ""
+        Accessible.ignored:true
+    }
     // Each column has one rule. Ties share the star unless every value is equal.
     readonly property var leaders: definitions.map((column,i)=>{
         if (!column.direction || rows.length<2) return null
@@ -34,7 +47,7 @@ Item {
         for (let i=0;i<rows.length;++i) {
             const tied=i>0 && pane.game.game!=="loot" && rows[i].won===rows[i-1].won &&
                 rows[i].player.score===rows[i-1].player.score
-            ranks.push(tied ? ranks[i-1] : i+1)
+            ranks.push(rows[i].teamPlace || (tied ? ranks[i-1] : i+1))
         }
         return ranks
     }
@@ -44,11 +57,11 @@ Item {
     Item {
         id: header
         visible: podium.rows.length>0
-        width: parent.width; height: podium.width<440 ? 36 : 30*podium.uiScale
+        width: parent.width; height: key.visible ? 44 : podium.width<440 ? 36 : 30*podium.uiScale
         Button {
             id: personalRank
             objectName:"arcadePersonalRank"
-            width:podium.identityWidth; height:parent.height
+            width:podium.identityWidth-(key.visible ? 36 : 0); height:parent.height
             readonly property bool jump: podium.mine>=0 && resultsScroll.contentHeight>resultsScroll.height
             readonly property real rowTop:podium.mine*podium.rowHeight
             readonly property string name:jump ? podium.rows[podium.mine].player.name : ""
@@ -81,6 +94,60 @@ Item {
             }
             NumberAnimation { id:follow; target:resultsScroll; property:"contentY"; duration:240; easing.type:Easing.OutCubic }
         }
+        // A single target covers the whole heading strip, even for six narrow columns.
+        Button {
+            id:key
+            objectName:"arcadeMetricKey"
+            x:personalRank.width; width:parent.width-x; height:parent.height
+            visible:podium.shortNames.some(s=>!!s)
+            Accessible.name:qsTranslate("EchoBoard","Help")+" · "+podium.columns.join(", ")
+            onClicked:legend.open()
+            onVisibleChanged:if(!visible)legend.close()
+            background:Rectangle {
+                color:key.down || legend.visible ? Qt.alpha(podium.palette.highlight,.14) : "transparent"
+                border.width:key.visualFocus ? 2 : 0; border.color:podium.palette.highlight; radius:Theme.controlRadius
+            }
+            contentItem:Item {
+                Glyph { x:6; anchors.verticalCenter:parent.verticalCenter; symbol:"info"; color:podium.palette.highlight; Accessible.ignored:true }
+            }
+            Popup {
+                id:legend
+                objectName:"arcadeMetricLegend"
+                y:Math.min(key.height,podium.height-height-2)
+                width:Math.min(podium.width-12,246); x:key.width-width-6
+                // Consume dismissal so a tap over Play again cannot send an invitation.
+                margins:6; padding:10; focus:true; modal:true; dim:false
+                closePolicy:Popup.CloseOnEscape | Popup.CloseOnPressOutside
+                background:Rectangle { color:podium.palette.window; border.color:podium.palette.mid; radius:Theme.controlRadius }
+                contentItem:Column {
+                    Repeater {
+                        model:podium.columns
+                        Item {
+                            id:line
+                            required property int index
+                            required property string modelData
+                            readonly property string mark:podium.shortNames[index]||""
+                            visible:!!mark
+                            width:parent.width; height:Math.max(34,caption.implicitHeight+8)
+                            MetricIcon { id:sign; mark:line.mark; x:15; anchors.verticalCenter:parent.verticalCenter; color:podium.palette.highlight }
+                            Label {
+                                width:48; anchors.verticalCenter:parent.verticalCenter
+                                horizontalAlignment:Text.AlignHCenter; color:podium.palette.highlight
+                                text:sign.visible ? "" : line.mark
+                                font.bold:true; font.pixelSize:12; fontSizeMode:Text.Fit; minimumPixelSize:9
+                                Accessible.ignored:true
+                            }
+                            Label {
+                                id:caption
+                                objectName:"arcadeExplanation_"+line.index
+                                x:56; width:parent.width-x; anchors.verticalCenter:parent.verticalCenter
+                                text:line.modelData; color:podium.palette.windowText; wrapMode:Text.Wrap
+                            }
+                        }
+                    }
+                }
+            }
+        }
         Row {
             x: podium.identityWidth
             Repeater {
@@ -90,13 +157,21 @@ Item {
                     required property int index
                     required property string modelData
                     width: podium.columnWidth; height: header.height
+                    readonly property string compact: podium.shortNames[index] || ""
+                    MetricIcon {
+                        id: metricIcon
+                        objectName: "arcadeMetricIcon_"+heading.index
+                        mark: heading.compact
+                        anchors.centerIn: parent
+                        color: podium.palette.placeholderText
+                    }
                     Label {
                         anchors.fill: parent; anchors.margins: 1
-                        text: heading.width<58 && podium.definitions[heading.index]?.compact ?
-                              podium.definitions[heading.index].compact : heading.modelData
-                        color: podium.palette.placeholderText; font.bold: true
+                        visible: !metricIcon.visible
+                        text: heading.compact || heading.modelData
+                        color: podium.palette.placeholderText; font.bold:true
                         font.pixelSize: Theme.fontSize(Math.round(12*podium.uiScale))
-                        fontSizeMode: Text.Fit; minimumPixelSize: 9
+                        fontSizeMode: Text.Fit; minimumPixelSize: smallest.font.pixelSize
                         wrapMode: Text.NoWrap; elide: Text.ElideRight
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                         Accessible.name: heading.modelData
@@ -191,7 +266,8 @@ Item {
                                 Label {
                                     objectName: "arcadeStat_"+entry.modelData.pos+"_"+parent.index
                                     anchors.fill: parent
-                                    leftPadding: width<50 ? 4 : 0
+                                    // Reserve the same space for every number in an awarded column.
+                                    leftPadding: podium.leaders[stat.index]===null ? 0 : award.implicitWidth+1
                                     text: parent.modelData; color: parent.best ? podium.palette.highlight : podium.palette.windowText
                                     font.bold: parent.best || parent.direction===1 && entry.isWinner
                                     font.pixelSize: Theme.fontSize(Math.round(14*podium.uiScale))
@@ -200,15 +276,14 @@ Item {
                                     Accessible.name: podium.columns[parent.index]+" "+parent.modelData
                                     Accessible.description: parent.best ? "★" : ""
                                     Text {
+                                        id: award
                                         objectName: "arcadeStar"
                                         visible: stat.best
                                         text: "★"; color: "#ffd16b"
-                                        font.pixelSize: parent.width<50 ? 11 : 13
+                                        font.pixelSize: parent.width<50 ? 10 : 13
                                         Accessible.ignored: true
-                                        // Keep numbers aligned. Long results leave space below the value.
-                                        readonly property real gap: (parent.width+parent.leftPadding-parent.paintedWidth)/2-width-1
-                                        x: gap>=0 ? gap : (parent.width-width)/2
-                                        y: gap>=0 ? (parent.height-height)/2 : parent.height-height
+                                        x: Math.max(0,(parent.width+parent.leftPadding-parent.paintedWidth)/2-width-1)
+                                        anchors.verticalCenter: parent.verticalCenter
                                     }
                                 }
                             }

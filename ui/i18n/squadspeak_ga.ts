@@ -886,10 +886,6 @@
             <translation>Bain an bac den ghléas</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Sábháil ainm</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Socruithe</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>An seomra ar fad</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Oifig</translation>
+            <source>Paste invitation</source>
+            <translation>Greamaigh an cuireadh</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Ríomhaire</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Cuir an croí síos</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Cuir an gaiste síos</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Imirt in aghaidh an ríomhaire?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Foirgnimh</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Longa báite</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Cúnamh sónáir</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Limistéir</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Saolta</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Maighnéad</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Is faide</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Bearta</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Tosaigh an tonn</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Stoirm</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Tairg malartú dall cártaí don chéad imreoir eile.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Comhair na gaistí díreach ar chlé agus ar dheis.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Comhair na gaistí sa dá chófra atá lasta.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Ceangail na bealaí amach. Críochnaigh bealaí nó timpeallaigh talamh chun na gardaí a fháil ar ais.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Faigheann an té is mó gardaí na pointí. Má bhíonn comhscór ann, faigheann gach ceannaire na pointí iomlána.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Troscán idirghníomhach</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Boird</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Suíocháin</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Fuinneoga</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Meáin</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Soilsiú</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Earraí tí</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Maisiúcháin</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Athdhéan</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Saor</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Ag deireadh an chluiche</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Gardaí ar thíleanna nua amháin</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Ceantar gafa</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Gach garda in úsáid</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Bóthar</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Abhainn</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Sráidbhaile</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Feirm</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Imill oscailte</translation>
         </message>
     </context>
 </TS>

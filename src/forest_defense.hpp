@@ -9,6 +9,7 @@ class ForestDefense final {
 public:
     // Humans occupy the first seats. Invalid counts leave the game finished.
     void start(quint32 seed, int seats, int teams, int humans);
+    void start(quint32 seed, int seats, int teams, const QVector<bool>& automated);
     // Accepts build(cell, kind), upgrade(id), sell(id), card(wave, card), ready, or ice.
     [[nodiscard]] bool act(int seat, const QJsonObject& input);
     // The host can sleep while the only remaining work is human input.
@@ -52,7 +53,7 @@ private:
     QVector<int> gold_, scores_, lives_, ready_, spawned_, roads_, skill_;
     QVector<bool> automated_;
     quint32 random_ = 0, botSeed_ = 0;
-    int width_ = 0, seats_ = 0, teams_ = 0, humans_ = 0, wave_ = 0, tick_ = 0;
+    int width_ = 0, seats_ = 0, teams_ = 0, wave_ = 0, tick_ = 0;
     int nextId_ = 1, winner_ = -1, storm_ = 0, waveTick_ = 0, waveCount_ = 0;
     bool fighting_ = false, finished_ = true;
     [[nodiscard]] int roll(int limit);

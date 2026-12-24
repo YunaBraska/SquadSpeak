@@ -16,7 +16,7 @@ ArcadeBoard {
     readonly property bool targetsChest: card>=0 && targetsBox(selectedKind)
     function targetsBox(code) { return [0,1,6,8,9].includes(code) }
     function playable(code) {
-        if(code===7)return hand.length>1
+        if(code===7)return hand.length>1 && !d.tradeBlocked
         if(code===10)return (game.players?.[seat]?.score || 0)>0
         if(code===11)return d.life.includes(0)
         if(!targetsBox(code))return true
@@ -32,7 +32,7 @@ ArcadeBoard {
         if(code===1)return state!==2
         return code!==6 || !d.flags?.[i]
     }
-    readonly property real beacon: lootAtmosphere.activeScene && !Theme.reducedMotion && (moving || placing || suggesting) ?
+    readonly property real beacon: lootAtmosphere.activeScene && (moving || placing || suggesting) ?
                                    lootAtmosphere.pulse(1830) : .6
     readonly property bool refilling: d.stage==="refill"
     readonly property bool suggesting: d.ghost===seat && d.whisper===undefined && !d.busy
@@ -124,7 +124,7 @@ ArcadeBoard {
     // Reserve the same two lines for a status or a card, including on hover.
     FontMetrics { id: hintFont; font: hintText.font }
     readonly property int statusHeight: Math.max(36,Math.ceil(hintFont.height*2))
-    ArcadeLandscape { id:lootAtmosphere; scene:"loot"; match:root.game.id || "" }
+    ArcadeLandscape { id:lootAtmosphere; scene:"loot"; match:root.game.id || ""; created:root.game.created || 0 }
     readonly property real candleWave:Math.sin(lootAtmosphere.phase(4900)*2*Math.PI)
     Rectangle { visible: !root.offering; width: parent.width; height: 36; color: "#e3160f25" }
     GridLayout {
@@ -142,15 +142,20 @@ ArcadeBoard {
                 text:root.d.round||1
             }
             Text {
-                color: "#fff1cc"; font.bold: true; font.pixelSize: 14; textFormat: Text.PlainText
-                Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                objectName: "lootOpening"
+                readonly property bool offscreen: (root.hit || root.gold) && lootZoom.outsideEdge(effectLayer.tx,effectLayer.ty)>=0
+                color: offscreen && impact.visible ? impact.color : "#fff1cc"
+                font.bold: true; font.pixelSize: 14; textFormat: Text.PlainText
+                Layout.fillWidth: true; Layout.minimumWidth: 0
+                horizontalAlignment: Text.AlignHCenter; elide: offscreen ? Text.ElideLeft : Text.ElideRight
                 readonly property bool waiting: root.drafting || (root.d.stage==="place" && !root.placing)
-                text: waiting ? "✓ "+(root.d.ready||[]).filter((v,i)=>v && root.d.life?.[i]).length+"/"+
+                text: offscreen ? root.game.players[root.d.victim].name+(impact.visible ? "  "+impact.text : "") :
+                      waiting ? "✓ "+(root.d.ready||[]).filter((v,i)=>v && root.d.life?.[i]).length+"/"+
                                 (root.d.life||[]).filter(v=>v>0).length :
                       root.placing ? qsTr("Place a trap") : root.refilling ? "" :
                       root.suggesting ? root.labels[11]+" → ?" :
                       root.canTrade ? root.game.players[root.d.merchant].name+" ⇄" :
-                      root.d.briber!==undefined && root.d.briber!==root.d.turn ? root.labels[10]+" · "+Info.turnLabel(root.game.players,root.seat,root.d.turn) :
+                      root.d.briber!==undefined && root.d.briber!==root.d.turn ? root.labels[10]+" · "+(root.game.players[root.d.turn]?.name||"") :
                       ""
                 Accessible.name: waiting ? qsTranslate("GamePane","Waiting for the other player")+" "+text :
                     text || (root.actor<0 ? "" : Info.turnLabel(root.game.players,root.seat,root.actor))
@@ -223,16 +228,20 @@ ArcadeBoard {
             // changes the seat order or the indices targeted by trade and traps.
             readonly property int bankSize: Math.ceil(root.game.capacity/2)
             readonly property bool sides: width>height*1.12
-            readonly property bool compact: sides ? (bankSize>3 || height/bankSize<78) : height<360
-            readonly property real size: Math.min(52, width*.125, height*.14)
-            readonly property real seatH: compact ? Math.min(36, height/bankSize) : size+30
+            // A narrow seat has room for a portrait above the name, never beside it.
+            readonly property bool compact: sides ? (bankSize>3 || height/bankSize<78) : height<360 && seatW>=86
+            readonly property real size: Math.min(!sides && height<360 ? 24 : 52, width*.125, height*.14)
+            readonly property bool wrapNames: sides ? compact && height>=bankSize*43 && seatW>=94 :
+                                                     !compact && seatW<112
+            readonly property real seatH: compact ? Math.min(wrapNames?43:36, height/bankSize) : size+(wrapNames?44:30)
             readonly property real seatW: sides ? Math.min(116,Math.max(66,width*.19)) : Math.min(134,width/bankSize)
             readonly property real freeW: Math.max(1,width-(sides ? 2*seatW : 0)-6)
             readonly property real freeH: Math.max(1,height-(sides ? 0 : 2*seatH)-6)
             TreasureTable {
                 id: felt
+                grid: chests.grid
                 anchors.centerIn: parent
-                width: Math.min(parent.width*.98,table.freeW*1.21,table.freeH*1.58)
+                width: Math.min(parent.width*.98,table.freeW*1.21,table.freeH*1.7)
                 height: Math.min(parent.height*.98,table.freeH*1.22,width)
             }
             // Candlelight and shadows are separate cached sprites. Only their
@@ -293,8 +302,6 @@ ArcadeBoard {
                     readonly property bool activeTurn: root.actor===index
                     readonly property bool merchant: root.canTrade && root.d.merchant===index
                     width: table.seatW; height: table.seatH
-                    scale: merchant ? 1.07 : 1
-                    Behavior on scale { NumberAnimation { duration: Theme.reducedMotion ? 0 : 210 } }
                     x: (table.width-width)/2+(table.sides ?
                         (near ? -1 : 1)*Math.min((table.width-width)/2,felt.width*.48+width*.44) :
                         position*Math.min(table.width/count,width+12))
@@ -307,8 +314,8 @@ ArcadeBoard {
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: table.compact ? 1 : table.size-1
-                        width: table.compact ? parent.width-2 : Math.min(parent.width,Math.max(58,playerName.implicitWidth+12))
-                        height: table.compact ? parent.height-2 : 31; radius: 8
+                        width: table.compact || table.wrapNames ? parent.width-2 : Math.min(parent.width,Math.max(58,playerName.implicitWidth+12))
+                        height: table.compact ? parent.height-2 : parent.height-table.size+1; radius: 8
                         color: root.busy && root.d.victim===guest.index && root.effect.startsWith("card") ? "#6d347c" :
                             guest.activeTurn ? "#46233a" : "#eb1a102a"
                         border.color: guest.activeTurn || guest.merchant ? "#ffe39b" : table.compact ? Info.playerColor(guest.index) : "#7c505f"
@@ -324,6 +331,7 @@ ArcadeBoard {
                         ArcadeAvatar {
                             anchors.fill: parent; anchors.margins: parent.border.width
                             pane: root.pane; seat: guest.index; turnMarker: guest.activeTurn
+                            planning: root.offering || root.placing
                             confirmed: root.d.stage!=="open" && guest.life>0 && !!root.d.ready?.[guest.index]
                         }
                         Item {
@@ -345,13 +353,25 @@ ArcadeBoard {
                     Text {
                         id: playerName
                         x: table.compact ? 29 : 3
-                        y: table.compact ? (parent.height-26)/2 : table.size
-                        width: parent.width-x-3; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
+                        y: table.compact ? (parent.height-height-stats.height)/2 : table.size
+                        width: parent.width-x-3; elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignHCenter
+                        height: Math.min(table.wrapNames ? 28 : 13,parent.height-stats.height-(table.compact ? 2 : table.size+1))
+                        verticalAlignment: Text.AlignVCenter
+                        wrapMode: table.wrapNames ? Text.WordWrap : Text.NoWrap
+                        maximumLineCount: table.wrapNames ? 2 : 1
+                        minimumPixelSize: 10; fontSizeMode: Text.Fit
                         color: guest.activeTurn ? "#ffdf85" : "white"; textFormat: Text.PlainText
-                        font.bold: true; font.pixelSize: 11; text: root.game.players?.[guest.index]?.name||""
+                        readonly property string fullName: root.game.players?.[guest.index]?.name||""
+                        font.bold: true; font.pixelSize: 11
+                        text: table.compact && !table.wrapNames && root.game.players?.[guest.index]?.computer ?
+                              fullName.replace(/^#(\S)\S+ /,"#$1. ") : fullName
+                        Accessible.name: fullName
                     }
                     Row {
-                        y: playerName.y+13; anchors.horizontalCenter: playerName.horizontalCenter; spacing: table.compact ? 1 : 3
+                        id: stats
+                        scale: Math.min(1,playerName.width/Math.max(1,width))
+                        y: playerName.y+playerName.height; anchors.horizontalCenter: playerName.horizontalCenter; spacing: table.compact ? 1 : 3
                         Text { color:"#ff8290"; font.pixelSize:11; text:table.compact ? "♥"+guest.displayLife : "♥".repeat(Math.min(5,guest.displayLife)) }
                         ArcadeToken { width:table.compact ? 11 : 13; height:width; kind:"chest" }
                         Text {
@@ -371,50 +391,73 @@ ArcadeBoard {
                 id: dragon
                 objectName: "lootDragonAim"
                 anchors.centerIn: parent; source: Info.art(root.breathing ? 13 : 12)
-                width: !root.breathing && !root.drafting && chests.grid ? chests.height/chests.rows :
+                width: !root.breathing && !root.drafting && chests.grid ?
+                    1.65*Math.min(chests.width/chests.columns,chests.height/chests.rows) :
                     Math.min(felt.width,felt.height)*(root.breathing ? .41 : root.drafting ? .42 : .281)
                 height:width;fillMode:Image.PreserveAspectFit
                 // Crouch before the breath, push towards the victim, then recoil.
-                readonly property real reach: !root.breathing || Theme.reducedMotion ? 0 :
+                readonly property real reach: !root.breathing ? 0 :
                     root.progress<root.launchAt ? -.07*Math.sin(Math.PI*(root.progress-root.wakeAt)/(root.launchAt-root.wakeAt))
                     : .14*Math.sin(Math.PI*Math.min(1,effectLayer.t*2))-.065*Math.sin(Math.PI*effectLayer.t)
                 anchors.horizontalCenterOffset:width*reach*(effectLayer.tx-effectLayer.width/2)/effectLayer.aimLength
-                anchors.verticalCenterOffset: !root.breathing && !Theme.reducedMotion ? width*.027*root.candleWave :
+                anchors.verticalCenterOffset: !root.breathing ? width*.027*root.candleWave :
                     height*reach*(effectLayer.ty-effectLayer.height/2)/effectLayer.aimLength
                 z: root.breathing ? 4 : 0
                 // The head wakes before the projectile. A small lean points toward the target.
                 mirror: root.breathing && effectLayer.tx<effectLayer.width/2
-                rotation: !root.breathing || Theme.reducedMotion ? 0 :
+                rotation: !root.breathing ? 0 :
                           (mirror?-1:1)*Math.max(-18,Math.min(18,(effectLayer.ty-effectLayer.height/2)*.12))
-                scale: !root.breathing || Theme.reducedMotion ? (1+.036*root.candleWave) :
+                scale: !root.breathing ? (1+.036*root.candleWave) :
                        .88+.12*Math.min(1,(root.progress-root.wakeAt)/.12)
             }
             Item {
                 id: chests
                 visible: !root.drafting; anchors.centerIn: parent
-                rotation: root.refilling && !Theme.reducedMotion ? root.progress*90 : 0
-                scale: root.refilling && !Theme.reducedMotion ? 1-.85*Math.pow(root.progress,2) : 1
+                rotation: root.refilling ? root.progress*90 : 0
+                scale: root.refilling ? 1-.85*Math.pow(root.progress,2) : 1
                 opacity: root.refilling ? Math.max(0,1-root.progress) : 1
                 Accessible.description: qsTr("Open a chest or play one card first.")
-                width: Math.min(table.freeW,felt.width*(grid ? .84 : .67))
-                height: Math.min(table.freeH,felt.height*(grid ? .78 : .68))
+                readonly property real ringW: Math.min(table.freeW,felt.width*.67)
+                readonly property real ringH: Math.min(table.freeH,felt.height*.68)
+                width: grid ? Math.min(table.freeW,felt.width*.88) : ringW
+                height: grid ? Math.min(table.freeH,Math.max(165,felt.height*.78)) : ringH
                 readonly property int count: root.d.boxes?.length || 1
-                readonly property bool grid: count>18 || (count>10 && Math.min(table.freeW,table.freeH)<205)
-                // Use an odd number of rows and leave the middle free for the dragon.
-                readonly property int rows: Math.max(3,2*Math.round((Math.sqrt((count+2)*height/Math.max(1,width))-1)/2)+1)
-                readonly property int columns: Math.ceil((count+2)/rows)
-                function cell(i) { return i<count/2 ? i : columns*rows-count+i }
+                // Preview only the pair of indices. The count comes from the
+                // host's private reply after the player commits the lantern.
+                property int previewLamp: -1
+                readonly property int light: root.lamp>=0 ? root.lamp : previewLamp
+                readonly property bool grid: count>18 || ringEdge<30
+                // Mirror two banks around the nest. The compass still points to
+                // the same half and the three central rows leave the dragon clear.
+                readonly property int rows: 5
+                readonly property int columns: Math.max(4,Math.ceil((count+9)/rows))
+                function cell(i) {
+                    if(i>=count/2) return rows*columns-1-cell(count-1-i)
+                    if(i<columns) return i
+                    const flank=Math.min(Math.floor(columns/2)-1,Math.floor((count/2-columns)/2))
+                    const slot=i-columns
+                    if(slot<flank) return columns+slot
+                    if(slot<2*flank) return 2*columns-2*flank+slot
+                    return 2*columns+slot-2*flank
+                }
                 readonly property real edge: {
-                    if (grid) return Math.max(1,Math.min(64,width/columns*.93,height/rows*.93))
+                    if(!grid) return ringEdge
+                    const slot=Math.min(width/columns,height/rows)
+                    // Spend the gutter before shrinking a target below 30 px.
+                    return Math.max(1,Math.min(64,slot-1,Math.max(30,slot*.93)))
+                }
+                readonly property real ringEdge: {
                     // Trunks are square. At a diagonal, arc length overestimates clearance.
-                    let gap=Math.min(68,table.freeW-width,table.freeH-height)
+                    let gap=Math.min(68,table.freeW-ringW,table.freeH-ringH)
                     for(let i=0;i<count;++i)
-                        gap=Math.min(gap,Math.max(Math.abs(px(i+1)-px(i)),Math.abs(py(i+1)-py(i))))
+                        gap=Math.min(gap,Math.max(Math.abs(ringX(i+1)-ringX(i)),Math.abs(ringY(i+1)-ringY(i))))
                     return Math.max(1,gap*.92)
                 }
                 function angle(i) { return (i+.5)*Math.PI*2/count }
-                function px(i) { return grid ? (cell(i)%columns+.5)*width/columns : width*(1+Math.sin(angle(i)))/2 }
-                function py(i) { return grid ? (Math.floor(cell(i)/columns)+.5)*height/rows : height*(1-Math.cos(angle(i)))/2 }
+                function ringX(i) { return ringW*(1+Math.sin(angle(i)))/2 }
+                function ringY(i) { return ringH*(1-Math.cos(angle(i)))/2 }
+                function px(i) { return grid ? (cell(i)%columns+.5)*width/columns : ringX(i) }
+                function py(i) { return grid ? (Math.floor(cell(i)/columns)+.5)*height/rows : ringY(i) }
                 Repeater {
                     model: root.d.boxes?.length||0
                     Button {
@@ -424,15 +467,29 @@ ArcadeBoard {
                         objectName: "chest_"+index
                         width: chests.edge; height: width; padding: 0
                         x: chests.px(index)-width/2; y: chests.py(index)-height/2
+                        onVisualFocusChanged: if (visualFocus && lootZoom.enlarged) {
+                            const p=mapToItem(table,width/2,height/2)
+                            const area=lootZoom.area
+                            if(p.x-width/2<area.left || p.x+width/2>area.right ||
+                               p.y-height/2<area.top || p.y+height/2>area.bottom)
+                                lootZoom.reveal(p)
+                        }
                         readonly property bool sealedBox: (root.d.seals?.[index]||0)>0
-                        readonly property bool markedBox: (root.d.flags?.[index]||0)>0
-                        readonly property int distanceToLamp: Math.abs(index-root.lamp)
-                        readonly property bool neighbour: root.lamp>=0 && (distanceToLamp===1 || distanceToLamp===chests.count-1)
+                        readonly property int author: (root.d.flags?.[index]||0)-1
+                        readonly property bool markedBox: stateCode>=0 && author>=0
+                        readonly property bool inspecting: root.selectedKind===8 && enabled && (pressed || hovered || visualFocus)
+                        onInspectingChanged: {
+                            if(inspecting) chests.previewLamp=index
+                            else if(chests.previewLamp===index) chests.previewLamp=-1
+                        }
+                        readonly property int distanceToLamp: Math.abs(index-chests.light)
+                        readonly property bool neighbour: chests.light>=0 && (distanceToLamp===1 || distanceToLamp===chests.count-1)
                         readonly property bool guided: stateCode===0 && !sealedBox &&
                             root.d.compass=== (index<chests.count/2 ? 1 : -1)
                         readonly property bool advised: root.d.whisper===index
                         readonly property bool sprung: root.hit && root.d.target===index
-                        opacity: sprung ? 1 : (root.targetsChest || root.suggesting) && !enabled ? .35 : stateCode<0 ? .62 : 1
+                        opacity: sprung || neighbour ? 1 : chests.previewLamp>=0 && !inspecting ? .45 :
+                                 (root.targetsChest || root.suggesting) && !enabled ? .35 : stateCode<0 ? .62 : 1
                         Rectangle {
                             objectName: "trapOrigin_"+chest.index
                             anchors.fill: parent; anchors.margins: -3; z: 5
@@ -446,52 +503,55 @@ ArcadeBoard {
                                 description:qsTr("Trap")
                             }
                         }
-                        rotation: sprung && !Theme.reducedMotion && root.progress<root.wakeAt ?
+                        rotation: sprung && root.progress<root.wakeAt ?
                             Math.sin(root.progress/root.wakeAt*Math.PI*4)*9*(1-root.progress/root.wakeAt) : 0
-                        Behavior on opacity { NumberAnimation {duration: Theme.reducedMotion ? 0 : 370} }
+                        Behavior on opacity { NumberAnimation {duration: 370} }
                         enabled: stateCode>=0 && !sealedBox && (root.placing || root.suggesting ||
                                  (root.moving && (root.card<0 || root.eligible(index,root.selectedKind))))
                         Accessible.name: qsTr("Chest %1").arg(index+1)
                         Accessible.description: [stateCode<0 ? "✓" : stateCode===2 ? qsTr("Trap") : stateCode===1 ? qsTr("Safe") : "",
-                            sealedBox ? root.labels[9] : "", markedBox ? root.labels[6] : "", advised ? root.labels[11] : ""].join(" ").trim()
+                            sealedBox ? root.labels[9] : "", markedBox ? root.labels[6]+" · "+root.game.players[author].name : "",
+                            advised ? root.labels[11] : "", neighbour ? root.labels[8] : "",
+                            root.lamp===index ? root.labels[1]+" × "+root.d.lantern[1] : ""].join(" ").trim()
                         background: Rectangle {
                             radius:width*.34; color: chest.hovered?"#91623f":"transparent"
                             readonly property bool aiming: chest.enabled && (root.targetsChest || root.suggesting || root.placing)
                             readonly property bool indicated: chest.guided || chest.neighbour || chest.advised
-                            border.color: chest.stateCode===2 ? "#ff516f" : chest.stateCode===1 ? "#67f7c4" :
+                            border.color: chest.neighbour ? "#ffe897" : chest.stateCode===2 ? "#ff516f" : chest.stateCode===1 ? "#67f7c4" :
                                           chest.advised ? "#e0c3ff" : chest.guided ? "#82edff" :
-                                          chest.neighbour || aiming ? "#ffdc62" : "transparent"
-                            border.width: indicated || aiming || chest.stateCode>0 ? 2 : 0
+                                          aiming ? "#ffdc62" : "transparent"
+                            border.width: chest.neighbour ? 3 : indicated || aiming || chest.stateCode>0 ? 2 : 0
                             Rectangle {
                                 anchors.fill: parent; radius: parent.radius
-                                visible: chest.enabled && (parent.indicated || parent.aiming || (root.moving && !root.d.used))
+                                visible: chest.neighbour || (chest.enabled && (parent.indicated || parent.aiming || (root.moving && !root.d.used)))
                                 color: chest.guided ? "#82edff" : "#ffd46c"
-                                opacity: !visible ? 0 : parent.aiming || parent.indicated ? .10+.15*root.beacon : .09
+                                opacity: !visible ? 0 : chest.neighbour ? .34 : parent.aiming || parent.indicated ? .10+.15*root.beacon : .09
                             }
                         }
                         z: down || visualFocus ? 3 : 1
                         contentItem: ArcadeToken {
                             kind: "chest"; opened: chest.stateCode<0
                             scale: (chest.down || chest.visualFocus) ? Math.max(1.15,44/chest.width) : 1
-                            Behavior on scale { NumberAnimation { duration: Theme.reducedMotion ? 0 : 95 } }
+                            Behavior on scale { NumberAnimation { duration: 95 } }
                             Rectangle {
                                 visible: root.lamp===chest.index || (chest.stateCode>=0 && (chest.sealedBox || chest.advised))
                                 anchors.left: chest.markedBox ? undefined : parent.left
                                 anchors.right: chest.markedBox ? parent.right : undefined
                                 anchors.bottom: parent.bottom
-                                width:16; height:width; radius:8
-                                color: chest.sealedBox?"#514a99":chest.advised?"#9354ad":root.lamp===chest.index?"#a65516":"#ac365e"
-                                border.color:"white"
+                                readonly property bool count: root.lamp===chest.index
+                                width:count ? 21 : 16; height:width; radius:width/2
+                                color: count ? "#ffe897" : chest.sealedBox?"#514a99":chest.advised?"#9354ad":"#ac365e"
+                                border.color:count ? "#602b15" : "white"
                                 Text {
-                                    anchors.centerIn:parent; color:"white"; font.bold:true
-                                    text: chest.sealedBox?"▣":chest.advised?"★":root.lamp===chest.index ? String(root.d.lantern?.[1]??0) : "?"
+                                    anchors.centerIn:parent; color:parent.count ? "#412218" : "white"; font.bold:true
+                                    text: parent.count ? String(root.d.lantern?.[1]??0) : chest.sealedBox?"▣":chest.advised?"★":"?"
                                 }
                             }
-                            ArcadeAvatar {
-                                visible: chest.markedBox && chest.stateCode>=0
+                            Loader {
+                                active: chest.markedBox
                                 anchors.left: parent.left; anchors.bottom: parent.bottom
                                 width:Math.max(17,Math.min(26,chest.width*.49)); height:width
-                                pane:root.pane; seat:(root.d.flags?.[chest.index]||1)-1
+                                sourceComponent: ArcadeAvatar { pane:root.pane; seat:chest.author }
                             }
                             Rectangle {
                                 visible: chest.stateCode>0
@@ -553,13 +613,13 @@ ArcadeBoard {
                         }
                         return effectLayer.receiver
                     }
-                    readonly property real t:Theme.reducedMotion ? 1 : Math.min(1,root.progress*1.8)
+                    readonly property real t:Math.min(1,root.progress*1.8)
                     readonly property real dx:recipient?recipient.portrait.x:table.width/2
                     readonly property real dy:recipient?recipient.portrait.y:table.height/2
                     width:Math.max(29,Math.min(46,table.width*.096));height:width*1.14
                     x:Math.max(0,Math.min(parent.width-width,(parent.width/2)*(1-t)+dx*t-width/2))
                     y:Math.max(0,Math.min(parent.height-height,parent.height*.62*(1-t)+(dy+(dy<parent.height/2?height*.62:-height*1.52))*t))
-                    rotation:Theme.reducedMotion ? 0 : (1-t)*-17
+                    rotation:(1-t)*-17
                     sourceComponent:LootCard {
                         objectName:"playedCardFace"
                         code:parent.code;marked:false;hint:"";symbolOnly:true;enabled:false;Accessible.ignored:true
@@ -619,10 +679,10 @@ ArcadeBoard {
                         visible:root.gold || root.hit
                         anchors.horizontalCenter:parent.horizontalCenter
                         width:parent.width*.68; y:parent.height*.76+elevation
-                        elevation:Theme.reducedMotion ? 0 : Math.sin(effectLayer.t*Math.PI)*32
+                        elevation:Math.sin(effectLayer.t*Math.PI)*32
                     }
                     Repeater {
-                        model: root.hit && !Theme.reducedMotion ? 5 : 0
+                        model: root.hit ? 5 : 0
                         Rectangle {
                             required property int index
                             x: 17-(effectLayer.tx-effectLayer.sx)*.018*(index+1)
@@ -631,7 +691,7 @@ ArcadeBoard {
                             color: root.blast; opacity: .8-index*.13
                         }
                     }
-                    ArcadeToken.Coin { anchors.fill: parent; visible: root.gold; rotation: Theme.reducedMotion ? 0 : effectLayer.t*360 }
+                    ArcadeToken.Coin { anchors.fill: parent; visible: root.gold; rotation: effectLayer.t*360 }
                     SceneCanvas {
                         id: breath
                         anchors.fill:parent; visible:root.hit
@@ -668,11 +728,12 @@ ArcadeBoard {
                     }
                 }
                 Text {
+                    id: impact
                     objectName:"lootImpactHeart"
                     readonly property int displayLife: effectLayer.receiver?.displayLife ?? 0
                     readonly property bool reward: root.hit || root.gold
                     readonly property real showAt: reward ? root.arrival : 0
-                    readonly property real rise: Theme.reducedMotion ? 0 : 9*Math.max(0,root.progress-showAt)/(1-showAt)
+                    readonly property real rise: 9*Math.max(0,root.progress-showAt)/(1-showAt)
                     readonly property var seat: reward ? effectLayer.receiver : null
                     // A reward floats just inside the player's edge, clear of their portrait.
                     x: !seat ? (parent.width-width)/2 : table.sides ?
@@ -694,7 +755,9 @@ ArcadeBoard {
         }
         Flickable {
             id: rack
-            visible: (root.d.stage==="open" || root.refilling) && root.hand.length>0 && !!root.d.life?.[root.seat]
+            // Removing the hand while the last strike is in flight moves its target.
+            visible: (root.d.stage==="open" || root.refilling) && root.hand.length>0 &&
+                     (!!root.d.life?.[root.seat] || (root.hit && root.d.victim===root.seat))
             Layout.fillWidth: !root.lowLandscape; Layout.fillHeight: root.lowLandscape
             Layout.preferredWidth: root.lowLandscape ? Math.min(85,root.width*.2) : 0
             Layout.preferredHeight: root.lowLandscape ? 0 : Math.min(148,root.height*.26)
@@ -709,7 +772,7 @@ ArcadeBoard {
                 Repeater {
                     model: rack.visible ? root.hand.length : 0
                     ActionCard {
-                        width: root.lowLandscape ? rack.width-4 : Math.min((rack.width-12)/3,height*.76)
+                        width: root.lowLandscape ? rack.width-4 : Math.min((rack.width-12)/3,Math.max(96,height*.76))
                         height: root.lowLandscape ? Math.max(45,(rack.height-20)/3) : rack.height-10
                     }
                 }
@@ -725,13 +788,15 @@ ArcadeBoard {
         Flickable {
             id: deal
             anchors.fill: parent; clip: true
+            // A second row leaves no room for the explanation on short boards.
+            readonly property bool shortDeal: height<390 && width>=300
             contentHeight: stack.height+16
             boundsBehavior: Flickable.StopAtBounds
             onVisibleChanged: if (visible) contentY=0
             ScrollIndicator.vertical: ScrollIndicator {}
             Column {
                 id: stack
-                width: deal.width; spacing: 13
+                width: deal.width; spacing: deal.shortDeal ? 8 : 13
                 y: Math.max(8,(deal.height-height)/2)
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -762,14 +827,16 @@ ArcadeBoard {
                 Grid {
                     id: offer
                     anchors.horizontalCenter: parent.horizontalCenter
-                    columns: deal.width>deal.height*1.65 && deal.width>552 ? 6 : 3
-                    spacing: Math.min(14,deal.width*.024)
+                    columns: deal.shortDeal || (deal.width>deal.height*1.65 && deal.width>552) ? 6 : 3
+                    spacing: deal.shortDeal ? Math.min(6,(deal.width-6*44)/7) : Math.min(14,deal.width*.024)
+                    readonly property bool icons: edge<68
                     readonly property real edge: Math.floor(Math.min(169,
                         (deal.width-spacing*(columns+1))/columns,
-                        Math.max(76,(deal.height-150)/(columns===6 ? 1 : 2)/1.52)))
+                        Math.max(44,(deal.height-150)/(columns===6 ? 1 : 2)/1.52)))
                     Repeater {
                         model: draft.visible ? root.hand.length : 0
                         ActionCard {
+                            symbolOnly: offer.icons
                             width: offer.edge; height: Math.round(width*1.52)
                         }
                     }
@@ -780,7 +847,12 @@ ArcadeBoard {
                     width: parent.width-20; height: 40
                     horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                     wrapMode: Text.Wrap; fontSizeMode: Text.Fit; minimumPixelSize: 10
-                    text: root.explanation; font.pixelSize: Theme.fontSize(15); font.bold: true; color: "#ffedba"
+                    text: {
+                        const name=root.labels[root.hand[root.focusIndex]]
+                        if(!offer.icons || !name || !root.explanation || root.explanation.startsWith(name+" "))return root.explanation
+                        return name+" · "+root.explanation
+                    }
+                    font.pixelSize: Theme.fontSize(15); font.bold: true; color: "#ffedba"
                     style: Text.Outline; styleColor: "#191729"
                 }
             }

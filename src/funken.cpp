@@ -8,19 +8,12 @@ using Game = Arcade::Funken;
 using Tile = Game::Tile;
 constexpr int N = Game::width, cells = N * N;
 constexpr int dx[] = {0, 1, 0, -1}, dy[] = {-1, 0, 1, 0};
-constexpr int value[] = {1, 2, 3, 1, 3, 2, 2, 2, 1, 0};
 int indexOf(int x, int y) { return x < 0 || y < 0 || x >= N || y >= N ? -1 : y * N + x; }
 int adjacent(int cell, int d) { return indexOf(cell % N + dx[d], cell / N + dy[d]); }
 int rotated(int mask, int r) { return ((mask << r) | (mask >> (4-r))) & 15; }
 bool path(int terrain) { return terrain == 5 || terrain == 6; }
 int moveLimit(int n) { constexpr int limits[] = {48,48,72,72,95,96,119,120}; return limits[n-1]; }
 
-QVector<int> contracts(quint32 seed, int epoch) {
-    std::array<int,8> types{1,2,3,4,5,6,7,8};
-    QRandomGenerator rng(BotProfile::mix(seed ^ (quint32(epoch) * 0x9e3779b9u) ^ 0x4c79a2b1u));
-    for (int i=7;i>0;--i) std::swap(types[i],types[rng.bounded(i+1)]);
-    return {types[0],types[1],types[2]};
-}
 QVector<QPair<int,int>> hand(quint32 seed, int move) {
     std::array<int,9> types{0,1,2,3,4,5,6,7,8};
     QRandomGenerator rng(BotProfile::mix(seed ^ (quint32(move) * 0x85ebca6bu) ^ 0xb71e93d5u));
@@ -52,7 +45,7 @@ struct Site {
     }
 };
 struct District {
-    int size=1, open=0, streets=0;
+    int size=1, open=0;
     std::array<int,8> votes{};
     int owners() const {
         int mask=0,best=0;
@@ -62,9 +55,9 @@ struct District {
         }
         return mask;
     }
-    bool closed() const { return !open || streets>=2; }
+    bool closed() const { return !open; }
     int points(int terrain) const {
-        return terrain==Game::castle ? 0 : (value[terrain]+(closed() ? (size>=4?2:1) : 0))*size;
+        return terrain==Game::castle ? 0 : size*(closed() && !path(terrain) ? 2 : 1);
     }
 };
 
@@ -75,7 +68,8 @@ struct Map {
     std::array<int,cells> at;
     std::array<int,256> parent{};
     std::array<District,256> districts;
-    std::array<int,8> free,score{};
+    std::array<int,8> free,score{},pending{};
+    int total(int seat,bool final) const { return score[seat]+(final ? pending[seat] : 0); }
     int complete=0;
     bool valid=true;
     int root(int i) const {
@@ -143,11 +137,10 @@ struct Map {
         auto account=[&](int k,int type,int sign) {
             const auto& region=districts[k];
             const int owners=region.owners(),points=region.points(type);
-            for(int s=0;s<8;++s) if(owners&(1<<s))score[s]+=sign*points;
+            for(int s=0;s<8;++s) if(owners&(1<<s)) (region.closed()?score:pending)[s]+=sign*points;
         };
         for(int l=0;l<layers;++l) {
             parent[start+l]=start+l;
-            districts[start+l].streets=l && t.terrain==5;
             touched[count++]=start+l;
         }
         for(int d=0;d<4;++d) {
@@ -181,7 +174,7 @@ struct Map {
                 connections|=1<<d;
                 if(prev==dest) continue;
                 auto& into=districts[dest];
-                into.size+=from.size;into.open+=from.open;into.streets+=from.streets;
+                into.size+=from.size;into.open+=from.open;
                 for(int s=0;s<8;++s) into.votes[s]+=from.votes[s];
                 parent[prev]=dest;
             }
@@ -262,15 +255,6 @@ struct Map {
         }
         return best;
     }
-    int reward(const Tile& t,int i,const QVector<int>& goals,int claim=0) const {
-        int bonus=0;
-        for(int l=0;l<1+int(path(t.terrain));++l) {
-            const int contract=goals.indexOf(feature(t.terrain,l));
-            if(contract>=0 && (claim==l+1 || (districts[2*i+l].owners()&(1<<t.seat))))
-                bonus=std::max(bonus,contract==0?3:2);
-        }
-        return bonus;
-    }
 };
 QVector<Tile> readBoard(const QJsonArray& rows, int seats) {
     if (seats<1 || seats>8 || rows.size()<seats || rows.size()>128) return {};
@@ -294,7 +278,6 @@ QVector<Tile> readBoard(const QJsonArray& rows, int seats) {
 
 void Arcade::Funken::deal(Arcade& a) {
     board.clear(); moves=turn=0; limit=moveLimit(a.capacity);
-    earned.fill(0,a.capacity);
     // Smaller tables meet sooner. The seeded rotation and shuffle distribute the
     // few lattice differences between seats over matches.
     const QVector<QVector<QPoint>> sites{
@@ -329,10 +312,9 @@ bool Arcade::Funken::act(Arcade& a, int seat, const QJsonObject& in) {
     Tile tile{x,y,terrain,rotated(mask,rotation),seat};
     if(!result.add(board,board.size(),tile,in["guard"].toInt(-1),&options)) return false;
     tile.guard=options.guard;
-    earned[seat]+=result.reward(tile,board.size(),contracts(a.botSeed,moves/(3*a.capacity)));
     board.append(tile);
-    for(int s=0;s<a.capacity;++s) a.scores[s]=result.score[s]+earned[s];
     ++moves; turn=moves%a.capacity;
+    for(int s=0;s<a.capacity;++s) a.scores[s]=result.total(s,moves==limit);
     if (moves>=limit) { a.finished=true; a.winner=a.high(); }
     else {
         offer=hand(a.botSeed,moves);
@@ -357,7 +339,6 @@ bool Arcade::Funken::act(Arcade& a, int seat, const QJsonObject& in) {
 }
 bool Arcade::Funken::tick(Arcade& a) {
     if (a.finished || !a.bot(turn)) return false;
-    const auto goals=contracts(a.botSeed,moves/(3*a.capacity));
     const Map before(board);
     const auto profile=a.profile(turn);
     const bool finalMove=moves+a.capacity>=limit;
@@ -378,7 +359,7 @@ bool Arcade::Funken::tick(Arcade& a) {
                 // All guard choices share the same position and opposing scores.
                 int rival=0;
                 for(int s=0;s<a.capacity;++s) if(s!=turn)
-                    rival=std::max(rival,after.score[s]+(finalMove?earned[s]:-before.score[s]));
+                    rival=std::max(rival,after.total(s,true)-(finalMove?0:before.total(s,true)));
                 int position=-rival*4;
                 // Prefer growing a region already backed by our guards.
                 // A route has two independent regions, so evaluate both.
@@ -406,7 +387,7 @@ bool Arcade::Funken::tick(Arcade& a) {
                         extra=district.points(feature(terrain,guard-1));
                         if(!district.closed()) --stock;
                     }
-                    const int gain=extra+after.score[turn]-before.score[turn]+after.reward(tile,board.size(),goals,guard);
+                    const int gain=extra+after.total(turn,true)-before.total(turn,true);
                     int score=gain*12+position;
                     score+=(stock-before.free[turn])*(profile.style==BotProfile::Cautious?13:7);
                     if(!stock && before.free[turn] && !finalMove)
@@ -425,31 +406,26 @@ bool Arcade::Funken::tick(Arcade& a) {
     return act(a,turn,{{"op","place"},{"x",bestCell%N},{"y",bestCell/N},
                        {"kind",bestKind},{"rotation",bestRotation},{"guard",bestGuard}});
 }
-QJsonObject Arcade::Funken::view(const Arcade& a, int) const {
-    QJsonArray rows, cards, bonuses;
+QJsonObject Arcade::Funken::view(const Arcade&, int) const {
+    QJsonArray rows, cards;
     for(const auto& t:board) rows.append(QJsonArray{t.x,t.y,t.terrain,t.mask,t.seat,t.guard});
     for (auto [terrain,mask]:offer) cards.append(QJsonArray{terrain,mask});
-    for (int score : earned) bonuses.append(score);
-    const auto c=contracts(a.botSeed,moves/(3*a.capacity));
-    return {{"board",rows},{"offer",cards},{"moves",moves},{"limit",limit},{"turn",turn},
-            {"contracts",QJsonArray{c[0],c[1],c[2]}},{"bonuses",bonuses}};
+    return {{"board",rows},{"offer",cards},{"moves",moves},{"limit",limit},{"turn",turn}};
 }
 QJsonObject Arcade::Funken::preview(const QJsonObject& data,int seats,int x,int y,int kind,int rotation,int guard) {
     if (seats<1 || seats>8) return {};
-    const auto rows=data["board"].toArray(), cards=data["offer"].toArray(), goals=data["contracts"].toArray();
+    const auto rows=data["board"].toArray(), cards=data["offer"].toArray();
     const int turn=data["turn"].toInt(-1);
-    if (rows.size()<seats || rows.size()>128 || cards.size()!=3 || goals.size()!=3 || data["moves"].toInt()>=data["limit"].toInt()) return {};
+    if (rows.size()<seats || rows.size()>128 || cards.size()!=3 || data["moves"].toInt()>=data["limit"].toInt()) return {};
     auto board=readBoard(rows,seats);
     if (board.isEmpty()) return {};
     QVector<QPair<int,int>> offer;
-    QVector<int> contract;
     for (auto v:cards) {
         const auto r=v.toArray(); if (r.size()!=2) return {};
         int t=r[0].toInt(-1),m=r[1].toInt(-1);
         if (t<0 || t>=castle || m<0 || m>15 || (path(t) ? m==0 : m!=0)) return {};
         offer.append({t,m});
     }
-    for (auto v:goals) { const int t=v.toInt(-1); if(t<1 || t>8) return {}; contract.append(t); }
     if(turn<0 || turn>=seats || kind<0 || kind>=3 || rotation<0 || rotation>3) return {};
     Map after(board);
     const int before=after.score[turn], reserve=after.free[turn];
@@ -460,7 +436,27 @@ QJsonObject Arcade::Funken::preview(const QJsonObject& data,int seats,int x,int 
     const int i=board.size();
     board.append(tile);
     auto result=after.describe(board,i,options.guard==2 ? 1 : 0,seats);
-    result["points"]=after.score[turn]-before+after.reward(tile,i,contract);
+    // A guard only changes the unoccupied feature it is placed on.
+    // The last placement also settles all still open districts, exactly once.
+    const bool final=data["moves"].toInt()+1==data["limit"].toInt();
+    const int claimed=options.guard && (final || result["closed"].toBool()) ? result["region"].toInt() : 0;
+    const int base=after.total(turn,final)-before-claimed;
+    QJsonArray choices,deferred;
+    for(int g=0;g<=2;++g) {
+        if(g && !(options.allowed&g)) {
+            choices.append(QJsonValue::Null);
+            deferred.append(QJsonValue::Null);
+            continue;
+        }
+        const auto& region=after.districts[2*i+(g==2)];
+        const int extra=g ? region.points(feature(terrain,g-1)) : 0;
+        const bool due=final || region.closed();
+        choices.append(base+(due ? extra : 0));
+        deferred.append(due ? 0 : extra);
+    }
+    result["choices"]=choices;
+    result["deferred"]=deferred;
+    result["points"]=choices.at(options.guard);
     result["returned"]=after.free[turn]-reserve+int(options.guard!=0);
     result["allowed"]=options.allowed;
     result["guard"]=options.guard;
@@ -470,8 +466,11 @@ QJsonObject Arcade::Funken::map(const QJsonObject& data,int seats) {
     const auto board=readBoard(data["board"].toArray(),seats);
     const Map state(board);
     if(board.isEmpty() || !state.valid) return {};
-    QJsonArray rows,stock;
-    for(int s=0;s<seats;++s) stock.append(state.free[s]);
+    QJsonArray rows,stock,pending;
+    for(int s=0;s<seats;++s) {
+        stock.append(state.free[s]);
+        pending.append(state.pending[s]);
+    }
     for(int i=0;i<board.size();++i) {
         const auto& t=board[i];
         const auto& primary=state.districts[state.root(2*i)];
@@ -500,7 +499,7 @@ QJsonObject Arcade::Funken::map(const QJsonObject& data,int seats) {
             if(bits) options.append(QJsonArray{spot.cell,bits});
         }
     }
-    return {{"tiles",rows},{"free",stock},{"completed",state.complete},{"tip",hint},{"sites",options}};
+    return {{"tiles",rows},{"free",stock},{"pending",pending},{"completed",state.complete},{"tip",hint},{"sites",options}};
 }
 QJsonObject Arcade::Funken::inspect(const QJsonObject& data,int seats,int x,int y) {
     const auto board=readBoard(data["board"].toArray(),seats);
@@ -519,11 +518,10 @@ bool Arcade::Funken::valid(const QJsonObject& state) {
     const int seats=state["capacity"].toInt();
     const bool finished=state["phase"]=="finished" && state["reason"]=="";
     if (seats<1 || seats>8 || players.size()!=seats) return false;
-    const auto rows=data["board"].toArray(), cards=data["offer"].toArray(), goals=data["contracts"].toArray(),
-               bonuses=data["bonuses"].toArray();
+    const auto rows=data["board"].toArray(), cards=data["offer"].toArray();
     auto integer=[](QJsonValue v,int lo,int hi) {return v.isDouble() && v.toInt(lo-1)>=lo && v.toInt(lo-1)<=hi;};
     if (!integer(data["moves"],0,moveLimit(seats)) || data["limit"]!=moveLimit(seats) ||
-        !integer(data["turn"],0,seats-1) || cards.size()!=3 || goals.size()!=3 || bonuses.size()!=seats ||
+        !integer(data["turn"],0,seats-1) || cards.size()!=3 ||
         rows.size()!=seats+data["moves"].toInt() || data["turn"].toInt()!=data["moves"].toInt()%seats ||
         finished != (data["moves"].toInt()==moveLimit(seats))) return false;
     const auto board=readBoard(rows,seats);
@@ -542,15 +540,11 @@ bool Arcade::Funken::valid(const QJsonObject& state) {
         if(types.contains(t) || (path(t)?!m:m!=0)) return false;
         types.insert(t);
     }
-    types.clear();
-    for(auto v:goals) { if(!integer(v,1,8) || types.contains(v.toInt())) return false; types.insert(v.toInt()); }
     int highest=-1;
     QString winner;
     for(int s=0;s<seats;++s) {
-        const int placed=(data["moves"].toInt()+seats-1-s)/seats;
-        if(!integer(bonuses[s],0,3*placed) || bonuses[s]==1) return false;
         const auto player=players[s].toObject();
-        const int score=result.score[s]+bonuses[s].toInt();
+        const int score=result.total(s,finished);
         if(player["score"]!=score) return false;
         if(score>highest) { highest=score; winner=player["id"].toString(); }
         else if(score==highest) winner.clear();

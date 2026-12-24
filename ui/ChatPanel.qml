@@ -6,6 +6,7 @@ import QtQuick.Dialogs
 Item {
     id: root
     implicitHeight: chatLayout.implicitHeight
+    readonly property real composerHeight: inputStack.implicitHeight
     required property var network
     required property var voice
     property Component emptyContent: null
@@ -57,9 +58,13 @@ Item {
     property var screenShare: null
     readonly property bool sharingHere: screenShare && screenShare.active && screenShare.hostId === hostId
     readonly property bool canAttach: !audience && !chatContent.busy && !current.chatPending && !!current.chatReady
+    property bool atHome:false
+    signal joinToPlay()
     readonly property bool hasArcade: !!current.canStartArcade && arcadePicker.choices.length>0
     ArcadePicker {
         id: arcadePicker
+        needsVoice:root.atHome
+        onJoinRequested:root.joinToPlay()
         available: root.current.arcadeGames || []
         rules: root.network.arcadeRules
         language: root.voice.language
@@ -104,8 +109,8 @@ Item {
     onOfficeChanged: {
         if (!passage) return
         if (walkSource && office.host === walkSource && office.people?.[current.ownId]) walkOffice = office
-        if (office.chat || (office.portalResult === passage?.channel &&
-            ["rejected","denied","blocked","failed","cancelled","kicked"].includes(office.portalStatus))) passage = null
+        if (office.portalResult === passage?.channel &&
+            ["rejected","denied","blocked","failed","cancelled","kicked"].includes(office.portalStatus)) passage = null
         Qt.callLater(root.settlePassage)
     }
     Timer {
@@ -324,6 +329,7 @@ Item {
         updateHistory()
     }
     onHostIdChanged: {
+        arcadePicker.close()
         if (walkSource && hostId && hostId !== walkSource && hostId !== passage?.channel) passage = null
         switchDraft()
     }
@@ -369,10 +375,10 @@ Item {
             onScreenRequested:if(root.canShareHere)root.screenRequested()
             onViewerRequested:root.viewerRequested()
             onMemberRequested:(member,contextual)=>root.memberRequested(member,contextual)
-            canOpenArcade:root.hasArcade && root.canAttach
+            canOpenArcade:(root.hasArcade || root.atHome) && root.canAttach
             onArcadeRequested:game=>{
                 if(!canOpenArcade)return
-                if(game && arcadePicker.choices.includes(game))arcadePicker.invite(game)
+                if(!root.atHome && game && arcadePicker.choices.includes(game))arcadePicker.invite(game)
                 else arcadePicker.open()
             }
         }
@@ -727,25 +733,6 @@ Item {
                             visible: !root.remote && !!root.hostedChannel && root.sharingHere && root.screenShare.audioAvailable
                             checked: root.screenShare && root.screenShare.audioEnabled
                             onTriggered: root.screenShare.setAudioEnabled(checked)
-                        }
-                        MenuAction {
-                            objectName: "startArcade"
-                            glyph: "game"
-                            text: qsTranslate("ArcadeInfo", "Arcade")
-                            visible: root.hasArcade
-                            height: visible ? implicitHeight : 0
-                            enabled: root.canAttach
-                            onTriggered: arcadePicker.open()
-                        }
-                        MenuAction {
-                            glyph: "game"
-                            objectName: "startGame"
-                            enabled: root.canAttach
-                            visible: !!root.current.canStartGame && !arcadePicker.choices.includes("elements"); height: visible ? implicitHeight : 0
-                            text: qsTranslate("GameCard", "Elements")
-                            onTriggered: {
-                                root.network.gameAction("start", {id: "", round: 0})
-                            }
                         }
                         MenuAction { objectName: "chooseChatImage"; glyph: "image"; visible: !root.remote; enabled: root.canAttach; text: qsTr("Choose image..."); onTriggered: chooseImage.open() }
                         MenuAction { objectName: "pasteChatImage"; glyph: "paste"; visible: !root.remote; enabled: root.canAttach; text: qsTr("Paste image"); onTriggered: { root.attachmentHost = root.hostId; chatContent.pasteImage() } }

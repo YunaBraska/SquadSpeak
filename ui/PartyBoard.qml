@@ -7,12 +7,14 @@ import "ArcadeScenery.js" as Scenery
 
 ArcadeBoard {
     id: root
-    readonly property real speakerTop: paperFrame.y + paperFrame.parent.y
+    readonly property real speakerTop: boardLayout.y + (split ? speakerSpace.y : paperFrame.y)
     readonly property bool drawing: game.game==="draw"
     readonly property string mask: d.mask||""
     readonly property string maskKey: drawing ? mask : pane.network.wordGuessKey(mask)
     readonly property bool author: d.author===seat
     readonly property bool awaitingPicker: d.phase===0 && !author
+    // Keep the same paper and input alive when rotating or opening chat.
+    readonly property bool split: lowLandscape && width>=460 && d.phase!==0
     readonly property bool relay: game.mode==="relay"
     readonly property bool flip: game.mode==="flip"
     readonly property bool guess: d.phase===1 && !author && !d.correct && ((drawing && !relay)||d.turn===seat||!!d.helper)
@@ -23,75 +25,95 @@ ArcadeBoard {
     property var oldScores: []
     readonly property var points: (game.players||[]).map(p=>p.score||0)
     property var recipients: []
+    property int artistGain: 0
     onPointsChanged: {
         const gains=[]
         for(let i=0;i<points.length;++i) {
-            // The sketcher's assist is already shown beside their portrait.
             if(points[i]>oldScores[i] && i!==d.author)
                 gains.push({seat:i, gain:points[i]-oldScores[i]})
         }
-        oldScores=points
         if(gains.length){
-            // Adjacent snapshots may each contain one correct guess. Preserve the earlier
-            // winners until this round's short celebration ends.
-            recipients=awards.running && awardRound===d.round
-                ? recipients.filter(a=>!gains.some(b=>a.seat===b.seat)).concat(gains) : gains
+            // Each reader scores once per round. Keep the whole round even if
+            // the previous animation has finished before the next answer.
+            const sameRound=awardRound===d.round
+            artistGain=(sameRound ? artistGain : 0)+(points[d.author]-oldScores[d.author] || 0)
+            recipients=sameRound ? recipients.concat(gains) : gains
             awardRound=d.round
             awards.restart()
-            if(!Theme.reducedMotion && (!drawing || !relay))credit.launch()
-            cue("piece-core")
         }
+        oldScores=points
     }
     property int awardRound:-1
     readonly property bool creditVisible: awardRound===d.round && recipients.length>0 &&
-        (awards.running || d.phase===2)
+        (awards.running || d.phase===2 || winners.reading)
     Timer {id:awards;interval:2100}
-    Grid {
-        id: winners
-        parent: root.drawing ? payouts.contentItem : root
-        columns:Math.max(1,root.recipients.length)
+    ListView {
+        id:winners
+        objectName:"sketchAwards"
+        parent:root.drawing ? payouts : root
         visible:root.creditVisible
-        x:root.drawing ? 0 : (root.width-width)/2
+        width:root.drawing ? payouts.width : Math.min(236,paperFrame.width-10)
+        height:root.drawing ? Math.max(38,Math.min(44,payouts.height-2)) : 44
+        x:root.drawing ? 0 : boardLayout.x+paperFrame.x+(paperFrame.width-width)/2
         y:root.drawing ? (payouts.height-height)/2 : paperFrame.parent.y+paperFrame.y+paperFrame.height-height-8
-        z:30;spacing:2
-        Repeater {
-            model:winners.visible?root.recipients:[]
-            Rectangle {
-                id: award
-                required property var modelData
-                readonly property color side:Info.color(root.game.sides?.[modelData.seat]??modelData.seat)
-                radius:height/2;color:"#ef1e2939";border.color:side;border.width:2
-                width:root.drawing ? Math.min(185,Math.max(71,(payouts.width-4)/winners.columns-2)) : Math.min(230,(root.width-32)/winners.columns-2)
-                height:width>=153?43:29
-                ArcadeAvatar{pane:root.pane;seat:award.modelData?.seat ?? 0;width:parent.height-6;height:width;x:3;y:3}
-                Text{leftPadding:48;rightPadding:66;anchors.fill:parent;verticalAlignment:Text.AlignVCenter
-                    visible:parent.width>=153;text:root.game.players?.[award.modelData?.seat ?? 0]?.name||""
-                    textFormat:Text.PlainText;elide:Text.ElideRight;color:"white";font.bold:true}
-                Text {
-                    objectName:"partyGain_"+award.modelData.seat
-                    width:parent.width-parent.height-4; rightPadding:7
-                    anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter
-                    horizontalAlignment:Text.AlignRight;fontSizeMode:Text.HorizontalFit
-                    color:"#ffdc76";font.bold:true;font.pixelSize:14;minimumPixelSize:9
-                    text:"+"+award.modelData.gain+(parent.width>=99?" ★":"")
-                    Accessible.name:(root.game.players?.[award.modelData.seat]?.name||"")+" "+text
+        z:30; spacing:2; clip:true; orientation:ListView.Horizontal
+        model:visible ? root.recipients.length : 0
+        readonly property int perPage: Math.max(1,Math.min(count,Math.floor(width/170)))
+        interactive:count>perPage; activeFocusOnTab:interactive
+        property bool browsing:false
+        readonly property bool reading:activeFocus || browsing
+        onDragStarted:browsing=true
+        onVisibleChanged:if(!visible)browsing=false
+        boundsBehavior:Flickable.StopAtBounds; snapMode:ListView.SnapToItem
+        highlightMoveDuration:140
+        onCountChanged:if(count && !reading) currentIndex=count-1
+        onContentWidthChanged:if(count && !reading && width>0) positionViewAtEnd()
+        ScrollIndicator.horizontal:ScrollIndicator { active:winners.interactive }
+        delegate:Rectangle {
+            id: award
+            required property int index
+            readonly property var recipient: root.recipients[index]
+            readonly property int seat: recipient?.seat ?? 0
+            radius:height/2; color:"#ef1e2939"
+            border.color:Info.color(root.game.sides?.[seat]??seat); border.width:2
+            width:(winners.width+winners.spacing)/winners.perPage-winners.spacing
+            height:winners.height
+            readonly property bool compact: width<200
+            ArcadeAvatar {pane:root.pane; seat:award.seat; width:parent.height-6; height:width; x:3; y:3}
+            Text {
+                id:winnerName
+                objectName:"partyWinner_"+award.seat
+                x:parent.height+3; width:Math.max(0,(award.compact ? parent.width-12 : amount.x-3)-x)
+                y:(parent.height-height-(award.compact ? amount.height : 0))/2
+                text:root.game.players?.[award.seat]?.name||""
+                textFormat:Text.PlainText; elide:Text.ElideMiddle; color:"white"; font.bold:true
+                font.pixelSize:13; maximumLineCount:award.compact?1:2; wrapMode:Text.Wrap
+            }
+            Text {
+                id:amount
+                objectName:"partyGain_"+award.seat
+                x:award.compact ? winnerName.x : parent.width-width-star.width-16
+                y:award.compact ? winnerName.y+winnerName.height : (parent.height-height)/2
+                color:"#ffdc76"; font.bold:true; font.pixelSize:14
+                text:"+"+(award.recipient?.gain??0)
+                Accessible.name:winnerName.text+" "+text
+            }
+            Text {
+                id:star
+                objectName:"partyStar_"+award.seat
+                anchors.left:amount.right; anchors.leftMargin:6; anchors.verticalCenter:amount.verticalCenter
+                text:"★"; font.pixelSize:15; color:"#ffdc76"; Accessible.ignored:true
+                scale:1+.16*Math.sin(pop.value*Math.PI)
+                rotation:-22*(1-pop.value)
+                NumberAnimation {
+                    id:pop
+                    property real value:1
+                    target:pop; property:"value"; from:0; to:1; duration:480
+                    easing.type:Easing.OutCubic
                 }
-                ArcadeBurst {
-                    anchors.centerIn:parent;width:Math.min(105,parent.width);height:width
-                    Component.onCompleted: if(root.recipients.length===1)restart()
-                }
+                Component.onCompleted:if(award.index===root.recipients.length-1)pop.start()
             }
         }
-    }
-    SceneMotion.Handoff {
-        id: credit
-        readonly property var sketcher: roles.itemAt(0)
-        from:root.drawing ? payouts.mapToItem(root,payouts.width/2,payouts.height/2) :
-             resultMark.mapToItem(root,15,15)
-        to:root.drawing && sketcher ? sketcher.mapToItem(root,sketcher.height/2,sketcher.height/2) :
-           winners.mapToItem(root,winners.width/2,winners.height/2)
-        width:25;height:25;z:31
-        Text {anchors.centerIn:parent;text:"★";font.pixelSize:25;color:"#ffd878";style:Text.Outline;styleColor:"#654222"}
     }
     SceneMotion.Handoff {
         id: feather
@@ -102,10 +124,11 @@ ArcadeBoard {
         from:root.drawing ? paperFrame.mapToItem(root,paperFrame.width*.5,paperFrame.height*.2)
                           : owl.mapToItem(root,owl.width*.6,owl.height*.67)
         to:target?target.mapToItem(root,target.height/2,target.height/2):from
+        visible: running
         onRecipientChanged: if(recipient>=0 && root.visible && (root.drawing || owl.visible) && target) launch()
         SceneCanvas {
             anchors.fill:parent
-            rotation: Theme.reducedMotion ? 0 : -12+32*feather.progress+14*Math.sin(feather.progress*Math.PI*3)
+            rotation: -12+32*feather.progress+14*Math.sin(feather.progress*Math.PI*3)
             onPaint:{
                 const c=getContext("2d");c.reset()
                 c.fillStyle="#ffdda5"; c.strokeStyle="#81492a";c.lineWidth=1.5
@@ -120,8 +143,9 @@ ArcadeBoard {
     readonly property bool canPreview: visible && flip && !!d.other?.length && (!author || d.phase===2)
     onCanPreviewChanged: if (!canPreview) previewFrame=false
     Timer {
+        id: flipbook
         interval: 510; repeat:true
-        running: root.canPreview && !Theme.reducedMotion
+        running: root.canPreview
         onTriggered: root.previewFrame=!root.previewFrame
         onRunningChanged: if(!running) root.previewFrame=false
     }
@@ -148,8 +172,9 @@ ArcadeBoard {
         lastLetters=letters
         feedbackKind=d.effect||""
         feedbackSeat=d.mark??-1
-        feedbackMark=added || (feedbackKind==="correct" || feedbackKind==="relay" ? "✓" : "×")
-        cue(feedbackKind==="correct"?"piece-core":feedbackKind==="letter"?"game-move":"game-trap")
+        const rewarded=feedbackKind==="correct" || feedbackKind==="relay"
+        feedbackMark=added || (rewarded ? "✓" : "×")
+        cue(rewarded ? "piece-core" : feedbackKind==="letter" ? "game-move" : "game-trap")
         response.restart()
     }
     function addPoint(x,y,start) {
@@ -198,16 +223,19 @@ ArcadeBoard {
             GradientStop { position: 1; color: "#171426" }
         }
     }
-    ArcadeLandscape { scene:root.game.game; match:root.game.id || ""; z:-1 }
+    ArcadeLandscape { scene:root.game.game; match:root.game.id || ""; created:root.game.created || 0; z:-1 }
     // Keep names and scores legible over the moving corner decorations.
     Rectangle {
-        width:parent.width; height:paperFrame.y+boardLayout.y
+        width:parent.width; height:root.split ? parent.height : paperFrame.y+boardLayout.y
         color:"#cf1d1930"
     }
-    ColumnLayout {
+    GridLayout {
         id:boardLayout
-        anchors.fill: parent; anchors.margins: Math.min(14,root.width*.03); spacing: 6
+        anchors.fill: parent; anchors.margins: root.split ? 7 : Math.min(14,root.width*.03)
+        rowSpacing:root.split ? 4 : 6; columnSpacing:10
+        readonly property real controlsWidth:root.split ? Math.min(326,Math.floor(width*.46)) : width
         RowLayout {
+            Layout.row:0; Layout.column:0; Layout.fillWidth:true
             Text { text: (root.d.round||1)+"/"+(root.d.total||1); color: "#decaf6"; font.bold: true }
             Label {
                 objectName:"partyTeam"
@@ -223,14 +251,14 @@ ArcadeBoard {
             Item { Layout.fillWidth:true }
             ActionButton { hints:false
                 objectName: "previewSketchFrame"
-                visible: root.canPreview && Theme.reducedMotion
+                visible: root.canPreview
                 text: root.previewFrame ? "▨ 2/2" : "▧ 1/2"
                 Accessible.name: Info.variantName("flip") + " " + text
-                onClicked: root.previewFrame=!root.previewFrame
+                onClicked: { root.previewFrame=!root.previewFrame; flipbook.restart() }
             }
             Text {
                 objectName:"guessReward"
-                visible:root.d.phase===1; font.bold:true
+                visible:root.guess && !root.d.helper && !root.relay; font.bold:true
                 text:"+"+(root.d.value||0); color:"#ffda8b"
                 Accessible.name:qsTranslate("ArcadePane","Points")+" "+text
             }
@@ -241,12 +269,15 @@ ArcadeBoard {
                 Accessible.name:qsTranslate("ArcadePane","Time per round")+" "+text
             }
         }
-        RowLayout {
+        GridLayout {
             objectName:"partyFocus"
+            Layout.row:1; Layout.column:0
             visible:!root.awaitingPicker
+            readonly property bool stacked:root.split && !root.drawing && root.height>=204
+            columns:stacked ? 1 : 2
             readonly property int activeSeat: (root.d.phase===0 ? root.d.author : root.d.turn) ?? -1
             Layout.fillWidth:true
-            Layout.preferredHeight:Math.max(42,Math.min(64,root.height*.09))
+            Layout.preferredHeight:stacked ? 81 : Math.max(42,Math.min(64,root.height*.09))
             Layout.maximumHeight: Layout.preferredHeight
             Repeater {
                 id: roles
@@ -260,7 +291,7 @@ ArcadeBoard {
                         root.d.phase===1 && (root.drawing ? (index===0 || !root.d.correct) : index===1)
                     Layout.fillWidth: true; spacing: 6
                     ArcadeAvatar {
-                        pane: root.pane; seat: role.who; turnMarker:role.activeRole; showGain:root.drawing && role.index===0
+                        pane: root.pane; seat: role.who; turnMarker:role.activeRole
                         Layout.preferredWidth: Math.min(59,Math.max(34,root.height*.08)); Layout.preferredHeight:Layout.preferredWidth
                         Rectangle {
                             objectName:"drawingPen_"+role.who
@@ -274,48 +305,56 @@ ArcadeBoard {
                         visible:!role.index && !root.drawing; symbol:"arcade-relay"; color:role.activeRole ? "#fff0c4" : "#b8aac9"
                         width:16; height:16
                     }
-                    Label {
-                        Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText
-                        color: role.activeRole ? "#fff0c4" : "#b8aac9"; font.bold: role.activeRole
-                        text: (role.index ? "?  " : "")+(root.game.players?.[role.who]?.name||"")
-                        Accessible.name: role.activeRole ? Info.turnLabel(root.game.players,root.seat,role.who) : text
+                    ColumnLayout {
+                        Layout.fillWidth:true; Layout.minimumWidth:0; spacing:0
+                        Label {
+                            Layout.fillWidth:true; elide:Text.ElideMiddle; textFormat:Text.PlainText
+                            color:role.activeRole ? "#fff0c4" : "#b8aac9"; font.bold:role.activeRole
+                            text:(role.index ? "?  " : "")+(root.game.players?.[role.who]?.name||"")
+                            Accessible.name:role.activeRole ? Info.turnLabel(root.game.players,root.seat,role.who) : text
+                        }
+                        Text {
+                            visible:root.drawing && !role.index && root.creditVisible && root.artistGain>0
+                            objectName:visible ? "partyGain_"+role.who : ""
+                            text:"+"+root.artistGain; color:"#ffdc76"; font.bold:true
+                            Accessible.name:(root.game.players?.[role.who]?.name||"")+" "+text
+                        }
                     }
                 }
             }
             // The score strip takes the place of the second portrait. The
             // drawing stays at the same size even as correct guesses arrive.
-            Flickable {
+            Item {
                 id:payouts
-                objectName:"sketchAwards"
                 visible:root.drawing && root.creditVisible
-                Layout.preferredWidth:root.width*.57;Layout.fillHeight:true
-                contentWidth:winners.width;contentHeight:height
-                clip:true;boundsBehavior:Flickable.StopAtBounds
-                onContentWidthChanged:if(visible)contentX=Math.max(0,contentWidth-width)
+                Layout.preferredWidth:Math.min(720,boardLayout.controlsWidth*.57); Layout.fillHeight:true
             }
         }
         Label {
             objectName: "partyInstruction"
+            Layout.row:2; Layout.column:0
             Layout.fillWidth: true; visible: root.d.phase===1 && root.drawing && (root.author || !!root.d.correct)
             color: "#ffdb8d"; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
             textFormat: Text.PlainText; maximumLineCount: 2; elide: Text.ElideRight
-            text: root.author ? "✎  "+root.d.mask : "✓"
+            text: root.author ? root.mask : "✓"
         }
         Rectangle {
+            Layout.row:3; Layout.column:0
             Layout.fillWidth: true; Layout.preferredHeight: 6; radius: 3; color: "#514564"; visible: root.d.phase===1
             Rectangle {
                 objectName: "partyTimeFill"
                 height: 6; radius: 3; color: root.d.seconds<10?"#ff8b79":"#80e2b9"
                 width: root.game.duration ? parent.width*(root.d.seconds||0)/root.game.duration : 0
-                Behavior on width { NumberAnimation { duration: Theme.reducedMotion ? 0 : 260 } }
+                Behavior on width { NumberAnimation { duration: 260 } }
             }
         }
         Row {
             id:hint
+            Layout.row:4; Layout.column:0
             visible:root.drawing && root.d.phase===1 && !root.author
             Layout.alignment:Qt.AlignHCenter
             readonly property var letters:visible ? Array.from(root.d.mask||"") : []
-            readonly property real cell:Math.min(24,(root.width-32)/Math.max(1,letters.length))
+            readonly property real cell:Math.min(24,boardLayout.controlsWidth/Math.max(1,letters.length))
             Repeater {
                 model:hint.letters.length
                 Text {
@@ -331,14 +370,26 @@ ArcadeBoard {
                     text:concealed?"▢":letter; textFormat:Text.PlainText
                     color:reveal.running ? "#7affe4" : "#fff2cc"
                     font.underline:reveal.running; font.pixelSize:Math.min(23,width); font.bold:true
-                    scale:reveal.running && !Theme.reducedMotion ? 1.15 : 1
+                    scale:reveal.running ? 1.15 : 1
                     Behavior on scale { NumberAnimation { duration:145 } }
                 }
             }
         }
+        Item {
+            id:speakerSpace
+            visible:root.split
+            Layout.row:5; Layout.column:0; Layout.fillHeight:true
+            // The speaker overlay adds a 4 px inset before its 34 px avatars.
+            Layout.minimumHeight: root.height>=204 ? 38 : 0
+        }
         Rectangle {
             id: paperFrame
             objectName:"partySurface"
+            Layout.row:root.split ? 0 : 5; Layout.column:root.split ? 1 : 0
+            Layout.rowSpan:root.split ? 8 : 1
+            // A new name or award must not move the paper under the artist's pen.
+            Layout.minimumWidth:root.split ? boardLayout.width-boardLayout.controlsWidth-boardLayout.columnSpacing : 0
+            Layout.maximumWidth:root.split ? Layout.minimumWidth : Number.POSITIVE_INFINITY
             Layout.fillWidth: true; Layout.fillHeight: true
             color: root.drawing ? "#302944" : "transparent"
             clip: true
@@ -369,8 +420,8 @@ ArcadeBoard {
                     visible:root.d.phase===2
                     width:Math.min(answerText.implicitWidth+24,parent.width-8);height:Math.min(40,parent.height*.3)
                     radius:7;color:"#eb242339"
-                    opacity: visible && (Theme.reducedMotion || !inkHold.running) ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration:Theme.reducedMotion?0:180 } }
+                    opacity: visible && (!inkHold.running) ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration:180 } }
                     onVisibleChanged:if(visible)inkHold.restart()
                     Timer {id:inkHold;interval:340}
                     Text {
@@ -429,7 +480,7 @@ ArcadeBoard {
                 animated: visible && root.pane.animatedAvatars
                 animationTime: animated ? root.pane.animationTime : 0
                 width: Math.min(166, parent.width*.43, Math.max(0,wordGlyphs.y-26)); height: width
-                visible: wordGlyphs.visible && width>=56
+                visible: wordGlyphs.visible && width>=(root.split ? 42 : 56)
                 anchors.horizontalCenter: parent.horizontalCenter
                 sleeping: resultMark.visible && resultMark.kind==="miss"
                 readonly property real lift: animated && resultMark.visible ? Math.sin(Math.PI*resultMark.opacity) : 0
@@ -460,6 +511,7 @@ ArcadeBoard {
                     }
                 }
                 ArcadeBurst {
+                    z:-1
                     anchors.fill: parent; anchors.margins: -parent.width*.33
                     visible: resultMark.visible && resultMark.kind==="correct"
                     progress: 1-resultMark.opacity
@@ -477,8 +529,9 @@ ArcadeBoard {
                 readonly property int glyphWidth:Math.max(14,Math.min(43,Math.floor(paperFrame.width*.90/Math.max(1,letterCount))))
                 visible:!root.drawing && root.d.phase!==0
                 width:Math.min(parent.width*.94,Math.max(glyphWidth,letterCount*glyphWidth))
-                anchors.centerIn:parent
-                anchors.verticalCenterOffset:parent.height>=260 ? parent.height*.115 : 0
+                anchors.horizontalCenter:parent.horizontalCenter
+                y:Math.max(0,Math.min(parent.height*(parent.height>=260 ? .615 : .5)-height/2,
+                                      attempts.y-height-6))
                 Repeater {
                     model:wordGlyphs.letterCount
                     Item {
@@ -486,11 +539,11 @@ ArcadeBoard {
                         required property int index
                         readonly property string character: wordGlyphs.letters[index]||""
                         width:wordGlyphs.glyphWidth
-                        height:Math.min(66,Math.max(29,wordGlyphs.glyphWidth*1.35))
+                        height:Math.min(Math.max(19,attempts.y-7),Math.max(29,wordGlyphs.glyphWidth*1.35))
                         // Lift the whole key from its seat in reading order.
                         // Leave the text legible even at the crest of the motion.
                         readonly property real bounce: {
-                            if(!visible || !resultMark.visible || Theme.reducedMotion || character===" " || character==="_")return 0
+                            if(!visible || !resultMark.visible || character===" " || character==="_")return 0
                             if(resultMark.kind==="letter" && revealed)return Math.sin(Math.PI*(1-resultMark.opacity))
                             if(resultMark.kind!=="correct")return 0
                             const delay=.55*index/wordGlyphs.letterCount
@@ -525,11 +578,11 @@ ArcadeBoard {
                             sourceComponent:SceneMotion.Handoff {
                                 objectName:"letterPath_"+letter.index
                                 parent:paperFrame;z:6;duration:440;lift:10
-                                from:Qt.point(resultMark.x+15,resultMark.y+15)
+                                from:Qt.point(resultMark.x+resultMark.height/2,resultMark.y+resultMark.height/2)
                                 to:Qt.point(wordGlyphs.x+letter.x+letter.width/2,wordGlyphs.y+letter.y+letter.height/2)
                                 width:26;height:width
                                 Component.onCompleted:launch()
-                                opacity:Theme.reducedMotion ? 0 : Math.min(1,(1-progress)*5)
+                                opacity:Math.min(1,(1-progress)*5)
                                 Rectangle {
                                     anchors.fill:parent;radius:6;color:"#ffdb8d";border.color:"#aa7131"
                                     Text { anchors.centerIn:parent;font.bold:true;color:"#473125";text:letter.character }
@@ -541,7 +594,7 @@ ArcadeBoard {
                             objectName: "revealedLetter_"+letter.index
                             text:letter.character==="_" || letter.character===" " ? "" : letter.character
                             scale:1+.12*letter.bounce
-                            font.bold:true;font.pixelSize:Math.min(39,wordGlyphs.glyphWidth*.91)
+                            font.bold:true;font.pixelSize:Math.min(39,wordGlyphs.glyphWidth*.91,letter.height*.72)
                             color:root.d.phase===2 ? "#396948" : "#423454"
                             textFormat:Text.PlainText
                         }
@@ -554,25 +607,36 @@ ArcadeBoard {
                     }
                 }
             }
-            Column {
+            GridLayout {
+                id:attempts
+                objectName:"wordAttempts"
                 visible:!root.drawing && root.d.phase!==0
-                anchors.horizontalCenter:parent.horizontalCenter;anchors.bottom:parent.bottom;anchors.bottomMargin:12
-                spacing:3
+                // Leave one strip for hearts, guesses and the sender when the
+                // paper is too short for the sender above the tallest letters.
+                readonly property bool compact: visible && paperFrame.height<184
+                columns:compact ? 3 : 1
+                width:parent.width-(compact ? 112 : 12)
+                anchors.horizontalCenter:parent.horizontalCenter;anchors.bottom:parent.bottom;anchors.bottomMargin:compact ? 5 : 12
+                rowSpacing:3;columnSpacing:6
                 opacity: winners.visible ? 0 : 1
                 Text {
-                    anchors.horizontalCenter:parent.horizontalCenter
+                    Layout.alignment:Qt.AlignHCenter
                     text:"♥".repeat(Math.max(0,6-(root.d.mistakes||0)))+"♡".repeat(Math.min(6,root.d.mistakes||0))
-                    color:"#a34a4e";font.pixelSize:Math.min(19,root.width*.044)
+                    color:"#a34a4e";font.pixelSize:Math.min(attempts.compact ? 14 : 19,root.width*.044)
                 }
                 Text {
-                    anchors.horizontalCenter:parent.horizontalCenter
+                    Layout.fillWidth:true;Layout.minimumWidth:0
                     text:(root.d.guessed||"").split(" ").join(" · ")
+                    visible:text.length>0; elide:Text.ElideLeft
+                    horizontalAlignment:Text.AlignHCenter; fontSizeMode:Text.HorizontalFit; minimumPixelSize:10
                     color:"#665173";font.bold:true;font.pixelSize:15
                     textFormat:Text.PlainText
                 }
                 Text {
-                    anchors.horizontalCenter:parent.horizontalCenter
+                    Layout.fillWidth:true;Layout.minimumWidth:0
                     text:(root.d.hints||[]).join(" · ");visible:text.length>0
+                    horizontalAlignment:Text.AlignHCenter
+                    fontSizeMode:Text.HorizontalFit; minimumPixelSize:10; elide:Text.ElideRight
                     color:"#65522e";font.pixelSize:14;textFormat:Text.PlainText
                 }
             }
@@ -584,7 +648,7 @@ ArcadeBoard {
                 sourceComponent: Item {
                     property real spread:0
                     NumberAnimation on spread {
-                        from:0;to:1;duration:Theme.reducedMotion ? 0 : 440
+                        from:0;to:1;duration:440
                         easing.type:Easing.OutCubic
                     }
                     ArcadeAvatar {
@@ -683,13 +747,13 @@ ArcadeBoard {
                 }
             }
             Repeater {
-                model:resultMark.visible && resultMark.kind==="miss" && !root.drawing && !Theme.reducedMotion ? 5 : 0
+                model:resultMark.visible && resultMark.kind==="miss" && !root.drawing ? 5 : 0
                 Rectangle {
                     required property int index
                     width:index===0 ? 11 : 3+index; height:width; radius:width/2;color:"#af4635"
                     opacity:resultMark.opacity*.7
                     x:resultMark.x-14-Math.abs(Math.sin(index*3.86))*18
-                    y:resultMark.y+15+Math.cos(index*3.86)*10+(Theme.reducedMotion ? 0 : (1-resultMark.opacity)*12)
+                    y:resultMark.y+15+Math.cos(index*3.86)*10+((1-resultMark.opacity)*12)
                 }
             }
             Row {
@@ -697,17 +761,18 @@ ArcadeBoard {
                 objectName:"partyFeedback"
                 readonly property string kind:root.feedbackKind
                 readonly property int who:root.feedbackSeat
-                anchors.top:parent.top;anchors.right:parent.right;anchors.margins:9
+                anchors.right:parent.right;anchors.rightMargin:attempts.compact ? 4 : 9
+                y: attempts.compact ? parent.height-height-3 : 9
                 spacing:5
                 visible:opacity>0 && root.feedbackSeat>=0
                 opacity:0;z:8
                 ArcadeAvatar {
                     pane:root.pane;seat:Math.max(0,root.feedbackSeat)
-                    width:30;height:width
+                    width:attempts.compact ? 22 : 30;height:width
                 }
                 Text {
                     anchors.verticalCenter:parent.verticalCenter
-                    text:root.feedbackMark; font.bold:true;font.pixelSize:24
+                    text:root.feedbackMark; font.bold:true;font.pixelSize:attempts.compact ? 17 : 24
                     font.strikeout:root.feedbackKind==="miss" && text!=="×"
                     color:root.feedbackKind==="miss" ? "#bc4d43" : "#397953"
                     style:Text.Outline;styleColor:root.drawing ? "#fff1c8" : "#fff3d8"
@@ -718,6 +783,7 @@ ArcadeBoard {
             }
         }
         RowLayout {
+            Layout.row:6; Layout.column:0
             visible: root.guess; Layout.fillWidth:true
             Text {
                 visible:!!root.d.helper
@@ -758,6 +824,7 @@ ArcadeBoard {
             }
         }
         RowLayout {
+            Layout.row:7; Layout.column:0
             visible: root.drawing && root.author && root.d.phase===1
             ActionButton { hints:false
                 objectName: "swapSketchFrame"

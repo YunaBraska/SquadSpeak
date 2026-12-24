@@ -886,10 +886,6 @@
             <translation>Ξεμπλοκάρισμα συσκευής</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Αποθήκευση ονόματος</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Ρυθμίσεις</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Όλο το δωμάτιο</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Γραφείο</translation>
+            <source>Paste invitation</source>
+            <translation>Επικόλληση πρόσκλησης</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Υπολογιστής</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Βάλε πυρήνα</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Βάλε παγίδα</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Παιχνίδι εναντίον του υπολογιστή;</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Κτίρια</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Πλοία που βυθίστηκαν</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Ασίστ με σόναρ</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Περιοχές</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Ζωές</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Μαγνήτης</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Μήκος</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Κινήσεις</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Έναρξη κύματος</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Καταιγίδα</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Πρότεινε στον επόμενο τυφλή ανταλλαγή καρτών.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Μέτρα τις παγίδες ακριβώς δεξιά και αριστερά.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Μέτρησε τις παγίδες στα δύο φωτισμένα σεντούκια.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Ταίριαξε τις εξόδους. Ολοκλήρωσε διαδρομές ή περικύκλωσε περιοχές για να πάρεις πίσω τους φύλακες.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Πόντους παίρνει όποιος έχει τους περισσότερους φρουρούς. Σε ισοπαλία κάθε πρώτος παίρνει όλους τους πόντους.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Διαδραστικά έπιπλα</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Τραπέζια</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Καθίσματα</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Παράθυρα</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Πολυμέσα</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Φωτισμός</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Είδη σπιτιού</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Διακοσμητικά</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Επανάληψη</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Ελεύθερο</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Στο τέλος του παιχνιδιού</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Φρουροί μόνο σε νέα πλακίδια</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Κατειλημμένη περιοχή</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Όλοι οι φρουροί σε χρήση</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Δρόμος</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Ποτάμι</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Χωριό</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Αγρός</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Ανοιχτές πλευρές</translation>
         </message>
     </context>
 </TS>

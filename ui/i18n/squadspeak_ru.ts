@@ -886,10 +886,6 @@
             <translation>Разблокировать</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Сохранить имя</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Настройки</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Весь комната</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Офис</translation>
+            <source>Paste invitation</source>
+            <translation>Вставить приглашение</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Компьютер</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Размести ядро</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Поставь ловушку</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Сыграть против компьютера?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Здания</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Потопленные корабли</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Помощь сонаром</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Области</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Жизни</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Магнит</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Длина</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Ходы</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Начать волну</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Буря</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Предложи следующему игроку обмен картами вслепую.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Узнай число ловушек сразу слева и справа.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Подсчитай ловушки в двух подсвеченных сундуках.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Совмещай выходы. Заверши пути или окружи земли, чтобы вернуть стражей.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Очки получает игрок с большинством стражей. При равенстве каждый лидер получает все очки.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Интерактивная мебель</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Столы</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Мебель для сидения</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Окна</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Медиа</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Освещение</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Бытовые предметы</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Украшения</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Повторить</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Свободно</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>В конце игры</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Стражи только на новых плитках</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Область занята</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Все стражи заняты</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Дорога</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Река</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Деревня</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Поле</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Открытые края</translation>
         </message>
     </context>
 </TS>

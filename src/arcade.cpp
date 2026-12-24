@@ -12,7 +12,7 @@ const QList<Arcade::Title>& Arcade::titles() {
         {"neon","Neon",1,{120,180,240},{"core","escort","control","rescue"}},
         {"elements","Elements"}, {"relic","Relic"},
         {"word","Party",1,{60,90,120},{"hints"}}, {"draw","Party",1,{30,45,60},{"relay","flip"}},
-        {"storm","Storm"}, {"echo","Echo",1,{},{"radio"}}, {"frontier","Frontier"}, {"funken","Funken"}, {"convoy","Convoy"}
+        {"storm","Storm"}, {"echo","Echo",1,{},{"radio"}}, {"frontier","Frontier",2}, {"funken","Funken",2}, {"convoy","Convoy"}
     };
     return all;
 }
@@ -82,12 +82,19 @@ bool Arcade::arrangeSeats(int seats, int groupCount) {
 }
 
 void Arcade::launch(int people, quint32 seed) {
+    QVector<bool> computers(capacity,false);
+    for (int i=std::max(0,people);i<capacity;++i) computers[i]=true;
+    launch(computers,seed);
+}
+
+void Arcade::launch(const QVector<bool>& computers, quint32 seed) {
     substitutes.clear();
-    humans = people;
+    computerSeats = computers;
+    humans = int(computers.count(false));
     botSeed = seed;
     random = QRandomGenerator(seed);
     scores.fill(0, capacity);
-    if (game == "forest") board.emplace<ForestDefense>().start(seed, capacity, teams, humans);
+    if (game == "forest") board.emplace<ForestDefense>().start(seed, capacity, teams, computers);
     if (game == "frontier") board.emplace<Frontier>().setup(*this);
     if (game == "storm") board.emplace<Storm>().setup(*this);
     if (game == "echo") board.emplace<EchoExpedition>().setup(*this);
@@ -165,7 +172,7 @@ bool Arcade::tick() {
 }
 
 QJsonObject Arcade::view(int seat) const {
-    if (seat < 0 || seat >= humans) return {};
+    if (computerSeats.value(seat,true)) return {};
     return std::visit(
         [&](const auto& b) -> QJsonObject {
             using T = std::decay_t<decltype(b)>;
@@ -251,6 +258,8 @@ bool Arcade::valid(const QJsonObject& state) {
     }
     if (game == "cloud") {
         if (data.contains("breach") && (data["fighting"].toBool() || !integer(data["breach"],1,3))) return false;
+        if (data.contains("scorers") && (data["fighting"].toBool() ||
+            !list("scorers",1,4) || !ints(data["scorers"].toArray(),0,5))) return false;
         if (data.contains("duels") && (data["fighting"].toBool() ||
             !list("duels",2,2) || !ints(data["duels"].toArray(),-1,17))) return false;
         // The two six-bit slots remain valid for a lethal contact on this tick.
@@ -282,7 +291,7 @@ bool Arcade::valid(const QJsonObject& state) {
             if (row.size() != 9 || !integer(row[6],0,5) || !integer(row[7],0,3) || !integer(row[8],0,3) ||
                 !integer(row[0], 0, 1000) || !integer(row[1], 0, 580) ||
                 !integer(row[2], -1, n - 1) || !integer(row[3], 0, 99) || !row[4].isArray() || !row[5].isArray() ||
-                row[4].toArray().size() > 3 || row[5].toArray().size() > hi || !ints(row[4].toArray(), 0, hi) ||
+                row[4].toArray().size() > Islands::routeLimit || row[5].toArray().size() > hi || !ints(row[4].toArray(), 0, hi) ||
                 !ints(row[5].toArray(), 0, hi))
                 return false;
         }
@@ -305,6 +314,7 @@ bool Arcade::valid(const QJsonObject& state) {
         for (auto k : {"merchant","briber","ghost"})
             if (data.contains(k) && !integer(data[k],0,n-1)) return false;
         if (data.contains("ghost") && life[data["ghost"].toInt()] != 0) return false;
+        if (data.contains("tradeBlocked") && !data["tradeBlocked"].isBool()) return false;
         if (data.contains("whisper") && (!data.contains("ghost") || !integer(data["whisper"],0,size-1))) return false;
         if (data.contains("compass") && (!integer(data["compass"],-1,2) || data["compass"]==0)) return false;
         const auto lamp = data["lantern"].toArray();
@@ -385,6 +395,7 @@ bool Arcade::valid(const QJsonObject& state) {
         if (mode == "baton") {
             const auto t = data["token"].toArray();
             if (t.size()!=3 || !integer(t[0],0,w-1) || !integer(t[1],0,h-1) || !integer(t[2],-1,n-1)) return false;
+            if (data.contains("grip") && !integer(data["grip"],0,t[2].toInt()<0 ? 0 : Trail::handoffTicks/5)) return false;
         }
         if (mode == "shed" || mode == "symbiosis") {
             if (!rows("abilities",n,n,3)) return false;

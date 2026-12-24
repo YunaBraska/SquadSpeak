@@ -18,7 +18,7 @@ Button {
     padding: 0
     transform: Translate {
         y: card.down ? 1 : card.marked ? -5 : 0
-        Behavior on y { NumberAnimation { duration: Theme.reducedMotion ? 0 : 140 } }
+        Behavior on y { NumberAnimation { duration: 140 } }
     }
     background: CardFrame {
         marked: card.marked; lit: card.lit; down: card.down; ink: card.ink

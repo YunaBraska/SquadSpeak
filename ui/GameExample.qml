@@ -53,7 +53,7 @@ ColumnLayout {
                 const pieces=[["water",28,31,44],["relic",46,15,23],["water",28,90,44]]
                 if (example.capacity>2)
                     pieces.push(["water",222,62,47],["relic",240,44,25],["water",303,62,47],["receive",267,94,46])
-                else pieces.push(["relic",213,58,51],["frost",302,58,62])
+                else pieces.push(["relic",213,58,51],["home",302,54,49])
                 return pieces
             }
             case "word": case "draw": return [[1,288,64,73]]
@@ -208,15 +208,17 @@ ColumnLayout {
                         break
                     }
                     if(variant==="baton") {
-                        snake([15,46,36,49,53,64,69,76,88,75,105,66,116,53],"#249790",mint)
-                        snake([225,66,242,76,265,76,283,66,300,51,317,49],"#8156b2","#e9acff")
-                        arrow(139,55,202,gold)
+                        snake([16,46,34,53,50,59,68,56,85,44],"#249790",mint)
+                        snake([326,56,309,62,291,60,273,51,256,43],"#8156b2","#e9acff")
+                        arrow(140,46,198,gold)
+                        badge(75,93,88,"1 s   +1",gold)
+                        badge(169,93,65,(2.5).toLocaleString(Qt.locale(),"f",1)+" s",paper)
                         if(seats>3) {
-                            for(const [x,y] of [[116,53],[317,49]]) {
+                            for(const [x,y] of [[85,44],[256,43]]) {
                                 c.beginPath();c.arc(x,y,20,0,Math.PI*2);c.strokeStyle=gold;c.lineWidth=2;c.stroke()
                             }
-                            badge(173,92,52,"+3",gold)
-                        } else badge(173,92,99,"1 s   +1",gold)
+                            badge(262,93,52,"+3",gold)
+                        }
                         break
                     }
                     if(variant==="symbiosis") {
@@ -289,13 +291,19 @@ ColumnLayout {
                 }
             }
         }
-        Glyph {
+        ArcadeToken.RelayMark {
+            objectName:"relayGrace"
+            visible:example.gameId==="trail" && example.variant==="baton"
+            remaining:visible ? 5 : 0
+            x:scene.width*.343-width/2; y:scene.height*.377-height/2
+            width:Math.max(20,scene.width*.088); height:width
+        }
+        ArcadeToken.RelayMark {
             objectName:"relayPass"
             visible:example.gameId==="trail" && example.variant==="baton"
-            x:scene.width*.5-width/2; y:scene.height*.21-height/2
+            x:scene.width*.655-width/2; y:scene.height*.377-height/2
             width:Math.max(20,scene.width*.088); height:width
-            symbol:"arcade-baton";color:"#ffda71"
-            description:Info.variantName("baton","trail")
+            remaining:0
         }
         Repeater {
             model:scene.objects
@@ -306,7 +314,8 @@ ColumnLayout {
                 width:scene.width*modelData[3]/340; height:width
                 x:scene.width*modelData[1]/340-width/2; y:scene.height*modelData[2]/120-height/2
                 sourceComponent: example.gameId==="trail" ? (typeof code==="number" ? pickup : trailMark) : example.gameId==="islands" ? harbour :
-                                 typeof code==="number" ? figure : code==="water" ? waterPiece : token
+                                 typeof code==="number" ? figure : code==="water" ? waterPiece : code==="home" ? home : token
+                Component { id:home; Glyph { symbol:"home"; color: Info.color(0) } }
                 Component { id:pickup; ArcadeToken.Pickup { kind:sample.code } }
                 Component { id:trailMark; ArcadeToken.TrailMark { prize:sample.code==="star"; own:false; ink:"#ff9484" } }
                 Component {

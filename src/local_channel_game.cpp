@@ -320,6 +320,7 @@ QVariantMap LocalChannel::arcadeRules() const {
                 entry.insert("terrainAttack",Arcade::Storm::terrainAttack);
             }
             if (game == "funken") entry.insert("width", Arcade::Funken::width);
+            if (game == "islands") entry.insert("routeLimit", Arcade::Islands::routeLimit);
             if (game == "frontier") entry.insert("costs", Frontier::rules().toVariantMap());
             if (game == "forest") entry.insert("costs", ForestDefense::towerCosts().toVariantMap());
             all.insert(game,entry);
@@ -413,6 +414,23 @@ bool LocalChannel::gameAction(const QString& action, const QVariantMap& selectio
             if (view["id"] != command["id"] || !view["arcade"].toBool() || view["phase"] != "playing" ||
                 view["game"] == "neon" || view["game"] == "trail" || view["game"] == "elements") continue;
             if (view["round"] != command["round"]) return false;
+            // Until the host replies a repeated tap addresses the same visible
+            // lane. Reserve slots for outstanding orders on this harbour only.
+            if (view["game"] == "islands" && op == "route") {
+                const auto input = command["input"].toObject();
+                const int from = input["from"].toInt(-1);
+                const auto ports = view["data"].toObject()["ports"].toArray();
+                if (from < 0 || from >= ports.size()) return false;
+                const auto routes = ports.at(from).toArray().at(4).toArray();
+                auto count = routes.size();
+                for (const auto& pending : std::as_const(c->plays)) {
+                    const auto order = pending["input"].toObject();
+                    if (order["from"] != input["from"]) continue;
+                    if (order["to"] == input["to"]) return true;
+                    count += routes.contains(order["to"]) ? -1 : 1;
+                }
+                if (count >= Arcade::Islands::routeLimit && !routes.contains(input["to"])) return false;
+            }
             // Keep the command awaiting its receipt immutable. Never cross an undo,
             // page flip or any other operation when combining unsent input.
             if (c->plays.size() > 1) {

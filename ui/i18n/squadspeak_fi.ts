@@ -886,10 +886,6 @@
             <translation>Avaa esto</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Tallenna nimi</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Asetukset</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Koko huone</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Toimisto</translation>
+            <source>Paste invitation</source>
+            <translation>Liitä kutsu</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Tietokone</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Aseta ydin</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Aseta ansa</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Pelataanko tietokonetta vastaan?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Rakennukset</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Upotetut alukset</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Kaikuluotainavustukset</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Alueet</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Elämät</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Magneetti</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Pisin</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Siirrot</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Aloita aalto</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Myrsky</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Tarjoa seuraavalle sokkona tehtävää kortinvaihtoa.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Laske ansat heti vasemmalla ja oikealla.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Laske kahden valaistun arkun ansat.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Yhdistä sopivat päät. Viimeistele reitit tai ympäröi maa-alueet saadaksesi vartijat takaisin.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Eniten vartijoita kerännyt saa pisteet. Tasatilanteessa kaikki kärjessä olevat saavat täydet pisteet.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Toiminnalliset kalusteet</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Pöydät</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Istuimet</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Ikkunat</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Media</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Valaistus</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Kodin tarvikkeet</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Koristeet</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Tee uudelleen</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Vapaa</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Pelin lopussa</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Vartijoita vain uusille laatoille</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Alue varattu</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Kaikki vartijat käytössä</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Tie</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Joki</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Kylä</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Pelto</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Avoimet reunat</translation>
         </message>
     </context>
 </TS>

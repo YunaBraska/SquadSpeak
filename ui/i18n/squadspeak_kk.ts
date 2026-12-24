@@ -886,10 +886,6 @@
             <translation>Құрылғыны блоктан шығару</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Атын сақтау</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Параметрлер</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Бүкіл бөлме</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Кеңсе</translation>
+            <source>Paste invitation</source>
+            <translation>Шақыруды қою</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Компьютер</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Өзекті қой</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Тұзақты қой</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Компьютерге қарсы ойнайсың ба?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Ғимараттар</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Батырылған кемелер</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Сонармен көмектесу</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Аймақтар</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Жандар</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Магнит</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Ең ұзын</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Жүрістер</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Толқынды бастау</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Дауыл</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Келесі ойыншыға картаны көрмей айырбастауды ұсын.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Дәл сол және оң жақтағы тұзақтарды сана.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Жарық түскен екі сандықтағы тұзақтарды сана.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Шығатын жолдарды сәйкестендір. Сақшыларды қайтару үшін жолдарды аяқта немесе жерді қорша.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>Күзетшісі ең көп ойыншы ұпай алады. Тең түскен әр көшбасшы толық ұпай алады.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Интерактивті жиһаз</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Үстелдер</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Орындықтар</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Терезелер</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Медиа</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Жарықтандыру</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Тұрмыстық заттар</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Әшекейлер</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Қайталау</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Бос</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>Ойын соңында</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Күзетшіні тек жаңа тақтаға қойыңыз</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Аймақ бос емес</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Барлық күзетші жұмыста</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Жол</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Өзен</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Ауыл</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Егіс</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Ашық қырлар</translation>
         </message>
     </context>
 </TS>

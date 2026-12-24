@@ -482,7 +482,18 @@ QJsonArray furnish(const QJsonObject& room,const QString& lobbyId={}) {
                 add(x(1),h-4,91,(accent+side)%6);
             }
         }
-        if(!lobbyId.isEmpty())add(radioSide?w-4:3,h-4,46,3);
+        if(!lobbyId.isEmpty()) {
+            add(radioSide?w-4:3,h-4,46,3);
+            // Keep the central path open between the activity stations.
+            add(center-2,1,51,2);
+            add(center+2,1,7,3);
+            add(center-3,h/2,36,3);
+            add(center+3,h/2,87,8);
+            add(center-2,h-4,0,8);
+            add(center-2,h-4,97,2,2);
+            add(center+2,h-4,9,5);
+            add(radioSide?3:w-4,h-4,89,6);
+        }
         return items;
     }
     if(t>=17) {
@@ -1373,7 +1384,7 @@ QVariantMap LocalChannel::office() const {
             {"radio",c->deviceId==ownId() || c->management.value("radio").toBool()},
             {"moderate",c->deviceId==ownId() || c->management.value("moderate").toBool()},
             {"south",c->south},{"sky",c->sky.toVariantList()},
-            {"pictureCount",int(std::size(photoset))},{"chat",layout["chat"].toBool()},
+            {"pictureCount",int(std::size(photoset))},
             {"sidebar",layout["sidebar"].toInt(280)},{"pinned",layout["pinned"].toBool(true)},
             {"groups",extensions_["officeGroups"].toArray().toVariantList()},
             {"rooms",c->roomView},{"layoutRevision",officeLayoutRevision_},{"people",people},
@@ -1585,8 +1596,8 @@ bool LocalChannel::officeAction(const QString& host,const QVariantMap& action) {
         for(auto it=command.constBegin();it!=command.constEnd();++it) {
             if(it.key()=="sidebar") {
                 if(!between(it.value(),256,16384))return false;
-            } else if((it.key()!="chat" && it.key()!="pinned") || !it.value().isBool())return false;
-            if(it.value()==(it.key()=="pinned") || (it.key()=="sidebar" && it.value()==280))layout.remove(it.key());
+            } else if(it.key()!="pinned" || !it.value().isBool())return false;
+            if(it.key()=="pinned" ? it.value().toBool() : it.value()==280)layout.remove(it.key());
             else layout.insert(it.key(),it.value());
         }
         if(layout==prefs[host].toObject())return true;

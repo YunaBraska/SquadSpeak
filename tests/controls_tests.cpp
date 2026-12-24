@@ -720,18 +720,106 @@ public slots:
     }
     QString botId() const { return channel_ ? channel_->musicId() : QString{}; }
     // Run the real host to completion without waiting minutes for its wall clock.
-    Q_INVOKABLE QVariantMap stormResult() const {
+    Q_INVOKABLE QVariantMap strategyResult(const QString& game) const {
         ChannelGame match(57);
         const auto host = channel_->ownId();
-        if (!match.start(host,"Host",0,500,{{"game","storm"},{"capacity",12},{"teams",2}})) return {};
+        if (!match.start(host,"Host",0,500,{{"game",game},{"capacity",12},{"teams",2}})) return {};
         const auto id = match.view(host)["id"].toString();
         const auto play = [&](QString action, QJsonObject data, int time) {
             return match.act(id,match.view(host)["round"].toInt(),host,"Host",action,data,time).accepted;
         };
-        if (!play("launch",{},1) || !play("play",{{"op","deploy"},{"lane",1},{"kind",1}},2)) return {};
-        for (int tick=1; tick<=4500 && match.active(); ++tick)
-            if (!match.advanceComputer(2+200*tick).accepted) return {};
+        if (!play("launch",{},1)) return {};
+        if (game=="storm" && !play("play",{{"op","deploy"},{"lane",1},{"kind",1}},2)) return {};
+        for (int now=2; now<30*60*1000 && match.computerPending();)
+            if (!match.advanceComputer(now+=match.interval()).accepted) return {};
         return match.view(host).toVariantMap();
+    }
+
+    Q_INVOKABLE QVariantList forestBreakthrough() const {
+        // Keep the approach and the first actual home breach from one real
+        // twelve-seat match. No synthetic enemies or timeouts in the UI test.
+        ChannelGame match(1);
+        const auto host=channel_->ownId();
+        if (!match.start(host,"Mira",0,500,{{"game","forest"},{"capacity",12},{"teams",4}})) return {};
+        const auto id=match.view(host)["id"].toString();
+        int now=1;
+        if (!match.act(id,1,host,"Mira","launch",{},now).accepted) return {};
+        QVariantList frames;
+        while (match.active() && now<400000) {
+            const auto view=match.view(host);
+            const auto data=view["data"].toObject();
+            if (data["tick"].toInt()==3670) frames.append(view.toVariantMap());
+            if (data["lives"].toArray().first().toInt()<12) {
+                frames.append(view.toVariantMap());
+                return frames;
+            }
+            if (data["phase"]=="build" && data["ready"].toArray().first()==0) {
+                if (!match.act(id,view["round"].toInt(),host,"Mira","play",{{"op","ready"}},++now).accepted) return {};
+            } else if (!match.computerPending() || !match.advanceComputer(now+=match.interval()).accepted) return {};
+        }
+        return {};
+    }
+
+    Q_INVOKABLE QVariantMap relayFrame(int ticks) const {
+        // A straight run into the carrier near the lower corner on a phone.
+        ChannelGame match(128);
+        const auto host=channel_->ownId();
+        if (!match.start(host,"Host",0,500,{{"game","trail"},{"capacity",16},{"teams",4},
+                                           {"duration",90},{"mode","baton"}})) return {};
+        const auto lobby=match.view(host);
+        const auto id=lobby["id"].toString();
+        if (!match.act(id,lobby["round"].toInt(),host,"Host","launch",{},1).accepted ||
+            !match.act(id,match.view(host)["round"].toInt(),host,"Host","play",{{"op","steer"},{"angle",-.35}},2).accepted)
+            return {};
+        for (int tick=1;tick<=ticks && match.active();++tick)
+            if (!match.advanceComputer(1+100*tick).accepted) return {};
+        return match.view(host).toVariantMap();
+    }
+
+    QVariantList sketchRound() const {
+        ChannelGame match(67);
+        const auto host = channel_->ownId();
+        if (!match.start(host,"Mira",0,500,{{"game","draw"},{"capacity",16},{"teams",4}})) return {};
+        const auto id = match.view(host)["id"].toString();
+        int now = 1;
+        const auto act = [&](int seat, QString action, QJsonObject data = {}) {
+            const auto player = seat ? QString::number(seat,16).repeated(64) : host;
+            return match.act(id, match.view(player)["round"].toInt(), player, QString("Silver Fox %1").arg(seat),
+                             action, data, now++).accepted;
+        };
+        for (int i=1; i<16; ++i)
+            if (!act(i, "join")) return {};
+        if (!act(0,"launch") || !act(0,"play",{{"op","select"},{"index",0}})) return {};
+        const auto start = match.view(host);
+        const auto word = start["data"].toObject()["mask"].toString();
+        QVariantList snapshots{start.toVariantMap()};
+        for (int i=1; i<16; ++i) {
+            if (!act(i,"play",{{"op","guess"},{"text",word}})) return {};
+            if (i==2 || i==15) snapshots.append(match.view(host).toVariantMap());
+        }
+        return snapshots;
+    }
+
+    Q_INVOKABLE QVariantList relaySnapshots() const {
+        ChannelGame match(57);
+        const auto host = channel_->ownId();
+        if (!match.start(host,"Host",0,500,{{"game","trail"},{"capacity",9},{"teams",3},
+                                            {"duration",90},{"mode","baton"}})) return {};
+        const auto lobby = match.view(host);
+        if (!match.act(lobby["id"].toString(),lobby["round"].toInt(),host,"Host","launch",{},1).accepted)
+            return {};
+        QVariantList snapshots;
+        // Capture the real pickup, the first opportunity for a pass and the table.
+        for (int tick=1;tick<=900 && match.active();++tick) {
+            if (!match.advanceComputer(1+100*tick).accepted) return {};
+            if (snapshots.size()>=2) continue;
+            const auto view = match.view(host);
+            const auto data = view["data"].toObject();
+            if (data["token"].toArray()[2].toInt()>=0 && data["grip"].toInt()==(snapshots.isEmpty()?5:0))
+                snapshots.append(view.toVariantMap());
+        }
+        snapshots.append(match.view(host).toVariantMap());
+        return snapshots;
     }
 
     Q_INVOKABLE bool startHost() { return channel_->listen(QHostAddress::LocalHost); }

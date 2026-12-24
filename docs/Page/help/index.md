@@ -13,13 +13,13 @@ One person keeps SquadSpeak open to host the room. Everyone else joins from thei
 
 ## Join a conversation
 
-**With a link**, open the invitation and select **Open SquadSpeak**. If your browser does not open the app, copy the full link and paste it into **Add a room**. Wait for the host or a room administrator to approve your device.
+**With a link**, open the invitation and select **Open SquadSpeak**. If your browser does not open the app, copy the full link. Select the room name at the bottom of SquadSpeak, choose **Add a room**, paste the link and select **Join**. Wait for the host or a room administrator to approve your device.
 
-**On the same network**, look for the host in the room list. If the room is missing, ask for a link. You can also enter the host’s DNS name or IP address.
+**On the same network**, look for the host in the room list. If the room is missing, ask for a link. You can also enter the host’s DNS name, IP address or short room code. **Add** opens the room for a preview while you stay in your current voice conversation.
 
 ## Invite someone
 
-Select the room name at the bottom, open **Room info** and choose **Copy invitation link**. Send it to the people you want to invite. Check the join requests under the shield before admitting anyone. Links from the host or a room administrator replace the password. A host or administrator must still approve each new device. An ordinary member can share the room address, with the usual password check.
+Open **Hosts** and select the copy icon beside **+** to share the current room. **+** opens **Add a room**. You can also copy or manage the link in **Room info**. Send it to the people you want to invite. Check the join requests under the shield before admitting anyone. Links from the host or a room administrator replace the password. A host or administrator must still approve each new device. An ordinary member can share the room address, with the usual password check.
 
 The link includes available local and public addresses. SquadSpeak tries the local network when possible. For DynDNS, open **…** beside the copy button, save a name such as `voice.example.org` once for the host, then copy the link. Include a port such as `voice.example.org:51422` if your router forwards a different port. A local-only link works on the same network or a connected VPN. People outside need a reachable address and an open port.
 
@@ -33,9 +33,10 @@ Leave build mode to use the furniture. Select a whiteboard and your avatar walks
 
 ## Start a game
 
-1. Open the room chat. Select **+** and **Arcade**, or walk up to an arcade cabinet if your room has one.
+1. Select the arcade cabinet in the garden. If your room needs one, a builder can select the hammer, a floor tile and **Interactive furniture**.
 2. Pick a game. The invitation appears in the room. Friends select **Join** to enter the lobby.
-3. Choose the number of seats and select **Start game** when everyone is there. Bots take the empty seats.
+3. Choose the number of seats. To play together against two bots, choose four seats with two teams. Drag your friend to the open seat on your team, or tap your friend and then the seat.
+4. Select **Start game** when everyone is there. Bots take the empty seats.
 
 ![Mira invites Robin to Spark Grove in their garden]({{ '/assets/screenshots/garden-invitation.png' | relative_url }})
 
@@ -57,7 +58,7 @@ Use headphones when testing two copies on one computer. This avoids feeding one 
 
 Use the recipient control next to the message field to choose the whole room or whisper to one person. Check the recipient before sending. Messages support Markdown, tables, links and images. The host sets how long messages are kept.
 
-Select your character or a wardrobe to change your name, portrait and outfit. You can also select your name under **Settings > Profile**. Without an office, you can still edit your name and portrait there.
+Select the wardrobe in the garden to change your name, portrait and outfit.
 
 ![Avatar frames in SquadSpeak]({{ '/assets/help/avatar-frames.png' | relative_url }})
 

@@ -23,10 +23,11 @@ struct Arcade final {
     int capacity = 0, teams = 0, humans = 0, duration = 0;
     // A disconnected seat retains its authenticated identity only in host memory.
     QMap<int, QString> substitutes;
-    bool bot(int seat) const { return seat >= humans || substitutes.contains(seat); }
+    QVector<bool> computerSeats;
+    bool bot(int seat) const { return computerSeats.value(seat,true) || substitutes.contains(seat); }
     int nextHuman(int after) const {
-        for (int i = 1; i <= humans; ++i)
-            if (!bot((after + i) % humans)) return (after + i) % humans;
+        for (int i = 1; i <= capacity; ++i)
+            if (!bot((after + i) % capacity)) return (after + i) % capacity;
         return -1;
     }
     int clock = 0, winner = -1;
@@ -72,6 +73,7 @@ struct Arcade final {
     static bool valid(const QJsonObject& state);
     bool arrangeSeats(int seats, int groupCount);
     void launch(int people, quint32 seed);
+    void launch(const QVector<bool>& computers, quint32 seed);
     bool act(int seat, const QJsonObject& input);
     bool tick();
     bool pending() const;
@@ -82,7 +84,6 @@ struct Arcade final {
         struct Tile { int x, y, terrain, mask, seat, guard = 0; };
         QVector<Tile> board;
         QVector<QPair<int,int>> offer;
-        QVector<int> earned;
         int turn = 0, moves = 0, limit = 0;
         void deal(Arcade&);
         bool act(Arcade&, int, const QJsonObject&);
@@ -101,6 +102,7 @@ struct Arcade final {
         };
         QVector<Unit> units;
         QVector<QVector<int>> lines;
+        QVector<QJsonArray> scorers;
         QJsonArray blocks, strikes;
         QVector<int> lives{26, 26}, kills;
         QVector<bool> ready;
@@ -134,6 +136,7 @@ struct Arcade final {
         QJsonObject view(const Arcade&, int) const;
     };
     struct Islands {
+        static constexpr int routeLimit = 3;
         struct Port {
             QPointF position;
             int owner, stock, cursor = 0;
@@ -150,6 +153,7 @@ struct Arcade final {
         QJsonArray fleet;
         QVector<int> captures;
         int pulse = 0, tide = 0, nextTide = 0, salvo = 0;
+        int defendingCaptain = -1;
         bool sailing = false;
         bool linked(int from, int to, int capacity) const;
         void setup(Arcade&);
@@ -174,6 +178,7 @@ struct Arcade final {
         int merchant = -1, briber = -1, ghost = -1, whisper = -1;
         QString stage, effect;
         int following(int seat) const;
+        bool canOfferTrade(int seat) const;
         void advise(Arcade&);
 
         int round = 0, turn = 0, left = 1, next = 1, delay = 0, target = -1, victim = -1, alive = 0;
@@ -210,7 +215,8 @@ struct Arcade final {
         struct Trace { QPointF p; int owner, ttl; };
         QVector<Trace> debris, traces;
         QString marks;
-        int holder = -1, tokenLock = 0;
+        static constexpr int handoffTicks = 25;
+        int holder = -1, takenAt = 0;
         bool shed(int seat);
         void setup(Arcade&);
         bool act(Arcade&, int, const QJsonObject&);

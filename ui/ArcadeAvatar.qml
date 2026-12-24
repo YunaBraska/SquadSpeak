@@ -9,8 +9,16 @@ VoiceAvatar {
     property bool confirmed: false
     property var focusBoard: null
     property bool showGain: false
+    property int displayedScore: showGain && mine ? (player.score ?? 0) : 0
     property bool turnMarker: false
-    SceneMotion.TurnMarker { visible:root.turnMarker }
+    // Simultaneous planning highlights only our outstanding choice. A
+    // pennant is reserved for the one player acting on behalf of everyone.
+    property bool planning: false
+    SceneMotion.TurnLight {
+        objectName:"decisionLight_"+root.seat
+        visible:root.turnMarker || (root.planning && root.mine && !root.confirmed && root.pane.game.phase==="playing")
+    }
+    SceneMotion.TurnMarker { objectName:"turnRing_"+root.objectName; visible:root.turnMarker }
     readonly property bool mine: !!identity && identity===pane.identity && pane.playing && pane.game.phase!=="waiting"
     readonly property bool highlighted: !!focusBoard && focusBoard.highlightedSeat===seat
     HoverHandler {
@@ -40,7 +48,8 @@ VoiceAvatar {
         active:root.visible && root.mine && root.showGain
         anchors.horizontalCenter:parent.horizontalCenter; y:root.height*.63; z:6
         sourceComponent: SceneMotion.Change {
-            value:root.player.score ?? 0
+            objectName: "arcadeGain_"+root.seat
+            value:root.displayedScore
             font.pixelSize:Math.min(16,Math.max(11,root.width*.48))
         }
     }

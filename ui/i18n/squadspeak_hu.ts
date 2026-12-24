@@ -886,10 +886,6 @@
             <translation>Blokkolás feloldása</translation>
         </message>
         <message>
-            <source>Save name</source>
-            <translation>Mentse el a nevet</translation>
-        </message>
-        <message>
             <source>Settings</source>
             <translation>Beállítások</translation>
         </message>
@@ -1274,8 +1270,8 @@
             <translation>Teljes szoba</translation>
         </message>
         <message>
-            <source>Studio</source>
-            <translation>Iroda</translation>
+            <source>Paste invitation</source>
+            <translation>Meghívó beillesztése</translation>
         </message>
         <message>
             <source>Copy invitation link</source>
@@ -3585,6 +3581,14 @@
             <translation>Számítógép</translation>
         </message>
         <message>
+            <source>Place core</source>
+            <translation>Helyezd el a magot</translation>
+        </message>
+        <message>
+            <source>Place trap</source>
+            <translation>Helyezd el a csapdát</translation>
+        </message>
+        <message>
             <source>Play against the computer?</source>
             <translation>Játszol a számítógép ellen?</translation>
         </message>
@@ -3610,6 +3614,26 @@
     </context>
     <context>
         <name>ArcadePane</name>
+        <message>
+            <source>Buildings</source>
+            <translation>Épületek</translation>
+        </message>
+        <message>
+            <source>Ships sunk</source>
+            <translation>Elsüllyesztett hajók</translation>
+        </message>
+        <message>
+            <source>Sonar assists</source>
+            <translation>Szonáros segítségek</translation>
+        </message>
+        <message>
+            <source>Areas</source>
+            <translation>Területek</translation>
+        </message>
+        <message>
+            <source>Lives</source>
+            <translation>Életek</translation>
+        </message>
         <message>
             <source>Magnet</source>
             <translation>Mágnes</translation>
@@ -3681,6 +3705,10 @@
         <message>
             <source>Longest</source>
             <translation>Leghosszabb</translation>
+        </message>
+        <message>
+            <source>Moves</source>
+            <translation>Lépések</translation>
         </message>
         <message>
             <source>Open</source>
@@ -3814,10 +3842,6 @@
         <message>
             <source>Start wave</source>
             <translation>Hullám indítása</translation>
-        </message>
-        <message>
-            <source>Storm</source>
-            <translation>Vihar</translation>
         </message>
         <message>
             <source>Upgrade · %1</source>
@@ -3966,8 +3990,8 @@
             <translation>Ajánlj vak kártyacserét a következő játékosnak.</translation>
         </message>
         <message>
-            <source>Count traps immediately left and right.</source>
-            <translation>Számold meg a közvetlenül balra és jobbra lévő csapdákat.</translation>
+            <source>Count traps in the two lit chests.</source>
+            <translation>Számold meg a csapdákat a két megvilágított ládában.</translation>
         </message>
         <message>
             <source>Lock a chest until your next turn.</source>
@@ -4570,6 +4594,10 @@
             <source>Match exits. Complete routes or surround land to recover guards.</source>
             <translation>Illeszd össze a kijáratokat. Zárd le az útvonalakat vagy kerítsd körbe a területeket, hogy visszakapd az őröket.</translation>
         </message>
+        <message>
+            <source>Most guards score. Tied leaders get full points.</source>
+            <translation>A legtöbb őr ér pontot. Döntetlennél minden éllovas megkapja az összes pontot.</translation>
+        </message>
     </context>
     <context>
         <name>GameExample</name>
@@ -4822,6 +4850,38 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>Interactive furniture</source>
+            <translation>Interaktív bútorok</translation>
+        </message>
+        <message>
+            <source>Tables</source>
+            <translation>Asztalok</translation>
+        </message>
+        <message>
+            <source>Seating</source>
+            <translation>Ülőbútorok</translation>
+        </message>
+        <message>
+            <source>Windows</source>
+            <translation>Ablakok</translation>
+        </message>
+        <message>
+            <source>Media</source>
+            <translation>Média</translation>
+        </message>
+        <message>
+            <source>Lighting</source>
+            <translation>Világítás</translation>
+        </message>
+        <message>
+            <source>Household</source>
+            <translation>Háztartás</translation>
+        </message>
+        <message>
+            <source>Decorations</source>
+            <translation>Díszek</translation>
+        </message>
+        <message>
             <source>Redo</source>
             <translation>Újra</translation>
         </message>
@@ -4875,6 +4935,42 @@
         <message>
             <source>Unclaimed</source>
             <translation>Szabad</translation>
+        </message>
+        <message>
+            <source>At game end</source>
+            <translation>A játék végén</translation>
+        </message>
+        <message>
+            <source>Guards only on new tiles</source>
+            <translation>Őr csak új lapkára kerülhet</translation>
+        </message>
+        <message>
+            <source>Region occupied</source>
+            <translation>Foglalt terület</translation>
+        </message>
+        <message>
+            <source>All guards in use</source>
+            <translation>Minden őr foglalt</translation>
+        </message>
+        <message>
+            <source>Road</source>
+            <translation>Út</translation>
+        </message>
+        <message>
+            <source>River</source>
+            <translation>Folyó</translation>
+        </message>
+        <message>
+            <source>Village</source>
+            <translation>Falu</translation>
+        </message>
+        <message>
+            <source>Farm</source>
+            <translation>Mező</translation>
+        </message>
+        <message>
+            <source>Open edges</source>
+            <translation>Nyitott élek</translation>
         </message>
     </context>
 </TS>

@@ -8,14 +8,13 @@ SceneMotion {
     ambience: true
     objectName: "arcadeLandscape"
     required property string match
+    required property double created
     required property string scene
     clip: true
-    readonly property int seed: Scenery.seedFor(match,scene)
-    // Reuse the scene clock. Calendar and weather change only at their boundaries.
-    readonly property double stamp: ambientTime || Date.now()
-    readonly property int weatherPeriod: Math.floor(stamp/10800000)
-    readonly property int minute: Math.floor(stamp/60000)%1440
-    readonly property var climate: Scenery.climate(seed,weatherPeriod*10800000)
+    readonly property int seed: Scenery.seedFor(match,scene==="bunker"?"echo":scene)
+    // Rejoining clients have the same match timestamp. Only the sun follows the clock.
+    readonly property int minute: Math.floor((ambientTime || Date.now())/60000)%1440
+    readonly property var climate: Scenery.climate(seed,created)
     readonly property var sunlight: Scenery.solar((minute+(seed%24)*60)%1440,climate.rise,climate.set)
     figureLight: {
         if (indoors) return 0
@@ -23,11 +22,10 @@ SceneMotion {
         if (sunlight.light < .2) return sunlight.moonX < 0 ? -3 : 3
         return (sunlight.x < 0 ? -1 : 1) * (sunlight.height < .48 ? 2 : 1)
     }
-    property int season: climate.season
+    readonly property int season: climate.season
     readonly property string festival: climate.festival
     readonly property bool indoors: scene==="bunker" || scene==="loot" || scene==="word" || scene==="draw"
-    // A real gameplay event (e.g. a blizzard wave) overrides cosmetic weather.
-    property int weather: climate.weather
+    readonly property int weather: climate.weather
     readonly property bool rain: !indoors && (weather===2 || weather===4 || (weather===3 && season!==3))
     readonly property bool snow: !indoors && weather===3 && season===3 && scene!=="islands"
     readonly property real unit: Math.min(width,height)
@@ -59,6 +57,8 @@ SceneMotion {
         active:root.scene==="frontier" && root.visible
         sourceComponent: SceneCanvas {
             width:256;height:256
+            // Only soft gradients here. Keep filtered sampling on the GPU.
+            smooth: GraphicsInfo.api!==GraphicsInfo.Software
             transform: Scale { xScale:root.width*1.45/256; yScale:root.height*1.45/256 }
             x:-root.width*(.22+root.sunlight.x*.07)-light.x*1.6
             y:-root.height*.22-light.y*1.6
@@ -96,6 +96,8 @@ SceneMotion {
         Behavior on y { enabled: root.activeScene; SmoothedAnimation { duration: 180; velocity: -1 } }
         SceneCanvas {
             width: 384; height: width
+            readonly property bool shafts: !root.indoors && !wet && root.scene!=="frontier"
+            smooth: shafts || GraphicsInfo.api!==GraphicsInfo.Software
             readonly property int key: root.seed
             readonly property int season: root.season
             readonly property bool wet: root.rain
@@ -112,7 +114,7 @@ SceneMotion {
                 glow.addColorStop(0,root.indoors ? "#ffb145" : ["#ffef9a","#ffbd8b","#99d3ff","#d5faff"][season])
                 glow.addColorStop(1,"transparent")
                 c.fillStyle=glow; c.globalAlpha=.22; c.fillRect(0,0,384,384)
-                if(root.indoors || root.rain || root.scene==="frontier") return
+                if(!shafts) return
                 c.globalAlpha=.15
                 for(let i=0;i<5;++i){
                     const d=(i-2)*37

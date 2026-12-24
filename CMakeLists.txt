@@ -538,6 +538,15 @@ if(BUILD_TESTING)
     qt_add_executable(channel_tests tests/channel_tests.cpp)
     target_compile_options(channel_tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/bigobj>)
     target_link_libraries(channel_tests PRIVATE squad_video squad_audio squad_content Qt6::Test)
+    set(mobile_channel_cases
+        tlsWithoutDeviceCertificateCannotReachAdmission
+        headlessRequiresApprovalEvenWithNoOwnerOrAfterPassword
+        ownerCanKickBanAndUnblockWithoutJoining
+        passwordsPreserveActiveMembersAndPersistPerHostSecrets
+        remotePttNeedsSeparateApprovalAndCombinesControllers
+        voiceGameKeepsChoicesPrivateAndHistoryUnchanged
+        gameDisconnectForfeitsAndRestartHasNoStoredGame
+        chatSurvivesHostRestartAndReplaysToNewApprovedParticipants)
     add_subdirectory(tests)
     if(APPLE AND NOT SQUADSPEAK_IOS)
         add_test(NAME native_language_controls COMMAND controls_tests
@@ -629,15 +638,7 @@ if(BUILD_TESTING)
         set_tests_properties(game_controls PROPERTIES
             TIMEOUT 180
             ENVIRONMENT "SIMCTL_CHILD_SQUAD_TEST_ARTIFACTS=${CMAKE_BINARY_DIR}/smoke")
-        squad_add_ios_test(channel_tests channel_contract
-            tlsWithoutDeviceCertificateCannotReachAdmission
-            headlessAutomaticallyAdmitsUnapprovedClientsExceptBans
-            ownerCanKickBanAndUnblockWithoutJoining
-            passwordsPreserveActiveMembersAndPersistPerHostSecrets
-            remotePttNeedsSeparateApprovalAndCombinesControllers
-            voiceGameKeepsChoicesPrivateAndHistoryUnchanged
-            gameDisconnectForfeitsAndRestartHasNoStoredGame
-            chatSurvivesHostRestartAndReplaysToNewApprovedParticipants)
+        squad_add_ios_test(channel_tests channel_contract ${mobile_channel_cases})
         squad_add_ios_test(channel_tests native_identity_contract simulatorIdentitySurvivesReload)
         squad_add_ios_test(mixer_tests mixer_contract)
         squad_add_ios_test(media_transport_tests media_transport_contract)
@@ -706,15 +707,7 @@ if(BUILD_TESTING)
             DirectChannelControls::test_gameBoardVoiceJourney:compact
             DirectChannelControls::test_touchScrollsChatAndReleasesPtt)
         set_property(TEST channel_controls APPEND PROPERTY ENVIRONMENT "QT_ANDROID_NO_FULLSCREEN_KEYBOARD=1")
-        squad_add_android_test(channel_tests channel_contract
-            tlsWithoutDeviceCertificateCannotReachAdmission
-            headlessAutomaticallyAdmitsUnapprovedClientsExceptBans
-            ownerCanKickBanAndUnblockWithoutJoining
-            passwordsPreserveActiveMembersAndPersistPerHostSecrets
-            remotePttNeedsSeparateApprovalAndCombinesControllers
-            voiceGameKeepsChoicesPrivateAndHistoryUnchanged
-            gameDisconnectForfeitsAndRestartHasNoStoredGame
-            chatSurvivesHostRestartAndReplaysToNewApprovedParticipants)
+        squad_add_android_test(channel_tests channel_contract ${mobile_channel_cases})
         squad_add_android_test(mixer_tests mixer_contract)
         squad_add_android_test(media_transport_tests media_transport_contract)
         squad_add_android_test(video_tests video_contract

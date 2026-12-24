@@ -218,10 +218,10 @@ function wallSpans(start,end,door) {
     return spans
 }
 // Clip only wall artwork, leaving the floor and the adjacent room visible.
-function clipNorth(c,w,h,doors,offset) {
-    c.beginPath();c.rect(-60,offset-60,w+120,h+240)
+function clipNorth(c,w,h,doors) {
+    c.beginPath();c.rect(-60,-60,w+120,h+240)
     for(const door of doors||[])if(door.side===0) {
-        const [a,b]=opening(door), top=offset-1, bottom=offset+73
+        const [a,b]=opening(door), top=-1, bottom=73
         c.moveTo(a,top);c.lineTo(a,bottom);c.lineTo(b,bottom);c.lineTo(b,top);c.closePath()
     }
     c.clip()
@@ -742,30 +742,33 @@ function floor(c,room,night,cuts=[],doors=null,season=0,festival="") {
     const overrides=wallOverrides(room)
     c.save()
     clipRoom(c,room)
-    c.save();clipNorth(c,w,h,doors,0)
+    c.save();clipNorth(c,w,h,doors)
     // Cross-section of the platform: the front riser and rim form a single
     // raised slab, without changing the walking or doorway coordinates.
     box(c,0,0,w,h+90,10,"#2a2a3a")
     box(c,1,1,w-2,h+84,8,tint(col[1],-.20))
     paintNorthWall(c,room,w,wall,night,season,festival,r)
     for(const segment of overrides)if(segment.y===0 && segment.side===0 && exposedEdge(room,segment.x,0,0)) {
-        c.save();c.translate(segment.x*60,0);c.beginPath();c.rect(0,0,60,72);c.clip()
+        c.save();c.beginPath();c.rect(segment.x*60,0,60,72);c.clip();c.translate(segment.x*60,0)
         paintNorthWall(c,room,60,segment.material,night,season,festival,Landscape.randomFor(segment.x+room.theme*448),segment.finish)
         c.restore()
     }
     c.restore()
     c.save();c.translate(0,72)
     floorMaterial(c,room,w,h,season,doors,festival,r)
+    c.restore()
     const trim=wallTrim(room)
     if(room.tiles)for(let y=0;y<room.h;++y)for(let x=0;x<room.w;++x) {
         const material=room.tiles[y*room.w+x]
         if(material===".")continue
+        const u=x*60,v=72+y*48
         if(material!=="7"){
-            c.save();c.translate(x*60,y*48);c.beginPath();c.rect(0,0,60,48);c.clip()
+            // Set each clip in room coordinates so Canvas restores it at the
+            // same origin when the next tile and its exposed walls are drawn.
+            c.save();c.beginPath();c.rect(u,v,60,48);c.clip();c.translate(u,v)
             floorMaterial(c,{w:1,h:1,theme:room.theme,style:[Number(material)]},60,48,season,[],festival,Landscape.randomFor(x+83*y+1))
             c.restore()
         }
-        const u=x*60,v=y*48
         if(y>0 && !inside(room,x,y-1)){
             box(c,u,v,60,14,0,"#373248");box(c,u,v+1,60,11,0,col[1])
             box(c,u,v+1,60,3,0,"#bdfff1df");box(c,u,v+11,60,2,0,trim)
@@ -781,7 +784,7 @@ function floor(c,room,night,cuts=[],doors=null,season=0,festival="") {
             box(c,end+2,v+1,2,45,0,"#bdfff1df")
         }
     }
-    c.save();clipNorth(c,w,h,doors,-72)
+    c.save();clipNorth(c,w,h,doors);c.translate(0,72)
     box(c,0,-13,w,15,2,col[2]);box(c,0,-13,w,4,1,"#90ffffff")
     const shadow=c.createLinearGradient(0,0,0,58)
     shadow.addColorStop(0,"#77302339");shadow.addColorStop(.25,"#3331263a");shadow.addColorStop(1,"#0032263e")
@@ -793,11 +796,9 @@ function floor(c,room,night,cuts=[],doors=null,season=0,festival="") {
         oval(c,x,-38,5.6,2.3,"#fff4cf")
     }
     c.restore()
-    c.save();c.translate(0,-72)
     if(doors)rim(c,room,doors,trim,overrides)
+    if(night) {c.globalAlpha=(hedge?.30:.42)*Number(night);c.fillStyle="#191747";c.fillRect(0,1,w,h+72)}
     c.restore()
-    if(night) {c.globalAlpha=(hedge?.30:.42)*Number(night);c.fillStyle="#191747";c.fillRect(0,-71,w,h+72)}
-    c.restore();c.restore()
     // Continue the floor below an interior pane, never the outdoor backdrop.
     for(const pane of cuts) box(c,pane.x*60,0,60*pane.count,72,0,col[0])
 }
