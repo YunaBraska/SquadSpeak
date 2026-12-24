@@ -14691,6 +14691,11 @@ TestCase {
             function cellY(i) { return ((rotated ? side-1-i%side : Math.floor(i/side))+.5)*map.height/side }
             const entryPoint=map.mapToItem(viewport,cellX(entrance),cellY(entrance))
             verify(viewport.contains(entryPoint),"The opening camera shows the first enemy approach on the player's side")
+            if(viewport.enlarged) {
+                const gap=Math.min(entryPoint.x,viewport.width-entryPoint.x,
+                                   entryPoint.y,viewport.height-entryPoint.y)
+                verify(gap>=map.width/side,"Leave room to see an impact on the outermost tile, gap="+gap)
+            }
             if(viewport.width>=640 && Math.min(viewport.width,viewport.height)/side>=16)
                 verify(!viewport.enlarged,"At desktop size the opening view should include the outer bends")
             if(viewport.width<640)

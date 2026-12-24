@@ -779,12 +779,19 @@ ArcadeBoard {
                     if (cell===undefined) return Qt.point(.5,.5)
                     return Qt.point((root.cellX(cell)+.5)/root.side,(root.cellY(cell)+.5)/root.side)
                 }
+                // The path starts at the outermost tile. Leave room for a
+                // blast and a full touch target, crediting any existing inset.
+                readonly property real verge: enlarged ? mapWidth*zoom/root.side : 0
+                leftMargin: Math.max(0,verge-insetX)
+                rightMargin: leftMargin
+                topMargin: Math.max(0,verge-insetY)
+                bottomMargin: topMargin
                 readonly property real crystalTiles: 2.35
                 detailZoom: {
                     // Frame the gate and the far edge of the crystal together
                     // when they fit without shrinking build targets below 27 px.
                     const span = Math.abs(home.x-.5)>Math.abs(home.y-.5) ? width : height
-                    const fit = (span-4)*2/(root.side+crystalTiles)
+                    const fit = (span-4)*2/(root.side+crystalTiles+2)
                     const tile = width>=640 ? 27 : Math.max(27,Math.min(36,fit))
                     return Math.max(1.4,tile*root.side/Math.max(1,mapWidth))
                 }

@@ -109,8 +109,8 @@ Flickable {
 
     function positionAt(x,y,animate=false,focus=null) {
         travel.stop()
-        const left=Math.max(0,Math.min(contentWidth-width,x))
-        const top=Math.max(0,Math.min(contentHeight-height,y))
+        const left=Math.max(-leftMargin,Math.min(contentWidth-width+rightMargin,x))
+        const top=Math.max(-topMargin,Math.min(contentHeight-height+bottomMargin,y))
         if (focus && manualView) manualCenter=focus
         else rememberFocus(left,top)
         if (animate) {
