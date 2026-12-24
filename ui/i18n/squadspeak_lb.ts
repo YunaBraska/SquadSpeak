@@ -4949,6 +4949,10 @@
             <translation>Gebitt besat</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Wiechter zeréck</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>All Wiechter sinn am Asaz</translation>
         </message>

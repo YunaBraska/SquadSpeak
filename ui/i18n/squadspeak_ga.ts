@@ -4949,6 +4949,10 @@
             <translation>Ceantar gafa</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Gardaí ar ais</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Gach garda in úsáid</translation>
         </message>

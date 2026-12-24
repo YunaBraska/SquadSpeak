@@ -4949,6 +4949,10 @@
             <translation>Regiune ocupată</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Gărzi recuperate</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Toate gărzile sunt folosite</translation>
         </message>

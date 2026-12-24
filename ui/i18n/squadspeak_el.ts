@@ -4949,6 +4949,10 @@
             <translation>Κατειλημμένη περιοχή</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Φρουροί που επέστρεψαν</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Όλοι οι φρουροί σε χρήση</translation>
         </message>

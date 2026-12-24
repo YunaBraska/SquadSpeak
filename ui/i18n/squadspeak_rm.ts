@@ -4949,6 +4949,10 @@
             <translation>Regiun occupada</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Guardians turnads</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Tut ils guardians èn en acziun</translation>
         </message>

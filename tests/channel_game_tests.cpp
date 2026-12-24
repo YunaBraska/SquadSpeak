@@ -899,6 +899,21 @@ private slots:
         const auto stock=[&]{return Arcade::Funken::map({{"board",rows}},2)["free"].toArray().at(0).toInt();};
         const int before=stock();
         QVERIFY(!inspect()["closed"].toBool());
+        const QJsonObject data{{"board",rows},{"turn",1},{"moves",3},{"limit",48},
+                               {"offer",QJsonArray{QJsonArray{2,0},QJsonArray{1,0},QJsonArray{0,0}}}};
+        // Closing the forest pays its owner, even if the builder saves their guard.
+        const auto preview=Arcade::Funken::preview(data,2,9,8,0,0,0);
+        const auto others=preview["others"].toObject();
+        QCOMPARE(others.size(),1);
+        QCOMPARE(others["0"].toObject()["points"].toInt(),2);
+        QCOMPARE(others["0"].toObject()["returned"].toInt(),1);
+        QCOMPARE(preview["returning"].toArray(),QJsonArray{2});
+        QCOMPARE(preview["points"].toInt(-1),0);
+        QCOMPARE(preview["returned"].toInt(-1),0);
+        // Joining the forest instead leaves it open.
+        const auto extension=Arcade::Funken::preview(data,2,9,8,1,0,0);
+        QVERIFY(!extension.isEmpty() && extension["others"].toObject().isEmpty());
+        QVERIFY(extension["returning"].toArray().isEmpty());
         rows.append(QJsonArray{9,8,2,0,1,0});
         QVERIFY(inspect()["closed"].toBool());
         QCOMPARE(inspect()["region"].toInt(),2);

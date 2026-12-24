@@ -4949,6 +4949,10 @@
             <translation>Bölge dolu</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Geri dönen muhafızlar</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Tüm muhafızlar görevde</translation>
         </message>

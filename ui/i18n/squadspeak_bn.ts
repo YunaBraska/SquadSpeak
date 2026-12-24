@@ -4949,6 +4949,10 @@
             <translation>এলাকা দখল করা</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>ফিরে আসা প্রহরী</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>সব প্রহরী কাজে আছে</translation>
         </message>

@@ -4949,6 +4949,10 @@
             <translation>Vùng đã có chủ</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Lính gác trở về</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Đã dùng hết lính gác</translation>
         </message>

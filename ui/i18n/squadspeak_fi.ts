@@ -4949,6 +4949,10 @@
             <translation>Alue varattu</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Palanneet vartijat</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Kaikki vartijat käytössä</translation>
         </message>

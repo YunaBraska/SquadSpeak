@@ -4949,6 +4949,10 @@
             <translation>Oblast je obsazená</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Vrácené stráže</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Všechny stráže jsou v poli</translation>
         </message>

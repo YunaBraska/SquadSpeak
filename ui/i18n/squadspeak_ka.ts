@@ -4949,6 +4949,10 @@
             <translation>არე დაკავებულია</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>დაბრუნებული მცველები</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>ყველა მცველი დაკავებულია</translation>
         </message>

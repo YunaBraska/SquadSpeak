@@ -4949,6 +4949,10 @@
             <translation>An mamaye yankin</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Masu gadin da suka dawo</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Dukkan masu gadi suna aiki</translation>
         </message>

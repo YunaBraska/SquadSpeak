@@ -115,6 +115,12 @@ ArcadeBoard {
     property var returns: []
     property var closures: []
     property int closedOwners:0
+    // Match the two guard positions on the rendered tile, including split plots.
+    function guardCenter(tile,side) {
+        const foot=Art.guardFoot[side]||Art.guardFoot[1]
+        return Qt.point((tile[0]-plan.left+foot.x/100)*unit,
+                        (tile[1]-plan.top+(foot.y-23)/100)*unit)
+    }
     function readClosures() {
         const before=settled?.tiles||[]
         closures=[];closedOwners=0;returns=[]
@@ -130,7 +136,7 @@ ArcadeBoard {
                     leaders |= row[side?7:5]
                 }
             const prior=i<before.length ? before[i][6] : d.board?.[i]?.[5]
-            if(prior && !row[6]) trips.push({seat:row[4],col:row[0],row:row[1]})
+            if(prior && !row[6]) trips.push({tile:row,side:prior})
         }
         if(finished.size)closures=Array.from(finished)
         closedOwners=leaders
@@ -290,6 +296,20 @@ ArcadeBoard {
                     onClicked:{root.selected=-1;root.showSpots=false;root.inspectedSide=modelData[6]===2?1:0;root.inspected=cell}
                 }
             }
+            // A new landscape can finish a different district from the selected one.
+            Repeater {
+                model:root.preview.returning||[]
+                delegate:Pawn {
+                    required property int modelData
+                    readonly property var tile:root.tiles[modelData]
+                    readonly property point center:root.guardCenter(tile,tile[6])
+                    objectName:"funkenRelease_"+modelData
+                    seat:tile[4]
+                    width:root.unit*.5
+                    x:center.x-width/2;y:center.y-height/2
+                    SceneMotion.TurnLight {}
+                }
+            }
             // Paint only the newly completed regions once, then fade the result.
             Loader {
                 active:root.effectRunning && !root.falling && root.closures.length>0
@@ -390,6 +410,11 @@ ArcadeBoard {
                 readonly property real settle:Math.min(1,root.progress*arrival.duration/270)
                 onSettleChanged:if(settle===1 && root.last && root.effectRunning) {
                     root.settleTile()
+                    // Snapshot the origin at contact. A quick reply may reframe the board.
+                    for(const trip of root.returns) {
+                        const origin=map.mapToItem(root,root.guardCenter(trip.tile,trip.side))
+                        guardFlight.createObject(root,{seat:trip.tile[4],from:origin})
+                    }
                     root.cueAt(root.gain>3 || root.closures.length ? "piece-core":"game-move",links,width/2,height/2)
                 }
                 visible:!!root.last && root.effectRunning && !root.falling
@@ -543,19 +568,19 @@ ArcadeBoard {
             }
         }
     }
-    Repeater {
-        model:root.effectRunning && root.progress>=.38 ? root.returns : []
+    Component {
+        id:guardFlight
         SceneMotion.Handoff {
-            id: returning
-            required property var modelData
-            readonly property var slot: scoreSlots.itemAt(modelData.seat)
-            from:map.mapToItem(root,(modelData.col-root.plan.left+.5)*root.unit,
-                              (modelData.row-root.plan.top+.5)*root.unit)
+            id:returning
+            required property int seat
+            objectName:"funkenReturn_"+seat
+            readonly property var slot:scoreSlots.itemAt(seat)
             to:slot?slot.mapToItem(root,slot.width/2,slot.height/2):from
             width:24;height:28;z:22;duration:800
-            Pawn {width:parent.width;seat:returning.modelData.seat}
-            // The boundary is read first, followed by majority and return.
-            Component.onCompleted: launch()
+            clearAbove:hud.height
+            Pawn {width:parent.width;seat:returning.seat}
+            Component.onCompleted:launch()
+            onLanded:destroy()
         }
     }
     component Pawn:SceneCanvas {
@@ -617,12 +642,52 @@ ArcadeBoard {
                                 anchors.fill:parent;radius:7;color:Qt.alpha(entry.tint,.2)
                                 border.width:2;border.color:entry.tint
                             }
-                            // Completing a region may reward someone other than the tile's author.
-                            SceneMotion.Change {
-                                objectName:"funkenGain_"+entry.index
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                y:hud.height+4; font.pixelSize:14
-                                value:entry.points
+                            // Before the builder commits, link each payout to its recipient.
+                            Rectangle {
+                                id:payout
+                                objectName:"funkenPayout_"+entry.index
+                                readonly property var credit:root.ready ? root.preview.others?.[entry.index] : null
+                                readonly property int points:credit?.points||0
+                                readonly property int recovered:credit?.returned||0
+                                visible:!!credit
+                                y:hud.height; width:parent.width; height:awards.height+6
+                                radius:7; color:"#f5162d35"; border.color:entry.tint
+                                Accessible.role:Accessible.StaticText
+                                Accessible.name:(entry.player.name||"")+" · "+qsTranslate("ArcadePane","Points")+" "+points+
+                                    (recovered ? " · "+qsTr("Guards returned")+" +"+recovered : "")
+                                Column {
+                                    id:awards
+                                    anchors.centerIn:parent
+                                    Text {
+                                        visible:payout.points>0
+                                        width:payout.width-4; height:17
+                                        text:"★"+root.signed(payout.points)
+                                        color:"#ffdf80";font.bold:true;font.pixelSize:13
+                                        horizontalAlignment:Text.AlignHCenter
+                                        fontSizeMode:Text.HorizontalFit;minimumPixelSize:9
+                                    }
+                                    Row {
+                                        visible:payout.recovered>0
+                                        anchors.horizontalCenter:parent.horizontalCenter
+                                        spacing:2
+                                        Loader {
+                                            active:payout.recovered>0
+                                            sourceComponent:Pawn {width:13;seat:entry.index}
+                                        }
+                                        Text {text:root.signed(payout.recovered);color:"#e6fff7";font.bold:true;font.pixelSize:12}
+                                    }
+                                }
+                            }
+                            Item {
+                                width:entry.width
+                                y:hud.height+4
+                                opacity:root.ready ? 0 : 1
+                                SceneMotion.Change {
+                                    objectName:"funkenGain_"+entry.index
+                                    anchors.horizontalCenter:parent.horizontalCenter
+                                    font.pixelSize:14
+                                    value:entry.points
+                                }
                             }
                             ArcadeAvatar {
                                 focusBoard:root;pane:root.pane;seat:entry.index

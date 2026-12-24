@@ -4949,6 +4949,10 @@
             <translation>Ala on hõivatud</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Naasnud valvurid</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Kõik valvurid on kasutuses</translation>
         </message>

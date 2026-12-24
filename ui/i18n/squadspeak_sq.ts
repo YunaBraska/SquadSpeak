@@ -4949,6 +4949,10 @@
             <translation>Zona e zënë</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Rojet e kthyera</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Të gjitha rojet në përdorim</translation>
         </message>

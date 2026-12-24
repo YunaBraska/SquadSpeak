@@ -4949,6 +4949,10 @@
             <translation>Область занята</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Вернувшиеся стражи</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Все стражи заняты</translation>
         </message>

@@ -4949,6 +4949,10 @@
             <translation>Foglalt terület</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Visszatérő őrök</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Minden őr foglalt</translation>
         </message>

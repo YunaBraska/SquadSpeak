@@ -198,6 +198,8 @@ function tile(c,kind,mask,seat,seed) {
     c.save();ground(c,kind,seed);feature(c,kind,mask,seat,seed);c.restore()
 }
 // The same artwork is clipped to the connected coastline on the map.
+// Foot positions in a 100 × 100 tile, shared with the return animation.
+const guardFoot=[null,{x:56,y:87},{x:25,y:54}]
 function guard(c,x,y,scale,seat) {
     c.save();c.translate(x,y);c.scale(scale,scale)
     oval(c,0,-3,19,4,"#5731453b")
@@ -275,7 +277,10 @@ function rim(c,row,land,showOwners,focus,self) {
         c.translate(100,0);c.rotate(Math.PI/2)
     }
     c.restore()
-    if(!focus && row[6])guard(c,row[6]===2?25:56,row[6]===2?54:87,1.10,row[4])
+    if(!focus && row[6]) {
+        const foot=guardFoot[row[6]]
+        guard(c,foot.x,foot.y,1.10,row[4])
+    }
 }
 // A soft shoal around occupied ground gives the coastline depth.
 function shoal(c) {

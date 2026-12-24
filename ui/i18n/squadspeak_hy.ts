@@ -4949,6 +4949,10 @@
             <translation>Տարածքը զբաղված է</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Վերադարձած պահակներ</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Բոլոր պահակները զբաղված են</translation>
         </message>

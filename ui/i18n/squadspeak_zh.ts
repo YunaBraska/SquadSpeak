@@ -4949,6 +4949,10 @@
             <translation>区域已被占领</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>收回的守卫</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>守卫已全部派出</translation>
         </message>

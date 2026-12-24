@@ -4949,6 +4949,10 @@
             <translation>Sritis užimta</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Sugrįžę sargai</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Visi sargai užimti</translation>
         </message>

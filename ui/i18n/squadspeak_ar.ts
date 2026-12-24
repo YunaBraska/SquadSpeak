@@ -4949,6 +4949,10 @@
             <translation>المنطقة مشغولة</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>عودة الحراس</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>كل الحراس مشغولون</translation>
         </message>

@@ -4949,6 +4949,10 @@
             <translation>Območje zasedeno</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Vrnjeni stražarji</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Vsi stražarji so zasedeni</translation>
         </message>

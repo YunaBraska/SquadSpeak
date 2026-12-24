@@ -4949,6 +4949,10 @@
             <translation>Područje zauzeto</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Vraćeni čuvari</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Svi čuvari su zauzeti</translation>
         </message>

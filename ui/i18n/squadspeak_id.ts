@@ -4949,6 +4949,10 @@
             <translation>Wilayah ditempati</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Penjaga yang kembali</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Semua penjaga bertugas</translation>
         </message>

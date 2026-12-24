@@ -9929,14 +9929,32 @@ TestCase {
             systemAppearance.reducedMotion=reduced
             const seat=turn%2, player=panes[seat], field=boards[seat]
             const previous=host.players.map(v=>v.score)
-            const choice=()=>field.frontier[Math.floor(field.frontier.length/2)]
-            tryVerify(()=>field.frontier.length>0 && widget(player,"funkenCell_"+choice())?.enabled)
-            pressArcadeControl(player,"funkenCell_"+choice())
+            // Fill the gaps between the castles first to finish districts early.
+            tryVerify(()=>field.frontier.length>0 && field.mine)
+            const distance=cell=>Math.abs(cell%field.n-(field.n>>1))+Math.abs(Math.floor(cell/field.n)-(field.n>>1))
+            const site=field.frontier.reduce((a,b)=>distance(a)<=distance(b)?a:b)
+            pressArcadeControl(player,"funkenCell_"+site)
             const place=widget(player,"funkenPlace")
             tryVerify(()=>place.visible && place.enabled)
             if(turn===1)shot(controllerView,"grove-preview")
+            const other=1-seat, payout=widget(player,"funkenPayout_"+other)
+            const guards=field.atlas.free[other]
+            const promised=payout?.visible ? payout.points : 0
+            const recovered=payout?.visible ? payout.recovered : 0
+            const standing=field.tiles.map((t,i)=>t[6]?i:-1).filter(i=>i>=0)
+            const marked=standing.filter(i=>widget(player,"funkenRelease_"+i)?.visible)
+            if(promised || recovered) {
+                verify(payout.width<=payout.parent.width && payout.height>0)
+                verify(!widget(panes[other],"funkenPayout_"+other)?.visible,"A tentative placement is private")
+                if(recovered)shot(seat ? controllerView : view,"grove-closure")
+                if(turn+1===limit)shot(seat ? controllerView : view,"grove-final-choice")
+            }
             clickAfterLayout(place)
             tryVerify(()=>panes.every(p=>p.game.data.moves===turn+1))
+            compare(host.players[other].score-previous[other],promised,"Show the other player's award before committing")
+            compare(field.atlas.free[other]-guards,recovered,"Show even a minority owner's guard returning")
+            compare(marked,standing.filter(i=>!field.tiles[i][6]),"Light up exactly the guards that return")
+            if(turn+1<limit)verify(!payout?.visible)
             if(turn+1<limit) {
                 for(const [i,p] of panes.entries()) {
                     compare(climate[i].season,season)
@@ -9951,6 +9969,7 @@ TestCase {
                 }
                 for(const p of panes) {
                     tryCompare(widget(p,"arcadeTurnAvatar"),"seat",1-seat)
+                    if(recovered)verify(widget(p,"funkenReturn_"+other)?.visible,"Start the return before the next player can act")
                     for(let s=0;s<2;s++)tryCompare(widget(p,"funkenScore_"+s),"text",String(host.players[s].score))
                     compare(p.actionError,"")
                 }

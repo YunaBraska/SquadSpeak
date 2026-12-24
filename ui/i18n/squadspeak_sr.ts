@@ -4949,6 +4949,10 @@
             <translation>Област заузета</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Враћени чувари</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Сви чувари су заузети</translation>
         </message>

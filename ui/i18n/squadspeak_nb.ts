@@ -4949,6 +4949,10 @@
             <translation>Området er opptatt</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Vakter tilbake</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Alle vaktene er i bruk</translation>
         </message>

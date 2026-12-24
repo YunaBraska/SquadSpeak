@@ -4949,6 +4949,10 @@
             <translation>Eneo limekaliwa</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Walinzi waliorudi</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Walinzi wote wanatumika</translation>
         </message>

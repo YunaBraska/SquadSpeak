@@ -4949,6 +4949,10 @@
             <translation>Dem don take dis area</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Guards wey come back</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>All di guards dey work</translation>
         </message>

@@ -4949,6 +4949,10 @@
             <translation>Apgabals aizņemts</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Atgriezušies sargi</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Visi sargi aizņemti</translation>
         </message>

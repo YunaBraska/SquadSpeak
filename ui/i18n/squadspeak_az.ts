@@ -4949,6 +4949,10 @@
             <translation>Ərazi tutulub</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Qayıdan keşikçilər</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Bütün keşikçilər işdədir</translation>
         </message>

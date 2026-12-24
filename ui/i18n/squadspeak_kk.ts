@@ -4949,6 +4949,10 @@
             <translation>Аймақ бос емес</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Оралған күзетшілер</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Барлық күзетші жұмыста</translation>
         </message>

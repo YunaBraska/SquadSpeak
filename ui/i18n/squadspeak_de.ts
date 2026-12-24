@@ -4949,6 +4949,10 @@
             <translation>Gebiet besetzt</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Hüter zurück</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Alle Hüter im Einsatz</translation>
         </message>

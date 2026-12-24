@@ -4949,6 +4949,10 @@
             <translation>Область зайнята</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Вартові, що повернулися</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Усі вартові задіяні</translation>
         </message>

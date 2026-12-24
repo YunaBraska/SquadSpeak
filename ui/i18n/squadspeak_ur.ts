@@ -4949,6 +4949,10 @@
             <translation>علاقہ زیر قبضہ ہے</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>واپس آنے والے پہرے دار</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>سب پہرے دار تعینات ہیں</translation>
         </message>

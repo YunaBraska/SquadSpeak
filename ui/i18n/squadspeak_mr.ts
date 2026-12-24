@@ -4949,6 +4949,10 @@
             <translation>प्रदेश व्यापलेला आहे</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>परतलेले रक्षक</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>सर्व रक्षक तैनात आहेत</translation>
         </message>

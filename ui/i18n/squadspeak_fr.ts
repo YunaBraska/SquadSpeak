@@ -4949,6 +4949,10 @@
             <translation>Région occupée</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Gardes récupérés</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Tous les gardes sont utilisés</translation>
         </message>

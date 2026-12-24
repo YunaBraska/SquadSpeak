@@ -4949,6 +4949,10 @@
             <translation>Reġjun okkupat</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Gwardji li rritornaw</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Il-gwardji kollha qed jintużaw</translation>
         </message>

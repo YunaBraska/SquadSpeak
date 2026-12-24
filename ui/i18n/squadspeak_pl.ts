@@ -4949,6 +4949,10 @@
             <translation>Obszar zajęty</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Powracający strażnicy</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Wszyscy strażnicy w grze</translation>
         </message>

@@ -4949,6 +4949,10 @@
             <translation>Вобласць занятая</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Вартавыя вярнуліся</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Усе вартавыя занятыя</translation>
         </message>

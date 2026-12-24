@@ -4949,6 +4949,10 @@
             <translation>Svæði upptekið</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Verðir komnir aftur</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Allir verðir í notkun</translation>
         </message>

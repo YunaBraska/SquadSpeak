@@ -4949,6 +4949,10 @@
             <translation>Областа е зафатена</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Вратени чувари</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Сите чувари се зафатени</translation>
         </message>

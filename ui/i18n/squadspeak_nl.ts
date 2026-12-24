@@ -4949,6 +4949,10 @@
             <translation>Gebied bezet</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Teruggekeerde wachters</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Alle wachters ingezet</translation>
         </message>

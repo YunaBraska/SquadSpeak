@@ -4949,6 +4949,10 @@
             <translation>占領済み</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>戻る守衛</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>全員配置済み</translation>
         </message>

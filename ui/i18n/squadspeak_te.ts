@@ -4949,6 +4949,10 @@
             <translation>ప్రాంతం ఆక్రమించబడింది</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>తిరిగి వచ్చిన కాపలాదారులు</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>కాపలాదారులంతా పనిలో ఉన్నారు</translation>
         </message>

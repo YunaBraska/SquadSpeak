@@ -4949,6 +4949,10 @@
             <translation>क्षेत्र पर कब्ज़ा है</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>लौटे पहरेदार</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>सभी पहरेदार तैनात हैं</translation>
         </message>

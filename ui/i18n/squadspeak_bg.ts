@@ -4949,6 +4949,10 @@
             <translation>Зоната е заета</translation>
         </message>
         <message>
+            <source>Guards returned</source>
+            <translation>Върнати пазачи</translation>
+        </message>
+        <message>
             <source>All guards in use</source>
             <translation>Всички пазачи са заети</translation>
         </message>
