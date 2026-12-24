@@ -8944,6 +8944,10 @@ TestCase {
         verify(fixtures.pressAccessible(keep))
         compare(field.preview.guard,0)
         compare(field.preview.points,0)
+        const place=visualChild(field,"funkenPlace")
+        const confirmsMove=()=>showsText(place.contentItem,qsTranslate("Channels","Confirm"))
+        verify(confirmsMove(),"Distinguish choosing a guard from committing the tile")
+        verify(place.Accessible.name.includes(keep.caption))
         verify(!timing.text.includes("⌛"),"Do not forecast another choice's deferred points")
         const reserve=visualChild(field,"funkenStock")
         compare(reserve.text,"5/5")
@@ -8958,6 +8962,8 @@ TestCase {
         }
         verify(fixtures.pressAccessible(visualChild(field,"funkenGuard_1")))
         compare(field.preview.guard,1)
+        verify(confirmsMove())
+        verify(!place.Accessible.name.includes(keep.caption))
         const held=field.preview.deferred[1]
         verify(held>0 || field.preview.points>0)
         if(held) {

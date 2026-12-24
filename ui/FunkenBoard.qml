@@ -924,20 +924,21 @@ ArcadeBoard {
                 onClicked:root.turns=next
             }
             TileButton {
-                objectName:"funkenPlace";visible:root.ready; enabled:visible; highlighted:visible
+                objectName:"funkenPlace";visible:root.ready; enabled:visible
+                background:ArcadeKey {control:confirm;surface:"#24453f";ink:"#ffda80";filled:true}
                 Layout.preferredWidth:Math.min(88,controls.width*.234)
                 id:confirm
-                readonly property string actionLabel:root.preview.guard?qsTr("Place guard"):qsTr("Keep guard")
-                text:root.preview.points ? "✓ "+root.signed(root.preview.points) : "✓"
-                Accessible.name:qsTranslate("Channels","Confirm")+" "+actionLabel+" "+text
+                text:qsTranslate("Channels","Confirm")
+                readonly property string reward:root.preview.points ? "★ "+root.signed(root.preview.points) : "✓"
+                Accessible.name:text+" · "+(root.preview.guard?qsTr("Place guard"):qsTr("Keep guard"))+" "+reward
                 contentItem:Column {
                     topPadding:Math.max(0,(height-41)/2)
                     Text {
-                        width:parent.width;text:confirm.text;font.bold:true;color:"#ffe69c";font.pixelSize:17
+                        width:parent.width;text:confirm.reward;font.bold:true;color:"#203e39";font.pixelSize:17
                         horizontalAlignment:Text.AlignHCenter
                     }
                     Text {
-                        width:parent.width;text:confirm.actionLabel;font.pixelSize:12;color:"#ffe9bf"
+                        width:parent.width-4;x:2;text:confirm.text;font.pixelSize:12;font.bold:true;color:"#203e39"
                         fontSizeMode:Text.HorizontalFit;minimumPixelSize:9;horizontalAlignment:Text.AlignHCenter
                     }
                 }
