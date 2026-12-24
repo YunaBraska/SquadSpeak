@@ -25,6 +25,13 @@ Popup {
     width: Math.min(650,parent.width-18)
     height: Math.min(parent.height-24, (needsVoice ? join.implicitHeight : cards.implicitHeight)+header.implicitHeight+padding*2+8)
     modal: true
+    focus: true
+    onOpened: {
+        scroll.cancelFlick()
+        scroll.contentY=0
+        if(needsVoice) join.forceActiveFocus()
+        else games.itemAt(0)?.forceActiveFocus()
+    }
     padding: 14
     background: Rectangle { color: Theme.surface; border.color: Theme.border; radius: Theme.panelRadius }
     contentItem: ColumnLayout {
@@ -100,11 +107,13 @@ Popup {
                 width: scroll.width - 8; spacing: 8; columns: width < 470 ? 2 : 3
                 readonly property int lines: Math.max(1,Math.ceil(root.choices.length/columns))
                 readonly property real room: root.parent.height-24-2*root.padding-header.implicitHeight-8
-                readonly property int cardHeight: Math.min(118,Math.max(72,Math.floor((room-(lines-1)*spacing)/lines)))
+                readonly property int cardHeight: Math.min(118,Math.max(88,Math.floor((room-(lines-1)*spacing)/lines)))
                 Repeater {
+                    id: games
                     model: root.choices
                     Button {
                         id: option
+                        required property int index
                         required property string modelData
                         objectName: "pick_"+modelData
                         width: (cards.width-(cards.columns-1)*cards.spacing)/cards.columns; height: cards.cardHeight
@@ -122,6 +131,26 @@ Popup {
                             if(y<scroll.contentY)scroll.contentY=y
                             else if(y+height>scroll.contentY+scroll.height)scroll.contentY=y+height-scroll.height
                         }
+                        Keys.onPressed: event=>{
+                            const col=index%cards.columns
+                            let next=index
+                            switch(event.key) {
+                            case Qt.Key_Left: if(col>0)--next; break
+                            case Qt.Key_Right: if(col<cards.columns-1)++next; break
+                            case Qt.Key_Up: next-=cards.columns; break
+                            case Qt.Key_Down: next+=cards.columns; break
+                            case Qt.Key_Home: next=0; break
+                            case Qt.Key_End: next=games.count-1; break
+                            case Qt.Key_Return:
+                            case Qt.Key_Enter:
+                                event.accepted=true
+                                if(!event.isAutoRepeat)click()
+                                return
+                            default: return
+                            }
+                            event.accepted=true
+                            if(next!==index)games.itemAt(next)?.forceActiveFocus(Qt.TabFocusReason)
+                        }
                         onClicked: root.invite(modelData)
                         background: Rectangle {
                             color: option.down ? Theme.raised : Theme.surface
@@ -135,9 +164,13 @@ Popup {
                                 gameId: option.modelData; Layout.fillWidth: true; Layout.fillHeight: true
                                 Rectangle {
                                     anchors.left: parent.left; anchors.bottom: parent.bottom
-                                    width: metadata.width+16; height: 20; color: "#e4111529"; topRightRadius: Theme.controlRadius
+                                    width: Math.min(parent.width,metadata.width+16)
+                                    height: 20; color: "#e4111529"
+                                    topRightRadius: width<parent.width ? Theme.controlRadius : 0
                                     Row {
-                                        id: metadata; anchors.centerIn: parent; spacing: 4
+                                        id: metadata
+                                        objectName: "arcadeFormat_"+option.modelData
+                                        anchors.centerIn: parent; spacing: option.width<145 ? 2 : 4
                                         Glyph { symbol: "person"; width: 13; height: 13; color: "#ffffff"; description: option.count }
                                         Text { text:option.count; color:"white"; font.pixelSize:11; font.bold:true }
                                         Glyph { symbol:option.format; width:13; height:13; color:"#88efdd" }

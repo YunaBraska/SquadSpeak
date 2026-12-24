@@ -9202,6 +9202,52 @@ TestCase {
         compare(host.players.length,1)
     }
 
+    function test_arcadeShelfKeepsTheWholeChoiceInView_data() {
+        return [{tag:"two",width:320,height:568,columns:2},{tag:"three",width:880,height:480,columns:3}]
+    }
+    function test_arcadeShelfKeepsTheWholeChoiceInView(row) {
+        resizeGameWindow(row.width,row.height)
+        openFreshOffice()
+        openGardenArcade()
+        const popup=findChild(view,"arcadePicker")
+        const shelf=visualChild(popup.contentItem,"arcadeShelf")
+        const game=i=>visualChild(shelf,"pick_"+popup.choices[i])
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/picker-"+row.tag+".png"))
+        for(const [i,id] of popup.choices.entries()) {
+            const info=visualChild(shelf,"arcadeFormat_"+id)
+            const banner=game(i).contentItem
+            verify(info.visible && info.mapToItem(banner,0,0).x>=3 &&
+                   info.mapToItem(banner,info.width,0).x<=banner.width-3,id+" shows the entire player count and timer")
+        }
+        if(view.touchControls)return
+        const first=game(0)
+        tryVerify(()=>first.mapToItem(shelf,0,0).y>=0,600,"Opening the arcade always reveals the first row")
+        keyClick(Qt.Key_Right)
+        tryCompare(game(1),"activeFocus",true,600)
+        keyClick(Qt.Key_Down)
+        tryCompare(game(1+row.columns),"activeFocus",true,600)
+        keyClick(Qt.Key_Left)
+        keyClick(Qt.Key_Up)
+        tryCompare(first,"activeFocus",true,600)
+        keyClick(Qt.Key_End)
+        const last=game(popup.choices.length-1)
+        tryVerify(()=>last.activeFocus && last.mapToItem(shelf,0,last.height).y<=shelf.height+1)
+        keyClick(Qt.Key_Right)
+        verify(last.activeFocus && !channel.games.length,"Browsing must not wrap or send an invitation")
+        keyClick(Qt.Key_Escape)
+        tryCompare(popup,"visible",false)
+        openGardenArcade()
+        tryVerify(()=>first.mapToItem(shelf,0,0).y>=0 && !channel.games.length,600)
+        keyClick(Qt.Key_End)
+        tryCompare(last,"activeFocus",true)
+        keyClick(Qt.Key_Return)
+        const pane=findChild(view,"gamePane")
+        tryVerify(()=>!popup.visible && pane.visible && pane.game.phase==="waiting")
+        compare(pane.game.game,popup.choices[popup.choices.length-1])
+        compare(channel.games.length,1)
+    }
+
     function test_arcadePickerAlwaysOffersAtLeastTwoSeats() {
         for(const [id,rule] of Object.entries(channel.arcadeRules)) {
             compare(rule.sizes[0],2,id)
