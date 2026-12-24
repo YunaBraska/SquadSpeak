@@ -5090,8 +5090,8 @@ TestCase {
         let studio=child("studio")
         keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-        function use(kind) {
-            const index=studio.room.items.findIndex(v=>v[2]===kind)
+        function use(kind, x, y) {
+            const index=studio.room.items.findIndex(v=>v[2]===kind && (x===undefined || (v[0]===x && v[1]===y)))
             const item=child("studioUse_"+index)
             verify(index>=0 && item?.visible && item.enabled,"Interactive item "+kind)
             mouseClick(item)
@@ -5127,9 +5127,11 @@ TestCase {
         stations.close();tryCompare(stations,"visible",false)
         captureDisplay.active=false
         view.screen=captureDisplay
+        // The default garden also has a screen. Interact with the one we placed.
+        const hasScreen=()=>studio.room.items.some(v=>v[0]===2 && v[1]===3 && v[2]===7)
         verify(channel.officeAction(studio.office.host,{op:"place",room:0,item:[2,3,7,2,0]}))
-        tryVerify(()=>studio.room.items.some(v=>v[2]===7))
-        use(7)
+        tryVerify(hasScreen)
+        use(7,2,3)
         const picker=findChild(view,"screenPicker")
         tryCompare(picker,"opened",true)
         verify(!view.screen.active)
@@ -5142,15 +5144,16 @@ TestCase {
         mouseClick(child("studioStopShare"))
         tryCompare(captureDisplay,"active",false)
         verify(channel.officeAction(studio.office.host,{op:"erase",room:0,x:2,y:3}))
-        tryVerify(()=>!studio.room.items.some(v=>v[2]===7))
+        tryVerify(()=>!hasScreen())
         systemAppearance.reducedMotion=true
         verify(channel.officeAction(studio.office.host,{op:"place",room:0,item:[11,4,33,2,0]}))
-        tryVerify(()=>studio.room.items.some(v=>v[2]===33))
-        use(33)
+        tryVerify(()=>studio.room.items.some(v=>v[0]===11 && v[1]===4 && v[2]===33))
+        use(33,11,4)
         tryCompare(picker,"opened",true)
         compare(Math.abs(studio.me.x-11)+Math.abs(studio.me.y-4),1)
         verify(!view.screen.active)
         picker.close()
+        verify(channel.officeAction(studio.office.host,{op:"erase",room:0,x:11,y:4}))
     }
 
     function test_studioBaseGardenLimitsAndDemolition() {
@@ -6035,7 +6038,9 @@ TestCase {
         const studio=openFreshOffice(), host=channel.ownId
         const scene=visualChild(studio,"studioScene"),actor=visualChild(studio,"studioActor_"+host)
         keyClick(Qt.Key_0,Qt.ControlModifier)
-        tryVerify(()=>studio.overview && Math.abs(scene.scale-studio.fit)<.00001)
+        // Returning through a door can still be panning at the final zoom.
+        tryVerify(()=>studio.overview && Math.abs(scene.scale-studio.fit)<.00001 &&
+                  Math.abs(scene.mapToItem(studio,studio.extent.x+studio.extent.w/2,0).x-studio.width/2)<=1)
         const left=scene.x,top=scene.y,goal=actor.x>=450?3:11
         verify(channel.officeAction(host,{op:"move",room:0,x:goal,y:5}))
         tryCompare(actor,"x",goal*60+30)
@@ -10125,17 +10130,17 @@ TestCase {
         // Advance along the open lane with the on-screen stick.
         const pad=hostControl("neonMovePad")
         const startX=me()[0]
+        // A collected boost disappears from the map, then respawns under a
+        // stationary player. Stop clear of its original tile for the six-hit duel.
+        const boosts=host.game.data.gems.filter(g=>g[2]===2)
         const touch=touchEvent(pad)
         touch.press(0,pad,pad.width/2,pad.height*.035).commit()
         try {
-            tryVerify(()=>Math.abs(me()[0]-startX)>1.5)
+            tryVerify(()=>Math.abs(me()[0]-startX)>1.5 &&
+                      boosts.every(g=>Math.hypot(me()[0]-g[0],me()[1]-g[1])>1))
         } finally { touch.release(0,pad,pad.width/2,pad.height*.035).commit() }
-        // The seeded lane can grant double damage on approach. This scenario
-        // checks six single hits and the same count in the final table.
         tryVerify(()=>me()[8]===0,6500,"Let any damage pickup expire before checking base damage")
         shot(view,"neon-contact")
-        // The approach can cross a random double-damage pickup. This duel tests six normal hits.
-        tryVerify(()=>me()[8]===0,10000,"Waiting for normal damage after the pickup")
         let lastTap=0
         for(let life=2;life>0;--life) {
             for(let hit=1;hit<=3;++hit) {
@@ -10998,15 +11003,22 @@ TestCase {
         const vacancy=()=>visualChild(host.contentItem,"arcadeSlot_2")
         tryVerify(()=>!!vacancy()?.enabled)
         const side=host.game.sides[2]
-        verify(fixtures.pressAccessible(vacancy()))
-        tryVerify(()=>guest.game.sides[2]!==side)
-        for(const pane of [host,guest]) {
-            const flag=visualChild(pane.contentItem,"arcadeLobbyTeam_"+side)
-            compare(flag.label,Info.teamName(pane.game.id,side)+"  1/1")
+        function checkTeams(destination) {
+            for(const pane of [host,guest]) {
+                tryVerify(()=>pane.game.sides[2]===destination)
+                for(const team of [0,1]) {
+                    const size=destination===side ? 2 : team===side ? 1 : 3
+                    const label=Info.teamName(pane.game.id,team)+"  1/"+size
+                    tryVerify(()=>visualChild(pane.contentItem,"arcadeLobbyTeam_"+team)?.label===label,
+                              5000,"Both clients must display "+label)
+                }
+            }
         }
+        verify(fixtures.pressAccessible(vacancy()))
+        checkTeams(1-side)
         verify(!visualChild(guest.contentItem,"arcadeSlot_2"))
         verify(fixtures.pressAccessible(vacancy()))
-        tryVerify(()=>guest.game.sides[2]===side)
+        checkTeams(side)
     }
 
     function test_relayKeepsTeammatesInViewOnNarrowScreens() {
@@ -15469,9 +15481,11 @@ TestCase {
         const dialog = findChild(view, "requestInfoDialog")
         tryCompare(dialog, "opened", true)
         compare(dialog.entry.hostId, id)
-        mouseClick(findChild(dialog, "approveInspectedRequest"))
+        clickAfterLayout(findChild(dialog, "approveInspectedRequest"))
+        tryCompare(dialog,"visible",false)
         tryCompare(remoteChannel, "chatReady", true)
-        compare(owner.hostClients.length, 1)
+        compare(remoteChannel.chatHostId, id)
+        tryVerify(()=>owner.hostClients.length===1)
         compare(channel.hostClients.length, 0)
         verify(remoteChannel.openChat(channel.ownId, "localhost", channel.servicePort))
         tryVerify(function() { return channel.requests.some(function(r) { return r.hostId === channel.ownId }) })
