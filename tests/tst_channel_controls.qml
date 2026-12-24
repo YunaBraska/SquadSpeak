@@ -8852,6 +8852,14 @@ TestCase {
         verify(fixtures.pressAccessible(keep))
         compare(field.preview.guard,0)
         compare(field.preview.points,0)
+        verify(!timing.text.includes("⌛"),"Do not forecast another choice's deferred points")
+        const reserve=visualChild(field,"funkenStock")
+        compare(reserve.text,"5/5")
+        const alternative=field.frontier.find(cell=>cell!==free)
+        verify(fixtures.pressAccessible(visualChild(field,"funkenCell_"+alternative)))
+        compare(field.preview.guard,0,"Trying another site must not spend a reserved guard")
+        verify(fixtures.pressAccessible(space))
+        compare(field.preview.guard,0)
         if(imageDirectory.length) {
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/funken-keep.png"))
@@ -8862,6 +8870,8 @@ TestCase {
         verify(held>0 || field.preview.points>0)
         if(held) {
             compare(field.preview.points,0)
+            compare(reserve.text,"5 → 4/5")
+            verify(timing.text.includes("⌛") && timing.text.includes(String(held)))
             verify(visualChild(field,"funkenGuard_1").text.includes("⌛"))
         }
         gameFeedback.target=host;gameFeedback.clear()
@@ -8971,6 +8981,13 @@ TestCase {
             compare(points,field.preview.choices[field.preview.guard])
             const reserve=field.stock+field.preview.returned-Number(!!field.preview.guard)
             verify(Number.isInteger(reserve) && reserve>=0 && reserve<=5)
+            const stock=visualChild(field,"funkenStock")
+            compare(stock.text,(reserve===field.stock?"":field.stock+" → ")+reserve+"/5")
+            const rotate=visualChild(field,"funkenRotate")
+            if(rotate.visible) {
+                const unique=new Set([0,1,2,3].filter(a=>field.rotations(cell)&(1<<a)).map(a=>field.rotated(a)))
+                compare(rotate.enabled,unique.size>1,"Only offer rotations that change the tile")
+            }
             const gain=visualChild(host.contentItem,"funkenGain_0")
             verify(gain.mapToItem(field,0,0).y>=field.camera.y,"Score changes leave the standings clear")
             const district=field.preview

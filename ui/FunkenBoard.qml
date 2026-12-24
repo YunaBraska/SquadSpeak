@@ -87,12 +87,17 @@ ArcadeBoard {
         pane.network.funkenPreview(selected%n,Math.floor(selected/n),choice,turns,guard)
     readonly property var district:ready ? preview : inspection
     readonly property var districtCells:new Set(district.cells||[])
-    onChoiceChanged:guard=-1
+    // Keeping a guard is legal everywhere. Do not silently spend it when
+    // trying a different site or turning the tile before confirmation.
+    onChoiceChanged:if(guard>0)guard=-1
     onTurnsChanged:{
-        guard=-1
+        if(guard>0)guard=-1
         if(visible && selected>=0 && mine)cue("game-fold")
     }
-    onSelectedChanged:{guard=-1;revealCell(selected)}
+    onSelectedChanged:{
+        if(selected<0 || guard>0)guard=-1
+        revealCell(selected)
+    }
     onInspectedChanged:revealCell(inspected)
     function revealCell(cell) {
         if(cell<0 || !viewport.enlarged)return
@@ -251,12 +256,12 @@ ArcadeBoard {
                     }
                     contentItem:Text {
                         readonly property bool aligned:!!(root.rotations(spot.modelData)&(1<<root.turns))
-                        visible:!root.ready && root.inspected<0
-                        text:aligned ? "+" : "↻"
+                        visible:spot.modelData!==root.selected && root.inspected<0
+                        text:root.ready ? "•" : aligned ? "+" : "↻"
                         font.bold:true;font.pixelSize:Math.max(11,Math.min(26,spot.width*.46))
                         horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
                         color:"#ffedac"
-                        opacity:spot.aiming ? 0 : (root.showSpots||!root.d.moves) ? .96 : .63
+                        opacity:spot.aiming ? 0 : root.ready ? .62 : (root.showSpots||!root.d.moves) ? .96 : .63
                     }
                     onClicked:{root.showSpots=false;root.choose(modelData)}
                 }
@@ -744,16 +749,18 @@ ArcadeBoard {
             Pawn {visible:!controls.tight;seat:root.seat;Layout.preferredWidth:16;Layout.preferredHeight:19}
             Text {
                 objectName:"funkenStock"
-                readonly property int back:root.ready ? root.preview.returned : 0
-                text:back ? root.stock+"  ↩"+back : root.stock+"/5"
-                color:back ? "#98ffd4" : "#ffe9af";font.bold:true;font.pixelSize:14
+                readonly property int after:root.stock+(root.ready ? root.preview.returned-Number(!!root.preview.guard) : 0)
+                text:(after===root.stock ? "" : root.stock+" → ")+after+"/5"
+                color:after>root.stock ? "#98ffd4" : "#ffe9af";font.bold:true;font.pixelSize:14
             }
             Text {
                 objectName:"funkenGuardRule"
                 Layout.fillWidth:true;Layout.minimumWidth:0
-                text:root.ready && !root.preview.allowed ?
-                    (root.stock ? qsTr("Region occupied") : qsTr("All guards in use")) :
-                    root.ready && root.preview.deferred.some(v=>v>0) ? "⌛ "+qsTr("At game end") : root.timing
+                readonly property int pending:root.ready ? root.preview.deferred[root.preview.guard] : 0
+                text:!root.ready ? root.timing :
+                    !root.preview.allowed ? (root.stock ? qsTr("Region occupied") : qsTr("All guards in use")) :
+                    "★ "+root.signed(root.preview.points)+(pending ? "    ⌛ "+root.signed(pending) : "")
+                Accessible.description:pending ? qsTr("At game end")+" "+pending : ""
                 color:"#f2e3b4";font.bold:true;font.pixelSize:13
                 fontSizeMode:Text.HorizontalFit;minimumPixelSize:10
             }
@@ -842,13 +849,14 @@ ArcadeBoard {
             TileButton {
                 objectName:"funkenRotate"
                 contentItem:Item {
-                    Glyph { anchors.centerIn:parent; symbol:"arcade-clockwise"; color:"#ffe69c"; width:25; height:25 }
+                    Glyph { anchors.centerIn:parent; symbol:"arcade-clockwise"; color:parent.enabled?"#ffe69c":"#739493"; width:25; height:25 }
                 }
+                readonly property int next:root.selected<0 ? (root.turns+1)%4 : root.orientation(root.selected,root.turns+1)
                 visible:root.mine && !!root.card[1] && root.card[1]!==15
-                enabled:visible
+                enabled:visible && next>=0 && root.rotated(next)!==root.direction
                 Accessible.name:qsTranslate("GameHelp","Rotate")
                 Layout.preferredWidth:Math.max(44,Math.min(58,controls.width*.15))
-                onClicked:root.selected<0 ? root.turns=(root.turns+1)%4 : root.orient(root.selected,root.turns+1)
+                onClicked:root.turns=next
             }
             TileButton {
                 objectName:"funkenPlace";visible:root.ready; enabled:visible; highlighted:visible
