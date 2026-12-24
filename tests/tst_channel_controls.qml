@@ -2658,7 +2658,10 @@ TestCase {
         for (const route of state.paths) for (const cell of route) roads[cell]=true
         return roads
     }
-    function test_forestWarnsAboutTheRunnerThatOvertakesAFrozenScout() {
+    function test_forestWarnsAboutTheRunnerThatOvertakesAFrozenScout_data() {
+        return [{tag:"live",stall:false},{tag:"late frame",stall:true}]
+    }
+    function test_forestWarnsAboutTheRunnerThatOvertakesAFrozenScout(row) {
         if(view.touchControls) orientChat(false)
         else resizeGameWindow(390,760)
         const frames=fixtures.forestBreakthrough()
@@ -2681,8 +2684,12 @@ TestCase {
         compare(danger.parent.parent.unitId,runner.id,"Warn about the first breach, even when a slower scout is closer")
         verify(danger.Accessible.name.includes(qsTranslate("ForestBoard","Frost")),
                "The fast runner needs the same frost counter as in the forecast")
+        verify(waitForFrame(pane.contentItem))
         pane.game=breach
+        // A busy renderer misses the entire flight and the original label window.
+        if(row.stall)sleep(2200)
         tryVerify(()=>child("crystalHit_0")?.visible)
+        tryVerify(()=>!child("crystalHit_0")?.visible)
     }
 
     function test_forestWarningReturnsToTheCriticalApproachWithoutCasting_data() {

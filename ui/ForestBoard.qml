@@ -310,7 +310,7 @@ ArcadeBoard {
             for(const e of batch) {
                 if(e.kind===3) {
                     crystal=true
-                    pending.push({team:e.team,damage:e.damage,born:now+flightTime})
+                    if(forestAtmosphere.exposed)pending.push({team:e.team,damage:e.damage,born:now+flightTime})
                 }
                 if(e.loss>0)pending.push({unit:e.target.id,hp:e.before,fx:e.fx,chill:e.chill,born:now+e.arrival,
                                          tracked:e.owner===seat || e.owner===highlightedSeat})
@@ -371,17 +371,15 @@ ArcadeBoard {
                 const due=new Map()
                 for(const hit of root.arriving) {
                     if(hit.born>now)break
-                    if(now-hit.born>=root.hitDuration)continue
-                    if(hit.gold)root.reward(hit.cell,hit.gold)
-                    if(hit.team===undefined)continue
-                    const group=due.get(hit.team)
-                    if(group) group.damage+=hit.damage
-                    else {
-                        // One total per visible burst, shared by the impact and the team bar.
-                        const previous=root.impacts.find(e=>e.team===hit.team)
-                        if(previous && hit.born-previous.born<root.hitDuration)hit.damage+=previous.damage
-                        due.set(hit.team,hit)
+                    if(hit.team===undefined) {
+                        if(hit.gold && now-hit.born<root.hitDuration)root.reward(hit.cell,hit.gold)
+                        continue
                     }
+                    // Start the damage label when the life bar actually changes. A delayed
+                    // frame can miss the whole flight, but must not consume the label too.
+                    const previous=due.get(hit.team) || root.impacts.find(e=>e.team===hit.team)
+                    const prior=previous && now-previous.born<root.hitDuration ? previous.damage : 0
+                    due.set(hit.team,{team:hit.team,damage:prior+hit.damage,born:now})
                 }
                 root.arriving=root.arriving.filter(e=>e.born>now)
                 if(due.size)root.impacts=root.impacts.filter(e=>!due.has(e.team)).concat(Array.from(due.values()))
@@ -791,6 +789,8 @@ ArcadeBoard {
                 onMovementStarted: { root.selectedCell = -1; root.cursorCell = -1; root.invalidCell=-1;invalidMark.stop() }
                 onZoomChanged: if (manualView) root.selectedCell = -1
                 ArcadeLandscape { id:forestAtmosphere; parent: viewport; z: -1; scene: "forest"; match:root.game.id || ""; created:root.game.created || 0
+                    // A hidden board must not replay old damage on return.
+                    onExposedChanged: if(!exposed && root.arriving.length)root.arriving=[]
                 }
                 // Dim only the part of the landscape beyond the playable square.
                 Repeater {
