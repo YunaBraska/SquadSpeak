@@ -6385,15 +6385,21 @@ TestCase {
         const pet=child("studioPet_0"), body=pet.children.find(item=>item.painted && item.width===72)
         verify(!!body)
         compare(pet.cell,room*1200+160+start)
-        // The scene can render while this new canvas is still awaiting its first paint.
-        tryVerify(()=>body.available)
-        verify(waitForFrame(body))
         let paints=0, hopped=false, shot=false
         const painted=()=>paints++
+        function verifyIdleBody() {
+            // A window frame can finish before this canvas paints its resting pose.
+            paints=0
+            body.requestPaint()
+            tryVerify(()=>paints>0,undefined,"The pet must paint its resting pose")
+            paints=0
+            wait(200)
+            compare(paints,0,"A stationary pet must not repaint its body")
+        }
+        tryVerify(()=>body.available)
         body.painted.connect(painted)
         try {
-            wait(200)
-            compare(paints,0)
+            verifyIdleBody()
             for(let i=0;i<3;i++)keySequence(StandardKey.ZoomIn)
             send({op:"lure",x:bowl,y:4})
             tryVerify(()=>pet.walking)
@@ -6409,9 +6415,7 @@ TestCase {
             compare(body.transform[0].xScale<0,west,"A pet stops facing the direction it approached from")
             compare(hopped,data.kind===3,"Rabbits add a hop to each stride")
             verify(paints>=3,"A walking pet renders intermediate footfalls")
-            verify(waitForFrame(view.contentItem))
-            paints=0;wait(200)
-            compare(paints,0,"A stationary pet must not repaint its body")
+            verifyIdleBody()
         } finally {body.painted.disconnect(painted)}
     }
 
