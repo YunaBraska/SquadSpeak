@@ -113,15 +113,20 @@ Item {
             }
             requestPaint()
         }
-        onAtlasChanged: syncImage()
-        onVisibleChanged: syncImage()
+        // Lobby changes may replace several sets of seats in one update.
+        // Load only the final faces. Hidden views still release them immediately.
+        onAtlasChanged: Qt.callLater(syncImage)
+        onVisibleChanged: {
+            if (visible) Qt.callLater(syncImage)
+            else syncImage()
+        }
         onCropChanged: requestPaint()
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
         property real pixelRatio: Screen.devicePixelRatio
         onPixelRatioChanged: requestPaint()
         onImageLoaded: requestPaint()
-        Component.onCompleted: syncImage()
+        Component.onCompleted: Qt.callLater(syncImage)
         onPaint: {
             const c = getContext("2d")
             c.reset()

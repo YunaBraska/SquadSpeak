@@ -18782,6 +18782,26 @@ TestCase {
         }
     }
 
+    function test_portraitKeepsItsFaceThroughAnUnchangedSeatRefresh() {
+        const portrait=createTemporaryObject(variablePortrait,view.contentItem,{
+            width:52,height:52,avatar:"courier",animated:false
+        })
+        verify(portrait)
+        const placeholder=findChild(portrait,"portraitFallback")
+        tryVerify(()=>!placeholder.visible && fixtures.portraitHasDetail(portrait))
+        const original=grabImage(portrait)
+        // A seat can be rebound several times in one lobby update. No
+        // intermediate identity should replace the already rendered face.
+        portrait.avatar="moon-owl"
+        portrait.avatar="courier"
+        verify(!placeholder.visible,"The same face must not flash back to a placeholder")
+        verify(waitForFrame(view.contentItem))
+        verify(original.equals(grabImage(portrait)))
+        portrait.avatar="moon-owl"
+        tryVerify(()=>!placeholder.visible && fixtures.portraitHasDetail(portrait)
+                  && !original.equals(grabImage(portrait)))
+    }
+
     function test_avatarUnloadsArtworkWhenHiddenAndReloadsAfterStateChanges() {
         const item = createTemporaryObject(variablePortrait, view.contentItem, {
             width: 48, height: 48, circular: true, avatar: "courier"
