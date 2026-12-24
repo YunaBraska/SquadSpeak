@@ -107,7 +107,11 @@ Popup {
                 width: scroll.width - 8; spacing: 8; columns: width < 470 ? 2 : 3
                 readonly property int lines: Math.max(1,Math.ceil(root.choices.length/columns))
                 readonly property real room: root.parent.height-24-2*root.padding-header.implicitHeight-8
-                readonly property int cardHeight: Math.min(118,Math.max(88,Math.floor((room-(lines-1)*spacing)/lines)))
+                // Compact the gaps before introducing a scroll. If scrolling
+                // is unavoidable, leave enough room for two-line game names.
+                rowSpacing: room<lines*88+(lines-1)*spacing ? 3 : spacing
+                readonly property int fit: Math.floor((room-(lines-1)*rowSpacing)/lines)
+                readonly property int cardHeight: fit<72 ? 88 : Math.min(118,fit)
                 Repeater {
                     id: games
                     model: root.choices
