@@ -149,6 +149,7 @@ Item {
     signal gameRequested(string host, string id)
     property bool active: visible
     property bool readable: active
+    property Item historyActions: null
     property string readReceipt: ""
     readonly property bool remote: network.remoteMode
     readonly property var current: remote ? network.remoteView : network
@@ -645,10 +646,19 @@ Item {
         ActionButton {
             objectName: "latestMessages"
             Layout.alignment: Qt.AlignHCenter
-            visible: !root.studio && !!root.current.hasNewerMessages
+            parent: root.historyActions || chatLayout
+            visible: root.readable && root.visible && !root.studio &&
+                     (root.current.hasNewerMessages || history.contentY+history.height+1<history.contentHeight)
             text: qsTr("Latest messages"); glyph: "down"; flat: true
+            iconOnly: !!root.historyActions
+            Layout.minimumHeight: Theme.touchTarget
+            Layout.minimumWidth: Theme.touchTarget
             enabled: !root.current.historyLoading
-            onClicked: { root.initialPage = true; root.network.refreshChat() }
+            onClicked: {
+                root.initialPage = true
+                if (root.current.hasNewerMessages) root.network.refreshChat()
+                else root.restoreLayout()
+            }
         }
     }
     ColumnLayout {

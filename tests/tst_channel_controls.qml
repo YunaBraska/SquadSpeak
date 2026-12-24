@@ -9712,6 +9712,9 @@ TestCase {
         const chat=findChild(view,"chatPanel"), draft=findChild(chat,"chatDraft")
         mouseClick(findChild(view,"panelChat"))
         tryVerify(()=>chat.visible && draft.visible)
+        draft.text="Spielen wir zusammen?"
+        clickAfterLayout(findChild(chat,"sendChat"))
+        tryVerify(()=>!draft.text && remoteChannel.messages.some(m=>m.text==="Spielen wir zusammen?"))
         draft.text="Bis gleich im Garten."
         function shot(window,label) {
             const drawer=findChild(window,"sceneDrawer")
@@ -10374,6 +10377,16 @@ TestCase {
         compare(card.game.id,replayId)
         const join=findChild(card,"gameJoin")
         verify(join.visible && join.enabled)
+        const history=findChild(panel,"chatHistory")
+        const fits=()=>join.mapToItem(history,0,0).y>=0 && join.mapToItem(history,0,join.height).y<=history.height
+        tryVerify(()=>panel.readable && !panel.updating && !panel.targetSequence)
+        verify(waitForFrame(controllerView.contentItem))
+        if(!fits()) {
+            const latest=findChild(controllerView,"latestMessages")
+            tryVerify(()=>latest?.visible && latest.enabled,1500,"Jump from the first unread message to the rematch")
+            clickAfterLayout(latest)
+        }
+        tryVerify(fits,1500,"A visible invitation must include the complete Join button")
         return {panel,records,join,chatTab}
     }
 
@@ -10609,6 +10622,8 @@ TestCase {
             verify(waitForFrame(controllerView.contentItem))
         }
         const {panel,records,join,chatTab}=openReplayInvitation(guest,id,replayId)
+        const caption=findChild(findChild(panel,"gameCard_"+replayId),"gameInvitationTitle")
+        verify(caption.visible && !caption.truncated,"Identify the game before joining from a compact chat")
         const invitationIndex=records.findIndex(r=>r.game===replayId)
         const messageIndex=records.findIndex(r=>r.text==="Noch eine Runde?")
         verify(messageIndex>=0 && invitationIndex>messageIndex,"The replay invitation follows the latest message")
@@ -20302,7 +20317,11 @@ TestCase {
         verify(remoteChannel.sendChat("Read me at the bottom")); tryCompare(remoteChannel, "chatPending", false)
         tryVerify(function() { return channel.savedChannels.some(c => c.id === remoteChannel.ownId && c.unread) && !panel.updating })
         verify(!history.atYEnd)
-        history.scrollTo(history.contentHeight - history.height)
+        const latest=findChild(view,"latestMessages")
+        tryVerify(()=>!!latest?.visible && latest.enabled,1500,"Unread messages below the fold need a way back to the latest message")
+        clickAfterLayout(latest)
+        tryCompare(history,"atYEnd",true)
+        tryCompare(latest,"visible",false)
         tryVerify(function() { return !visualChild(view.contentItem, markerName).visible })
         verify(!hostDot.visible)
     }

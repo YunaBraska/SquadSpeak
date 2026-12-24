@@ -3348,6 +3348,7 @@ PanelWindow {
                             onReleased: mouse => { if(start-mapToItem(panes,0,mouse.y).y<90) root.openPanel("") }
                         }
                     }
+                    RowLayout { id: historyButtons; spacing: 0 }
                     StudioButton {
                         objectName: "panelBuild"
                         visible: root.panelOpen && root.docked && root.studioSelected && !!chat.studioView?.canDismantle
@@ -3792,6 +3793,7 @@ PanelWindow {
                         palette: root.gamePalette
                         showAddresses: root.showAddresses
                         objectName: "chatPanel"
+                        historyActions: root.splitChat ? historyButtons : null
                         atHome:root.atHome
                         onJoinToPlay:if(root.atHome)root.joinHost(root.inspectedHost)
                         office: root.office

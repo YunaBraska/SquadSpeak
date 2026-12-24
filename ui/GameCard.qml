@@ -30,6 +30,8 @@ Rectangle {
         columnSpacing: 4; rowSpacing: 8
 
         Item {
+            id: banner
+            readonly property bool narrow: root.inlineActions && width<180
             Layout.fillWidth: true
             Layout.preferredHeight: root.inlineActions ? Math.max(52,caption.implicitHeight+8) : root.compact ? 50 : root.game.arcade ? 78 : 52
 
@@ -43,35 +45,40 @@ Rectangle {
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
                         GradientStop { position: 0; color: "#e0161d30" }
-                        GradientStop { position: .57; color: "#78161d30" }
-                        GradientStop { position: 1; color: "#26161d30" }
+                        GradientStop { position: .57; color: banner.narrow ? "#b0161d30" : "#78161d30" }
+                        GradientStop { position: 1; color: banner.narrow ? "#90161d30" : "#26161d30" }
                     }
                 }
             }
             ElementsIcon {
-                visible: !root.game.arcade
+                visible: !root.game.arcade && !banner.narrow
                 width: 52; height: 52
                 anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
             }
             Column {
                 id: caption
                 anchors.left: parent.left
-                anchors.leftMargin: root.game.arcade ? 10 : 60
-                anchors.right: seats.left
+                anchors.leftMargin: banner.narrow ? 6 : root.game.arcade ? 10 : 60
+                anchors.right: banner.narrow ? parent.right : seats.left
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 Label {
+                    id: gameTitle
+                    objectName: "gameInvitationTitle"
                     width: parent.width
                     text: root.game.arcade ? Info.title(root.game.game) : qsTr("Elements")
                     textFormat: Text.PlainText
                     color: root.game.arcade ? "#fff6dc" : root.palette.windowText
                     font.bold: true
                     font.pixelSize: Theme.fontSize(root.inlineActions ? 15 : 17)
+                    fontSizeMode: banner.narrow ? Text.HorizontalFit : Text.FixedSize
+                    minimumPixelSize: Theme.fontSize(12)
                     elide: Text.ElideRight
                 }
                 Label {
+                    id: hostName
                     visible: root.inlineActions
-                    width: parent.width
+                    width: Math.max(0,parent.width - (banner.narrow ? seats.width+3 : 0))
                     text: root.players[0]?.name || ""
                     Accessible.name: root.inviter
                     textFormat: Text.PlainText
@@ -84,9 +91,9 @@ Rectangle {
                 id: seats
                 anchors.right: parent.right
                 anchors.rightMargin: 5
-                anchors.verticalCenter: parent.verticalCenter
-                width: seatLabel.implicitWidth + 14
-                height: seatLabel.implicitHeight + 8
+                y: (banner.narrow ? caption.y+hostName.y+hostName.height/2 : parent.height/2)-height/2
+                width: seatLabel.implicitWidth + (banner.narrow ? 6 : 14)
+                height: seatLabel.implicitHeight + (banner.narrow ? 2 : 8)
                 radius: height / 2
                 color: root.game.arcade ? "#d024283c" : root.palette.alternateBase
                 border.color: root.game.arcade ? "#8cdbb885" : root.palette.mid
@@ -118,6 +125,7 @@ Rectangle {
                 iconOnly: root.inlineActions && root.width < 330
                 glyph: iconOnly ? "play" : ""
                 text: qsTr("Join")
+                Accessible.description: gameTitle.text + " · " + root.inviter
                 primary: true
                 visible: !root.participant && root.game.phase === "waiting" && root.players.length < root.game.capacity
                 enabled: root.canJoin
