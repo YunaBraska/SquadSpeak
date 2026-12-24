@@ -370,6 +370,7 @@ ArcadeBoard {
                     }
                     Row {
                         id: stats
+                        scale: Math.min(1,playerName.width/Math.max(1,width))
                         y: playerName.y+playerName.height; anchors.horizontalCenter: playerName.horizontalCenter; spacing: table.compact ? 1 : 3
                         Text { color:"#ff8290"; font.pixelSize:11; text:table.compact ? "♥"+guest.displayLife : "♥".repeat(Math.min(5,guest.displayLife)) }
                         ArcadeToken { width:table.compact ? 11 : 13; height:width; kind:"chest" }
@@ -439,7 +440,12 @@ ArcadeBoard {
                     if(slot<2*flank) return 2*columns-2*flank+slot
                     return 2*columns+slot-2*flank
                 }
-                readonly property real edge: grid ? Math.max(1,Math.min(64,width/columns*.93,height/rows*.93)) : ringEdge
+                readonly property real edge: {
+                    if(!grid) return ringEdge
+                    const slot=Math.min(width/columns,height/rows)
+                    // Spend the gutter before shrinking a target below 30 px.
+                    return Math.max(1,Math.min(64,slot-1,Math.max(30,slot*.93)))
+                }
                 readonly property real ringEdge: {
                     // Trunks are square. At a diagonal, arc length overestimates clearance.
                     let gap=Math.min(68,table.freeW-ringW,table.freeH-ringH)

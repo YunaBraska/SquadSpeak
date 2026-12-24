@@ -134,6 +134,7 @@ ArcadeBoard {
         model: coinModel
         SceneMotion.Handoff {
             id: flyingCoin
+            objectName: "forestReward"
             required property int index
             required property int cell
             required property int amount

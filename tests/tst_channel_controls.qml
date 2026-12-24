@@ -3722,16 +3722,19 @@ TestCase {
             }
             if (data.tag==="wind") tryVerify(()=>!visualChild(host.contentItem,"forestLastHit")?.visible,600)
             if (data.tag==="wind") {
-                // Inspect the composited window. The digits alone cannot reveal an overlaid coin.
-                const until=Date.now()+1120
+                // Windows subpixel antialiasing can make white glyph edges look like gold.
+                // Check the entire moving reward, including its label, in balance coordinates.
+                const flight=visualChild(host.contentItem,"forestReward")
+                verify(flight && flight.visible,"The first kill launches a reward")
+                const until=Date.now()+2200
                 do {
-                    wait(65)
-                    const pixel=contentPixels(), p=gold.mapToItem(view.contentItem,0,0)
-                    for(let x=1;x<gold.width-1;x+=2)for(let y=1;y<gold.height-1;y+=2) {
-                        const c=pixel(p.x+x,p.y+y)
-                        verify(!(c.r>.8 && c.g>.32 && c.b<.46),"A flying coin obscured the balance")
+                    if(flight.opacity>0) {
+                        const bounds=flight.mapToItem(gold,flight.childrenRect)
+                        verify(bounds.top>=gold.height,"The reward must stay below the balance")
                     }
-                } while(Date.now()<until)
+                    wait(35)
+                } while(flight && flight.visible && Date.now()<until)
+                verify(!flight || !flight.visible,"The reward must finish its flight")
             }
         } finally {
             gameFeedback.target=null
@@ -14705,11 +14708,13 @@ TestCase {
                         verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
                         checkTreasureSeats(pane)
                     }
-                } else for (const [w,h] of [[568,320],[320,568],[640,360],[562,688],[390,760]]) {
+                } else for (const [w,h] of [[568,320],[320,568],[360,568],[640,360],[562,688],[390,760]]) {
                     resizeGameWindow(w,h)
                     checkTreasureSeats(pane)
-                    if(imageDirectory.length && w===640)
-                        verify(fixtures.saveWindow(view,imageDirectory+"/arcade-wide-"+data.tag+".png"))
+                    if(imageDirectory.length && (w===640 || w===360)) {
+                        const layout=w===640 ? "wide" : "portrait"
+                        verify(fixtures.saveWindow(view,imageDirectory+"/arcade-"+layout+"-"+data.tag+".png"))
+                    }
                 }
             }
             const chest=visualChild(pane.contentItem,"chest_0")
@@ -20202,6 +20207,8 @@ TestCase {
             const panel = findChild(view, "chatPanel"), history = findChild(panel, "chatHistory")
             tryCompare(history.rows, "count", 3)
             tryCompare(panel, "updating", false)
+            const drawer=findChild(view,"sceneDrawer")
+            if(drawer.visible) tryCompare(drawer,"opacity",1)
             history.scrollTo(0)
             verify(waitForFrame(history))
             const ownRow=history.rows.itemAt(0)
