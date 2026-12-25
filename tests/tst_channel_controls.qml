@@ -13707,8 +13707,19 @@ TestCase {
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
         compare(deviceTilt.active,false)
-        verify(pane.act("launch"))
-        tryVerify(()=>["playing","preparing"].includes(pane.game.phase))
+        const field=()=>visualChild(pane.contentItem,"board_"+row.game)
+        const launch=visualChild(pane.contentItem,"arcadeLaunch")
+        let emptyFrames=0
+        function observeHandoff() {
+            if(pane.visible && !launch?.visible && !field()?.visible) ++emptyFrames
+        }
+        view.afterAnimating.connect(observeHandoff)
+        try {
+            verify(pane.act("launch"))
+            tryVerify(()=>["playing","preparing"].includes(pane.game.phase) && !!field()?.visible)
+            verify(waitForFrame(view.contentItem))
+        } finally { view.afterAnimating.disconnect(observeHandoff) }
+        compare(emptyFrames,0,"The lobby must remain visible until the playing field takes over")
         // The first-person reticle must never follow a decorative tilt.
         const parallax=row.game!=="neon"
         tryCompare(deviceTilt,"active",parallax)

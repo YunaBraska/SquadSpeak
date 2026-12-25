@@ -634,7 +634,7 @@ Item {
         // Let the final move start its animation before releasing the board.
         readonly property bool hasBoard: root.game.phase!=="waiting" && root.seat>=0 &&
                                         (root.game.phase!=="cancelled" || !!root.game.reconnecting)
-        Binding on active { delayed: true; value: field.hasBoard && (!root.ended || field.opacity>0) }
+        active: hasBoard && (!root.ended || opacity>0)
         readonly property var loadedBoard: item
         readonly property string title: active && hasBoard ? root.game.game || "" : ""
         objectName: status===Loader.Ready && title!=="elements" ? "board_"+title : ""
