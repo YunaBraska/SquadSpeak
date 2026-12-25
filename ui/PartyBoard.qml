@@ -630,10 +630,13 @@ ArcadeBoard {
                 anchors.horizontalCenter:parent.horizontalCenter;anchors.bottom:parent.bottom;anchors.bottomMargin:compact ? 5 : 12
                 rowSpacing:3;columnSpacing:6
                 opacity: winners.visible ? 0 : 1
-                Text {
-                    Layout.alignment:Qt.AlignHCenter
-                    text:"♥".repeat(Math.max(0,6-(root.d.mistakes||0)))+"♡".repeat(Math.min(6,root.d.mistakes||0))
-                    color:"#a34a4e";font.pixelSize:Math.min(attempts.compact ? 14 : 19,root.width*.044)
+                ArcadeToken.Hearts {
+                    objectName: "wordHearts"
+                    Layout.alignment: Qt.AlignHCenter
+                    slots: 6
+                    remaining: Math.max(0,slots-(root.d.mistakes||0))
+                    size: attempts.compact ? 12 : Math.min(20,root.width*.048)
+                    tint: "#993644"
                 }
                 Text {
                     Layout.fillWidth:true;Layout.minimumWidth:0

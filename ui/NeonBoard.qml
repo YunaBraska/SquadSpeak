@@ -954,7 +954,11 @@ ArcadeBoard {
                 width: parent.width; spacing: 5
                 ArcadeAvatar { pane: root.pane; seat: root.viewer; width: 30; height: width }
                 Text { text: Info.clock(root.d.seconds||0); color: "white"; font.bold: true; y: 6; font.pixelSize: 14 }
-                Text { text: "♥".repeat(Math.max(0,root.eye[4]||0)); color: "#ff7d98"; y: 5; font.pixelSize: 15 }
+                ArcadeToken.Hearts {
+                    objectName: "neonHearts"
+                    y: 8; size: 14; tint: "#ff7d98"
+                    slots: 2; remaining: Math.max(0,root.eye[4]||0)
+                }
                 Text {
                     objectName:"neonLifeLoss"
                     visible:hurt.running && root.lifeLost && root.viewer===root.seat

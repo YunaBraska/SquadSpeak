@@ -372,7 +372,11 @@ ArcadeBoard {
                         id: stats
                         scale: Math.min(1,playerName.width/Math.max(1,width))
                         y: playerName.y+playerName.height; anchors.horizontalCenter: playerName.horizontalCenter; spacing: table.compact ? 1 : 3
-                        Text { color:"#ff8290"; font.pixelSize:11; text:table.compact ? "♥"+guest.displayLife : "♥".repeat(Math.min(5,guest.displayLife)) }
+                        ArcadeToken.Hearts {
+                            objectName: "lootHearts_"+guest.index
+                            size: table.compact ? 9 : 11; tint: "#ff8290"
+                            slots: 2; remaining: guest.displayLife
+                        }
                         ArcadeToken { width:table.compact ? 11 : 13; height:width; kind:"chest" }
                         Text {
                             objectName: "lootScore_"+guest.index

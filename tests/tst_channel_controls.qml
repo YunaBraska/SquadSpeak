@@ -8377,6 +8377,8 @@ TestCase {
             const round=visualChild(host.contentItem,"treasureRound")
             verify(round?.visible && round.text===String(host.game.data.round),"Show the turn direction without a symbol font")
             verify(heart && heart.displayLife===life,"The heart breaks at impact")
+            const hearts=visualChild(host.contentItem,"lootHearts_0")
+            verify(hearts?.Accessible.name.endsWith(life+"/2"))
             if(imageDirectory.length) {
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/loot-dragon-aim.png"))
@@ -8392,6 +8394,7 @@ TestCase {
                 verify(fixtures.saveWindow(view,imageDirectory+"/loot-dragon-flight.png"))
             }
             tryVerify(()=>heart.displayLife===life-1,1600,"The impact removes the visible heart")
+            verify(hearts.Accessible.name.endsWith((life-1)+"/2"))
             compare(camera.zoom,zoom)
             verify(notice.text.includes("−1"),"A hit outside the viewport still shows the life loss")
             const rect=item=>item.mapToItem(heart.parent,Qt.rect(0,0,item.width,item.height))
@@ -9930,11 +9933,27 @@ TestCase {
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/word-letter"+suffix))
         }
+        const attempts = visualChild(host.contentItem,"wordAttempts")
+        function verifyHearts(left) {
+            const bar = visualChild(attempts,"wordHearts")
+            verify(!!bar?.visible, "Show one separated heart for each guess")
+            tryVerify(() => bar.Accessible.name.endsWith(left+"/6"))
+            verify(waitForFrame(bar))
+            const unit = bar.width/6
+            // Compare the icon to its gap on the paper, including at fractional DPI.
+            const gap = luminance(fixtures.renderedColor(bar,5*unit,bar.height/2))
+            const last = luminance(fixtures.renderedColor(bar,5.5*unit,bar.height/2))
+            const contrast = (gap+.05)/(last+.05)
+            if (left===6) verify(contrast >= 3, "The last heart must stand out from the gap: "+contrast)
+            else verify(contrast < 1.5, "The spent heart must show the paper through its centre")
+        }
+        verifyHearts(6)
         const wrong=Array.from("XYZQABCDEFGHIJKLMNOPQRSTUVWXYZ").find(c=>!word.includes(c))
         verify(!!wrong)
         send(wrong)
         tryVerify(()=>host.game.data.effect==="miss" && feedback.visible)
         compare(feedback.kind,"miss");compare(host.game.data.mistakes,1)
+        verifyHearts(5)
         answer.text=wrong.toLowerCase()
         verify(!submit.enabled,"A repeated letter must not be sent as another guess")
         answer.text=wrong.toLowerCase()+"\u0301"
@@ -13146,6 +13165,8 @@ TestCase {
         const host=startNeonDuel("classic")
         const vitals=visualChild(host.contentItem,"neonVitals")
         verify(waitForFrame(vitals))
+        const hearts=visualChild(vitals,"neonHearts")
+        verify(hearts?.visible && hearts.Accessible.name.endsWith("2/2"))
         mouseClick(vitals)
         const finger=touchEvent(vitals)
         finger.press(0,vitals,20,20).commit()
@@ -15177,13 +15198,20 @@ TestCase {
             compare(pane.game.data.pilots[0][11],0,"Checking the map or squad must not fire ammunition")
             mouseClick(radar)
             tryCompare(radar,"width",smallRadar)
-            mouseClick(visualChild(pane.contentItem,"neonField"))
-            tryVerify(()=>pane.game.data.pilots[0][11]===1)
             const beam=visualChild(pane.contentItem,"neonDischarge")
-            verify(beam && beam.visible,"Firing lights up the muzzle")
-            verify(waitForFrame(view.contentItem))
-            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/pulse-"+data.tag+".png"))
-            tryVerify(()=>!beam.visible)
+            verify(beam && !beam.visible)
+            // The local flash can finish before the host acknowledges the shot.
+            let lit=false
+            function observeFlash() { if (beam.visible && beam.opacity>.25) lit=true }
+            view.afterAnimating.connect(observeFlash)
+            try {
+                mouseClick(visualChild(pane.contentItem,"neonField"))
+                tryVerify(()=>lit,2000,"Firing lights up the muzzle for a rendered frame")
+                if(imageDirectory.length && beam.visible)
+                    verify(fixtures.saveWindow(view,imageDirectory+"/pulse-"+data.tag+".png"))
+                tryVerify(()=>pane.game.data.pilots[0][11]===1)
+                tryVerify(()=>!beam.visible)
+            } finally { view.afterAnimating.disconnect(observeFlash) }
             const field=visualChild(pane.contentItem,"neonField")
             const portraits=field.parent.children.filter(c=>c.visible && c.objectName.startsWith("arcadeAvatar_"))
             for(const [i,p] of portraits.entries())
