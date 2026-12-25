@@ -94,6 +94,32 @@ Pane {
         music: !!profile.music; provider: profile.provider || ""
     }
     readonly property var players: game.players || []
+    // Retain only the seat identities. Scores change every tick and should
+    // never reshuffle portraits. A substitute or a returning player can.
+    property var portraitOwners: []
+    onPlayersChanged: {
+        if (players.length !== portraitOwners.length ||
+            players.some((p,i) => (p.computer ? "" : p.id) !== portraitOwners[i]))
+            portraitOwners = players.map(p => p.computer ? "" : p.id)
+    }
+    readonly property var botPortraits: {
+        if (!portraitOwners.includes("")) return []
+        const catalog = voice.avatars
+        const taken = new Set()
+        for (const id of portraitOwners) {
+            if (!id) continue
+            const face = avatar(id)
+            taken.add(catalog.includes(face) ? face : voice.avatarFallback(face))
+        }
+        return portraitOwners.map((id,seat) => {
+            if (id) return ""
+            let index = (seat * 7 + 2) % catalog.length
+            while (taken.size < catalog.length && taken.has(catalog[index]))
+                index = (index + 1) % catalog.length
+            taken.add(catalog[index])
+            return catalog[index]
+        })
+    }
     readonly property int localSeat: players.findIndex(p => p.id === identity)
     readonly property var me: players[localSeat] || ({})
     readonly property bool participant: !!me.id

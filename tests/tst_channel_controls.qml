@@ -12292,6 +12292,39 @@ TestCase {
         }
     }
 
+    function test_botPortraitsLeaveHumanFacesDistinctOnBothScreens_data() {
+        return [{tag:"distinct",guest:"mossling"},{tag:"matching",guest:"ember-dragon"}]
+    }
+    function test_botPortraitsLeaveHumanFacesDistinctOnBothScreens(row) {
+        const original=session.avatar, remoteOriginal=remoteSession.avatar
+        try {
+            verify(session.setAvatar("ember-dragon"))
+            verify(remoteSession.setAvatar(row.guest))
+            resizeGameWindow(390,760)
+            const {host,guest}=joinArcadeFromChat({game:"trail",mode:"baton",teams:4,capacity:16,duration:90})
+            verify(host.act("launch"))
+            function portraits(pane) {
+                tryVerify(()=>pane.players.length===16 && !!visualChild(pane.contentItem,"trailScore")?.visible)
+                const faces=pane.players.map((_,seat)=>visualChild(pane.contentItem,"arcadeAvatar_"+seat).displayAvatar)
+                compare(faces[0],"ember-dragon")
+                compare(faces[1],row.guest)
+                return faces
+            }
+            const local=portraits(host), remote=portraits(guest)
+            if(imageDirectory.length && row.tag==="distinct") {
+                tryVerify(()=>host.players.every((_,seat)=>
+                    !findChild(visualChild(host.contentItem,"arcadeAvatar_"+seat),"portraitFallback").visible))
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/relay-portraits.png"))
+            }
+            compare(remote,local,"Friends must be able to refer to the same face")
+            compare(new Set(local).size,14+new Set(local.slice(0,2)).size,"A bot must not reuse a human or another bot's portrait")
+        } finally {
+            session.setAvatar(original)
+            remoteSession.setAvatar(remoteOriginal)
+        }
+    }
+
     function test_relayPlayersRecognizeTheirOwnSquadFromBothScreens() {
         resizeGameWindow(390,760)
         const {host,guest}=joinArcadeFromChat({game:"trail",mode:"baton",teams:4,capacity:16,duration:90})

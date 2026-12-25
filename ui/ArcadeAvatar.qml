@@ -58,7 +58,7 @@ VoiceAvatar {
     objectName: "arcadeAvatar_" + seat
     identity: player.id || ""
     name: player.name || ""
-    avatar: player.computer ? pane.voice.avatars[(seat * 7 + 2) % pane.voice.avatars.length] : pane.avatar(identity)
+    avatar: player.computer ? (pane.botPortraits[seat] || "mossling") : pane.avatar(identity)
     circular: true
     animated: pane.animatedAvatars && visible
     // The speech indicator must expire even when the portrait uses a still frame.
