@@ -140,14 +140,18 @@ Rectangle {
         return scene.x+(x+w)*scene.scale>0 && scene.x+x*scene.scale<frameWidth &&
                scene.y+(y+h)*scene.scale>0 && scene.y+y*scene.scale<frameHeight
     }
-    function showsSpeaker(id) {
-        if(!scene.visible || scene.scale<.62)return false
-        let person=null
+    function actorFor(id) {
         for(let i=0;i<actors.count;++i) {
             const actor=actors.itemAt(i)
-            if(actor?.unitId===id){person=actor;break}
+            if(actor?.unitId===id)return actor
         }
-        if(!person?.tag.visible || zoom<.62)return false
+        return null
+    }
+    readonly property var localTag:actorFor(own)?.tag
+    function showsSpeaker(id) {
+        if(!scene.visible || scene.scale<.62 || zoom<.62)return false
+        const person=actorFor(id)
+        if(!person?.tag.visible || !person.tag.enabled)return false
         const tag=person.tag
         const left=scene.x+(person.x+tag.x)*scene.scale
         const top=scene.y+(person.y+tag.y)*scene.scale
@@ -2170,15 +2174,19 @@ Rectangle {
                 Rectangle {
                     id:nameplate;objectName:"studioNameplate_"+actor.unitId
                     visible:root.build || !root.crowded || actor.self || actor.talking || personHit.containsMouse || personHit.activeFocus
-                    // Fade only across the local portrait. Do not shift the label or
-                    // compare each pair of residents as they pass one another.
+                    // Only compare passing labels to the local player. The roster
+                    // already assigns separate lanes at the destination.
                     opacity:{
-                        if(!visible || actor.self || actor.talking || personHit.activeFocus ||
-                           !(camera.moving || actor.walking))return 1
-                        const gapY=Math.abs(actor.y+y+height/2-camera.cy+54)-22
-                        if(gapY>=20)return 1
-                        const gapX=Math.abs(actor.x+x+width/2-camera.cx)-width/2-12
-                        return Math.min(1,Math.max(0,gapX,gapY)/20)
+                        if(!visible || actor.self || personHit.activeFocus || !(camera.moving || actor.walking))return 1
+                        const top=actor.y+y-camera.cy, bottom=top+height
+                        const faceGap=Math.abs(top+height/2+54)-22
+                        const own=root.localTag
+                        const labelGap=own?Math.max(own.y-bottom,top-own.y-own.height):20
+                        if(faceGap>=20 && labelGap>=20)return 1
+                        const left=actor.x+x-camera.cx, right=left+width
+                        const face=Math.max(faceGap,left-12,-12-right)
+                        const label=labelGap>=20?20:Math.max(labelGap,own.x-right,left-own.x-own.width)
+                        return Math.max(0,Math.min(20,face,label)/20)
                     }
                     enabled:opacity>.5
                     MouseArea {anchors.fill:parent;enabled:!!actor.member.id;cursorShape:Qt.PointingHandCursor

@@ -6514,6 +6514,38 @@ TestCase {
         } finally {remoteChannel.leave()}
     }
 
+    function test_studioResidentsCanWalkPastWithoutMixingTheirNames() {
+        if (!view.touchControls) resizeGameWindow(390,760)
+        const studio=openFreshOffice(), host=channel.ownId, guest=remoteChannel.ownId
+        verify(channel.decide(guest,true))
+        verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
+        try {
+            const resident=id=>visualChild(studio,"studioActor_"+id)
+            tryVerify(()=>remoteChannel.chatReady && !!resident(guest))
+            const move=(client,x)=>verify(client.officeAction(host,{op:"move",room:0,x,y:5}))
+            const player=resident(host), other=resident(guest)
+            move(channel,3);move(remoteChannel,7)
+            tryCompare(player,"x",210);tryCompare(other,"x",450)
+            tryCompare(player,"y",336);tryCompare(other,"y",336)
+            const a=visualChild(studio,"studioNameplate_"+host)
+            const b=visualChild(studio,"studioNameplate_"+guest)
+            move(channel,11)
+            let crossed=false,overlap=false
+            tryVerify(()=>{
+                const p=b.mapToItem(a,0,0)
+                if (p.x<a.width && p.x+b.width>0 && p.y<a.height && p.y+b.height>0) {
+                    if (!crossed && imageDirectory.length)
+                        verify(fixtures.saveWindow(view,imageDirectory+"/passing-names.png"))
+                    crossed=true
+                    if (b.opacity>.05 || b.enabled || studio.showsSpeaker(guest)) overlap=true
+                }
+                return player.x===690
+            },5000)
+            verify(crossed,"Walk across a second resident on the same row")
+            verify(!overlap,"Another name must not intercept or obscure your own while passing")
+            tryVerify(()=>b.enabled && b.opacity===1)
+        } finally {remoteChannel.leave()}
+    }
     function test_studioExplicitAvatarMotionShowsEachWalkDespiteSystemReduction() {
         resizeGameWindow(1024,740)
         const previous=session.avatarAnimation
