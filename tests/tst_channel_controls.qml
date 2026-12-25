@@ -3212,6 +3212,40 @@ TestCase {
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-return.png"))
     }
 
+    function test_frontierDefenderRecoilsAfterTheBladeReachesTheVillage() {
+        resizeGameWindow(390,760)
+        const {host,guest}=joinArcadeFromChat({game:"frontier",capacity:2,teams:2})
+        verify(host.act("launch"))
+        const child=name=>visualChild(host.contentItem,name)
+        tryVerify(()=>!!child("frontierOverview")?.visible && guest.game.phase==="playing")
+        if(view.touchControls) {
+            controllerView.hide()
+            view.requestActivate()
+        }
+        const start=host.game.data
+        const guards=start.units.filter(u=>u[1]===0)
+        let hit
+        function observe() {
+            if(hit)return
+            const d=host.game.data
+            for(const u of d.units) {
+                if(!guards.some(g=>g[0]===u[0] && g[5]>u[5]))continue
+                const at=Math.round(u[3]/10)+d.w*Math.round(u[4]/10)
+                const blade=child("frontierMelee_"+at)
+                const fighter=child("frontier_unit_"+u[0])?.children.find(item=>item instanceof ArcadeFigure)
+                if(blade && fighter?.visible)hit={blade,fighter}
+            }
+        }
+        host.gameChanged.connect(observe)
+        try {
+            verify(guest.act("play",{input:{op:"move",kind:0,id:0,cell:start.home}}))
+            tryVerify(()=>!!hit,33000)
+        } finally { host.gameChanged.disconnect(observe) }
+        verify(hit.fighter.frame!==9,"The defender flinched during the attacker's wind-up")
+        tryVerify(()=>hit.fighter?.frame===9 && hit.blade?.visible,1200,
+                  "The recoil and the blade must be visible together")
+    }
+
     function test_frontierUnderAttackCanBeLocatedWithoutOrderingTheArmy_data() {
         return [{tag:"edge"},{tag:"minimap"},{tag:"overview"},{tag:"border"}]
     }
@@ -3375,6 +3409,57 @@ TestCase {
         tryVerify(()=>tower().level>1)
     }
 
+    function test_forestFirstTowerCanBeBuiltFromTheOpeningView_data() {
+        return [{tag:"duel",seats:2,teams:2},{tag:"four-gates",seats:12,teams:4},
+                {tag:"landscape",seats:12,teams:4},{tag:"desktop",seats:12,teams:4,wide:true}]
+    }
+    function test_forestFirstTowerCanBeBuiltFromTheOpeningView(row) {
+        if(view.touchControls)orientChat(row.tag==="landscape")
+        else if(row.tag==="landscape")resizeGameWindow(640,320)
+        else if(row.wide)resizeGameWindow(1120,700)
+        else resizeGameWindow(360,720)
+        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:row.seats,teams:row.teams}))
+        const pane=findChild(view,"gamePane"), child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        clickAfterLayout(child("arcadeLaunch"))
+        tryVerify(()=>!!child("forestCard_0")?.visible && child("forestCard_0").enabled)
+        const spot=()=>child("forestFirstTower")
+        tryVerify(()=>!!spot()?.visible,1500)
+        const map=child("forestMap"), camera=child("arcadeViewport_forest")
+        const marker=spot(), state=pane.game.data, n=state.width
+        const local=marker.mapToItem(camera,0,0)
+        verify(local.x>=0 && local.y>=0 && local.x+marker.width<=camera.width && local.y+marker.height<=camera.height)
+        const at=marker.mapToItem(map,marker.width/2,marker.height/2)
+        const x=Math.floor(at.x*n/map.width), y=Math.floor(at.y*n/map.height)
+        const cell=row.teams===2 && camera.height>camera.width ? n-1-y+x*n : x+y*n
+        verify(!roadCells(state)[cell])
+        verify(state.paths[0].some(path=>Math.abs(path%n-cell%n)+Math.abs(Math.floor(path/n)-Math.floor(cell/n))===1))
+        if(imageDirectory.length) {
+            // Include the terrain and portraits, past the opening fade.
+            wait(800)
+            verify(fixtures.saveWindow(view,imageDirectory+"/first-tower-"+row.tag+".png"))
+        }
+        tryVerify(()=>pane.game.data.ready.slice(1).every(Boolean))
+        verify(waitForFrame(view.contentItem))
+        const settled=marker.mapToItem(map,marker.width/2,marker.height/2)
+        compare(Math.floor(settled.x*n/map.width),x)
+        compare(Math.floor(settled.y*n/map.height),y)
+        if(row.wide && !view.touchControls) {
+            map.forceActiveFocus()
+            keyClick(Qt.Key_Return)
+        } else mouseClick(marker)
+        tryVerify(()=>!!child("forestBuild_frost")?.enabled)
+        verify(!spot()?.visible)
+        clickAfterLayout(child("forestBuild_frost"))
+        tryVerify(()=>pane.game.data.towers.some(t=>t.cell===cell && t.owner===0 && t.kind==="frost"))
+        verify(!spot()?.visible)
+        clickAfterLayout(child("forestCard_0"))
+        tryVerify(()=>pane.game.data.phase==="fight")
+        verify(!spot()?.visible)
+    }
     function test_forestNeighbouringTowersKeepSeparateFootprintsUntilSold() {
         resizeGameWindow(390,760)
         verify(fixtures.startHost())

@@ -123,12 +123,12 @@ ArcadeBoard {
     }
     Timer { interval:500;repeat:true;running:scenery.exposed && contacts.count>0;onTriggered:root.forgetContacts() }
     onTerrainChanged:if(contacts && contacts.count)forgetContacts()
-    function syncFighters() {
+    function syncFighters(blows) {
         const rows=new Map(), leaders=[], guards=new Set(d.guard||[]), stacks=new Map()
         // Follow the leading soldier of the last order using the host's actual
         // positions. A straight line would misrepresent detours around rivers.
         let leadCell=-1, nearest=Infinity
-        for (const [id,owner,kind,posX,posY,hp,target] of units) {
+        for (const [id,owner,kind,posX,posY,hp,target] of d.units || []) {
             const cell=Math.round(posX/10)+cols*Math.round(posY/10)
             if(owner===seat && marker>=0 && target===marker) {
                 const dx=posX-10*(marker%cols), dy=posY-10*Math.floor(marker/cols)
@@ -168,7 +168,22 @@ ArcadeBoard {
         for(let j=contacts.count-1;j>=0;--j) if(rows.has(contacts.get(j).who))contacts.remove(j)
         for(let i=0;i<fighters.count;++i) {
             const old=fighters.get(i)
-            if(old.owner%2===seat%2 || rows.has(old.unitId)) continue
+            const next=rows.get(old.unitId)
+            if(next) {
+                // A fighter may move after being hit during the same host tick.
+                // Bind the reaction to that actor, never the next occupant of its tile.
+                if(next.hp>=old.hp)continue
+                const victim=army.itemAt(i)?.figure
+                if(!victim?.visible)continue
+                const blow=blows?.get(old.cell) || blows?.get(next.cell)
+                if(blow)blow.victims.push(victim)
+                else {
+                    victim.hit()
+                    impact(next.cell,false,old.owner===seat)
+                }
+                continue
+            }
+            if(old.owner%2===seat%2)continue
             const at=old.cell
             const ground=(d.map||[])[Math.floor(at/cols)]?.[at%cols]
             if(!ground || ground===ground.toUpperCase() || game.phase!=="playing") continue
@@ -180,7 +195,6 @@ ArcadeBoard {
         fighters.reconcile(rows,row=>row)
     }
     Component.onCompleted: animationStart=pane.animationTime
-    onUnitsChanged: if(scenery?.exposed && fighters) syncFighters()
     property int impactIndex: 0
     property int threatened: -1
     Timer { id: alarm; interval: 1900 }
@@ -321,14 +335,18 @@ ArcadeBoard {
                 impact(d.monument[0],priorHolder===seat%2,true)
             }
         }
+        let blows, attacks
         if(d.shots?.length && scenery?.travelActive && missiles) {
-            const attacks=new Map()
+            blows=new Map()
+            attacks=new Map()
             for(const shot of d.shots) {
                 if(shot[2]>0) attacks.set(shot[0]*people.length+shot[2],shot[1])
-                missiles.fire(shot)
+                const bolt=missiles.fire(shot)
+                if(bolt && bolt.kind!==5 && !blows.has(bolt.end))blows.set(bolt.end,bolt)
             }
-            if(attacks.size) missiles.volley(attacks)
         }
+        if(scenery?.exposed && fighters)syncFighters(blows)
+        if(attacks?.size)missiles.volley(attacks)
         lastGold=d.gold;lastWood=d.wood
         if(((mode==="site" || mode==="rally") && !d.sites.some(b=>b[0]===cell && b[1]===seat)) ||
            (individual && !d.units.some(u=>u[0]===individual)) || !d.alive[seat]) reset()
@@ -903,6 +921,7 @@ ArcadeBoard {
                 model:fighters
                 delegate: Item {
                     id:unit
+                    readonly property alias figure: fighter
                     opacity:root.emphasis(owner)
                     z:selected ? 3.75 : 3+.5*Math.floor(posY/5)/Math.max(1,root.rows*2)
                     required property int unitId
@@ -1009,10 +1028,6 @@ ArcadeBoard {
                         x:parent.width*.18;width:parent.width*.64;height:Math.max(2/viewport.zoom,root.tile*.067);y:parent.height*.866
                         fraction:unit.hp/root.costs.troopHp[unit.kind]; tint:root.color(unit.owner)
                         player:unit.owner; local:unit.owner===root.seat; zoom:viewport.zoom
-                        onHit: {
-                            fighter.hit()
-                            if(!root.d.shots?.some(s=>s[1]===unit.cell))root.impact(unit.cell,false,unit.owner===root.seat)
-                        }
                     }
                 }
             }
@@ -1024,7 +1039,7 @@ ArcadeBoard {
                     if(!visible || children.length>=28)return
                     const start=shot[0],end=shot[1]
                     if(!viewport.inView(root.px(end),root.py(end)))return
-                    flight.createObject(missiles,{start:start,end:end,kind:shot[2]})
+                    return flight.createObject(missiles,{start:start,end:end,kind:shot[2]})
                 }
                 Component {
                     id:flight
@@ -1041,11 +1056,16 @@ ArcadeBoard {
                         readonly property real t:scenery.fraction(launched+windup,duration)
                         Component.onCompleted: launched=scenery.animateFor(windup+duration)
                         visible:t>0
-                        onTChanged: if(launched && t>=1) {
-                            if(scenery.travelActive && viewport.inView(root.px(end),root.py(end)))
+                        // The blade makes contact on its forward stroke. Arrows and
+                        // siege shots travel all the way to their destination first.
+                        property list<ArcadeFigure> victims
+                        readonly property bool contact: launched>0 && t>=(melee ? .25 : 1)
+                        onContactChanged: if(contact && scenery.travelActive) {
+                            for(const victim of victims)if(victim?.visible)victim.hit()
+                            if(viewport.inView(root.px(end),root.py(end)))
                                 root.impact(end,kind===5,false,kind)
-                            destroy()
                         }
+                        onTChanged: if(launched && t>=1)destroy()
                         readonly property real dx:root.px(end)-root.px(start)
                         readonly property real dy:root.py(end)-root.py(start)
                         readonly property bool arrow:kind===3 || kind===0

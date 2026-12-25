@@ -863,7 +863,8 @@ ArcadeBoard {
                 Accessible.role: Accessible.Table
                 Accessible.name: qsTr("Forest defense map")
                 Keys.onPressed: event => {
-                    const cell = root.cursorCell < 0 ? Math.floor(root.roads.length / 2) : root.cursorCell
+                    const cell = root.cursorCell>=0 ? root.cursorCell :
+                                 openingSpot.visible ? openingSpot.cell : Math.floor(root.roads.length / 2)
                     let x = root.cellX(cell), y = root.cellY(cell)
                     if (event.key === Qt.Key_Left && x > 0) --x
                     else if (event.key === Qt.Key_Right && x < root.side-1) ++x
@@ -1836,6 +1837,64 @@ ArcadeBoard {
                                 color: "#fff8de"; textFormat: Text.PlainText
                             }
                         }
+                    }
+                }
+                // One optional opening move on the first bend. Keep it anchored to
+                // the route while the camera moves. Every other legal tile still works.
+                Item {
+                    id: openingSpot
+                    objectName: "forestFirstTower"
+                    readonly property int cell: {
+                        if(!root.building || root.built || !root.canAct || root.seat<0 ||
+                           root.defenseState.wave || root.shownGold<root.cost("frost"))return -1
+                        // Wait for the opening layout and allied bot placements.
+                        // Otherwise the hint can move a row during the first tap.
+                        if(root.opacity<1 || root.game.players.some((p,i)=>p.computer && !root.ready[i]))return -1
+                        const path=root.defenseState.paths?.[2*root.team]
+                        if(!path || !root.roads.length)return -1
+                        const n=root.side, gate=path[0]
+                        const gateX=root.cellX(gate), gateY=root.cellY(gate)
+                        // A landscape phone can show fewer than six rows. Keep
+                        // the hint in the initial crop, independent of later pans.
+                        const span=(size,axis)=>size/board.tile*(axis===0 || axis===n-1 ? 1 : .5)
+                        const across=span(viewport.width,gateX), down=span(viewport.height,gateY)
+                        let best=-1, score=-Infinity
+                        for(let i=1;i<Math.min(9,path.length);++i) {
+                            for(const shift of [1,-1,n,-n]) {
+                                const at=path[i]+shift, x=at%n, y=Math.floor(at/n)
+                                if(x<1 || y<1 || x>=n-1 || y>=n-1 ||
+                                   Math.abs(x-path[i]%n)>1 || !root.canPlace(at))continue
+                                const distance=Math.hypot(x-gate%n,y-Math.floor(gate/n))
+                                if(distance<1.4 || distance>6 || Math.abs(root.cellX(at)-gateX)+1>across ||
+                                   Math.abs(root.cellY(at)-gateY)+1>down)continue
+                                const reach=[1,-1,n,-n,n+1,n-1,1-n,-1-n].filter(d=>root.roads[at+d]).length
+                                const value=reach-Math.abs(distance-4)*.25-(distance<2.8?8:0)
+                                if(value>score) { score=value;best=at }
+                            }
+                        }
+                        return best
+                    }
+                    x: (root.cellX(cell)+.5)*board.tile-width/2
+                    y: (root.cellY(cell)+.5)*board.tile-height/2
+                    width: Math.min(42,board.tile);height:width
+                    visible: cell>=0 && root.selectedCell<0 && root.cursorCell<0 &&
+                             x>=viewport.contentX-board.x && x+width<=viewport.contentX-board.x+viewport.width &&
+                             y>=viewport.contentY-board.y && y+height<=viewport.contentY-board.y+viewport.height
+                    z: 6
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Build tower")
+                    Accessible.onPressAction: if(visible)root.selectCell(cell)
+                    Rectangle {
+                        anchors.centerIn:parent
+                        width:parent.width*(visible ? 1.3+.22*forestAtmosphere.pulse(1500) : 1)
+                        height:width;radius:width/2
+                        color:"#44ffe088";border.width:1.5;border.color:"#b0fff4c0"
+                    }
+                    Rectangle {
+                        anchors.fill:parent;radius:width/2
+                        border.color:"#ffde86";border.width:2;color:"#112c30"
+                        Glyph { anchors.centerIn:parent;width:parent.width*.65;height:width
+                            symbol:"hammer";color:"#ffdf95";Accessible.ignored:true }
                     }
                 }
                 MouseArea {
