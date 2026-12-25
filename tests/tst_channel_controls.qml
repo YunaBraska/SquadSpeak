@@ -3962,10 +3962,12 @@ TestCase {
     function test_officeAccessSearchOverOneHundredMembers() {
         view.width=1120;view.height=805
         verify(session.setLanguage("de"))
-        openFreshOffice()
+        membershipEvents.clear()
+        openFreshOffice(105)
         const child=name=>visualChild(view.contentItem,name)
-        verify(fixtures.populateMembers(105))
         tryVerify(()=>Object.keys(channel.office.people||{}).length===106,110000)
+        verify(membershipEvents.signalArguments.every(event=>event[0]!=="leave"),
+               "Preparing the guest list must not disconnect the owner")
         const positions=Object.values(channel.office.people).map(p=>p.x+","+p.y)
         compare(new Set(positions).size,106,"Fill free spots before sharing a cell")
         tryVerify(()=>channel.chatReady && view.studioSelected)
@@ -4691,10 +4693,12 @@ TestCase {
         verify(session.setLanguage("de"))
         verify(panel.mapToItem(office,panel.width,0).x<0)
         draft.text="Kaffee?"
-        const initial=side.width
-        mouseDrag(handle,handle.width/2,handle.height/2,104,0,Qt.LeftButton,Qt.NoModifier,100)
-        tryVerify(()=>side.width>initial+55)
-        const resized=side.width
+        verifyLayout(view)
+        // The divider moves during a drag. Measure the whole gesture in window coordinates.
+        const start=handle.mapToItem(view.contentItem,handle.width/2,handle.height/2)
+        const dx=104, resized=side.width+dx
+        mouseDrag(view.contentItem,start.x,start.y,dx,0,Qt.LeftButton,Qt.NoModifier,100)
+        tryCompare(side,"width",resized)
         tryVerify(()=>office.office.sidebar===Math.round(resized))
         mouseClick(findChild(view,"panelHosts"))
         tryVerify(()=>hosts.visible && !panel.readable && !panel.visible)
@@ -5771,13 +5775,15 @@ TestCase {
         verify(waitForPolish(view))
         return studio()
     }
-    function openFreshOffice() {
+    function openFreshOffice(guests) {
         verify(fixtures.startHost())
         const host=channel.ownId
         if(supporterLicense.directDistribution) {
             verify(fixtures.setSupporter(true))
             verify(channel.setChannelName("Wildwood"))
         }
+        // Generating many identities blocks the event loop. Do it before the owner needs heartbeats.
+        if(guests) verify(fixtures.populateMembers(guests))
         verify(fixtures.joinSavedVoice(host), channel.status)
         tryCompare(channel, "chatReady", true)
         compare(channel.chatHostId, host)
@@ -5786,6 +5792,11 @@ TestCase {
         const studio=()=>visualChild(view.contentItem,"studio")
         tryVerify(()=>studio()?.visible && studio().office.host===host)
         return studio()
+    }
+    function studioFloorCanvas(scene) {
+        const canvas=scene.children.find(item=>item.painted && item.width===scene.width && item.height===scene.height)
+        verify(!!canvas)
+        return canvas
     }
     function test_studioArtWalksAcrossGardenAndFurnishedInteriorWithoutRepaintingFloor() {
         verify(session.setLanguage("en"))
@@ -5810,8 +5821,7 @@ TestCase {
         studio=activeOffice(room)
         overview();screenshot("interior")
         const scene=child("studioScene"), actor=child("studioActor_"+channel.ownId)
-        const floor=scene.children.find(item=>item.painted && item.width===scene.width && item.height===scene.height)
-        verify(!!floor)
+        const floor=studioFloorCanvas(scene)
         const move=x=>verify(channel.officeAction(studio.office.host,{op:"move",room:studio.at,x,y:5}))
         move(3);tryCompare(actor,"x",210);wait(180)
         let paints=0,steps=0
@@ -6385,15 +6395,21 @@ TestCase {
         const pet=child("studioPet_0"), body=pet.children.find(item=>item.painted && item.width===72)
         verify(!!body)
         compare(pet.cell,room*1200+160+start)
-        // The scene can render while this new canvas is still awaiting its first paint.
-        tryVerify(()=>body.available)
-        verify(waitForFrame(body))
         let paints=0, hopped=false, shot=false
         const painted=()=>paints++
+        function verifyIdleBody() {
+            // A window frame can finish before this canvas paints its resting pose.
+            paints=0
+            body.requestPaint()
+            tryVerify(()=>paints>0,undefined,"The pet must paint its resting pose")
+            paints=0
+            wait(200)
+            compare(paints,0,"A stationary pet must not repaint its body")
+        }
+        tryVerify(()=>body.available)
         body.painted.connect(painted)
         try {
-            wait(200)
-            compare(paints,0)
+            verifyIdleBody()
             for(let i=0;i<3;i++)keySequence(StandardKey.ZoomIn)
             send({op:"lure",x:bowl,y:4})
             tryVerify(()=>pet.walking)
@@ -6409,9 +6425,7 @@ TestCase {
             compare(body.transform[0].xScale<0,west,"A pet stops facing the direction it approached from")
             compare(hopped,data.kind===3,"Rabbits add a hop to each stride")
             verify(paints>=3,"A walking pet renders intermediate footfalls")
-            verify(waitForFrame(view.contentItem))
-            paints=0;wait(200)
-            compare(paints,0,"A stationary pet must not repaint its body")
+            verifyIdleBody()
         } finally {body.painted.disconnect(painted)}
     }
 
@@ -7412,14 +7426,17 @@ TestCase {
         const brush=child("studioFloor").mapToItem(studio,30,4*48+24)
         verify(brush.x>studio.frameWidth*.25 && brush.x<studio.frameWidth*.75,"Centre the first tile, including rooms entered along an edge")
         shot("one")
+        const canvas=studioFloorCanvas(child("studioScene"))
         // Two rows beyond the threshold there is no floor, wall or build target.
         function verifyRoomEdge(width) {
             verify(waitForFrame(view.contentItem))
             const floor=child("studioFloor")
-            const edge=fixtures.renderedColor(floor,6,6*48+8)
-            const outside=fixtures.renderedColor(floor,24,6*48+8)
-            verify(Math.abs(edge.r-outside.r)+Math.abs(edge.g-outside.g)+Math.abs(edge.b-outside.b)<.24,
-                   "No detached wall below a one-tile room. Got "+edge+" beside "+outside)
+            // Sample the floor layer, not the rain and scenery visible through its gaps.
+            const ratio=floor.Screen.devicePixelRatio
+            const y=Math.round((floor.y+6*48+8)*ratio)
+            const strip=canvas.getContext("2d").getImageData(0,y,Math.round(25*ratio),1)
+            for(let i=3;i<strip.data.length;i+=4)
+                compare(strip.data[i],0,"No detached wall below a one-tile room")
             // Compare the highlight with the trim in the same frame. Daylight
             // and the moving camera can change the absolute colours between edits.
             const light=fixtures.renderedColor(floor,width*60-5,4*48+10)
@@ -10125,17 +10142,17 @@ TestCase {
         // Advance along the open lane with the on-screen stick.
         const pad=hostControl("neonMovePad")
         const startX=me()[0]
+        // A collected boost disappears from the map, then respawns under a
+        // stationary player. Stop clear of its original tile for the six-hit duel.
+        const boosts=host.game.data.gems.filter(g=>g[2]===2)
         const touch=touchEvent(pad)
         touch.press(0,pad,pad.width/2,pad.height*.035).commit()
         try {
-            tryVerify(()=>Math.abs(me()[0]-startX)>1.5)
+            tryVerify(()=>Math.abs(me()[0]-startX)>1.5 &&
+                      boosts.every(g=>Math.hypot(me()[0]-g[0],me()[1]-g[1])>1))
         } finally { touch.release(0,pad,pad.width/2,pad.height*.035).commit() }
-        // The seeded lane can grant double damage on approach. This scenario
-        // checks six single hits and the same count in the final table.
         tryVerify(()=>me()[8]===0,6500,"Let any damage pickup expire before checking base damage")
         shot(view,"neon-contact")
-        // The approach can cross a random double-damage pickup. This duel tests six normal hits.
-        tryVerify(()=>me()[8]===0,10000,"Waiting for normal damage after the pickup")
         let lastTap=0
         for(let life=2;life>0;--life) {
             for(let hit=1;hit<=3;++hit) {
@@ -10837,6 +10854,20 @@ TestCase {
         verify(camera.contains(p),"The castle should be on screen on the first frame")
         verify(pane.game.data.sites.length>0)
     }
+
+    function verifyRelayPortraits(pane) {
+        const avatars=pane.game.players.map((_,i)=>visualChild(pane.contentItem,"arcadeAvatar_"+i))
+        // The canvases paint independently. Wait for progress, not the entire roster at once.
+        let pending=avatars.map(avatar=>visualChild(avatar,"avatarCanvas"))
+        while(pending.length) {
+            tryVerify(()=>pending.some(canvas=>canvas.portraitReady),undefined,
+                      "Waiting for relay portraits: "+pending.map(canvas=>canvas.parent.objectName))
+            pending=pending.filter(canvas=>!canvas.portraitReady)
+        }
+        for(const avatar of avatars)
+            verify(avatar.visible && visualChild(avatar,"portraitFallback")?.visible===false,avatar.objectName)
+    }
+
     function test_relayCollisionNamesTheOtherRunnerOutsideTheArena_data() {
         return [{tag:"phone",w:390,h:760},{tag:"reduced",w:320,h:568},{tag:"wide",w:1100,h:740}]
     }
@@ -10853,7 +10884,7 @@ TestCase {
         verify(other>0)
         // The collision happens 11.6 seconds into a match. Let the starting
         // roster finish loading before advancing the replay to that tick.
-        tryVerify(()=>before.players.every((_,i)=>visualChild(child("arcadeAvatar_"+i),"portraitFallback")?.visible===false))
+        verifyRelayPortraits(pane)
         pane.game=hit
         tryVerify(()=>!!child("trailCollisionOwner")?.visible &&
             !visualChild(child("trailCollisionOwner"),"portraitFallback")?.visible)
@@ -10955,7 +10986,7 @@ TestCase {
         const carrier=game.data.token[2]
         verify(carrier>0)
         tryVerify(()=>!!child("relayGrip")?.visible)
-        tryVerify(()=>game.players.every((p,i)=>visualChild(child("arcadeAvatar_"+i),"portraitFallback")?.visible===false))
+        verifyRelayPortraits(pane)
         const bounds=i=>i.mapToItem(pane.contentItem,Qt.rect(0,0,i.width,i.height))
         const local=child("snakeName_0").parent, other=child("snakeName_"+carrier).parent
         pane.anchors.fill=null
@@ -11066,7 +11097,7 @@ TestCase {
         }
         tryVerify(()=>!!child("trailArena")?.visible)
         tryVerify(()=>!!child("relayGrip")?.visible,1200,"A pickup shows a closed lock on the holder")
-        tryVerify(()=>pickup.players.every((p,i)=>visualChild(child("arcadeAvatar_"+i),"portraitFallback")?.visible===false))
+        verifyRelayPortraits(pane)
         snap("pickup")
         const grip=()=>child("relayGrip")
         compare(grip().remaining,5)
