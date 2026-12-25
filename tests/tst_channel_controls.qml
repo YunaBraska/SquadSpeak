@@ -10428,6 +10428,20 @@ TestCase {
         host.finishClose();guest.finishClose()
     }
 
+    function leaveArcadeFromTheBoard(pane) {
+        const inPlay=pane.playing
+        mouseClick(visualChild(pane.contentItem,"gameLeave"))
+        if(inPlay) {
+            const prompt=findChild(pane,"gameDepartureConfirmation")
+            tryCompare(prompt,"opened",true)
+            verify(waitForPolish(prompt.contentItem))
+            verify(waitForFrame(pane.contentItem))
+            const leave=prompt.standardButton(Dialog.Ok)
+            verify(leave.visible && leave.width>=44 && leave.height>=44)
+            mouseClick(leave)
+            tryCompare(prompt,"opened",false)
+        }
+    }
     function openArcadeDuelFromGarden(gameId) {
         verify(session.setLanguage("de"))
         if (Qt.platform.os !== "ios" && Qt.platform.os !== "android") {
@@ -10488,21 +10502,7 @@ TestCase {
         }
         compare(host.game.capacity,2)
         function leaveGame() {
-            function close(pane) {
-                const inPlay=pane.playing
-                mouseClick(visualChild(pane.contentItem,"gameLeave"))
-                if(inPlay) {
-                    const prompt=findChild(pane,"gameDepartureConfirmation")
-                    tryCompare(prompt,"opened",true)
-                    verify(waitForPolish(prompt.contentItem))
-                    verify(waitForFrame(pane.contentItem))
-                    const leave=prompt.standardButton(Dialog.Ok)
-                    verify(leave.visible && leave.width>=44 && leave.height>=44)
-                    mouseClick(leave)
-                    tryCompare(prompt,"opened",false)
-                }
-            }
-            close(host)
+            leaveArcadeFromTheBoard(host)
             tryVerify(()=>view.studioSelected && !!office()?.visible && !host.visible)
             mouseClick(findChild(view,"panelChat"))
             tryVerify(()=>chat.visible && draft.visible)
@@ -10512,7 +10512,7 @@ TestCase {
             tryVerify(()=>!!actor()?.visible && actor().opacity===1)
             shot(view,"return")
             if(guest.playing)tryVerify(()=>guest.game.players[0].computer && guest.game.owner===remoteChannel.ownId)
-            close(guest)
+            leaveArcadeFromTheBoard(guest)
             tryVerify(()=>controllerView.studioSelected && !guest.visible)
         }
         return {host,guest,hostControl,id,shot,leaveGame}
@@ -10526,7 +10526,9 @@ TestCase {
         const room=channel.ownId, friend=remoteChannel.ownId
         verify(channel.decide(friend,true))
         verify(channel.manageRoom(room,"grant:games",friend))
-        verify(channel.joinSaved(room))
+        verify(fixtures.joinSavedVoice(room), channel.status)
+        tryCompare(channel,"chatReady",true)
+        compare(channel.chatHostId,room)
         tryVerify(()=>channel.canStartGame)
         if (!view.touchControls) {
             controllerView.width=row.game==="storm" ? 320 : row.game==="elements" ? 1120 : 390
@@ -10562,6 +10564,10 @@ TestCase {
         tryVerify(()=>guest.visible && guest.game.id===id && host.players.length===2)
         clickAfterLayout(visualChild(host.contentItem,"arcadeLaunch"))
         tryVerify(()=>[host,guest].every(p=>p.game.id===id && ["preparing","playing"].includes(p.game.phase)))
+        leaveArcadeFromTheBoard(guest)
+        tryVerify(()=>!guest.visible && controllerView.studioSelected && remoteChannel.canJoinGame)
+        leaveArcadeFromTheBoard(host)
+        tryVerify(()=>!host.visible && view.studioSelected && channel.canStartGame)
         verify(channel.manageRoom(room,"grant:games",friend))
     }
 
