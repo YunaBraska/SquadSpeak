@@ -792,18 +792,19 @@ ArcadeBoard {
         Flickable {
             id: deal
             anchors.fill: parent; clip: true
-            // A second row leaves no room for the explanation on short boards.
-            readonly property bool shortDeal: height<390 && width>=300
+            // Compare both deals with the heading and the explanation already reserved.
+            readonly property real cardSpace: height-16-headingBox.height-draftHint.height-2*stack.spacing
             contentHeight: stack.height+16
             boundsBehavior: Flickable.StopAtBounds
             onVisibleChanged: if (visible) contentY=0
             ScrollIndicator.vertical: ScrollIndicator {}
             Column {
                 id: stack
-                width: deal.width; spacing: deal.shortDeal ? 8 : 13
+                width: deal.width; spacing: deal.height<390 ? 8 : 13
                 y: Math.max(8,(deal.height-height)/2)
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
+                    id: headingBox
                     width: Math.min(parent.width-18,Math.max(235,heading.implicitWidth+52))
                     height: heading.height+30; radius: 11
                     color: "#f71f102d"; border.color: "#b4925a"
@@ -831,21 +832,25 @@ ArcadeBoard {
                 Grid {
                     id: offer
                     anchors.horizontalCenter: parent.horizontalCenter
-                    columns: deal.shortDeal || (deal.width>deal.height*1.65 && deal.width>552) ? 6 : 3
-                    spacing: deal.shortDeal ? Math.min(6,(deal.width-6*44)/7) : Math.min(14,deal.width*.024)
+                    readonly property real aspect: 1.52
+                    readonly property real rowGap: Math.max(0,Math.min(6,(deal.width-6*44)/7))
+                    readonly property real gridGap: Math.min(14,deal.width*.024)
+                    readonly property real oneRow: Math.min((deal.width-rowGap*7)/6,deal.cardSpace/aspect)
+                    readonly property real twoRows: Math.min((deal.width-gridGap*4)/3,(deal.cardSpace-gridGap)/(2*aspect))
+                    columns: deal.width>=300 && (twoRows<44 || oneRow>=twoRows) ? 6 : 3
+                    spacing: columns===6 ? rowGap : gridGap
                     readonly property bool icons: edge<68
-                    readonly property real edge: Math.floor(Math.min(169,
-                        (deal.width-spacing*(columns+1))/columns,
-                        Math.max(44,(deal.height-150)/(columns===6 ? 1 : 2)/1.52)))
+                    readonly property int edge: Math.max(44,Math.min(169,Math.floor(columns===6 ? oneRow : twoRows)))
                     Repeater {
                         model: draft.visible ? root.hand.length : 0
                         ActionCard {
                             symbolOnly: offer.icons
-                            width: offer.edge; height: Math.round(width*1.52)
+                            width: offer.edge; height: Math.round(width*offer.aspect)
                         }
                     }
                 }
                 Text {
+                    id: draftHint
                     objectName: "lootDraftHint"
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: parent.width-20; height: 40

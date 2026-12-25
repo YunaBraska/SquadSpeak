@@ -13211,10 +13211,17 @@ TestCase {
         if(tabs.visible) {
             mouseClick(tabs)
             tryVerify(()=>pane.visible && findChild(view,"chatPanel").visible && deviceTilt.active===parallax)
-            if(imageDirectory.length) {
+            if(imageDirectory.length || row.game==="loot") {
                 tryCompare(findChild(view,"sceneDrawer"),"opacity",1)
                 verify(waitForFrame(view.contentItem))
-                verify(fixtures.saveWindow(view,imageDirectory+"/with-chat-"+row.game+".png"))
+                if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/with-chat-"+row.game+".png"))
+            }
+            if(row.game==="loot") {
+                const offer=checkTreasureOffer(pane)
+                if(offer.width>=320 && offer.height>=360)
+                    for(let i=0;i<6;++i)
+                        verify(!visualChild(offer,"lootCard_"+i).symbolOnly,
+                               "Keep card names above chat at "+offer.width+" x "+offer.height)
             }
             orientCompactGame(true)
             const panel=findChild(view,"chatPanel")
