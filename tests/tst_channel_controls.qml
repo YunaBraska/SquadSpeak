@@ -6361,9 +6361,9 @@ TestCase {
             const cabinet=control(36), board=control(51), plant=control(2)
             const picker=findChild(view,"arcadePicker")
             mouseMove(view.contentItem,4,4)
+            tryVerify(()=>!!child("studioActionBadge_"+cabinet.objectName.slice(10))?.visible,
+                      2500,"An idle Arcade cabinet has a visible action symbol before touch")
             shot("idle")
-            const badge=child("studioActionBadge_"+cabinet.objectName.slice(10))
-            verify(!!badge && badge.visible,"An idle Arcade cabinet has a visible action symbol before touch")
             compare(cabinet.Accessible.name,"Arcade")
             verify(board.Accessible.name.length>0 && board.Accessible.name!==cabinet.Accessible.name)
             verify(!plant.enabled)
@@ -6422,6 +6422,49 @@ TestCase {
             verify(child("studioWalkDestination").visible,"Removing an object preserves the confirmed walking destination")
             tryCompare(child("studioWalkDestination"),"visible",false)
             verify(!findChild(view,"arcadePicker").visible)
+        } finally {restore()}
+    }
+
+    function test_studioFaceAndDeviceRemainReachableAfterUse_data() {
+        return [{tag:"board",kind:51},{tag:"arcade",kind:36}]
+    }
+    function test_studioFaceAndDeviceRemainReachableAfterUse(row) {
+        resizeGameWindow(390,790)
+        const studio=openFreshOffice(), host=channel.ownId
+        const child=name=>visualChild(studio,name)
+        const restore=preserveTiles(studio,[[7,4,0],[7,5,0]])
+        try {
+            verify(channel.officeAction(host,{op:"place",room:0,item:[7,4,row.kind,3,0,0]}))
+            verify(channel.officeAction(host,{op:"move",room:0,x:7,y:5}))
+            const button=()=>child("studioUse_"+studio.room.items.findIndex(t=>t[0]===7 && t[1]===4 && t[2]===row.kind))
+            const actor=child("studioActor_"+host), own=child("studioPerson_"+host)
+            tryVerify(()=>!!button()?.visible && !actor.walking && studio.me.x===7 && studio.me.y===5 &&
+                          actor.y===72+5.5*48 && Math.abs(child("studioScene").scale-studio.zoom)<.01)
+            verify(waitForFrame(view.contentItem))
+            const device=button()
+            const paper=()=>visualChild(view.contentItem,"studioPaper")
+            const picker=findChild(view,"arcadePicker")
+            function operate() {
+                clickAfterLayout(device)
+                if(row.kind===51) {
+                    tryVerify(()=>!!paper()?.visible,2500,"The board remains reachable above the face")
+                    clickAfterLayout(visualChild(view.contentItem,"studioPaperClose"))
+                    tryVerify(()=>!paper()?.visible)
+                } else {
+                    tryCompare(picker,"opened",true)
+                    picker.close()
+                    tryCompare(picker,"visible",false)
+                }
+            }
+            operate()
+            mouseMove(view.contentItem,4,4)
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/front-"+row.tag+".png"))
+            mouseClick(own,own.width/2,12)
+            tryCompare(studio,"tool","look",1500)
+            clickAfterLayout(child("studioCloseTray"))
+            tryCompare(studio,"tool","")
+            operate()
         } finally {restore()}
     }
 
@@ -6593,9 +6636,13 @@ TestCase {
     function test_studioResidentsCanWalkPastWithoutMixingTheirNames() {
         if (!view.touchControls) resizeGameWindow(390,760)
         const studio=openFreshOffice(), host=channel.ownId, guest=remoteChannel.ownId
+        const restore=preserveTiles(studio,[[11,4,0]])
         verify(channel.decide(guest,true))
         verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
         try {
+            // The destination display must only shift the label after the walk.
+            if(!studio.room.items.some(v=>v[0]===11 && v[1]===4 && v[2]===33))
+                verify(channel.officeAction(host,{op:"place",room:0,item:[11,4,33,2,0]}))
             const resident=id=>visualChild(studio,"studioActor_"+id)
             tryVerify(()=>remoteChannel.chatReady && !!resident(guest))
             const move=(client,x)=>verify(client.officeAction(host,{op:"move",room:0,x,y:5}))
@@ -6620,7 +6667,7 @@ TestCase {
             verify(crossed,"Walk across a second resident on the same row")
             verify(!overlap,"Another name must not intercept or obscure your own while passing")
             tryVerify(()=>b.enabled && b.opacity===1)
-        } finally {remoteChannel.leave()}
+        } finally {remoteChannel.leave();restore()}
     }
     function test_studioExplicitAvatarMotionShowsEachWalkDespiteSystemReduction() {
         resizeGameWindow(1024,740)
@@ -7279,6 +7326,14 @@ TestCase {
             mouseClick(target())
             tryVerify(()=>!!child("studioPaper")?.visible,2500,"The standing crowd must not intercept the board")
             mouseClick(child("studioPaperClose"))
+            tryVerify(()=>!child("studioPaper")?.visible)
+            verify(channel.officeAction(host,{op:"move",room:0,x,y:y+1}))
+            tryCompare(child("studioActor_"+host),"y",72+(y+1.5)*48)
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/front-crowd.png"))
+            const own=child("studioPerson_"+host)
+            mouseClick(own,own.width/2,12)
+            tryCompare(studio,"tool","look",1500)
         } finally {restore()}
     }
     function test_studioWhiteboardZoomKeepsShapesAndTextInBoardCoordinates() {

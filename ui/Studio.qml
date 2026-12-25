@@ -62,7 +62,10 @@ Rectangle {
     readonly property var occupantIds: occupants?occupants.split(","):[]
     readonly property bool crowded: occupantIds.length>24
     // Keep wide, clickable nameplates clear of controls one row behind the player.
-    readonly property var consoles: room.items.filter(v=>!v[5] && (v[2]===36 || v[2]===105 || v[2]===106 || v[2]===51 || Art.tv(v[2])))
+    function sharedDevice(spec,role) {
+        return spec[2]===51 || role==="arcade" || role==="display" || role==="radio" || role==="connection"
+    }
+    readonly property var consoles: room.items.filter(v=>!v[5] && sharedDevice(v,itemAction(v)))
     readonly property var labelsAbove: {
         if(crowded)return {}
         // Pack measured labels at their destination. Movement between tiles
@@ -1504,12 +1507,10 @@ Rectangle {
                 readonly property bool inFrame:root.active && scene.x+(x+60)*scene.scale>0 && scene.x+(x-60)*scene.scale<root.width
                     && scene.y+(y+15)*scene.scale>0 && scene.y+(y-(connection?144:90))*scene.scale<root.frameHeight
                 x:(spec[0]+.5)*60;y:mount===1?68:72+(spec[1]+.5)*48
-                // A crowd must not hide a shared control behind the people using it.
-                z:!root.build && use.enabled && (kind===51 || kind===46 || use.arcade || use.display || connection)
-                    && (root.crowded || use.selected || root.occupantIds.some(id=>{
-                        const person=root.people[id]
-                        return person?.room===root.at && person.x===spec[0] && person.y>=spec[1] && person.y<=spec[1]+1
-                    })) ? 3700 : mount===3?.1:y+(mount===2?1:0)
+                // Actors stand at y+2. Win the shared tile, but never cover
+                // the face or hit area of a person one row closer.
+                z:!root.build && use.enabled && root.sharedDevice(spec,use.role)
+                    ? y+3 : mount===3?.1:y+(mount===2?1:0)
                 visible:inFrame && !(mount===1 && Art.glass(kind))
                 readonly property bool desk:(kind===8 || kind===72) && mount===0
                 readonly property var occupant:desk?root.memberById[root.seatedAt(spec[0],spec[1])]:null
@@ -2210,7 +2211,9 @@ Rectangle {
                         if((p.x===0 || p.x===root.room.w-1) &&
                            root.doors.some(d=>d.side%2 && d.x===p.x && d.y===p.y))
                             return p.x===0?Math.max(centre,-18):Math.min(centre,18-width)
-                        if(actor.walking)return centre
+                        if(inFront && !overDevice)
+                            return actor.x*scene.scale+scene.x>root.frameWidth/2 ? -42-width : 42
+                        if(actor.walking || inFront)return centre
                         for(const v of root.consoles) {
                             if(actor.person.y-v[1]!==1)continue
                             const side=actor.person.x-v[0]
@@ -2219,7 +2222,11 @@ Rectangle {
                         }
                         return centre
                     }
-                    y:(actor.person.look?.[4]?-81:-71)-height-(actor.seated?8:0)-above*35
+                    readonly property bool inFront:visible && !actor.walking && root.consoles.some(v=>
+                        v[0]===actor.person.x && v[1]+1===actor.person.y)
+                    // Use the gap below the sign, or move sideways in a shallow chat viewport.
+                    readonly property bool overDevice:inFront && scene.y+(actor.y-130-height)*scene.scale>=0
+                    y:(overDevice?-130:actor.person.look?.[4]?-81:-71)-height-(actor.seated?8:0)-above*35
                     color:actor.talking?"#df195e48":actor.idle?"#d94c525a":"#de263645";radius:height/2
                     border.width:actor.talking || actor.self?1.5:0
                     border.color:actor.talking?"#70ffc0":"#ffe0a0"
