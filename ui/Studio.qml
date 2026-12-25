@@ -65,19 +65,27 @@ Rectangle {
     readonly property var consoles: room.items.filter(v=>!v[5] && (v[2]===36 || v[2]===105 || v[2]===106 || v[2]===51 || Art.tv(v[2])))
     readonly property var labelsAbove: {
         if(crowded)return {}
-        // Fill the lowest free lane in reading order. Counting neighbours
-        // assigned the same lane to adjacent names in a line of people.
-        // The delegate list can still contain a departed id on reconnect.
-        // Sort names and read positions from the very same room snapshot.
-        const roster=people, local=roster[own], result={}, lanes={}
-        const order=Object.keys(roster).sort((a,b)=>roster[a].x-roster[b].x)
-        for(const id of order) {
-            const p=roster[id], row=lanes[p.y] || (lanes[p.y]=[])
-            // Reserve the lowest lane for our name when a neighbour arrives.
-            let lane=id!==own && local && p.y===local.y && Math.abs(p.x-local.x)<4 ? 1 : 0
-            while(p.x-row[lane]<4)++lane
-            result[id]=lane
-            row[lane]=p.x
+        // Pack measured labels at their destination. Movement between tiles
+        // changes neither the chosen lane nor the local player's priority.
+        const spans=[], lanes={}, result={}, roster=people
+        let local
+        for(let i=0;i<actors.count;++i) {
+            const actor=actors.itemAt(i)
+            const p=actor && roster[actor.unitId]
+            if(!p)continue
+            const left=p.x*60+actor.tag.x
+            const span={id:actor.unitId,y:p.y,left,right:left+actor.tag.width}
+            if(span.id===own)local=span
+            spans.push(span)
+        }
+        spans.sort((a,b)=>a.left-b.left)
+        for(const span of spans) {
+            const row=lanes[span.y] || (lanes[span.y]=[])
+            let lane=local && span!==local && local.y===span.y &&
+                     span.left<local.right+6 && local.left<span.right+6 ? 1 : 0
+            while(span.left<row[lane]+6)++lane
+            result[span.id]=lane
+            row[lane]=span.right
         }
         return result
     }
@@ -2196,7 +2204,7 @@ Rectangle {
                     width:labels.width+14;height:24
                     x:{
                         const centre=-width/2
-                        if(!visible || above>1)return centre
+                        if(!visible)return centre
                         // Keep the label and its tap target inside the lateral doorpost.
                         const p=actor.person
                         if((p.x===0 || p.x===root.room.w-1) &&

@@ -6976,11 +6976,18 @@ TestCase {
             }
             const clients=[channel,...guests]
             tryVerify(()=>clients.every(c=>Object.keys(c.office.people||{}).length===8),9000)
-            for (let i=0;i<8;i++) {
-                if (i===4) wait(1100) // Four edits per burst, below the server's edit rate limit.
-                verify(channel.officeAction(host,{op:"pet",room:0,slot:i,kind:i+1,before:0}))
+            for (let first=0;first<8;first+=4) {
+                // Start the next one-second edit window after the host has
+                // acknowledged the previous batch, not after queueing sends.
+                if (first) wait(1100)
+                for (let i=first;i<first+4;i++)
+                    verify(channel.officeAction(host,{op:"pet",room:0,slot:i,kind:i+1,before:0}))
+                tryVerify(()=>clients.every(c=>{
+                    const pets=c.office.pets
+                    for (let i=0;i<first+4;i++) if (pets?.[i]!==i+1) return false
+                    return true
+                }),5000,"All residents must see each pet before the next edits")
             }
-            tryVerify(()=>clients.every(c=>c.office.pets?.[7]===8))
             const rounds=6
             for (let step=0;step<rounds;step++) {
                 for (let i=0;i<clients.length;i++)
@@ -7000,6 +7007,8 @@ TestCase {
             const plates=clients.map(c=>visualChild(studio,"studioNameplate_"+c.ownId))
             for (const plate of plates) {
                 verify(plate.visible)
+                // These seven short guest names and the host fit in three rows.
+                verify(-plate.y-plate.height<=151,"Keep short labels within two rows of the avatar's head")
                 for (const other of plates) {
                     if (plate===other) continue
                     const pos=other.mapToItem(plate,0,0)
