@@ -21255,10 +21255,11 @@ TestCase {
                 verify(fixtures.saveWindow(view, imageDirectory + "/chat-keyboard-" + data.tag + ".png"))
             tryVerify(function() {
                 const bottom = send.mapToItem(null, 0, 0).y + send.height
-                return Qt.platform.os === "android"
-                    ? view.height < heightWithoutKeyboard && bottom <= view.height
-                    : bottom <= Qt.inputMethod.keyboardRectangle.y
-            }, 2000, "The send button stays inside the area above the software keyboard")
+                const limit = Qt.platform.os === "android" ? view.height : Qt.inputMethod.keyboardRectangle.y
+                const footerTop = view.footer.visible ? view.footer.mapToItem(null,0,0).y : limit
+                return (Qt.platform.os !== "android" || view.height < heightWithoutKeyboard)
+                    && bottom <= Math.min(limit,footerTop)+1
+            }, 2000, "The entire send button must clear both the keyboard and the room menu")
             if (Qt.platform.os === "android") {
                 const name = findChild(view, "voiceConnection")
                 verify(name.visible)

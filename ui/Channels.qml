@@ -3313,7 +3313,9 @@ PanelWindow {
                 spacing: root.splitChat ? 1 : 6
                 RowLayout {
                     id: panelBar
-                    visible: root.splitChat
+                    // A landscape keyboard can leave less than three touch targets.
+                    // Give the composer priority over the drawer grip and actions.
+                    visible: root.splitChat && (!root.compactInput || root.sidebarHosts)
                     Layout.fillWidth: true; spacing: 0
                     Label {
                         visible: gamePane.visible && root.docked && !root.sidebarHosts
