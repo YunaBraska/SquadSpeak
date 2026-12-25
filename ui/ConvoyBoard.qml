@@ -463,7 +463,7 @@ ArcadeBoard {
                     property int action: -1
                     onPressedChanged: {
                         if(pressed) {
-                            wave=root.locked ? -1 : root.d.wave
+                            wave=root.locked || ocean.moving ? -1 : root.d.wave
                             action=root.kind
                             zone.preview(point.position)
                         } else if(root.target===zone.who)root.cell=-1
@@ -473,9 +473,10 @@ ArcadeBoard {
                         root.cell=-1
                         if (!root.setup && !root.locked)root.frameBasin(zone.who)
                     }
-                    onTapped: event=>{
+                    onTapped: {
+                        // Commit the previewed cell. Finger drift can cross a small cell before release.
                         if(wave===root.d.wave && action===root.kind)
-                            root.locate(zone.who,zone.cellAt(event.position))
+                            root.locate(zone.who,zone.cellAt(point.pressPosition))
                     }
                 }
                 Rectangle {

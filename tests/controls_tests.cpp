@@ -83,6 +83,22 @@ void failOnQuickTestStartupWarning(QtMsgType type, const QMessageLogContext& con
 }
 }
 
+// Some Android backends return physical pixels without a device pixel ratio.
+// Use the actual window extent for one pixel or a whole contrast measurement.
+struct WindowPixels {
+    Q_GADGET
+public:
+    QSize logical;
+    QImage image;
+
+    Q_INVOKABLE QColor pixel(qreal x, qreal y) const {
+        if (logical.isEmpty() || image.isNull()) return {};
+        const QPoint point(qFloor(x * image.width() / logical.width()),
+                           qFloor(y * image.height() / logical.height()));
+        return image.rect().contains(point) ? image.pixelColor(point) : QColor{};
+    }
+};
+
 class AudioFixtures final : public QObject {
     Q_OBJECT
     QTemporaryDir folder_;
@@ -598,14 +614,15 @@ public slots:
         }
         return accepted;
     }
+    WindowPixels windowPixels(QQuickWindow* window) {
+        if (!window) return {};
+        return {window->size(), window->grabWindow()};
+    }
     QColor renderedColor(QObject* object, qreal x, qreal y) {
         auto* item = qobject_cast<QQuickItem*>(object);
         if (!item || !item->window()) return {};
-        const auto logicalWidth = item->window()->width();
         const auto position = item->mapToScene(QPointF(x, y));
-        const auto image = item->window()->grabWindow();
-        const auto point = (position * (qreal(image.width()) / logicalWidth)).toPoint();
-        return image.rect().contains(point) ? image.pixelColor(point) : QColor{};
+        return windowPixels(item->window()).pixel(position.x(), position.y());
     }
     bool portraitHasDetail(QObject* object, bool grayscale = false) {
         return portraitsHaveDetail({object}, grayscale);

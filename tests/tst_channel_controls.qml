@@ -3025,7 +3025,10 @@ TestCase {
         tryVerify(()=>!lead.visible && !ring.visible,20000)
     }
 
-    function test_frontierWheelCannotRetargetAPressedMarchAtTheMapEdge() {
+    function test_frontierMarchKeepsTheTileChosenAtPress_data() {
+        return [{tag:"wheel"},{tag:"finger"},{tag:"minimap"}]
+    }
+    function test_frontierMarchKeepsTheTileChosenAtPress(row) {
         const {host,child,camera,field}=launchFrontierDuel(980,670)
         mouseClick(child("frontierOverview"),2,2)
         tryVerify(()=>field.mapToItem(camera,0,0).x<1 && camera.contentX<1 && camera.contentY<1)
@@ -3034,13 +3037,32 @@ TestCase {
             verify(fixtures.pressAccessible(child(name)))
         }
         tryVerify(()=>!!child("frontier_guard")?.visible)
-        // The sixth cell on the top edge stays dry, including on diagonal river maps.
+        // A rotated river can reach column four. The sixth cell stays dry.
+        // Tap its left edge to stay clear of the phone's minimap.
         const d=host.game.data, target=5
-        const p=field.mapToItem(camera,(target+.5)*field.width/d.w,.5*field.height/d.map.length)
-        verify(p.x<camera.width && p.y<camera.height)
-        mousePress(camera,p.x,p.y)
-        mouseWheel(camera,p.x,p.y,0,-360,Qt.LeftButton)
-        mouseRelease(camera,p.x,p.y)
+        const mini=child("frontierOverview")
+        if(row.tag==="minimap") {
+            const x=3+(target+.5)*(mini.width-6)/d.w,y=3+.5*(mini.height-6)/d.map.length
+            const finger=touchEvent(mini)
+            finger.press(0,mini,x,y).commit()
+            finger.move(0,mini,x+48,y).commit()
+            finger.release(0,mini,x+48,y).commit()
+            verify(child("frontier_guard")?.visible,"Dragging cancels the order, keeping the army selected")
+            finger.press(0,mini,x,y).commit()
+            finger.release(0,mini,x+4,y).commit()
+        } else {
+            const p=field.mapToItem(camera,(target+(row.tag==="wheel" ? .5 : 0))*field.width/d.w,.5*field.height/d.map.length)
+            verify(camera.contains(p) && !mini.contains(camera.mapToItem(mini,p.x,p.y)))
+            if(row.tag==="wheel") {
+                mousePress(camera,p.x,p.y)
+                mouseWheel(camera,p.x,p.y,0,-360,Qt.LeftButton)
+                mouseRelease(camera,p.x,p.y)
+            } else {
+                const finger=touchEvent(camera)
+                finger.press(0,camera,p.x+2,p.y).commit()
+                finger.release(0,camera,p.x-2,p.y).commit()
+            }
+        }
         tryVerify(()=>host.game.data.units.some(u=>u[1]===0 && u[6]===target),1400,
                   "Release sends the cell originally under the pointer")
     }
@@ -9043,7 +9065,8 @@ TestCase {
         function press(name){
             const item=child(name)
             verify(item && item.visible && item.enabled,name)
-            mouseClick(item)
+            if(row.narrow)tapControl(item)
+            else mouseClick(item)
         }
         function shot(name){
             if(!imageDirectory.length)return
@@ -9119,10 +9142,18 @@ TestCase {
                 return
             }
             tryVerify(()=>!camera.moving && !pane.game.data.resolving)
-            const x=field.width*(p%9+.5)/9,y=field.height*(Math.floor(p/9)+.5)/9
+            // In a twelve-player overview a fingertip can drift across a cell
+            // boundary without turning the tap into a pan.
+            const drift=row.tag==="twelve" && pane.game.data.wave===1
+            const x=drift ? field.width*(p%9+1)/9-2 : field.width*(p%9+.5)/9
+            const y=field.height*(Math.floor(p/9)+.5)/9
             const coordinate=String.fromCharCode(65+p%9)+(Math.floor(p/9)+1)
-            mouseMove(field,x,y)
-            mousePress(field,x,y)
+            const finger=row.narrow ? touchEvent(field) : null
+            if(finger)finger.press(0,field,x,y).commit()
+            else {
+                mouseMove(field,x,y)
+                mousePress(field,x,y)
+            }
             try {
                 verify(waitForFrame(view.contentItem))
                 verify(!pane.game.data.resolving,"Pressing previews the order without committing")
@@ -9141,7 +9172,8 @@ TestCase {
                 }
                 shot(pane.game.data.wave===1?"sonar":"aim")
             } finally {
-                mouseRelease(field,x,y)
+                if(finger)finger.release(0,field,drift?x+4:x,y).commit()
+                else mouseRelease(field,x,y)
             }
             tryVerify(()=>pane.game.data.resolving)
         }
@@ -9167,6 +9199,21 @@ TestCase {
             finger.release(0,field,x+60,y).commit()
             tryVerify(()=>!child("convoyReticle").visible)
             verify(!pane.game.data.resolving,"Dragging cancels the preview without spending sonar")
+
+            // Anchor one thumb on an enemy cell and spread the other. The first
+            // finger stays still, so its release must not issue an order.
+            const screen=view.contentItem, origin=field.mapToItem(screen,x,y)
+            const a=origin.x, b=origin.y
+            finger.press(0,screen,a,b).commit()
+            finger.stationary(0).press(1,screen,a+34,b).commit()
+            for(let d=42;d<=102;d+=12) {
+                finger.stationary(0).move(1,screen,a+d,b).commit()
+                verify(waitForFrame(view.contentItem))
+            }
+            finger.stationary(0).release(1,screen,a+102,b).commit()
+            finger.release(0,screen,a,b).commit()
+            verify(camera.enlarged,"Two fingers zoom into the enemy sea")
+            verify(!pane.game.data.resolving,"Lifting the last thumb must not spend sonar")
         }
         target()
         tryVerify(()=>pane.game.data.wave===2,11000)
@@ -9190,11 +9237,12 @@ TestCase {
         shot("sea")
         if (row.size===12 && row.narrow) {
             const touch=field.mapToItem(view.contentItem,field.width*(p%9+.5)/9,field.height*(Math.floor(p/9)+.5)/9)
-            mousePress(view.contentItem,touch.x,touch.y)
+            const finger=touchEvent(view.contentItem)
+            finger.press(0,view.contentItem,touch.x,touch.y).commit()
             try {
                 tryVerify(()=>camera.enlarged && field.width*camera.zoom>camera.width*.70,1100)
             } finally {
-                mouseRelease(view.contentItem,touch.x,touch.y)
+                finger.release(0,view.contentItem,touch.x,touch.y).commit()
             }
             verify(!pane.game.data.resolving,"Releasing a long press must not fire")
             compare(pane.game.data.wave,2,"Inspecting a basin must not fire")
@@ -20014,9 +20062,8 @@ TestCase {
     // Positions are mapped to the content item. The window also includes
     // the footer, which is outside the captured image.
     function contentPixels() {
-        const area=view.contentItem, frame=grabImage(area)
-        const sx=frame.width/area.width, sy=frame.height/area.height
-        return (x,y)=>frame.pixel(Math.floor(x*sx),Math.floor(y*sy))
+        const frame=fixtures.windowPixels(view)
+        return (x,y)=>frame.pixel(x,y)
     }
 
     function luminance(color) {

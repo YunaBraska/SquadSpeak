@@ -750,13 +750,13 @@ ArcadeBoard {
                         pressedUnit=u.unitId
                     }
                 }
-                onTapped: eventPoint=>{
+                onTapped: {
                     if(pressedUnit) {
                         const fighter=root.units.find(u=>u[0]===pressedUnit && u[1]===root.seat)
                         if(fighter && !root.directing)root.aim(pressedUnit,fighter[2])
                         return
                     }
-                    const p=eventPoint.position
+                    const p=point.pressPosition
                     const row=p.y/root.rowHeight
                     const at=Math.floor(p.x/root.tile)+Math.floor(row)*root.cols
                     // The keep projects into the next tile. Keep a strip of grass
@@ -1280,9 +1280,18 @@ ArcadeBoard {
         }
         MouseArea {
             anchors.fill:parent
+            // A tap directs the army. Swiping across the inset must not send it.
+            property point down
+            onPressed: mouse=>down=Qt.point(mouse.x,mouse.y)
+            onPositionChanged: mouse=>{
+                if(pressed && Math.hypot(mouse.x-down.x,mouse.y-down.y)>=Qt.styleHints.startDragDistance)
+                    down=Qt.point(-1,-1)
+            }
             onClicked: mouse=> {
-                const x=Math.min(.999,Math.max(0,(mouse.x-3)/overview.displayWidth))
-                const y=Math.min(.999,Math.max(0,(mouse.y-3)/overview.displayHeight))
+                if(root.directing && down.x<0)return
+                const at=root.directing ? down : mouse
+                const x=Math.min(.999,Math.max(0,(at.x-3)/overview.displayWidth))
+                const y=Math.min(.999,Math.max(0,(at.y-3)/overview.displayHeight))
                 if(root.directing)root.pick(Math.floor(x*root.cols)+root.cols*Math.floor(y*root.rows))
                 else {
                     viewport.landmark=Qt.point(x,y)
