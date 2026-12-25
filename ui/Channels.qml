@@ -3923,11 +3923,10 @@ PanelWindow {
                     if(!visible || !width || !height)return
                     const c=getContext("2d"), now=new Date(), time=now.getHours()*60+now.getMinutes()
                     const sky=Scenery.climate(seed,now.getTime(),false)
-                    const phase=(time-sky.rise)/(sky.set-sky.rise)
                     const light=Scenery.solar(time,sky.rise,sky.set)
                     const h=height,w=width
                     c.reset()
-                    RoomArt.valley(c,w,h,phase,sky.season,sky.weather,seed,.5+.5*light.moonX)
+                    RoomArt.valley(c,w,h,light,sky.season,sky.weather,seed)
                     const s=Math.min(1.35,w/440,h/200)
                     for(const x of [w*.12,w*.88]) {
                         c.fillStyle="#65395460";c.fillRect(x-2,0,4,h)

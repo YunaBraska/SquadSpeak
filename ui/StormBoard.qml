@@ -211,8 +211,8 @@ ArcadeBoard {
             onSeedChanged: requestPaint()
             // Quantise the sky only. Movement and the shared scene clock never repaint the map.
             readonly property string skyKey:scenery.season+"/"+scenery.festival+"/"+
-                Math.round((scenery.sunlight.light<.35 ? scenery.sunlight.moonX : scenery.sunlight.x)*20)+
-                "/"+Math.round(scenery.sunlight.light*10)
+                Math.round(scenery.sunlight.direction*20)+
+                "/"+Math.round(scenery.sunlight.light*20)
             onSkyKeyChanged:requestPaint()
             onVisibleChanged: if (visible) requestPaint()
             onPaint: if(visible && width>1 && height>1) Field.paint(getContext("2d"),field.width*density,height,seed,root.side,root.crossing,links,root.ground,scenery.season,scenery.sunlight,scenery.festival,width)

@@ -60,7 +60,7 @@ SceneMotion {
             // Only soft gradients here. Keep filtered sampling on the GPU.
             smooth: GraphicsInfo.api!==GraphicsInfo.Software
             transform: Scale { xScale:root.width*1.45/256; yScale:root.height*1.45/256 }
-            x:-root.width*(.22+root.sunlight.x*.07)-light.x*1.6
+            x:-root.width*(.22+root.sunlight.direction*.07)-light.x*1.6
             y:-root.height*.22-light.y*1.6
             readonly property int key:root.seed
             readonly property bool wet: root.rain
@@ -104,8 +104,8 @@ SceneMotion {
             onWetChanged: requestPaint()
             onSeasonChanged: requestPaint()
             scale: Math.max(root.width,root.height)*1.5/width
-            x: root.width*(root.indoors ? ((key & 16) ? .26 : .74) : .5+root.sunlight.x*.42)-width/2
-            y: root.height*(root.indoors ? .5 : .28-root.sunlight.height*.19)-height/2
+            x: root.width*(root.indoors ? ((key & 16) ? .26 : .74) : .5+root.sunlight.direction*.42)-width/2
+            y: root.height*(root.indoors ? .5 : .28-root.sunlight.elevation*.19)-height/2
             opacity: root.indoors ? 1 : .24+.76*root.sunlight.light
             onKeyChanged: requestPaint()
             onPaint: {

@@ -20,9 +20,35 @@ function calendar(stamp,south) {
 function solar(minutes,rise,set) {
     const phase=Math.max(0,Math.min(1,(minutes-rise)/Math.max(1,set-rise)))
     const twilight=Math.max(0,Math.min(1,(Math.min(minutes-rise,set-minutes)+38)/76))
-    const night=((minutes-set+1440)%1440)/Math.max(1,1440-set+rise)
-    return {x:2*phase-1,height:Math.sin(phase*Math.PI),light:twilight*twilight*(3-2*twilight),
-            moonX:2*Math.min(1,night)-1,moonHeight:Math.sin(Math.PI*Math.min(1,night))}
+    // Wrap the moon's path at solar noon, while it is invisible.
+    const nightMinute=minutes < (rise+set)/2 ? minutes+1440 : minutes
+    const night=Math.max(0,Math.min(1,(nightMinute-set)/Math.max(1,1440-set+rise)))
+    const light=twilight*twilight*(3-2*twilight)
+    const x=2*phase-1,height=Math.sin(phase*Math.PI)
+    const moonX=2*night-1,moonHeight=Math.sin(night*Math.PI)
+    return {x,height,light,moonX,moonHeight,
+            direction:x*light+moonX*(1-light),elevation:height*light+moonHeight*(1-light)}
+}
+function skyLights(c,sun,center,travel,base,lift,r) {
+    c.save()
+    for(const moon of [false,true]) {
+        const visibility=moon ? 1-sun.light : sun.light
+        if(visibility<=0)continue
+        const x=center+travel*(moon?sun.moonX:sun.x), y=base-lift*(moon?sun.moonHeight:sun.height)
+        const tint=moon?"#d7edff":"#fff4ca"
+        c.globalAlpha=visibility
+        glow(c,x,y,3*r,3*r,tint,.68)
+        oval(c,tint,x,y,r,r)
+        if(moon)oval(c,"#34466b",x+r*.36,y-r*.2,r*.76,r*.76)
+    }
+    c.restore()
+}
+function tintMix(hex,other,t) {
+    if(t<=0)return hex
+    if(t>=1)return other
+    const a=parseInt(hex.slice(1),16),b=parseInt(other.slice(1),16)
+    const n=s=>Math.round(((a>>s)&255)*(1-t)+((b>>s)&255)*t)
+    return "rgb("+n(16)+","+n(8)+","+n(0)+")"
 }
 // Shared furniture is also used in miniature on the islands and castle terraces.
 function box(c,x,y,w,h,r,ink) {
@@ -284,6 +310,7 @@ function broadleaf(c,x,y,height,tones=foliage[0]) {
     c.restore()
 }
 function skyline(c,w,h,key,tones,lights) {
+    const opacity=c.globalAlpha
     for(let layer=0;layer<3;layer++) {
         c.fillStyle=tones[layer]
         for(let i=0;i<48;i++) {
@@ -292,8 +319,10 @@ function skyline(c,w,h,key,tones,lights) {
             c.fillRect(x,roof,w/47+1,h*.17)
             if(a%4===0) c.fillRect(x+w/94,roof-h*.05,1,h*.05)
             if(lights && a%3===0) {
+                c.globalAlpha=opacity*lights
                 c.fillStyle="#ebc28b"
                 c.fillRect(x+w/380,roof+h*.008,Math.min(2,w/130),Math.min(2,h/80))
+                c.globalAlpha=opacity
                 c.fillStyle=tones[layer]
             }
         }

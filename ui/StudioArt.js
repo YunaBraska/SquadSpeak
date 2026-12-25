@@ -1570,9 +1570,8 @@ function item(c,id,paint,turn,night,minutes,edges=0,season=1,mount=0) {
     }
 }
 // The scenery is split between two cached canvases. Moving the camera only translates them.
-function valley(c,w,h,phase,season,weather,seed,nightPhase) {
-    const r=Landscape.randomFor(seed),cloud=weather>0,night=phase<0||phase>1
-    const light=Math.max(0,Math.min(1,.5+Math.min(phase,1-phase)*9))
+function valley(c,w,h,sun,season,weather,seed) {
+    const r=Landscape.randomFor(seed),cloud=weather>0,light=sun.light,phase=(sun.x+1)/2
     const dusk=Math.min(1,Math.max(0,(.18-Math.min(phase,1-phase))*6))
     const sky=c.createLinearGradient(0,0,0,h*.68)
     sky.addColorStop(0,cloud?"#728fa7":"#64b3db");sky.addColorStop(.95,cloud?"#c5ced4":"#ffe6c4")
@@ -1581,14 +1580,11 @@ function valley(c,w,h,phase,season,weather,seed,nightPhase) {
     c.globalAlpha=1-light;c.fillStyle="#182345";c.fillRect(0,0,w,h)
     for(let i=0;i<80;i++)oval(c,r()*w,r()*h*.56,1,1,"#fff9d6")
     c.restore()
-    const size=Math.min(w,h),arc=night?nightPhase:phase,cx=w*(.08+arc*.84)
-    const cy=h*(.32-.21*Math.sin(Math.PI*arc))
-    oval(c,cx,cy,size*.064,size*.064,"#39ffeec3")
-    oval(c,cx,cy,size*.044,size*.044,night?"#fff0c1":"#fff7cd")
-    if(night)oval(c,cx-size*.015,cy-size*.011,size*.037,size*.037,"#1b2646")
+    const size=Math.min(w,h)
+    Landscape.skyLights(c,sun,w*.5,w*.42,h*.32,h*.21,size*.044)
+    const hue=Landscape.tintMix("#3b4563",cloud?"#bacbd6":"#ecf6f7",light)
     for(let i=0;i<(cloud?17:5);i++){
         const x=r()*w,y=h*(.04+r()*.34),s=(.035+r()*.063)*size
-        const hue=night?"#3b4563":cloud?"#bacbd6":"#ecf6f7"
         oval(c,x,y,1.8*s,.24*s,hue);oval(c,x-s*.3,y-.21*s,.8*s,.42*s,hue)
         oval(c,x+s*.54,y-.12*s,.6*s,.34*s,hue)
     }
@@ -1619,13 +1615,14 @@ function valley(c,w,h,phase,season,weather,seed,nightPhase) {
     mist.addColorStop(0,"#000d173f");mist.addColorStop(1,"#0d173f")
     c.save();c.globalAlpha=(1-light)*.68;c.fillStyle=mist;c.fillRect(0,0,w,h);c.restore()
 }
-function treePalette(season,night) {
-    return night?["#132136","#162d47","#1e4057","#365672","#5c7087"]:
-        [["#264957","#306666","#578b75","#87af77","#d1dc8e"],["#143f46","#195852","#24796e","#50a38a","#85c293"],
+function treePalette(season,light) {
+    const shade=["#132136","#162d47","#1e4057","#365672","#5c7087"]
+    const leaves=[["#264957","#306666","#578b75","#87af77","#d1dc8e"],["#143f46","#195852","#24796e","#50a38a","#85c293"],
         ["#633f4a","#8d5144","#b56842","#de9245","#ffc165"],["#32455e","#40627e","#7796ad","#b5d7e3","#f6ffff"]][season]
+    return shade.map((color,i)=>Landscape.tintMix(color,leaves[i],light))
 }
-function grove(c,w,h,season,night,seed) {
-    const r=Landscape.randomFor(seed), tones=treePalette(season,night)
+function grove(c,w,h,season,light,seed) {
+    const r=Landscape.randomFor(seed), tones=treePalette(season,light)
     for(let k=0;k<2;k++){
         const points=[0,h]
         for(let j=0;j<=32;j++){
@@ -1640,9 +1637,8 @@ function grove(c,w,h,season,night,seed) {
         }
     }
 }
-function horizon(c,phase,season,weather,seed,nightPhase) {
-    const r=Landscape.randomFor(seed), night=phase<0 || phase>1
-    const light=Math.max(0,Math.min(1,.5+Math.min(phase,1-phase)*9)), clouds=weather>0
+function horizon(c,sun,season,weather,seed) {
+    const r=Landscape.randomFor(seed),clouds=weather>0,light=sun.light,phase=(sun.x+1)/2
     const blue=Math.max(0,Math.min(1,(Math.min(phase,1-phase)-.02)*7))
     function skyColor(night,dusk,day) {
         const c=day.map((v,i)=>Math.round(night[i]*(1-light)+light*(dusk[i]*(1-blue)+v*blue)))
@@ -1655,34 +1651,38 @@ function horizon(c,phase,season,weather,seed,nightPhase) {
     c.save();c.globalAlpha=1-light
     for(let i=0;i<16;++i)oval(c,r()*104,r()*26,.7,.7,"#fbf2da")
     c.restore()
-    const arc=night?nightPhase:phase, x=20+arc*64,y=34-23*Math.sin(arc*Math.PI)
-    oval(c,x,y,9,9,"#40ffe598");oval(c,x,y,6,6,night?"#fff9de":"#fff3a2")
-    if(night)oval(c,x-3,y-2,5,5,"#373667")
+    Landscape.skyLights(c,sun,52,32,34,23,6)
+    const color=Landscape.tintMix("#626588",clouds?"#e3e3ed":"#fff7e7",light)
+    c.save();c.globalAlpha=.56+light*(clouds?.23:.12)
     for(let i=0;i<(clouds?8:2);++i) {
-        const a=r()*103,b=6+r()*14,color=night?"#90626588":clouds?"#cae3e3ed":"#aefff7e7"
+        const a=r()*103,b=6+r()*14
         oval(c,a,b,13,3,color);oval(c,a-3,b-3,6,4,color)
     }
+    c.restore()
+    const peak=Landscape.tintMix("#3a3b66","#698799",light)
     for(let i=0;i<5;++i){
         const a=i*24, top=19+13*r()
-        Landscape.polygon(c,night?"#3a3b66":"#698799",[a-26,45,a,top,a+27,45])
+        Landscape.polygon(c,peak,[a-26,45,a,top,a+27,45])
         Landscape.polygon(c,"#b2f3ffff",[a-7,top+7,a,top,a+8,top+7,a+2,top+5,a-2,top+7])
     }
     if(seed%3===0) {
         c.save(); c.translate(0,16)
-        Landscape.skyline(c,104,64,seed,night?["#574e75","#39365c","#232746"]:["#99b3bd","#7898a2","#537988"],night)
+        const buildings=["#99b3bd","#7898a2","#537988"]
+        const city=["#574e75","#39365c","#232746"].map((tone,i)=>Landscape.tintMix(tone,buildings[i],light))
+        Landscape.skyline(c,104,64,seed,city,1-light)
         c.restore()
     }
-    box(c,0,38,104,12,0,night?"#474d7c":"#60aecb")
+    box(c,0,38,104,12,0,Landscape.tintMix("#474d7c","#60aecb",light))
     for(let i=0;i<17;i++)box(c,r()*100,39+r()*8,r()*12,1,1,"#63fffbd8")
 }
-function trees(c,season,night,seed) {
-    const r=Landscape.randomFor(seed), tones=treePalette(season,night)
+function trees(c,season,light,seed) {
+    const r=Landscape.randomFor(seed), tones=treePalette(season,light)
     for(let i=0;i<14;i++){
         const x=i*9+1,h=10+r()*9+(i<4||i>9?r()*13:0)
         const draw=i%3===0 ? Landscape.broadleaf : Landscape.pine
         draw(c,x,48,h,tones)
     }
-    box(c,0,47,120,4,0,night?"#1c2644":season===3?"#fffffe":"#428564")
+    box(c,0,47,120,4,0,Landscape.tintMix("#1c2644",season===3?"#fffffe":"#428564",light))
 }
 function defaultLook(identity) {
     const random=Landscape.randomFor(Landscape.seedFor(identity,"office"))

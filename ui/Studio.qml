@@ -121,9 +121,10 @@ Rectangle {
             NumberAnimation {target:root;property:"rainOpacity";to:1;duration:1450}
         }
     }
-    readonly property real phase:(minutes-climate[0])/(climate[1]-climate[0])
-    readonly property real nightPhase:((minutes-climate[1]+1440)%1440)/(1440-climate[1]+climate[0])
-    readonly property var solar:Scenery.solar(minutes,climate[0],climate[1])
+    // A movement update can replace the office snapshot without changing the sky.
+    readonly property int sunrise:climate[0]
+    readonly property int sunset:climate[1]
+    readonly property var solar:Scenery.solar(minutes,sunrise,sunset)
     property real daylight:solar.light
     Behavior on daylight {enabled:root.entered && root.active; NumberAnimation {duration:5800; easing.type:Easing.InOutSine}}
     readonly property bool dark:daylight<.5
@@ -1136,7 +1137,7 @@ Rectangle {
         required property int seed
         property bool picture:false
         property bool outdoors:false
-        readonly property real time:picture?.14+(seed%71)*.01:root.phase
+        readonly property var sun:picture ? Scenery.solar(360+720*(.14+(seed%71)*.01),360,1080) : root.solar
         readonly property int quarter:picture?seed%4:root.season
         readonly property int condition:picture?0:root.weather
         // Do not invalidate the entire sky and forest for a fractional
@@ -1145,28 +1146,32 @@ Rectangle {
             ? Math.round(root.drift*13)/13 : root.drift
         width:80;height:48;clip:true
         SceneCanvas {
+            objectName:"studioWindowSky"
             x:-12+5*view.shift;width:view.width+24;height:view.height+2
-            readonly property string key:[view.seed,view.time,view.condition,view.quarter].join("/")
+            readonly property var sun:view.sun
+            onSunChanged:requestPaint()
+            readonly property string key:[view.seed,view.condition,view.quarter].join("/")
             onKeyChanged:requestPaint()
             onPaint:{
                 const c=getContext("2d");c.reset()
-                if(view.outdoors)Art.valley(c,width,height,view.time,view.quarter,view.condition,view.seed,root.nightPhase)
+                if(view.outdoors)Art.valley(c,width,height,sun,view.quarter,view.condition,view.seed)
                 else {
                     c.scale(width/104,height/50)
-                    Art.horizon(c,view.time,view.quarter,view.condition,view.seed,root.nightPhase)
+                    Art.horizon(c,sun,view.quarter,view.condition,view.seed)
                 }
             }
         }
         SceneCanvas {
             x:-20+13*view.shift;width:view.width+40;height:view.height+2
-            readonly property string key:[view.seed,view.quarter,root.dark].join("/")
+            readonly property real light:Math.round(view.sun.light*24)/24
+            readonly property string key:[view.seed,view.quarter,light].join("/")
             onKeyChanged:requestPaint()
             onPaint:{
                 const c=getContext("2d");c.reset()
-                if(view.outdoors)Art.grove(c,width,height,view.quarter,root.dark,view.seed+179)
+                if(view.outdoors)Art.grove(c,width,height,view.quarter,light,view.seed+179)
                 else {
                     c.scale(width/120,height/50)
-                    Art.trees(c,view.quarter,!view.picture&&root.dark,view.seed+179)
+                    Art.trees(c,view.quarter,light,view.seed+179)
                 }
             }
         }

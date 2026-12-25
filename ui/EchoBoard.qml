@@ -859,7 +859,7 @@ ArcadeBoard {
                     id: terrain
                     readonly property int shadowStep: {
                         const sun=atmosphere.sunlight
-                        return root.field ? Math.round(-5*(sun.light>.5 ? sun.x : sun.moonX)) : 0
+                        return root.field ? Math.round(-5*sun.direction) : 0
                     }
                     onShadowStepChanged: if (visible) requestPaint()
                     anchors.fill: parent

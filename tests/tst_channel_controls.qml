@@ -7331,6 +7331,41 @@ TestCase {
         return {studio,child,press,shot,pick,has}
     }
 
+    function test_studioWalkKeepsWindowSkyCachedUntilTheClockChanges() {
+        let studio=openFreshOffice()
+        const room=studio.rooms.length
+        attachTestRoom(studio,"Wintergarten",13,3,6,[1,2,0,0])
+        openStudioRooms()
+        verify(fixtures.pressAccessible(visualChild(view.contentItem,"studioGo_"+room)))
+        studio=activeOffice(room)
+        keyClick(Qt.Key_0,Qt.ControlModifier)
+        const window=()=>visualChild(studio,"studioExterior_"+room)
+        tryVerify(()=>studio.active && !!window()?.visible)
+        const sky=visualChild(window(),"studioWindowSky")
+        verify(!!sky)
+        let lastMinute=-1, duplicates=0
+        function painted() {
+            if(lastMinute===studio.minutes)++duplicates
+            lastMinute=studio.minutes
+        }
+        // Let the room's weather fade in. Keep both samples inside its three-hour period.
+        tryVerify(()=>studio.weather===studio.climate[2] && studio.rainOpacity===1)
+        sky.painted.connect(painted)
+        try {
+            const minute=Math.floor(studio.stamp/60000)
+            studio.stamp=(minute+(minute%180>=178 ? -2 : 1))*60000
+            tryVerify(()=>lastMinute===studio.minutes)
+            for(const x of [3,5,7]) {
+                verify(channel.officeAction(studio.office.host,{op:"move",room,x,y:5}))
+                tryVerify(()=>studio.me.x===x && studio.me.y===5)
+                verify(waitForFrame(view.contentItem))
+            }
+            compare(duplicates,0,"Moving must not redraw the same minute of sky")
+            studio.stamp+=60000
+            tryVerify(()=>lastMinute===studio.minutes)
+        } finally {sky.painted.disconnect(painted)}
+    }
+
     function test_studioGlassChoosesTheActualNeighborAndEachChannelHasItsRadio() {
         let {studio,child,press,shot,pick}=openStudioBuilder()
         const count=studio.rooms.length
@@ -7454,7 +7489,8 @@ TestCase {
 
     function test_studioSuddenClockCorrectionFadesTheFloor() {
         const office=openFreshOffice(), shade=findChild(office,"studioFloorLight")
-        tryVerify(()=>office.entered && !!shade)
+        tryVerify(()=>office.entered && office.active && !!shade)
+        verify(waitForFrame(view.contentItem))
         const start=shade.opacity
         office.stamp=Math.floor(office.stamp/86400000)*86400000+(start>.2?12*3600000:0)
         tryVerify(()=>Math.abs(shade.opacity-start)>.03,3000)
@@ -13113,6 +13149,7 @@ TestCase {
         systemAppearance.reducedMotion=true
         tryCompare(Theme,"reducedMotion",true)
         const scene=visualChild(pane.contentItem,"arcadeLandscape")
+        compare(!!scene,row.game!=="neon",row.game+" must use its expected scene renderer")
         if(scene) {
             verify(scene.activeScene,"The game clock must keep running under reduced UI motion")
             compare(scene.created,pane.game.created)
