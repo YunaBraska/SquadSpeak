@@ -406,17 +406,71 @@ ColumnLayout {
             }
         }
     }
-    // The same elemental cycle applies to both board games.
-    RowLayout {
+    // A single, local move uses the same legal destinations and impact sequence
+    // as a match. Only the two revealed fighters are part of the example.
+    GridLayout {
+        columns:2
         visible:example.pieces || example.gameId==="relic"
         Layout.fillWidth:true
-        ElementsIcon {
-            objectName:"gameHelpElements"
+        columnSpacing:example.pieces ? 14 : 6
+        Loader {
+            id: exercise
+            active:example.pieces
+            visible:active
+            Layout.preferredWidth:Math.max(132,Math.min(186,example.width*.49))
+            Layout.preferredHeight:Layout.preferredWidth
+            Layout.rowSpan:2
+            sourceComponent:GameBoard {
+                objectName:"elementsPractice"
+                identity:"a"
+                property int destination:-1
+                myTurn:destination<0
+                game: {
+                    const [attack,defence,effect]=[
+                        ["water","fire","extinguish"],["fire","ice","melt"],["ice","water","freeze"]
+                    ][Math.max(0,example.selected-3)]
+                    const board=[{},{owner:"b",kind:defence},{},{},{},{},{},{},{}]
+                    board[destination<0 ? 4 : destination]={owner:identity,kind:attack}
+                    return {
+                        id:"example-"+attack,width:3,arcade:true,connected:true,phase:"playing",
+                        players:[{id:identity,team:0,name:qsTranslate("Channels","Move")},{id:"b",team:1,name:qsTr("Enemy")}],
+                        sides:[0,1],board:board,turn:destination<0 ? identity : "",round:destination<0 ? 1 : 2,
+                        lastBattle:destination===1 ? {number:1,from:4,to:1,attacker:identity,defender:"b",
+                            attack:attack,defence:defence,winner:identity,effect:effect} : {}
+                    }
+                }
+                onCellPicked: cell => {
+                    if(cell===4) selected=selected<0 ? cell : -1
+                    else if(legal(cell)) {
+                        selected=-1
+                        destination=cell
+                    }
+                }
+            }
+        }
+        Item {
+            Layout.alignment:Qt.AlignHCenter
             Layout.preferredWidth:78; Layout.preferredHeight:78
+            ElementsIcon {
+                objectName:"gameHelpElements"
+                anchors.fill:parent
+                visible:!reset.visible
+            }
+            ActionButton {
+                id:reset
+                objectName:"elementsPracticeReset"
+                anchors.centerIn:parent
+                width:54; height:54
+                visible:!!exercise.item && !exercise.item.myTurn && !exercise.item.effectRunning
+                text:qsTranslate("ArcadePane","Play again")
+                glyph:"arcade-clockwise"; iconOnly:true; hints:false; primary:true
+                onClicked:exercise.item.destination=-1
+            }
         }
         Label {
             Layout.fillWidth:true; Layout.minimumWidth:0
             text:qsTranslate("GamePane","Water beats Fire. Fire beats Ice. Ice beats Water.")
+            horizontalAlignment:example.pieces ? Text.AlignHCenter : Text.AlignLeft
             wrapMode:Text.Wrap; color:Theme.text; font.pixelSize:Theme.fontSize(14)
         }
     }
@@ -461,6 +515,8 @@ ColumnLayout {
                 Accessible.name:example.elements.label(modelData)
                 onClicked: {
                     example.selected=example.selected===index ? -1 : index
+                    exercise.item.destination=-1
+                    exercise.item.selected=example.selected>=3 ? 4 : -1
                     example.pieceHeard(modelData)
                 }
                 background:Rectangle {

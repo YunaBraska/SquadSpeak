@@ -129,7 +129,10 @@ Stopping or restarting the channel host clears all matches. There is no host mig
 Select **ⓘ** beside the game title in the lobby or during play for an illustrated
 guide in the app language. Longer guides show the goal and first steps together.
 Select **More** for advanced rules. Tap a card in Schatzschlaf or a piece in Elements to
-see its effect. These are local examples. The match clock keeps running.
+see its effect. On the Elements practice board, select the glowing fighter and
+pick a dot to move or the crossed swords to attack. Choose Water, Fire or Ice
+to try each matchup. Arrow keys move focus and Enter selects a square.
+These examples stay on the device. The match clock keeps running.
 
 The channel owner can also open Radio from the game header. Closing it returns
 to the same match. Stars are stored locally per hosted channel and put matching

@@ -75,7 +75,9 @@ Item {
     onGameChanged: {
         const before = previous
         previous = game
-        if (!visible || before.id !== game.id || !before.board || !game.board) { travel.stop(); motion = ({}); return }
+        if (!visible || before.id !== game.id || !before.board || !game.board || game.round < before.round) {
+            travel.stop(); motion = ({}); return
+        }
         const battle = game.lastBattle || ({})
         let next = ({})
         if (battle.number && (battle.number !== before.lastBattle?.number || battle.effect !== before.lastBattle?.effect)) {
@@ -125,7 +127,7 @@ Item {
                     Scenery.paving(c,n,root.cellCount/n,false,false,root.game.board)
                     c.restore()
                 }
-                if(n===7)return
+                if(n<=7)return
                 c.fillStyle="#24142634"
                 c.beginPath()
                 if (n===23) {
@@ -205,7 +207,16 @@ Item {
                 Behavior on opacity { NumberAnimation { duration: 140 } }
                 Accessible.name: String.fromCharCode(65 + cell % root.columnsCount) + (Math.floor(cell / root.columnsCount) + 1) + ": "
                     + (piece.owner ? ((root.game.players || []).find(p => p.id === piece.owner) || {}).name + ", " + root.label(kind) : qsTranslate("GamePane", "Empty"))
+                Accessible.selected: root.selected === cell
+                Accessible.description: root.legal(cell)
+                    ? (piece.owner ? qsTranslate("GameExample", "Enemy") : qsTranslate("Channels", "Move")) : ""
                 onClicked: root.cellPicked(cell)
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                        event.accepted = true
+                        if (!event.isAutoRepeat) cellButton.click()
+                    }
+                }
                 Keys.onLeftPressed: if (index % root.columnsCount > 0) { const next = cells.itemAt(index - 1); if (next && next.enabled) next.forceActiveFocus() }
                 Keys.onRightPressed: if (index % root.columnsCount < root.columnsCount - 1) { const next = cells.itemAt(index + 1); if (next && next.enabled) next.forceActiveFocus() }
                 Keys.onUpPressed: { const next = cells.itemAt(index - root.columnsCount); if (next && next.enabled) next.forceActiveFocus() }

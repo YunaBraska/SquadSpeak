@@ -13475,6 +13475,59 @@ TestCase {
         compare(Info.actionCue("forest","game-win",-1),"game-win")
     }
 
+    function tryElementsMove(picture,pane,data,lobby) {
+        const board=visualChild(picture,"elementsPractice")
+        verify(board?.visible,"Try an Elements move without starting or changing the match")
+        const cell=i=>visualChild(board,"gameCell_"+i)
+        const marked=name=>!!visualChild(board,name)?.visible
+        const unchanged=JSON.stringify(pane.game.board)
+        verify(cell(4).width>=44 && marked("fighterGlow_4"))
+        const keyboard=!data.narrow && Qt.platform.os!=="ios" && Qt.platform.os!=="android"
+        if(keyboard) {
+            cell(4).forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Return)
+            keyClick(Qt.Key_Up)
+            verify(cell(1).activeFocus)
+        } else mouseClick(cell(4))
+        verify(cell(4).Accessible.selected,"The picked fighter must also be selected for assistive input")
+        for(const i of [3,5,7]) {
+            verify(marked("elementsStep_"+i))
+            compare(cell(i).Accessible.description,qsTranslate("Channels","Move"))
+        }
+        compare(cell(0).Accessible.description,"")
+        verify(marked("elementsAttack_1"))
+        compare(cell(1).Accessible.description,qsTranslate("GameExample","Enemy"))
+        verify(!marked("elementsStep_0"),"Diagonal moves are unavailable")
+        if(imageDirectory.length && lobby) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/guide-"+data.tag+"-targets.png"))
+        }
+        const target=lobby?1:3
+        if(keyboard && lobby) keyClick(Qt.Key_Enter)
+        else mouseClick(cell(target))
+        tryCompare(board,"effectRunning",true)
+        tryCompare(board,"effectRunning",false)
+        compare(cell(target).kind,"water")
+        compare(cell(4).kind,"")
+        const restart=visualChild(picture,"elementsPracticeReset")
+        mouseClick(restart)
+        tryVerify(()=>marked("fighterGlow_4"))
+        verify(!marked("battleLoss") && !marked("lastMoveDirection"),"Reset must clear all traces of the last turn")
+        compare(cell(1).kind,"fire")
+        if(lobby) {
+            for(const [attack,defence] of [["fire","ice"],["ice","water"]]) {
+                verify(fixtures.pressAccessible(visualChild(picture,"examplePiece_"+attack)))
+                compare(cell(4).kind,attack)
+                compare(cell(1).kind,defence)
+                verify(marked("elementsAttack_1"))
+            }
+            verify(fixtures.pressAccessible(visualChild(picture,"examplePiece_ice")))
+            compare(cell(4).kind,"water")
+            verify(!marked("elementsAttack_1"))
+        }
+        compare(JSON.stringify(pane.game.board),unchanged)
+    }
+
     function test_arcadeLobbyAndPlay_data() {
         const games=Object.keys(channel.arcadeRules)
         return games.map(id=>({tag:id,game:id,narrow:false})).concat(games.map(id=>({tag:id+"-narrow",game:id,narrow:true})),
@@ -13701,6 +13754,7 @@ TestCase {
                     compare(description.text,hint)
                 }
             }
+            if(data.game==="elements") tryElementsMove(picture,pane,data,lobby)
             if(!lobby && data.tag==="trail") {
                 const seconds=pane.game.data.seconds
                 tryVerify(()=>pane.game.data.seconds<seconds,3000,"Opening help does not stop the match")
