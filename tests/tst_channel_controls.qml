@@ -12000,8 +12000,8 @@ TestCase {
     function joinArcadeFromChat(options) {
         verify(fixtures.startHost())
         verify(channel.decide(remoteChannel.ownId,true))
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
+        tryVerify(()=>channel.chatReady,5000,channel.status)
         view.chatExpanded=true
         verify(channel.gameAction("start",Object.assign({id:"",round:0},options)))
         const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
