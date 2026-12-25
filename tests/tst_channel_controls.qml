@@ -3962,10 +3962,12 @@ TestCase {
     function test_officeAccessSearchOverOneHundredMembers() {
         view.width=1120;view.height=805
         verify(session.setLanguage("de"))
-        openFreshOffice()
+        membershipEvents.clear()
+        openFreshOffice(105)
         const child=name=>visualChild(view.contentItem,name)
-        verify(fixtures.populateMembers(105))
         tryVerify(()=>Object.keys(channel.office.people||{}).length===106,110000)
+        verify(membershipEvents.signalArguments.every(event=>event[0]!=="leave"),
+               "Preparing the guest list must not disconnect the owner")
         const positions=Object.values(channel.office.people).map(p=>p.x+","+p.y)
         compare(new Set(positions).size,106,"Fill free spots before sharing a cell")
         tryVerify(()=>channel.chatReady && view.studioSelected)
@@ -4691,10 +4693,12 @@ TestCase {
         verify(session.setLanguage("de"))
         verify(panel.mapToItem(office,panel.width,0).x<0)
         draft.text="Kaffee?"
-        const initial=side.width
-        mouseDrag(handle,handle.width/2,handle.height/2,104,0,Qt.LeftButton,Qt.NoModifier,100)
-        tryVerify(()=>side.width>initial+55)
-        const resized=side.width
+        verifyLayout(view)
+        // The divider moves during a drag. Measure the whole gesture in window coordinates.
+        const start=handle.mapToItem(view.contentItem,handle.width/2,handle.height/2)
+        const dx=104, resized=side.width+dx
+        mouseDrag(view.contentItem,start.x,start.y,dx,0,Qt.LeftButton,Qt.NoModifier,100)
+        tryCompare(side,"width",resized)
         tryVerify(()=>office.office.sidebar===Math.round(resized))
         mouseClick(findChild(view,"panelHosts"))
         tryVerify(()=>hosts.visible && !panel.readable && !panel.visible)
@@ -5771,13 +5775,15 @@ TestCase {
         verify(waitForPolish(view))
         return studio()
     }
-    function openFreshOffice() {
+    function openFreshOffice(guests) {
         verify(fixtures.startHost())
         const host=channel.ownId
         if(supporterLicense.directDistribution) {
             verify(fixtures.setSupporter(true))
             verify(channel.setChannelName("Wildwood"))
         }
+        // Generating many identities blocks the event loop. Do it before the owner needs heartbeats.
+        if(guests) verify(fixtures.populateMembers(guests))
         verify(fixtures.joinSavedVoice(host), channel.status)
         tryCompare(channel, "chatReady", true)
         compare(channel.chatHostId, host)
