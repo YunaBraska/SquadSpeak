@@ -4448,6 +4448,10 @@
             <translation>A comida está a acabar. O que nos espera lá fora?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Diz os números e os símbolos</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repete os flashes</translation>
         </message>

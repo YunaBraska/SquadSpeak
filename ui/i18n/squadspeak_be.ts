@@ -4448,6 +4448,10 @@
             <translation>Ежа заканчваецца. Што чакае нас звонку?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Назаві нумары і сімвалы</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Паўтары ўспышкі</translation>
         </message>

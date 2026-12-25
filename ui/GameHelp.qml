@@ -22,7 +22,8 @@ PanelDialog {
     padding: 14
     modal: true
     focus: true
-    title: gameId==="trail" && variant && variant!=="classic" ?
+    readonly property bool variantInTitle: gameId==="trail" || variant==="radio"
+    title: variantInTitle && variant && variant!=="classic" ?
            Info.title(gameId)+" · "+Info.variantName(variant,gameId) : Info.title(gameId)
     header: RowLayout {
         Label {
@@ -162,12 +163,12 @@ PanelDialog {
                     onPieceHeard: kind => help.pieceHeard(kind)
                 }
                 Label {
-                    visible: !!help.variant && help.gameId!=="trail"
+                    visible: !!help.variant && !help.variantInTitle
                     Layout.fillWidth: true; color:Theme.text; font.bold:true; font.pixelSize:Theme.fontSize(18)
                     horizontalAlignment:Text.AlignHCenter
                     text: Info.variantName(help.variant,help.gameId)+"\n"+(({core:"◆ + 3.5 s → ★", escort:"◆ → ⚑  +3 ★", control:"◎  3 s → ★   ↻ 18 s",
                             rescue:"♥ → ★    ♥ + ♟ → ★★", hints:"A + A → ×     B → ✓     × → ⇄",
-                            radio:"◖ ◆ 1,3   +   ◗ ● 2,4   →   ◆ ● ◆ ●", relay:"✎ → ? → ✎ → ?",
+                            relay:"✎ → ? → ✎ → ?",
                             flip:"✎ 1 ⇄ ✎ 2"})[help.variant] || "")
                 }
                 Repeater {

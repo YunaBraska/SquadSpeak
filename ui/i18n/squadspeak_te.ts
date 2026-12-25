@@ -4448,6 +4448,10 @@
             <translation>ఆహారం అయిపోతోంది. బయట ఏముంది?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>అంకెలు, గుర్తులు చెప్పండి</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>కాంతి మెరుపులను పునరావృతం చేయండి</translation>
         </message>

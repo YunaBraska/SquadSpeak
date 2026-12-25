@@ -4448,6 +4448,10 @@
             <translation>Азық азайып барады. Сыртта бізді не күтіп тұр?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Сандар мен таңбаларды ата</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Жарық жыпылықтауын қайтала</translation>
         </message>

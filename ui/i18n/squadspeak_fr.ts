@@ -4448,6 +4448,10 @@
             <translation>Les vivres s’épuisent. Que nous réserve le dehors ?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Annonce les numéros et les symboles</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Répétez les flashs</translation>
         </message>

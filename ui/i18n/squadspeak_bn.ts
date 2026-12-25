@@ -4448,6 +4448,10 @@
             <translation>খাবার ফুরিয়ে আসছে। বাইরে কী অপেক্ষা করছে?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>সংখ্যা ও চিহ্নগুলো বলো</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>আলোর ঝলকগুলো আবার দাও</translation>
         </message>

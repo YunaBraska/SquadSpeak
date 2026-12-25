@@ -4448,6 +4448,10 @@
             <translation>Pārtika izsīkst. Kas mūs gaida ārā?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Nosauc skaitļus un simbolus</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Atkārto gaismas zibšņus</translation>
         </message>

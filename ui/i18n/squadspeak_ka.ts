@@ -4448,6 +4448,10 @@
             <translation>საკვები ილევა. რა გველის გარეთ?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>თქვი რიცხვები და სიმბოლოები</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>გაიმეორე სინათლის ციმციმი</translation>
         </message>

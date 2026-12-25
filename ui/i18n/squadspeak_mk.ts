@@ -4448,6 +4448,10 @@
             <translation>Храната се троши. Што нè чека надвор?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Кажи ги броевите и симболите</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Повтори ги светлосните блесоци</translation>
         </message>

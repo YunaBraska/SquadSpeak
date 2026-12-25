@@ -4448,6 +4448,10 @@
             <translation>Sắp hết thức ăn rồi. Điều gì đang chờ chúng ta bên ngoài?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Đọc các số và ký hiệu</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Lặp lại các nháy sáng</translation>
         </message>

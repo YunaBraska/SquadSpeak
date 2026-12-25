@@ -4448,6 +4448,10 @@
             <translation>Hrana ponestaje. Šta nas čeka vani?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Izgovori brojeve i simbole</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Ponovi bljeskove</translation>
         </message>

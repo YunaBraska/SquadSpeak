@@ -4448,6 +4448,10 @@
             <translation>La vivonda va a fin. Tge ans spetga ordaifer?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Di ils numers ed ils simbols</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repeta ils sbrinzs da glisch</translation>
         </message>

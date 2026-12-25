@@ -132,11 +132,22 @@ Pane {
         return game.phase === "duel" && (piece.kind === "neutral"
             || (["fire", "water", "ice"].includes(piece.kind) && attacker.kind === defender.kind))
     }
+    function dismissActionNotice() {
+        rejectedOrder.stop()
+        actionNotice.dismissed = !!game.error
+    }
     function act(action, values) {
         const selection = Object.assign({id: gameId, round: game.round || 0}, values || {})
         const accepted = network.gameAction(action, selection, hostId, identity)
-        if (accepted) rejectedOrder.stop()
-        else rejectedOrder.restart()
+        if (accepted) {
+            rejectedOrder.stop()
+            // Sending clears the channel error before the next reply. A repeated
+            // refusal must be distinguishable from the one already dismissed.
+            if (actionNotice.dismissed && game.error) refresh()
+        } else {
+            actionNotice.dismissed = false
+            rejectedOrder.restart()
+        }
         return accepted
     }
     function refresh() {
@@ -590,14 +601,17 @@ Pane {
         Label { objectName: "boardStatus"; visible: false; text: root.statusText }
         // Keep the board under the pointer when an order is refused.
         Label {
+            id: actionNotice
             objectName: "gameActionNotice"
+            property bool dismissed: false
+            onTextChanged: dismissed = false
             anchors.horizontalCenter: parent.horizontalCenter
             y: gameHeader.height + 8
             z: 12
             width: Math.min(implicitWidth, Math.max(0, parent.width - 16))
             padding: 8
             text: root.actionError || root.game.error || ""
-            visible: text.length > 0
+            visible: text.length > 0 && !dismissed
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter

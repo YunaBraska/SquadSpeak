@@ -4448,6 +4448,10 @@
             <translation>Ərzaq tükənir. Çöldə bizi nə gözləyir?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Rəqəmləri və simvolları söylə</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>İşıq yanıb-sönmələrini təkrarla</translation>
         </message>

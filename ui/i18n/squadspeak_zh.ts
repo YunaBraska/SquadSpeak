@@ -4448,6 +4448,10 @@
             <translation>食物快吃完了。外面有什么在等着我们？</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>说出数字和符号</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>重复闪光顺序</translation>
         </message>

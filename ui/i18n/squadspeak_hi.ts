@@ -4448,6 +4448,10 @@
             <translation>खाना ख़त्म हो रहा है। बाहर क्या मिलेगा?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>संख्याएँ और चिह्न बोलें</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>रोशनी की चमक दोहराओ</translation>
         </message>

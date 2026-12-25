@@ -4448,6 +4448,10 @@
             <translation>کھانا ختم ہو رہا ہے۔ باہر ہمارا کیا انتظار کر رہا ہے؟</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>اعداد اور نشان بتائیں</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>روشنی کی چمکیں دہراؤ</translation>
         </message>

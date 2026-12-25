@@ -4448,6 +4448,10 @@
             <translation>Maden slipper op. Hvad venter os udenfor?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Sig tallene og symbolerne</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Gentag lysglimtene</translation>
         </message>

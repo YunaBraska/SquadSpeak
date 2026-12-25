@@ -4448,6 +4448,10 @@
             <translation>Їжа закінчується. Що чекає на нас надворі?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Назви номери й символи</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Повтори спалахи</translation>
         </message>

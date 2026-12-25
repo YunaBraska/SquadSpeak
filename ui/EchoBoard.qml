@@ -868,6 +868,9 @@ ArcadeBoard {
                 anchors.verticalCenterOffset: root.compact?0:Math.min(16,(scene.height-height)/2-43)
                 SceneCanvas {
                     id: terrain
+                    // The repair and final choice still take place in the shelter.
+                    // Move the existing texture instead of rendering a second map.
+                    parent: briefing.visible ? shelterBackdrop : map
                     readonly property int shadowStep: {
                         const sun=atmosphere.sunlight
                         return root.field ? Math.round(-5*sun.direction) : 0
@@ -1481,8 +1484,27 @@ ArcadeBoard {
     Rectangle {
         anchors.fill: parent
         visible: root.finale || root.panelOpen
-        color: "#14282c"
+        color: "#102328"
         z: 5
+        clip:true
+        Item {
+            id:shelterBackdrop
+            anchors.centerIn:parent
+            // In portrait, scale the dim scenery instead of rasterizing the wide
+            // off-screen wings at device resolution. Controls stay native size.
+            width:Math.max(1,Math.min(960,parent.width,parent.height*1.6))
+            height:width*680/1100
+            scale:Math.max(1,parent.width/width,parent.height/height)
+        }
+        Rectangle {
+            anchors.fill:parent
+            gradient:Gradient {
+                GradientStop { position:0; color:"#60102328" }
+                GradientStop { position:.32; color:"#da0a2026" }
+                GradientStop { position:.63; color:"#c20a2026" }
+                GradientStop { position:1; color:"#66102328" }
+            }
+        }
         Flickable {
             id: briefing
             anchors.fill: parent
@@ -1505,7 +1527,7 @@ ArcadeBoard {
                 }
                 Loader {
                     Layout.fillWidth:true
-                    Layout.preferredHeight:Math.max(238,Math.min(root.height-96,375))
+                    Layout.preferredHeight:root.game.mode==="radio" && !root.mine ? 174 : Math.max(238,Math.min(root.height-96,375))
                     visible:root.panelOpen; active:visible
                     sourceComponent: EchoPuzzle {
                         panel: root.d.panel || []
@@ -1513,7 +1535,10 @@ ArcadeBoard {
                         seed: root.d.seed||0
                         mine: root.mine
                         motion: true
-                        onFeedback: (name)=>root.cue(name)
+                        onFeedback: name => {
+                            if (radio) root.pane.dismissActionNotice()
+                            root.cue(name)
+                        }
                         onSolved: (tiles)=>root.play({op:"solve",tiles:tiles})
                     }
                 }

@@ -4448,6 +4448,10 @@
             <translation>Понестаје хране. Шта нас чека напољу?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Реци бројеве и симболе</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Понови бљескове</translation>
         </message>

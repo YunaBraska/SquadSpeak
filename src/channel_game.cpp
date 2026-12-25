@@ -1,5 +1,6 @@
 #include "channel_game.hpp"
 #include "display_name.hpp"
+#include <QCoreApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSet>
@@ -154,7 +155,12 @@ ChannelGame::Result ChannelGame::act(const QString& id, int round, const QString
             (round == player->serial ||
              (streaming() && round > 0 && round < player->serial && player->serial - round <= 16)) &&
             arcade_->game != "elements") {
-            if (!arcade_->act(int(player - players_.begin()), selection)) return {};
+            if (!arcade_->act(int(player - players_.begin()), selection)) {
+                // A code can be retried on this turn. Never reveal which symbol failed.
+                if (arcade_->game == "echo" && arcade_->mode == "radio" && selection["op"] == "solve")
+                    return {false, false, QStringLiteral("×  %1  ↻").arg(QCoreApplication::translate("ArcadeInfo", "Radio code"))};
+                return {};
+            }
             ++player->serial;
             finishArcade();
             return {true, true};

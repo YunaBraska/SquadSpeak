@@ -4448,6 +4448,10 @@
             <translation>Ruoka loppuu pian. Mikä meitä odottaa ulkona?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Sano numerot ja symbolit</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Toista valonvälähdykset</translation>
         </message>

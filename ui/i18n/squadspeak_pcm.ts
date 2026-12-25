@@ -4448,6 +4448,10 @@
             <translation>Food don dey finish. Wetin dey wait for us outside?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Talk di numbers and symbols</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repeat di light flashes</translation>
         </message>

@@ -4448,6 +4448,10 @@
             <translation>Dochází jídlo. Co nás čeká venku?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Řekni čísla a symboly</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Zopakuj záblesky</translation>
         </message>

@@ -4448,6 +4448,10 @@
             <translation>अन्न संपत आले आहे. बाहेर काय असेल?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>अंक आणि चिन्हे सांगा</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>प्रकाशाच्या चमका पुन्हा द्या</translation>
         </message>

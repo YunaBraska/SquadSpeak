@@ -4448,6 +4448,10 @@
             <translation>Zmanjkuje hrane. Kaj nas čaka zunaj?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Povej številke in simbole</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Ponovi bliske</translation>
         </message>

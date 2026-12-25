@@ -4448,6 +4448,10 @@
             <translation>Makanan menipis. Apa yang menanti di luar?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Sebutkan angka dan simbolnya</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Ulangi kilatan cahaya</translation>
         </message>

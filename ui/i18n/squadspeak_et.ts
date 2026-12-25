@@ -4448,6 +4448,10 @@
             <translation>Toit saab otsa. Mis meid väljas ootab?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Ütle numbrid ja sümbolid</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Korda valgussähvatusi</translation>
         </message>

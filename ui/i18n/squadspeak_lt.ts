@@ -4448,6 +4448,10 @@
             <translation>Maistas baigiasi. Kas mūsų laukia lauke?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Pasakyk skaičius ir simbolius</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Pakartok šviesos blyksnius</translation>
         </message>

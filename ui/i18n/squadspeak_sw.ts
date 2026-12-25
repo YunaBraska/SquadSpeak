@@ -4448,6 +4448,10 @@
             <translation>Chakula kinaisha. Ni nini kinachotusubiri nje?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Taja nambari na alama</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Rudia miali ya mwanga</translation>
         </message>

@@ -4448,6 +4448,10 @@
             <translation>Il cibo scarseggia. Cosa ci aspetta fuori?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Di’ i numeri e i simboli</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Ripeti i lampi</translation>
         </message>

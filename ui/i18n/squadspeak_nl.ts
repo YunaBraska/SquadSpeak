@@ -4448,6 +4448,10 @@
             <translation>Het eten raakt op. Wat wacht ons buiten?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Noem de nummers en symbolen</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Herhaal de lichtflitsen</translation>
         </message>

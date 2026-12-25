@@ -4448,6 +4448,10 @@
             <translation>Սնունդը վերջանում է։ Ի՞նչ է մեզ սպասում դրսում։</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Ասա թվերն ու նշանները</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Կրկնիր լույսի բռնկումները</translation>
         </message>

@@ -4448,6 +4448,10 @@
             <translation>S’acaba el menjar. Què ens espera fora?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Digues els números i els símbols</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repeteix els flaixos</translation>
         </message>

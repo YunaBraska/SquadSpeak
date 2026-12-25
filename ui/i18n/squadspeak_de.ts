@@ -4448,6 +4448,10 @@
             <translation>Im Bunker wird das Essen knapp. Was erwartet uns draußen?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Sag die Zahlen und Symbole an</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Tippe die Lichtfolge nach</translation>
         </message>

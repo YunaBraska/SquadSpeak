@@ -10,7 +10,7 @@
 // One host-owned, in-memory activity. Transport supplies authenticated identities.
 class ChannelGame final {
 public:
-    struct Result final { bool accepted = false; bool changed = false; };
+    struct Result final { bool accepted = false; bool changed = false; QString error = {}; };
     explicit ChannelGame(std::optional<quint32> seed = std::nullopt) : seed_(seed) {}
     bool start(const QString& owner, const QString& name, qint64 now, qint64 created, const QJsonObject& config = {});
     [[nodiscard]] bool arcade() const { return arcade_.has_value(); }

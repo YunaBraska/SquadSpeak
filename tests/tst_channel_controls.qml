@@ -2010,6 +2010,30 @@ TestCase {
         verify(!tile(0).enabled)
     }
 
+    function test_echoCrossingOnlyOffersStepsWithinReach() {
+        const panel=createTemporaryObject(echoPanel,view.contentItem,
+            {panel:[2,0,1,2,3],seed:42,mine:true,motion:true})
+        verify(panel && waitForPolish(view))
+        const tile=i=>visualChild(panel,"echoTile_"+i)
+        const submissions=[]
+        panel.solved.connect(v=>submissions.push(v.slice()))
+        for(let i=0;i<16;i++)
+            compare(tile(i).enabled,i===0 || i===8,"Two safe starting points")
+        tapControl(tile(0))
+        verify(tile(5).enabled)
+        verify(!tile(13).enabled,"A jump over three rows cannot be taken even if the landing is safe")
+        tapControl(tile(5))
+        // Changing an earlier step clears the tail and opens the other route.
+        mouseClick(tile(8))
+        verify(!tile(5).Accessible.checked && tile(13).enabled)
+        tapControl(tile(13))
+        tapControl(tile(10))
+        compare(submissions.length,0)
+        tapControl(tile(15))
+        tryCompare(submissions,"length",1)
+        compare(submissions[0],[2,3,2,3])
+    }
+
     function test_echoExpeditionKeepsThePartyAndConsequencesReadable_data() {
         return [{tag:"crew", seats:4}, {tag:"south", seats:3, x:10,y:10}, {tag:"north", seats:4,x:2,y:2},
                 {tag:"west", seats:4,x:2,y:9}, {tag:"east", seats:4,x:9,y:2},
@@ -2404,13 +2428,20 @@ TestCase {
         }
     }
 
-    function test_echoPartnersSolveTheMysteryAndRejoinFromTheGarden() {
+    function test_echoPartnersSolveTheMysteryAndRejoinFromTheGarden_data() {
+        return [{tag:"classic"},{tag:"radio",radio:true}]
+    }
+    function test_echoPartnersSolveTheMysteryAndRejoinFromTheGarden(row) {
         const {host,guest,hostControl,id,shot,leaveGame}=openArcadeDuelFromGarden("echo")
         const invitation=()=>visualChild(controllerView.contentItem,"gameCard_"+id)
         tryVerify(()=>!!invitation()?.visible)
         clickAfterLayout(findChild(invitation(),"gameJoin"))
         tryVerify(()=>host.players.length===2 && guest.visible)
         const panes=[host,guest], pick=(p,name)=>visualChild(p.contentItem,name)
+        if(row.radio) {
+            clickAfterLayout(hostControl("arcadeMode_radio"))
+            tryVerify(()=>panes.every(p=>p.game.mode==="radio"))
+        }
         function launch() {
             clickAfterLayout(hostControl("arcadeLaunch"))
             tryVerify(()=>panes.every(p=>p.game.phase==="playing" && p.game.data?.stage==="field"
@@ -2439,7 +2470,7 @@ TestCase {
             tryVerify(()=>panes[seat].game.round!==before)
             tryVerify(()=>host.game.data.turn===guest.game.data.turn &&
                        host.game.data.rooms.length===guest.game.data.rooms.length)
-            compare(host.game.data,guest.game.data)
+            if(!row.radio || host.game.data.stage!=="puzzle") compare(host.game.data,guest.game.data)
             if(step===0)for(const pane of panes)
                 verify(pick(pane,"echoMission").text.includes(Info.echoMission(pane.game.data.mission)),
                        "Keep the mission and its progress visible after the opening move")
@@ -2448,7 +2479,52 @@ TestCase {
         }
         compare(host.game.data.stage,"puzzle")
         const solver=host.game.data.turn
-        solveEchoPanel(panes[solver])
+        if (row.radio) {
+            const operator=panes[solver], helper=panes[1-solver]
+            const signal=helper.game.data.panel.slice(1)
+            compare(operator.game.data.panel,[3,-1,-1,-1,-1])
+            verify(signal.length===4 && signal.every(n=>n>=0 && n<4))
+            const input=i=>pick(operator,"echoTile_"+i)
+            const solve=i=>clickAfterLayout(input(i))
+            const undo=()=>pick(operator,"echoRepeat")
+            const round=operator.game.round
+            tryVerify(()=>!!input(0)?.enabled)
+            verify(!pick(helper,"echoTile_0")?.visible,"The reader should not get a second keypad")
+            compare(pick(helper,"echoInstruction").text,qsTranslate("EchoBoard","Say the numbers and symbols"))
+            compare(pick(operator,"echoInstruction").text,qsTranslate("ArcadeInfo","Radio code"))
+            const signs=["◆","●","▲","■"]
+            for(let k=0;k<4;k++) {
+                const name="echoSymbol_"+k
+                compare(pick(helper,name).Accessible.name,(k+1)+" · "+signs[signal[k]])
+                compare(pick(operator,name).Accessible.name,String(k+1))
+            }
+            // A valid but incorrect radio code must leave both people in the same puzzle.
+            for(let k=0;k<4;k++) solve((signal[k]+1)%4)
+            tryVerify(()=>!!operator.game.error)
+            shot(solver?controllerView:view,"radio-miss")
+            const refusal=pick(operator,"gameActionNotice")
+            verify(refusal.visible && refusal.text.includes(qsTranslate("ArcadeInfo","Radio code")),
+                   "The operator needs a retry cue for the code, not an expired action")
+            verify(!pick(helper,"gameActionNotice").visible)
+            compare(operator.game.round,round)
+            compare(helper.game.data.panel.slice(1),signal)
+            tryVerify(()=>input(0).enabled)
+            solve(signal[0])
+            verify(!refusal.visible,"A retry must start with a clean keypad")
+            for(let k=1;k<4;k++) solve((signal[k]+1)%4)
+            tryVerify(()=>refusal.visible && input(0).enabled,5000,"A second wrong code must still signal a failed attempt")
+            solve(signal[0])
+            verify(!refusal.visible)
+            solve((signal[1]+1)%4)
+            shot(solver?controllerView:view,"radio-transmit")
+            shot(solver?view:controllerView,"radio-read")
+            verify(undo().visible && undo().enabled,"Correct a symbol without sending a wrong sequence")
+            compare(undo().Accessible.name,qsTranslate("Studio","Undo"))
+            verify(!pick(helper,"echoRepeat").visible)
+            clickAfterLayout(undo())
+            compare(operator.game.round,round)
+            for(const i of signal.slice(1)) solve(i)
+        } else solveEchoPanel(panes[solver])
         tryVerify(()=>panes.every(p=>p.game.data.stage==="final" && pick(p,"turnRing_arcadeAvatar_"+(1-solver))?.visible))
         const data=host.game.data
         const sources=data.clues.map(c=>Math.floor(c/3))
@@ -14500,7 +14576,7 @@ TestCase {
             }
             const help=findChild(pane,"gameInformation")
             tryCompare(help,"opened",true)
-            const variant=data.game==="trail" && pane.game.mode && pane.game.mode!=="classic" ?
+            const variant=(data.game==="trail" || pane.game.mode==="radio") && pane.game.mode && pane.game.mode!=="classic" ?
                              " · "+Info.variantName(pane.game.mode,data.game) : ""
             compare(help.title,title+variant)
             verify(waitForPolish(view))
@@ -14564,6 +14640,17 @@ TestCase {
                     verify(goal.font.bold)
                     compare(goal.text,"Bring drei Spuren zum Bunker")
                     compare(visualChild(picture.parent,"gameRule_1").text,"Zwei Spuren verraten die Lösung")
+                    if(pane.game.mode==="radio") {
+                        const demo=visualChild(picture,"echoInstruction")
+                        verify(demo?.visible && !demo.truncated && demo.text===qsTranslate("EchoBoard","Say the numbers and symbols"),
+                               "Show how to give a radio clue instead of asking the reader to decipher a formula")
+                        for(let i=0;i<4;i++)verify(visualChild(picture,"echoSymbol_"+i)?.visible)
+                        verify(!visualChild(picture,"echoTile_0")?.visible)
+                        verify(waitForFrame(view.contentItem))
+                        const point=demo.mapToItem(view.contentItem,4,4)
+                        verifyTextContrast(demo.color,contentPixels()(point.x,point.y),"Radio instruction")
+                        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/echo-radio-guide.png"))
+                    }
                 }
             }
             if(data.game!=="elements") {

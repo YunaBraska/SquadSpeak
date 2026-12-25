@@ -4448,6 +4448,10 @@
             <translation>D’Iesse gëtt knapp. Wat erwaart eis dobaussen?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>So d&apos;Zuelen an d&apos;Symboler</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Widderhuel d’Liichtblëtzer</translation>
         </message>

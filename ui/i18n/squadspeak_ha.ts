@@ -4448,6 +4448,10 @@
             <translation>Abinci na ƙarewa. Me ke jiranmu a waje?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Faɗi lambobi da alamomin</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Maimaita walƙiyar hasken</translation>
         </message>

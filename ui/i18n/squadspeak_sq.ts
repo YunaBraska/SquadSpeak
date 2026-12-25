@@ -4448,6 +4448,10 @@
             <translation>Ushqimi po mbaron. Çfarë na pret jashtë?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Thuaj numrat dhe simbolet</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Përsërit ndezjet</translation>
         </message>

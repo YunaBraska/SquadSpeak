@@ -4448,6 +4448,10 @@
             <translation>Tá an bia ag rith amach. Cad atá romhainn amuigh?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Abair na huimhreacha agus na siombailí</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Déan na splancanna arís</translation>
         </message>

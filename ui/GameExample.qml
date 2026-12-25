@@ -31,7 +31,8 @@ ColumnLayout {
         id: scene
         visible: !example.pieces && !example.cards
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.round(width*120/340)
+        readonly property bool radio: example.gameId==="echo" && example.variant==="radio"
+        Layout.preferredHeight: radio ? 174 : Math.round(width*120/340)
         clip: true
         LayoutMirroring.enabled: false
         LayoutMirroring.childrenInherit: true
@@ -62,6 +63,7 @@ ColumnLayout {
         }
         SceneCanvas {
             id: drawing
+            visible:!scene.radio
             anchors.fill: parent
             readonly property string game: example.gameId
             onGameChanged: requestPaint()
@@ -288,6 +290,18 @@ ColumnLayout {
                     dot(264,60,42,"#315b5e"); dot(264,60,35,ink)
                     line([246,61,260,74,285,46],mint,7)
                     break
+                }
+            }
+        }
+        Loader {
+            anchors.fill:parent
+            active:scene.radio
+            sourceComponent: Rectangle {
+                color:"#14313b"; radius:Theme.controlRadius
+                EchoPuzzle {
+                    anchors.fill:parent; anchors.margins:4
+                    panel:[3,0,1,2,3]
+                    seed:0; radio:true; mine:false; motion:false
                 }
             }
         }

@@ -4448,6 +4448,10 @@
             <translation>Храната свършва. Какво ни чака навън?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Кажи номерата и символите</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Повтори проблясъците</translation>
         </message>

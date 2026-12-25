@@ -4448,6 +4448,10 @@
             <translation>Yiyecek tükeniyor. Dışarıda bizi ne bekliyor?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Sayıları ve simgeleri söyle</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Işıkları tekrarla</translation>
         </message>

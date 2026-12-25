@@ -4448,6 +4448,10 @@
             <translation>食料が尽きそうだ。外では何が待っている？</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>番号と記号を伝えよう</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>光の点滅を順番どおりに繰り返す</translation>
         </message>

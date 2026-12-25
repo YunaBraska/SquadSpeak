@@ -4448,6 +4448,10 @@
             <translation>Mâncarea e pe terminate. Ce ne așteaptă afară?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Spune numerele și simbolurile</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repetă licăririle</translation>
         </message>

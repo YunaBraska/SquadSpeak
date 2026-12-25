@@ -4448,6 +4448,10 @@
             <translation>Maten tar snart slut. Vad väntar oss där ute?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Säg siffrorna och symbolerna</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Upprepa ljusblixtrarna</translation>
         </message>

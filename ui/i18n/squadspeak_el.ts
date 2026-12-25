@@ -4448,6 +4448,10 @@
             <translation>Το φαγητό τελειώνει. Τι μας περιμένει έξω;</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Πες τους αριθμούς και τα σύμβολα</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Επανάλαβε τις λάμψεις</translation>
         </message>

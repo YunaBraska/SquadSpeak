@@ -4448,6 +4448,10 @@
             <translation>الطعام ينفد. ماذا ينتظرنا في الخارج؟</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>قل الأرقام والرموز</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>كرر الومضات</translation>
         </message>

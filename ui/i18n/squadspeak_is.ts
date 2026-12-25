@@ -4448,6 +4448,10 @@
             <translation>Maturinn er að klárast. Hvað bíður okkar úti?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Segðu tölurnar og táknin</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Endurtaktu ljósblossana</translation>
         </message>

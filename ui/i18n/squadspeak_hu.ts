@@ -4448,6 +4448,10 @@
             <translation>Fogy az élelem. Mi vár ránk odakint?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Mondd be a számokat és a jeleket</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Ismételd meg a villanásokat</translation>
         </message>
