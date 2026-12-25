@@ -135,9 +135,10 @@ Item {
         dismissedGames=Object.assign({},dismissedGames,{[hostId]:waiting.map(g=>g.id)})
     }
     readonly property var invitations: (current.games || []).filter(g => {
-        if (g.phase !== "waiting" || dismissedGames[hostId]?.includes(g.id)) return false
+        if (g.phase !== "waiting") return false
         const players = g.players || []
-        return players.length < g.capacity || players.some(p => p.id === current.ownId)
+        if (players.some(p => p.id === current.ownId)) return true
+        return players.length < g.capacity && !(studio && dismissedGames[hostId]?.includes(g.id))
     })
     readonly property bool showingEmptyContent: emptyContent !== null && !!current.chatReady && !current.historyLoading
         && !(current.messages || []).length && !invitations.length && !current.hasOlderMessages && !current.hasNewerMessages && !current.chatError
@@ -575,7 +576,8 @@ Item {
                                     sourceComponent: GameCard {
                                         objectName: "gameCard_" + messageRow.message.game
                                         overlay: root.studio
-                                        inlineActions: history.compact
+                                        folded: !participant && !!root.dismissedGames[root.hostId]?.includes(game.id)
+                                        inlineActions: history.compact || folded
                                         game: (root.current.games || []).find(g => g.id === messageRow.message.game) || ({})
                                         identity: root.current.ownId || ""
                                         canJoin: root.current.canJoinGame ?? !!root.current.canStartGame
@@ -685,6 +687,8 @@ Item {
             Layout.fillWidth: true
             visible: (!root.remote && root.network.chatError.length > 0) || chatContent.error.length > 0 || root.sendError.length > 0
             text: root.sendError || chatContent.error || (root.remote ? root.network.controlStatus : root.network.chatError)
+            onTextChanged: if (this.text && root.readable && !root.studio)
+                Accessible.announce(this.text, Accessible.AnnouncementPoliteness.Polite)
             textFormat: Text.PlainText; wrapMode: Text.Wrap; color: root.palette.window.hslLightness<.5 ? "#ffacac" : Theme.danger; maximumLineCount: 2
         }
         ColumnLayout {

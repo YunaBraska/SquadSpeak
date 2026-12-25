@@ -3625,6 +3625,23 @@ PanelWindow {
                             id: invitationSlot
                             z: 2; anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter
                             width: Math.min(430,parent.width); height: Math.min(120,parent.height*.35)
+                            Label {
+                                id: officeStatus
+                                objectName: "officeStatus"
+                                Layout.alignment: Qt.AlignTop | Qt.AlignHCenter
+                                Layout.topMargin: 6
+                                Layout.maximumWidth: Math.max(0,invitationSlot.width-12)
+                                visible: !!text
+                                text: chat.studio && !root.remote ? root.network.chatError : ""
+                                onTextChanged: if (officeStatus.text)
+                                    Accessible.announce(officeStatus.text, Accessible.AnnouncementPoliteness.Polite)
+                                padding: 10
+                                textFormat: Text.PlainText; wrapMode: Text.Wrap
+                                maximumLineCount: 2; elide: Text.ElideRight
+                                font.pixelSize: Theme.fontSize(14); font.bold: true
+                                color: palette.windowText
+                                background: Rectangle { radius: Theme.controlRadius; color: officeStatus.palette.window }
+                            }
                         }
                         Layout.fillWidth: true; Layout.fillHeight: true
                     }
@@ -4249,8 +4266,6 @@ PanelWindow {
                         if (root.voice.error) return root.voice.error
                         if (root.notice && !(roomAddressStatus.visible && roomAddressStatus.text === root.notice))
                             return root.notice
-                        // A full lobby removes its invitation while the office hides the chat input.
-                        if (chat.studio && !root.remote && root.network.chatError) return root.network.chatError
                         return root.remote && (!root.network.controlConnected || !root.network.remoteAllowed) ?
                             root.network.controlStatus : ""
                     }

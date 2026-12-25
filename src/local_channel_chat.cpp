@@ -2,6 +2,7 @@
 #include "channel_wire.hpp"
 #include "chat_content.hpp"
 #include <utility>
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -395,10 +396,19 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
                 !applyGame(c, payload.value("state").toObject(), payload.value("removed").toString(),
                            payload.value("invitation").toBool()))
                 throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid game state."));
+            c.chatError = payload.value("error").toString().left(256);
             if (c.id == pendingGameHost_ && payload.value("request").toString() == pendingGameRequest_) {
                 pendingGameHost_.clear(); pendingGameRequest_.clear();
+                // A competing join may have filled the last seat since the invitation was drawn.
+                const int capacity = update.value("capacity").toInt();
+                if (!c.chatError.isEmpty() && update.value("phase") == "waiting" && capacity > 0
+                    && update.value("players").toArray().size() == capacity) {
+                    c.chatError = QStringLiteral("%1 %2/%2 · %3")
+                                      .arg(QCoreApplication::translate("ArcadePane", "Lobby"))
+                                      .arg(capacity)
+                                      .arg(QCoreApplication::translate("Channels", "Full"));
+                }
             }
-            c.chatError = payload.value("error").toString().left(256);
             if (!c.chatError.isEmpty()) c.plays.clear();
             if (frame && c.chatError.isEmpty()) {
                 emit gameUpdated();

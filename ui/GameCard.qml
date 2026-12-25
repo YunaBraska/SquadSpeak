@@ -11,6 +11,8 @@ Rectangle {
     required property string identity
     property bool canJoin: false
     property bool overlay: false
+    property bool folded: false
+    readonly property bool artwork: !!game.arcade && !folded
     property bool inlineActions: false
     readonly property string inviter: qsTr("Invited by %1").arg((players[0] || {}).name || "")
     readonly property int inset: inlineActions ? 4 : 10
@@ -38,8 +40,8 @@ Rectangle {
             ArcadeBanner {
                 surround: root.inlineActions ? root.palette.alternateBase : root.color
                 anchors.fill: parent
-                visible: !!root.game.arcade
-                gameId: root.game.game || ""
+                visible: root.artwork
+                gameId: root.artwork ? root.game.game : ""
                 Rectangle {
                     anchors.fill: parent
                     gradient: Gradient {
@@ -51,14 +53,14 @@ Rectangle {
                 }
             }
             ElementsIcon {
-                visible: !root.game.arcade && !banner.narrow
+                visible: !root.game.arcade && !root.folded && !banner.narrow
                 width: 52; height: 52
                 anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
             }
             Column {
                 id: caption
                 anchors.left: parent.left
-                anchors.leftMargin: banner.narrow ? 6 : root.game.arcade ? 10 : 60
+                anchors.leftMargin: banner.narrow || root.folded ? 6 : root.game.arcade ? 10 : 60
                 anchors.right: banner.narrow ? parent.right : seats.left
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
@@ -68,7 +70,7 @@ Rectangle {
                     width: parent.width
                     text: root.game.arcade ? Info.title(root.game.game) : qsTr("Elements")
                     textFormat: Text.PlainText
-                    color: root.game.arcade ? "#fff6dc" : root.palette.windowText
+                    color: root.artwork ? "#fff6dc" : root.palette.windowText
                     font.bold: true
                     font.pixelSize: Theme.fontSize(root.inlineActions ? 15 : 17)
                     fontSizeMode: banner.narrow ? Text.HorizontalFit : Text.FixedSize
@@ -82,7 +84,7 @@ Rectangle {
                     text: root.players[0]?.name || ""
                     Accessible.name: root.inviter
                     textFormat: Text.PlainText
-                    color: root.game.arcade ? "white" : root.palette.windowText
+                    color: root.artwork ? "white" : root.palette.windowText
                     font.pixelSize: Theme.fontSize(12)
                     elide: Text.ElideRight
                 }
@@ -95,13 +97,13 @@ Rectangle {
                 width: seatLabel.implicitWidth + (banner.narrow ? 6 : 14)
                 height: seatLabel.implicitHeight + (banner.narrow ? 2 : 8)
                 radius: height / 2
-                color: root.game.arcade ? "#d024283c" : root.palette.alternateBase
-                border.color: root.game.arcade ? "#8cdbb885" : root.palette.mid
+                color: root.artwork ? "#d024283c" : root.palette.alternateBase
+                border.color: root.artwork ? "#8cdbb885" : root.palette.mid
                 Label {
                     id: seatLabel
                     anchors.centerIn: parent
                     text: root.players.length + "/" + root.game.capacity
-                    color: root.game.arcade ? "#fff0c1" : root.palette.placeholderText
+                    color: root.artwork ? "#fff0c1" : root.palette.placeholderText
                     font.bold: true
                     font.pixelSize: Theme.fontSize(12)
                 }
@@ -136,7 +138,7 @@ Rectangle {
                 Layout.minimumHeight: 44; Layout.minimumWidth: 44
                 text: qsTranslate("Channels","Close")
                 glyph: "close"; iconOnly: true; flat: true
-                visible: !root.participant && root.game.phase === "waiting"
+                visible: !root.folded && !root.participant && root.game.phase === "waiting"
                 onClicked: root.dismissRequested()
             }
             ActionButton {

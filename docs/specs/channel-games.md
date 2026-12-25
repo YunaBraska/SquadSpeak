@@ -85,8 +85,10 @@ preserves baseline chat for clients without games under SS-165.
 Use the arcade cabinet in the office. New gardens include one. Builders can select a floor tile and place one from **Interactive furniture**. Choosing a game invites the channel immediately. A lobby stays open until its creator starts it. In team games, the host can drag a friend to an open seat or select the friend and then the seat. Choose four seats and two teams to play together against two bots. Participants keep an **Open** card in chat while the lobby waits, including
 when it fills immediately after a rematch. Others see **Join** while seats are available.
 A rematch has its own invitation and match ID. Starting or cancelling the lobby removes its card.
-A guest may dismiss a waiting invitation locally. Other participants and
-the room history are unaffected. A fresh invitation remains visible.
+Closing an invitation hides its office banner for that guest. A compact entry in room chat
+keeps **Join** available until the lobby fills or closes. If someone else takes the last seat,
+the guest sees the occupancy. A free seat makes the invitation actionable again.
+Other guests are unaffected. A new lobby gets a fresh banner.
 Only the creator changes seat count, team options, mode, time or deck language in the lobby.
 The three times are directly selectable. Guests see the selected time. The
 middle value is the default, and a rematch keeps the previous selection.

@@ -24238,6 +24238,7 @@ TestCase {
         return [{tag:"phone",width:390},{tag:"desktop",width:1280}]
     }
     function test_studioLastPlaceReopensAfterARejectedJoin(row) {
+        verify(session.setLanguage("de"))
         view.width=row.width;view.height=790
         openFreshOffice()
         if(view.panelOpen) view.openPanel("")
@@ -24254,6 +24255,11 @@ TestCase {
             const card=()=>visualChild(view.contentItem,"gameCard_"+id)
             const join=()=>card() && visualChild(card(),"gameJoin")
             tryVerify(()=>!!join()?.visible && join().enabled)
+            const tools=visualChild(view.contentItem,"studioTools")
+            tryVerify(()=>!!tools?.visible)
+            verify(waitForFrame(view.contentItem))
+            const toolsY=()=>tools.mapToItem(view.contentItem,0,0).y
+            const initialY=toolsY()
             const offer={id,round:remoteChannel.currentGame.round}
             tryVerify(()=>rival.games.some(g=>g.id===id))
             verify(rival.gameAction("join",offer))
@@ -24262,15 +24268,61 @@ TestCase {
             verify(channel.gameAction("join",offer))
             tryVerify(()=>!!channel.chatError && channel.canStartGame)
             verify(!channel.currentGame.id)
-            const status=findChild(view,"channelStatus")
+            const status=findChild(view,"officeStatus")
             tryVerify(()=>status.visible && status.text===channel.chatError,1500,"Show the rejected join in the office without opening chat")
+            verify(status.text.includes("Lobby") && status.text.includes("Voll") && status.text.includes("2/2"),status.text)
+            verify(waitForFrame(view.contentItem))
+            verify(status.mapToItem(view.contentItem,0,0).y<view.height/4,"Feedback stays where the invitation was")
+            compare(toolsY(),initialY,"A failed join must not move the office controls")
             if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/last-place-"+row.tag+".png"))
             verify(rival.gameAction("leave",{id,round:rival.currentGame.round}))
             tryVerify(()=>!!join()?.visible && join().enabled)
+            tryVerify(()=>!channel.chatError && !status.text)
             verify(fixtures.pressAccessible(join()))
             tryVerify(()=>channel.currentGame.id===id && remoteChannel.currentGame.players.some(p=>p.id===channel.ownId))
             tryVerify(()=>!channel.chatError && !status.text)
         } finally { fixtures.officeGuests(0) }
+    }
+
+    function test_studioCanJoinFromChatAfterClosingTheOfficeInvite_data() {
+        return [{tag:"phone",width:320},{tag:"desktop",width:1280},{tag:"fromChat",width:390,fromChat:true}]
+    }
+    function test_studioCanJoinFromChatAfterClosingTheOfficeInvite(row) {
+        verify(session.setLanguage("de"))
+        view.width=row.width; view.height=720
+        openFreshOffice()
+        if(view.panelOpen) view.openPanel("")
+        verify(channel.decide(remoteChannel.ownId,true))
+        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
+        tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined)
+        verify(remoteChannel.gameAction("start",{id:"",round:0,game:"funken",capacity:4,teams:4}))
+        tryVerify(()=>!!remoteChannel.currentGame.id)
+        const id=remoteChannel.currentGame.id
+        const card=()=>visualChild(view.contentItem,"gameCard_"+id)
+        const toggle=()=>tapControl(findChild(view,"panelChat"))
+        tryVerify(()=>!!card()?.visible)
+        if(row.fromChat) {
+            toggle()
+            tryVerify(()=>!!card()?.visible)
+        }
+        tapControl(visualChild(card(),"gameDismiss"))
+        if(!row.fromChat) {
+            tryVerify(()=>!card())
+            toggle()
+        }
+        tryVerify(()=>!!card()?.visible,2500,"Keep a way to join in chat after dismissing the office banner")
+        verify(!visualChild(card(),"gameDismiss")?.visible)
+        toggle()
+        tryVerify(()=>!card())
+        toggle()
+        const join=()=>card() && visualChild(card(),"gameJoin")
+        tryVerify(()=>!!join()?.visible && join().enabled)
+        const drawer=findChild(view,"sceneDrawer")
+        tryVerify(()=>!drawer.visible || drawer.opacity===1)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/chat-return-"+row.tag+".png"))
+        tapControl(join())
+        tryVerify(()=>channel.currentGame.id===id && remoteChannel.currentGame.players.some(p=>p.id===channel.ownId))
     }
 
     function test_studioDismissInvitationKeepsChatAndAllowsNextInvite() {
