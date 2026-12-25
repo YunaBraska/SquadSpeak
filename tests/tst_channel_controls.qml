@@ -3067,6 +3067,37 @@ TestCase {
                   "Release sends the cell originally under the pointer")
     }
 
+    function test_frontierAlliedForestsAreVisibleOnTheFirstOverview() {
+        resizeGameWindow(390,760)
+        const {host}=joinArcadeFromChat({game:"frontier",capacity:12,teams:2})
+        const child=name=>visualChild(host.contentItem,name)
+        verify(host.act("launch"))
+        tryVerify(()=>!!child("frontierOverview")?.visible)
+        tapControl(child("arcadeZoom"))
+        tryVerify(()=>!!child("frontierSquad_0")?.visible)
+        verify(waitForFrame(view.contentItem))
+        const pixel=contentPixels()
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-allies.png"))
+        const field=child("frontierWorld"), data=host.game.data
+        const w=field.width/data.w, h=field.height/data.map.length
+        let forests=0
+        for(let i=2;i<data.homes.length;i+=2) {
+            const x=data.homes[i]%data.w, y=Math.floor(data.homes[i]/data.w)+3
+            let low=1, high=0
+            for(let col=x-2;col<=x+2;col++) {
+                if(!"FG".includes(data.map[y][col]))continue
+                const at=field.mapToItem(view.contentItem,(col+.5)*w,(y+.5)*h)
+                for(let dx=-1;dx<=1;dx++) {
+                    const c=pixel(at.x+dx,at.y)
+                    const light=(c.r+2*c.g+c.b)/4
+                    low=Math.min(low,light);high=Math.max(high,light)
+                }
+            }
+            if(high-low>.09)++forests
+        }
+        verify(forests>=3,"Allied forests must stand out from bare ground on the first overview, saw "+forests)
+    }
+
     function test_frontierMapGroupsNearbyTroopsUntilZoomingIntoTheVillage() {
         resizeGameWindow(320,640)
         const {host}=joinArcadeFromChat({game:"frontier",capacity:12,teams:2})

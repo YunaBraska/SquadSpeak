@@ -412,7 +412,13 @@ ArcadeBoard {
             // The full texture is threaded. Draw only the village with the same
             // seeded terrain painter until the full map can replace it.
             Rectangle {
-                anchors.fill:parent; color:land.season===3?"#9fced1":"#799847";visible:!land.ready
+                id:firstGround
+                anchors.fill:parent; visible:!land.ready
+                color:scenery.season===3?"#9fced1":scenery.season===2?"#b78d50":"#799847"
+                TacticalMap {
+                    displayWidth:field.width; displayHeight:field.height
+                    grass:firstGround.color
+                }
                 Loader {
                     id:village
                     active:parent.visible
@@ -1199,6 +1205,36 @@ ArcadeBoard {
             Emblem {visible:root.statueActive;icon:"wood";implicitWidth:16}
         }
     }
+    // The tactical map is also the first terrain pass while the detailed
+    // landscape renders. Both use only cells already revealed by the host.
+    component TacticalMap: SceneCanvas {
+        id:map
+        required property real displayWidth
+        required property real displayHeight
+        property color grass:"#8bb86b"
+        width:root.cols; height:root.rows; smooth:false
+        transform: Scale { xScale:map.displayWidth/root.cols; yScale:map.displayHeight/root.rows }
+        readonly property string mask:root.terrain
+        property string painted:""
+        onMaskChanged:if(visible)requestPaint()
+        onAvailableChanged:if(available){painted="";requestPaint()}
+        onVisibleChanged:if(visible){painted="";requestPaint()}
+        onPaint:{
+            if(!visible)return
+            const c=getContext("2d"),cells=mask,cols=root.cols,old=painted,meadow=grass
+            if(old.length!==cells.length)c.reset()
+            for(const i of World.changes(cells,old)) {
+                const x=i%cols,y=Math.floor(i/cols)
+                if(cells[i]==="?"){c.clearRect(x,y,1,1);continue}
+                const k=cells[i].toUpperCase(),lit=k===cells[i]
+                c.fillStyle=k==="W"?(lit?"#39bbdc":"#225d78"):k==="B"?"#ffd176":
+                            k==="R"?(lit?"#adb9cd":"#586379"):k==="F"?(lit?"#367745":"#30503b"):k==="M"?(lit?"#f5cb4d":"#a68a48"):
+                            lit?meadow:"#49644d"
+                c.fillRect(x,y,1,1)
+            }
+            painted=cells
+        }
+    }
     Rectangle {
         id:mini
         objectName:"frontierOverview"
@@ -1211,33 +1247,10 @@ ArcadeBoard {
         height:width*viewport.aspect
         visible:viewport.enlarged && height>=28
         color:"#e9112935";radius:5;border.color:"#dfcd87"
-        SceneCanvas {
+        TacticalMap {
             id:overview
-            width: root.cols; height: root.rows
-            x:3; y:3; smooth:false
-            readonly property real displayWidth: mini.width-6
-            readonly property real displayHeight: mini.height-6
-            transform: Scale { xScale:overview.displayWidth/root.cols; yScale:overview.displayHeight/root.rows }
-            readonly property string mask:root.terrain
-            property string painted:""
-            onMaskChanged:if(visible)requestPaint()
-            onAvailableChanged:if(available){painted="";requestPaint()}
-            onVisibleChanged:if(visible){painted="";requestPaint()}
-            onPaint:{
-                if(!visible)return
-                const c=getContext("2d"),cells=mask,cols=root.cols,old=painted
-                if(old.length!==cells.length)c.reset()
-                for(const i of World.changes(cells,old)) {
-                    const x=i%cols,y=Math.floor(i/cols)
-                    if(cells[i]==="?"){c.clearRect(x,y,1,1);continue}
-                    const k=cells[i].toUpperCase(),lit=k===cells[i]
-                    c.fillStyle=k==="W"?(lit?"#39bbdc":"#225d78"):k==="B"?"#ffd176":
-                                k==="R"?(lit?"#adb9cd":"#586379"):k==="F"?(lit?"#367745":"#30503b"):k==="M"?(lit?"#f5cb4d":"#a68a48"):
-                                lit?"#8bb86b":"#49644d"
-                    c.fillRect(x,y,1,1)
-                }
-                painted=cells
-            }
+            x:3; y:3
+            displayWidth:mini.width-6; displayHeight:mini.height-6
         }
         Repeater {
             model:contacts
