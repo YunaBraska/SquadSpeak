@@ -850,6 +850,8 @@ footprint on an open destination that would score. The board and turn
 indicator hand over together on landing. A delivery then updates the
 team's tally and the progress toward two relics.
 
+The base of each fighter matches its player's portrait ring. The rim shows
+the team colour. Your own pieces have rounded bases, as in Elements.
 Footprints show the distance. A blue diamond on the destination shows the
 total mana cost, including a change of element. Each element choice shows
 the opponent it defeats. Outlined gold diamonds preview the transformation

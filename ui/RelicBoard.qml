@@ -448,17 +448,11 @@ ArcadeBoard {
                         y:-sole.elevation; x:parent.width*.59; width:parent.width*.46; height:width
                         sourceComponent: ArcadeToken {kind:"relic"}
                     }
-                    Rectangle {
-                        anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
-                        width: parent.width*.76; height: Math.max(5,root.edge*.14); radius: height/2
+                    ArcadeToken.PieceBase {
+                        objectName: "relicBase"
+                        own: token.own
+                        side: token.side
                         color: Info.playerColor(token.player)
-                        border.width: token.own ? 1 : 0; border.color: "white"
-                        Rectangle {
-                            visible: root.paired
-                            anchors.centerIn: parent; rotation: 45
-                            width: parent.height*1.25; height: width; radius: 1
-                            color: Info.color(token.side); border.color: "#162035"
-                        }
                     }
                     Loader {
                         active: !!token.target && !token.target.pass

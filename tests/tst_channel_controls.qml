@@ -15136,8 +15136,16 @@ TestCase {
         }
         if (data.game==="relic") {
             const n=pane.game.capacity
-            for(let s=0;s<n;++s)
-                verify(visualChild(pane.contentItem,"arcadeAvatar_"+s).visible)
+            for(let s=0;s<n;++s) {
+                const portrait=visualChild(pane.contentItem,"arcadeAvatar_"+s)
+                verify(portrait.visible)
+                const piece=visualChild(pane.contentItem,"relicPiece_"+s*(n===2 ? 6 : 3))
+                const base=visualChild(piece,"relicBase")
+                verify(base?.visible,"Each fighter needs a player colour and a team edge, as in Elements")
+                compare(base.color,visualChild(portrait,"playerRing_"+s).border.color)
+                compare(base.border.color,Info.color(pane.game.sides[s]))
+                compare(base.radius===base.height/2,s===pane.localSeat,"Only my own pieces have rounded bases")
+            }
             for(let i=0;i<pane.game.teams;++i) {
                 const label=visualChild(pane.contentItem,"relicTeamScore_"+i)
                 verify(label?.visible && !label.truncated && label.contentWidth<=label.parent.width-2 &&

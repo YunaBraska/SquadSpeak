@@ -236,14 +236,11 @@ Item {
                     active: !!cellButton.kind
                     sourceComponent: Item {
                         opacity: cellButton.hiddenForMotion ? 0 : root.highlightedSeat>=0 && cellButton.seat!==root.highlightedSeat ? .30 : 1
-                        Rectangle {
+                        ArcadeToken.PieceBase {
                             objectName: "gameTeam_" + cellButton.cell
-                            anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.80
-                            width: parent.width * (root.inArcade ? .94 : .76); height: parent.height * (root.inArcade ? .20 : .17)
-                            radius: cellButton.own ? height / 2 : Math.min(2,height*.22)
-                            color: root.inArcade ? cellButton.ink : cellButton.own ? root.selfColor : root.opponentColor
-                            border.color: root.inArcade ? Info.color(root.game.sides?.[cellButton.seat] ?? 0) : Qt.darker(color, 1.4)
-                            border.width: root.inArcade ? Math.min(1.6,height*.24) : 1
+                            own: cellButton.own
+                            side: root.inArcade ? root.game.sides?.[cellButton.seat] ?? 0 : -1
+                            color: root.inArcade ? cellButton.ink : own ? root.selfColor : root.opponentColor
                         }
                         Loader {
                             active:cellButton.lit

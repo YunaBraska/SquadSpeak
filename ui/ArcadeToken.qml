@@ -1,9 +1,23 @@
 import QtQuick
+import "ArcadeInfo.js" as Info
 import Squad.Scene 1.0
 
 // Fixed internal coordinates keep bevels, lighting and silhouettes consistent at any zoom.
 SceneCanvas {
     id: token
+    // Match the portrait ring inside the team rim. A rounded foot identifies
+    // your own fighters even when the two colours look similar.
+    component PieceBase: Rectangle {
+        required property bool own
+        required property int side
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: parent.height * .80
+        width: parent.width * (side >= 0 ? .94 : .76)
+        height: parent.height * (side >= 0 ? .20 : .17)
+        radius: own ? height / 2 : Math.min(2, height * .22)
+        border.color: side >= 0 ? Info.color(side) : Qt.darker(color, 1.4)
+        border.width: side >= 0 ? Math.min(1.6, height * .24) : 1
+    }
     // Both lane games use the same three counters. The smaller figure is
     // always an opponent, even while choosing a unit before the first fight.
     component Advantage: Row {
