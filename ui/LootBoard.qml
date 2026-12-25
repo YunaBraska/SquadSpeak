@@ -106,6 +106,12 @@ ArcadeBoard {
         lastEffect=key
     }
     onVisibleChanged: if(!visible){flight.stop();progress=1}
+    Keys.onEscapePressed: event=>{
+        if(!targetsChest) { event.accepted=false;return }
+        const selected=handCards.itemAt(card)
+        card=-1
+        selected?.forceActiveFocus(Qt.TabFocusReason)
+    }
     function choose(i) {
         if (drafting) {
             if(picks.includes(i)) picks=picks.filter(k=>k!==i)
@@ -533,7 +539,8 @@ ArcadeBoard {
                         Behavior on opacity { NumberAnimation {duration: 370} }
                         enabled: stateCode>=0 && !sealedBox && (root.placing || root.suggesting ||
                                  (root.moving && (root.card<0 || root.eligible(index,root.selectedKind))))
-                        Accessible.name: qsTr("Chest %1").arg(index+1)
+                        Accessible.name: (enabled && root.targetsChest ? root.labels[root.selectedKind]+" · " : "")+
+                                         qsTr("Chest %1").arg(index+1)
                         Accessible.description: [stateCode<0 ? "✓" : stateCode===2 ? qsTr("Trap") : stateCode===1 ? qsTr("Safe") : "",
                             sealedBox ? root.labels[9] : "", markedBox ? root.labels[6]+" · "+root.game.players[author].name : "",
                             advised ? root.labels[11] : "", neighbour ? root.labels[8] : "",
@@ -792,6 +799,7 @@ ArcadeBoard {
                 columns: root.lowLandscape ? 1 : Math.max(1,root.hand.length)
                 x: Math.max(0,(rack.width-width)/2); spacing: 5; y: 6
                 Repeater {
+                    id: handCards
                     model: rack.visible ? root.hand.length : 0
                     ActionCard {
                         width: root.lowLandscape ? rack.width-4 : Math.min((rack.width-12)/3,Math.max(96,height*.76))

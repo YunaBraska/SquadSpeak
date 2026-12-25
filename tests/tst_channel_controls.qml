@@ -9087,13 +9087,61 @@ TestCase {
         host.finishClose();guest.finishClose()
     }
 
+    function test_lootEscapeReturnsToTheCardWithoutSpendingIt() {
+        const {host,guest,actor,merchant}=dealLootCardToEitherPlayer(8)
+        const window=merchant ? controllerView : view
+        window.requestActivate()
+        tryCompare(window,"active",true)
+        const card=visualChild(actor.contentItem,"lootCard_0")
+        const chest=visualChild(actor.contentItem,"chest_4")
+        const opening=chest.Accessible.name
+        const hand=Array.from(actor.game.data.hand)
+        verify(waitForPolish(window))
+        verify(waitForFrame(window.contentItem))
+        verify(card.enabled && card.visible && card.text===Info.lootLabels()[8])
+        card.forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(card,"activeFocus",true)
+        keyClick(Qt.Key_Space)
+        tryVerify(()=>card.Accessible.checked)
+        chest.forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(chest,"activeFocus",true)
+        const aimed=chest.Accessible.name
+        keyClick(Qt.Key_Escape)
+        tryVerify(()=>!card.Accessible.checked && card.activeFocus,900,
+                  "Escape returns to the selected card without opening a chest")
+        compare(Array.from(actor.game.data.hand),hand)
+        compare(chest.Accessible.name,opening)
+        verify(!actor.game.data.used && !actor.game.data.lantern)
+        verify(aimed.includes(Info.lootLabels()[8]) && aimed.includes(opening))
+        keyClick(Qt.Key_Space)
+        tryVerify(()=>card.Accessible.checked)
+        chest.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Space)
+        tryVerify(()=>actor.game.data.lantern?.[0]===4)
+        verify(host.act("leave"))
+        if(guest.playing)verify(guest.act("leave"))
+    }
+
     function test_lootBluffNamesItsAuthorUntilTheChestOpens() {
         const {host,guest,panes,actor,merchant}=dealLootCardToEitherPlayer(6)
         const chest=pane=>visualChild(pane.contentItem,"chest_3")
         const author=actor.game.players[merchant].name
         const portrait="arcadeAvatar_"+merchant
-        clickAfterLayout(visualChild(actor.contentItem,"lootCard_0"))
-        clickAfterLayout(chest(actor))
+        const bluff=visualChild(actor.contentItem,"lootCard_0")
+        function tap(control) {
+            verifyClickTarget(control)
+            const x=control.width/2,y=control.height/2,finger=touchEvent(control)
+            finger.press(0,control,x,y).commit()
+            finger.release(0,control,x,y).commit()
+        }
+        tap(bluff)
+        tryVerify(()=>bluff.Accessible.checked)
+        tap(bluff)
+        tryVerify(()=>!bluff.Accessible.checked)
+        verify(panes.every(p=>!p.game.data.used && !p.game.data.flags?.[3]))
+        tap(bluff)
+        tryVerify(()=>bluff.Accessible.checked)
+        tap(chest(actor))
         tryVerify(()=>panes.every(p=>p.game.data.flags?.[3]===merchant+1 && !p.game.data.busy))
         for(const pane of panes) {
             verify(visualChild(chest(pane),portrait)?.visible)
