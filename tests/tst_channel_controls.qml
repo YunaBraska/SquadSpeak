@@ -8685,9 +8685,23 @@ TestCase {
         for(let wave=1;wave<=8;++wave) {
             tryVerify(()=>panes.every((p,i)=>state(i).wave===wave && !state(i).resolving),6500)
             const sonar=wave===2 && !row.draw
-            order(1,wave===1?2:sonar?1:0,wave===1?ships[1][0]:ships[0][wave-2])
+            const kind=wave===1 ? 2 : sonar ? 1 : 0
+            order(1,kind,wave===1?ships[1][0]:ships[0][wave-2])
             tryVerify(()=>state(1).orders.length===1)
             compare(state(0).orders.length,0)
+            if (wave <= 3) {
+                // Check the label against the painted key after the order is locked.
+                const key = pick(1, "convoyKind_" + kind)
+                tryVerify(() => key.checked && !key.enabled)
+                verify(waitForFrame(key))
+                const content = controllerView.contentItem
+                const frame = grabImage(content)
+                const label = key.contentItem.children.find(item => item.text === key.text)
+                const under = key.mapToItem(content, key.width*.10, key.height*.70)
+                const pixel = frame.pixel(Math.round(under.x*frame.width/content.width),
+                                          Math.round(under.y*frame.height/content.height))
+                verifyTextContrast(label.color, pixel, "Committed " + key.text)
+            }
             order(0,0,ships[1][Math.max(0,wave-2)])
             tryVerify(()=>panes.every((p,i)=>state(i).resolving && state(i).wave===wave))
             for(const i of [0,1]) {
