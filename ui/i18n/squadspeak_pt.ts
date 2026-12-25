@@ -3962,6 +3962,10 @@
             <translation>Troca</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Cada jogador troca uma carta escolhida ao acaso.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lanterna</translation>
         </message>

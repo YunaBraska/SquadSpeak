@@ -3962,6 +3962,10 @@
             <translation>Byte</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Varje spelare byter ett slumpmässigt valt kort.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lykta</translation>
         </message>

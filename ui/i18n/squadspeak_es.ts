@@ -3962,6 +3962,10 @@
             <translation>Trueque</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Cada jugador intercambia una carta al azar.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Linterna</translation>
         </message>

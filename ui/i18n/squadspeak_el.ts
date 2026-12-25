@@ -3962,6 +3962,10 @@
             <translation>Ανταλλαγή</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Κάθε παίκτης ανταλλάσσει ένα τυχαίο φύλλο.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Φανάρι</translation>
         </message>

@@ -3962,6 +3962,10 @@
             <translation>Razmjena</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Svaki igrač razmjenjuje po jednu nasumično odabranu kartu.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Svjetiljka</translation>
         </message>

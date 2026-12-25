@@ -3962,6 +3962,10 @@
             <translation>تبادلہ</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>ہر کھلاڑی اتفاقی طور پر منتخب کیا گیا ایک پتّا بدلتا ہے۔</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>لالٹین</translation>
         </message>

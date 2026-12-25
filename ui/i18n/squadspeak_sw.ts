@@ -3962,6 +3962,10 @@
             <translation>Biashara</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kila mchezaji hubadilisha kadi moja iliyochaguliwa bila mpangilio.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Taa</translation>
         </message>

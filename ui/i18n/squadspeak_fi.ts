@@ -3962,6 +3962,10 @@
             <translation>Vaihto</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kumpikin pelaaja vaihtaa yhden satunnaisen kortin.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lyhty</translation>
         </message>

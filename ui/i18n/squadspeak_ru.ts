@@ -3962,6 +3962,10 @@
             <translation>Обмен</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Каждый игрок обменивает одну случайную карту.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Фонарь</translation>
         </message>

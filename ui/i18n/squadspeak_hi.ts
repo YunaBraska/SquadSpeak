@@ -3962,6 +3962,10 @@
             <translation>अदला-बदली</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>हर खिलाड़ी बेतरतीब ढंग से चुना गया एक पत्ता बदलता है।</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>लालटेन</translation>
         </message>

@@ -3962,6 +3962,10 @@
             <translation>Schimb</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Fiecare jucător schimbă câte o carte aleasă la întâmplare.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Felinar</translation>
         </message>

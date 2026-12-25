@@ -3962,6 +3962,10 @@
             <translation>Размена</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Секој играч разменува по една случајно избрана карта.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Фенер</translation>
         </message>

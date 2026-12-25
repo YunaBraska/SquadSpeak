@@ -3962,6 +3962,10 @@
             <translation>देवाणघेवाण</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>प्रत्येक खेळाडू यादृच्छिकपणे निवडलेले एक पान बदलतो.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>कंदील</translation>
         </message>

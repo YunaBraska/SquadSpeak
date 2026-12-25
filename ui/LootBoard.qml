@@ -51,6 +51,21 @@ ArcadeBoard {
     readonly property var labels: Info.lootLabels()
     readonly property var hints: Info.lootHints()
     readonly property bool offering: drafting && hand.length>0 && !!d.life?.[seat]
+    // The offer and both travelling cards use the same backs. Neither face is public.
+    component TradeBack: Rectangle {
+        required property int index
+        height:width*1.4
+        radius:width*.15
+        color:index ? "#365467" : "#643768"
+        border.width:width<15 ? 1 : 2
+        border.color:"#ffde95"
+        Accessible.ignored:true
+        Text {
+            anchors.centerIn:parent
+            text:"?";font.bold:true;font.pixelSize:parent.width
+            color:"#fff1cc";Accessible.ignored:true
+        }
+    }
     component ActionCard: LootCard {
         required property int index
         objectName: "lootCard_"+index
@@ -143,6 +158,7 @@ ArcadeBoard {
             }
             Text {
                 objectName: "lootOpening"
+                visible: !root.canTrade
                 readonly property bool offscreen: (root.hit || root.gold) && lootZoom.outsideEdge(effectLayer.tx,effectLayer.ty)>=0
                 color: offscreen && impact.visible ? impact.color : "#fff1cc"
                 font.bold: true; font.pixelSize: 14; textFormat: Text.PlainText
@@ -154,7 +170,6 @@ ArcadeBoard {
                                 (root.d.life||[]).filter(v=>v>0).length :
                       root.placing ? qsTr("Place a trap") : root.refilling ? "" :
                       root.suggesting ? root.labels[11]+" → ?" :
-                      root.canTrade ? root.game.players[root.d.merchant].name+" ⇄" :
                       root.d.briber!==undefined && root.d.briber!==root.d.turn ? root.labels[10]+" · "+(root.game.players[root.d.turn]?.name||"") :
                       ""
                 Accessible.name: waiting ? qsTranslate("GamePane","Waiting for the other player")+" "+text :
@@ -178,12 +193,19 @@ ArcadeBoard {
                     Accessible.name: root.labels[5]+" "+text
                 }
             }
-            ActionButton { hints:false
-                objectName:"acceptLootTrade"
-                visible: root.canTrade; text:"⇄  "+root.labels[7]
-                Accessible.description: root.hints[7]
-                primary: true
-                onClicked: root.play({op:"trade"})
+            Item {
+                visible: root.canTrade
+                Layout.fillWidth: true; Layout.minimumWidth: 0
+                implicitHeight: root.statusHeight
+                ActionButton {
+                    objectName:"acceptLootTrade"
+                    anchors.centerIn: parent
+                    width: Math.min(implicitWidth,parent.width); height:parent.height
+                    text: root.canTrade ? root.labels[7]+"  ⇄  "+root.game.players[root.d.merchant].name : ""
+                    Accessible.description: qsTr("Each player swaps one random card.")
+                    primary: true; hints:false
+                    onClicked: root.play({op:"trade"})
+                }
             }
             ArcadeToken { visible: !root.drafting; kind:"chest"; Layout.preferredWidth:22; Layout.preferredHeight:22 }
             Text {
@@ -336,21 +358,6 @@ ArcadeBoard {
                             planning: root.placing
                             confirmed: root.d.stage!=="open" && guest.life>0 && !!root.d.ready?.[guest.index]
                         }
-                        Item {
-                            objectName:"lootOffer_"+guest.index
-                            visible:guest.merchant
-                            x:-4; y:parent.height-height; width:24; height:20
-                            Repeater {
-                                model:parent.visible ? 2 : 0
-                                Rectangle {
-                                    required property int index
-                                    width:13; height:18; radius:3; x:index*9
-                                    rotation:index?13:-13
-                                    color:index?"#73388a":"#135874";border.color:"#ffdf85";border.width:1.5
-                                    Text { anchors.centerIn:parent; text:index?"›":"‹";font.bold:true;color:"#fff3ba" }
-                                }
-                            }
-                        }
                     }
                     Text {
                         id: playerName
@@ -385,6 +392,18 @@ ArcadeBoard {
                             color:"#ffda7a"; font.bold:true; font.pixelSize:11
                             readonly property int total: root.game.players?.[guest.index]?.score||0
                             text: root.gold && !root.delivered && root.d.victim===guest.index ? Math.max(0,total-1) : total
+                        }
+                        Item {
+                            objectName:"lootOffer_"+guest.index
+                            visible:guest.merchant
+                            width:22;height:13
+                            Repeater {
+                                model:parent.visible ? 2 : 0
+                                TradeBack {
+                                    width:10;x:index*10+1
+                                    rotation:index?10:-10
+                                }
+                            }
                         }
                     }
                     TapHandler {
@@ -642,18 +661,15 @@ ArcadeBoard {
                     readonly property real sy: giver ? giver.portrait.y : height/2
                     Repeater {
                         model:exchange.visible ? 2 : 0
-                        Rectangle {
-                            required property int index
+                        TradeBack {
                             readonly property real u:index ? 1-exchange.t : exchange.t
                             readonly property real arc:(index ? -1 : 1)*Math.sin(Math.PI*u)*.13
                             readonly property real dx:effectLayer.tx-exchange.sx
                             readonly property real dy:effectLayer.ty-exchange.sy
-                            width:Math.min(32,table.size*.85);height:width*1.4;radius:4
+                            width:Math.min(32,table.size*.85)
                             x:exchange.sx+dx*u-dy*arc-width/2
                             y:exchange.sy+dy*u+dx*arc-height/2
                             rotation:arc*120
-                            color:index ? "#365467" : "#643768";border.width:2;border.color:"#ffde95"
-                            Text {anchors.centerIn:parent;text:"★";color:"#ffe8a6";font.pixelSize:parent.width*.65}
                         }
                     }
                 }

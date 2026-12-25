@@ -3962,6 +3962,10 @@
             <translation>বিনিময়</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>প্রত্যেক খেলোয়াড় এলোমেলোভাবে বেছে নেওয়া একটি করে কার্ড বিনিময় করে।</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>লণ্ঠন</translation>
         </message>

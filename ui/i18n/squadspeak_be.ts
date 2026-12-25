@@ -3962,6 +3962,10 @@
             <translation>Абмен</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Кожны гулец абменьвае адну выпадковую карту.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Ліхтар</translation>
         </message>

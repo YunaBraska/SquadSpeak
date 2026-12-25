@@ -3962,6 +3962,10 @@
             <translation>Csere</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Mindkét játékos egy véletlenszerűen kiválasztott lapot cserél.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lámpás</translation>
         </message>

@@ -3962,6 +3962,10 @@
             <translation>Musaya</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kowane ɗan wasa yana musanya kati ɗaya da aka zaɓa ba tare da tsari ba.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Fitila</translation>
         </message>

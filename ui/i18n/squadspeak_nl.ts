@@ -3962,6 +3962,10 @@
             <translation>Ruil</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Beide spelers wisselen elk één willekeurige kaart uit.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lantaarn</translation>
         </message>

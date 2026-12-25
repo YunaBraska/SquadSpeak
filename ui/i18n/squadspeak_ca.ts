@@ -3962,6 +3962,10 @@
             <translation>Intercanvi</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Cada jugador intercanvia una carta a l’atzar.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Fanal</translation>
         </message>

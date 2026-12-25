@@ -3962,6 +3962,10 @@
             <translation>Vahetus</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kumbki mängija vahetab ühe juhusliku kaardi.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Latern</translation>
         </message>

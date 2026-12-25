@@ -3962,6 +3962,10 @@
             <translation>Wymiana</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Każdy gracz wymienia jedną losową kartę.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Latarnia</translation>
         </message>

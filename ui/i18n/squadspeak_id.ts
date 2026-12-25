@@ -3962,6 +3962,10 @@
             <translation>Tukar</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Setiap pemain menukarkan satu kartu yang dipilih secara acak.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lentera</translation>
         </message>

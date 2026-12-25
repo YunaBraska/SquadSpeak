@@ -9110,7 +9110,10 @@ TestCase {
         host.finishClose(); guest.finishClose()
     }
 
-    function test_lootTradeByMerchantAvatar() {
+    function test_lootTradeByMerchantAvatar_data() {
+        return [{tag:"portrait",w:320,h:600},{tag:"landscape",w:568,h:320,button:true}]
+    }
+    function test_lootTradeByMerchantAvatar(row) {
         const {host,guest,panes,actor,receiver,merchant}=dealLootCardToEitherPlayer(7)
         const tradeIndex=Array.from(actor.game.data.hand).indexOf(7)
         verify(tradeIndex>=0)
@@ -9135,14 +9138,28 @@ TestCase {
             compare(coins(),1)
         } finally { gameFeedback.target=null }
         tryVerify(()=>receiver.game.data.turn===1-merchant && receiver.game.data.merchant===merchant && !receiver.game.data.busy)
-        verify(visualChild(receiver.contentItem,"lootOffer_"+merchant)?.visible,
-               "The receiver can see which portrait accepts a trade")
+        const window=merchant===0 ? controllerView : view
+        window.width=row.w;window.height=row.h
+        verify(waitForPolish(window))
+        const offer=visualChild(receiver.contentItem,"lootOffer_"+merchant)
+        verify(offer?.visible,"The receiver can see which portrait accepts a trade")
         const beforeActor=JSON.stringify(Array.from(actor.game.data.hand).sort())
         const beforeReceiver=JSON.stringify(Array.from(receiver.game.data.hand).sort())
         const table=visualChild(receiver.contentItem,"lootTable")
         const avatar=visualChild(table,"arcadeAvatar_"+merchant)
         verify(avatar && avatar.visible,"The merchant's avatar is visible on the table")
-        mouseClick(avatar)
+        const accept=visualChild(receiver.contentItem,"acceptLootTrade")
+        verify(waitForFrame(window.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(window,imageDirectory+"/loot-trade-"+row.tag+".png"))
+        const rect=item=>item.mapToItem(table,Qt.rect(0,0,item.width,item.height))
+        const before=rect(visualChild(table,"chest_2"))
+        verify(rect(accept).bottom<=.5,"The trade action must stay above the play area")
+        verify(separateTargets(rect(offer),rect(avatar)),
+               "The blind swap must leave the merchant's face clear")
+        verify(accept.Accessible.name.includes(receiver.game.players[merchant].name))
+        verify(accept.Accessible.description.length && accept.Accessible.description!==Info.lootHints()[7],"Receiving and offering are different actions")
+        if(row.button)verify(fixtures.pressAccessible(accept))
+        else mouseClick(avatar)
         tryVerify(()=>receiver.game.data.effect==="card7" && receiver.game.data.merchant===undefined)
         for(const pane of panes) {
             tryVerify(()=>!!visualChild(pane.contentItem,"lootExchange")?.visible)
@@ -9150,6 +9167,8 @@ TestCase {
             compare(pane.game.data.target,merchant)
             compare(pane.game.data.victim,1-merchant)
         }
+        verify(waitForPolish(window))
+        compare(rect(visualChild(table,"chest_2")),before,"Accepting the swap must not move the chests")
         tryVerify(()=>JSON.stringify(Array.from(actor.game.data.hand).sort())!==beforeActor &&
                       JSON.stringify(Array.from(receiver.game.data.hand).sort())!==beforeReceiver)
         verify(host.act("leave"))

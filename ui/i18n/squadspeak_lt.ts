@@ -3962,6 +3962,10 @@
             <translation>Mainai</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kiekvienas žaidėjas mainosi viena atsitiktinai parinkta korta.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Žibintas</translation>
         </message>

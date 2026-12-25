@@ -3962,6 +3962,10 @@
             <translation>Barat</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Mintga giugader baratta ina carta tschernida casualmain.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Laterna</translation>
         </message>

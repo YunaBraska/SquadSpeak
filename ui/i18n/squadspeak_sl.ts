@@ -3962,6 +3962,10 @@
             <translation>Menjava</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Vsak igralec zamenja eno naključno izbrano karto.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Svetilka</translation>
         </message>

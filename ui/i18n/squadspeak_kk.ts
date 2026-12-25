@@ -3962,6 +3962,10 @@
             <translation>Айырбас</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Әр ойыншы кездейсоқ таңдалған бір картаны айырбастайды.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Шам</translation>
         </message>

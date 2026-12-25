@@ -3962,6 +3962,10 @@
             <translation>გაცვლა</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>თითოეული მოთამაშე ცვლის ერთ შემთხვევით შერჩეულ ბარათს.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>ფარანი</translation>
         </message>

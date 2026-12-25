@@ -3962,6 +3962,10 @@
             <translation>Trade</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Each player go exchange one card wey di game pick anyhow.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lantern</translation>
         </message>

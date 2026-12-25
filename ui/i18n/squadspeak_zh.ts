@@ -3962,6 +3962,10 @@
             <translation>交易</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>双方各交换一张随机选中的牌。</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>提灯</translation>
         </message>

@@ -3962,6 +3962,10 @@
             <translation>Skipti</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Hvor leikmaður skiptir á einu spili sem er valið af handahófi.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lukt</translation>
         </message>

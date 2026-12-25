@@ -3962,6 +3962,10 @@
             <translation>Mübadilə</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Hər oyunçu təsadüfi seçilmiş bir kartı dəyişir.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Fənər</translation>
         </message>

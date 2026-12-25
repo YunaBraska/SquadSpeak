@@ -3962,6 +3962,10 @@
             <translation>交換</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>お互いにランダムに選ばれたカードを1枚ずつ交換します。</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>ランタン</translation>
         </message>

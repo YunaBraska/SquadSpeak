@@ -3962,6 +3962,10 @@
             <translation>Výměna</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Každý hráč vymění jednu náhodnou kartu.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lucerna</translation>
         </message>

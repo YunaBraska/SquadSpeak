@@ -3962,6 +3962,10 @@
             <translation>Trao đổi</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Mỗi người chơi đổi một lá bài được chọn ngẫu nhiên.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Đèn</translation>
         </message>

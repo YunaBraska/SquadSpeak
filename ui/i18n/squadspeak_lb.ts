@@ -3962,6 +3962,10 @@
             <translation>Tausch</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>All Spiller tauscht eng zoufälleg ausgewielte Kaart.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lanter</translation>
         </message>

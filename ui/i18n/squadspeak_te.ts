@@ -3962,6 +3962,10 @@
             <translation>మార్పిడి</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>ప్రతి ఆటగాడు యాదృచ్ఛికంగా ఎంచుకున్న ఒక కార్డును మార్చుకుంటారు.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>దీపం</translation>
         </message>

@@ -3962,6 +3962,10 @@
             <translation>Обмін</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Кожен гравець обмінює одну випадкову карту.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Ліхтар</translation>
         </message>

@@ -3962,6 +3962,10 @@
             <translation>Malartú</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Malartaíonn gach imreoir cárta amháin a roghnaítear go randamach.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lóchrann</translation>
         </message>

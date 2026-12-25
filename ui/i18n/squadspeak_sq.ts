@@ -3962,6 +3962,10 @@
             <translation>Shkëmbim</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Secili lojtar shkëmben një letër të zgjedhur rastësisht.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Fener</translation>
         </message>

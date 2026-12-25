@@ -3962,6 +3962,10 @@
             <translation>Takas</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Her oyuncu rastgele seçilen bir kartını takas eder.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Fener</translation>
         </message>

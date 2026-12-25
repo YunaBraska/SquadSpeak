@@ -3962,6 +3962,10 @@
             <translation>Փոխանակում</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Յուրաքանչյուր խաղացող փոխանակում է պատահականորեն ընտրված մեկ քարտ։</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Լապտեր</translation>
         </message>

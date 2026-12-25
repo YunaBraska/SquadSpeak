@@ -3962,6 +3962,10 @@
             <translation>Tpartit</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kull plejer jiskambja karta waħda magħżula bix-xorti.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Fanal</translation>
         </message>

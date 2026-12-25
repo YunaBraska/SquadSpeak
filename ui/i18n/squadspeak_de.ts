@@ -3962,6 +3962,10 @@
             <translation>Handel</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Ihr tauscht je eine zufällig ausgewählte Karte.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Laterne</translation>
         </message>

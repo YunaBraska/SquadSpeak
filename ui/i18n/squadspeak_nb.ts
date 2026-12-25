@@ -3962,6 +3962,10 @@
             <translation>Bytte</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Hver spiller bytter ett tilfeldig kort.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lykt</translation>
         </message>
