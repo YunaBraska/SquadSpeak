@@ -477,14 +477,14 @@ ends in a draw.
 
 In classic Neon Tag, squads start together and duelists have cover between
 their starting positions. The last surviving squad wins. Otherwise the team
-with the most points wins at the time limit or when a team reaches four
-points per seat in the match, with a minimum target of twelve. Tied leaders
-draw. Bots use the same weapon cooldown, cells and repairs as people.
+with the most points among surviving squads wins at the time limit or
+when a squad reaches four points per seat in the match, with a minimum
+target of twelve. A hit scores one point, with one more for taking a life.
+Tied leaders draw. Bots use the same weapon cooldown, cells and repairs as people.
 Starting positions face an open lane and have a reachable energy cell.
 The same line of sight and range of just under 25 cells apply to spotting
-and firing. A pilot returning after a hit that costs a life gets two seconds
-of protection. Bots wait for their own protection or a target's hit flash
-to end before taking aim again. The host prefers unoccupied pads away from the last fight,
+and firing. Bots wait out a target's hit flash before shooting again.
+The host prefers unoccupied pads away from the last fight,
 especially those screened from opponents by walls. Losing a life clears
 old live radar contacts. Other squads must spot the pilot again.
 The north-up radar follows the current pilot within a 12-cell radius.
@@ -825,8 +825,14 @@ acknowledgement. Two sequences of the same length may have different ink.
   previous caption. Flipbook switches between two canvases. Readers
   alternate the frames locally unless reduced motion is enabled.
 - Neon Tag also offers a core to hold, an escort route, rotating control
-  points and rescue markers. In these modes the objective scores instead
-  of hits. The radar and the bots use the same squad sightings. People
+  points and rescue markers. Hits give no points in these modes. Carrying
+  the core earns a point every 3.5 seconds. A hit drops it. Uncontested
+  escort and control both earn a point every three seconds. Opposition or
+  leaving the zone resets the hold. Only the escort earns three extra points
+  for arrival. The control point moves every 18 seconds. A rescue marker
+  pays one point plus one if it revives a teammate. Both moving markers must
+  choose a different site on their next placement.
+  The radar and the bots use the same squad sightings. People
   and bots share movement speed and a five-tick firing cooldown. Bot
   difficulty changes reaction time and aim. A healthy bot can use its
   repair on a nearby injured teammate. A supporting pilot can escort a

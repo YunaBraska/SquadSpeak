@@ -1021,7 +1021,15 @@ bool Arcade::Neon::tick(Arcade& a) {
             }
     }
     if (a.mode != "classic") {
-        const auto relocate = [&] { objective = gems[a.roll(gems.size())].p; holder = -1; progress = 0; };
+        const auto relocate = [&] {
+            // Keep the seeded draw unless it would leave the marker in place.
+            int next = a.roll(gems.size());
+            if (gems[next].p == objective)
+                next = (next + 1 + a.roll(gems.size() - 1)) % gems.size();
+            objective = gems[next].p;
+            holder = -1;
+            progress = 0;
+        };
         if (a.mode == "control" && a.clock % 180 == 0) relocate();
         int near = -1;
         double best = a.mode == "core" || a.mode == "rescue" ? 1.1 : 2.8;
@@ -1062,7 +1070,7 @@ bool Arcade::Neon::tick(Arcade& a) {
             if (holder >= 0) {
                 if (a.mode == "escort") objective.rx() += .075;
                 if (++progress == 30) { ++a.scores[holder]; progress = 0; }
-                if (objective.x() >= map.size() - 2.) {
+                if (a.mode == "escort" && objective.x() >= map.size() - 2.) {
                     a.scores[holder] += 3;
                     objective.setX(2.5);
                     holder = -1;
