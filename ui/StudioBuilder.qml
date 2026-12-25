@@ -268,6 +268,9 @@ Rectangle {
         if(surface!==mount || x<0)category=""
         column=x;row=y;surface=mount
         readSelection()
+        // Keep alternative panes together even on a shelf with only one visible row.
+        if(mount===1 && Art.glass(kind))category="windows"
+        else if(kind>=0 && section && !section.items.includes(kind))category=""
         tiles.positionViewAtBeginning()
         if(kind>=0)Qt.callLater(tiles.keepSelectionVisible)
     }
