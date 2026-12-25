@@ -10,7 +10,7 @@ Rectangle {
     required property var game
     required property string identity
     property bool canJoin: false
-    property bool compact: false
+    property bool overlay: false
     property bool inlineActions: false
     readonly property string inviter: qsTr("Invited by %1").arg((players[0] || {}).name || "")
     readonly property int inset: inlineActions ? 4 : 10
@@ -19,7 +19,7 @@ Rectangle {
     signal dismissRequested()
     readonly property var players: game.players || []
     readonly property bool participant: players.some(p => p.id === identity)
-    color: root.inlineActions ? "transparent" : root.palette.button
+    color: root.inlineActions && !root.overlay ? "transparent" : root.palette.button
     radius: Theme.panelRadius
     implicitHeight: content.implicitHeight + 2 * inset
 
@@ -33,7 +33,7 @@ Rectangle {
             id: banner
             readonly property bool narrow: root.inlineActions && width<180
             Layout.fillWidth: true
-            Layout.preferredHeight: root.inlineActions ? Math.max(52,caption.implicitHeight+8) : root.compact ? 50 : root.game.arcade ? 78 : 52
+            Layout.preferredHeight: root.inlineActions ? Math.max(52,caption.implicitHeight+8) : root.game.arcade ? 78 : 52
 
             ArcadeBanner {
                 surround: root.inlineActions ? root.palette.alternateBase : root.color

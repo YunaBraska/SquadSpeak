@@ -413,7 +413,7 @@ Item {
             contentHeight: messageColumn.height
             flickableDirection: Flickable.VerticalFlick
             property alias rows: messageRows
-            readonly property bool compact: !root.studio && height < 300
+            readonly property bool compact: height < 300
             function scrollTo(y) {
                 cancelFlick()
                 contentY = Math.max(0, Math.min(y, contentHeight - height))
@@ -507,7 +507,7 @@ Item {
                             id: messageBody
                             objectName: "messageBody_" + messageRow.message.sequence
                             x: messageRow.own ? messageRow.width - width - 6 : 6
-                            y: history.compact && messageRow.localNotice ? 0 : 6
+                            y: history.compact && messageRow.localNotice && !root.studio ? 0 : 6
                             width: messageRow.width * (messageRow.message.game ? 1 : 0.88) - 12
                             layoutDirection: messageRow.own ? Qt.RightToLeft : Qt.LeftToRight
                             spacing: 8
@@ -574,11 +574,11 @@ Item {
                                     visible: active
                                     sourceComponent: GameCard {
                                         objectName: "gameCard_" + messageRow.message.game
-                                        compact:root.studio
+                                        overlay: root.studio
                                         inlineActions: history.compact
                                         game: (root.current.games || []).find(g => g.id === messageRow.message.game) || ({})
                                         identity: root.current.ownId || ""
-                                        canJoin: !!root.current.canStartGame
+                                        canJoin: root.current.canJoinGame ?? !!root.current.canStartGame
                                         onActionRequested: (action, selection) => { root.sendError = root.network.gameAction(action, selection) ? "" : qsTranslate("GamePane", "Finish your current game first.") }
                                         onOpenRequested: root.gameRequested(root.hostId, game.id)
                                         onDismissRequested: root.dismissGame(game.id)

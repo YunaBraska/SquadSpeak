@@ -1418,6 +1418,40 @@ private slots:
         QTRY_COMPARE(view()["data"].toMap()["phase"].toString(),"fight");
     }
 
+    void remoteGuestCanJoinAnInviteAfterLosingStartPermission() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Host"), guest(dir.filePath("guest"), "Guest"), controller(dir.filePath("controller"), "Controller");
+        QVERIFY(host.listenWithUdp());
+        QVERIFY(guest.listenWithUdp());
+        const auto room = host.channel.ownId();
+        const auto peer = guest.channel.ownId();
+        QVERIFY(host.channel.decide(peer, true));
+        QVERIFY(host.join(host.channel));
+        QVERIFY(guest.join(host.channel));
+        QTRY_VERIFY(host.channel.canStartArcade() && guest.channel.canStartArcade());
+        QVERIFY(controller.channel.pairAddress("127.0.0.1:" + QString::number(guest.channel.port())));
+        QTRY_COMPARE(guest.channel.controlRequests().size(), 1);
+        QVERIFY(guest.channel.decideControl(controller.channel.ownId(), true));
+        QTRY_VERIFY(controller.channel.controlConnected());
+        QVERIFY(guest.channel.setRemotePermission(controller.channel.ownId(), true));
+        QTRY_VERIFY(controller.channel.remoteAllowed());
+        QVERIFY(controller.channel.setRemoteMode(true));
+        auto view = [&] { return controller.channel.remoteView(); };
+        QTRY_VERIFY(view().value("canStartArcade").toBool());
+        const QVariantMap request{{"id",""},{"round",0},{"game","cloud"},{"capacity",2},{"teams",2}};
+        QVERIFY(host.channel.gameAction("start", request));
+        QTRY_COMPARE(view().value("games").toList().size(), 1);
+        QVERIFY(host.channel.manageRoom(room, "deny:games", peer));
+        QTRY_VERIFY(view().value("canJoinGame").toBool());
+        QVERIFY(!view().value("canStartGame").toBool());
+        QVERIFY(!view().value("canStartArcade").toBool());
+        const auto invite = view().value("games").toList().first().toMap();
+        QVERIFY(controller.channel.gameAction("join", {{"id",invite["id"]},{"round",invite["round"]}}));
+        QTRY_COMPARE(guest.channel.currentGame().value("id"), invite["id"]);
+        QTRY_COMPARE(view().value("currentGame").toMap().value("id"), invite["id"]);
+        QVERIFY(!view().value("canJoinGame").toBool());
+    }
+
     void arcadeControllerReceivesLiveDrawingWithoutRepeatedChatSnapshots() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "Host"), controller(dir.filePath("controller"), "Controller");
@@ -11755,6 +11789,8 @@ private slots:
         auto brokenGame = game; brokenGame.insert("lastBattle", QJsonObject{{"number", 1}, {"from", 99}});
         QTest::newRow("incomplete-battle") << QJsonObject{{"games", QJsonArray{brokenGame}}} << false;
         QTest::newRow("game-permission-not-bool") << QJsonObject{{"canStartGame", "yes"}} << false;
+        QTest::newRow("join-without-start") << QJsonObject{{"canStartGame",false},{"canJoinGame",true}} << true;
+        QTest::newRow("join-permission-not-bool") << QJsonObject{{"canJoinGame","yes"}} << false;
         QTest::newRow("notice-not-array") << QJsonObject{{"notices", notice}} << false;
         QTest::newRow("duplicate-notice") << QJsonObject{{"notices", QJsonArray{notice, notice}}} << false;
         auto invalid = notice; invalid.insert("created", 1.5);

@@ -344,9 +344,13 @@ bool LocalChannel::canStartArcade() const {
 }
 
 bool LocalChannel::canStartGame() const {
+    const auto* c = chatClient();
+    return c && c->management.value("games",true).toBool() && canJoinGame();
+}
+
+bool LocalChannel::canJoinGame() const {
     if (!pendingDoor_.isEmpty()) return false;
     const auto* c = chatClient();
-    if (c && !c->management.value("games",true).toBool()) return false;
     if (!c || !chatReady() || !c->accepted || !c->voice || c->id != joinedHostId_ || c->external() || !c->privatePeer.isEmpty()
         || !c->capabilities.contains("channel-games")) return false;
     const auto active = currentGame();

@@ -10485,6 +10485,54 @@ TestCase {
         }
         return {host,guest,hostControl,id,shot,leaveGame}
     }
+    function test_roomGuestsWithoutStartRightsCanAcceptAnInvitation_data() {
+        return Object.keys(channel.arcadeRules).map(game=>({tag:game,game}))
+    }
+    function test_roomGuestsWithoutStartRightsCanAcceptAnInvitation(row) {
+        verify(session.setLanguage("de"))
+        verify(fixtures.startHost())
+        const room=channel.ownId, friend=remoteChannel.ownId
+        verify(channel.decide(friend,true))
+        verify(channel.manageRoom(room,"grant:games",friend))
+        verify(channel.joinSaved(room))
+        tryVerify(()=>channel.canStartGame)
+        if (!view.touchControls) {
+            controllerView.width=row.game==="storm" ? 320 : row.game==="elements" ? 1120 : 390
+            controllerView.height=row.game==="storm" ? 390 : 760
+        }
+        verify(remoteChannel.join(room,"127.0.0.1",channel.servicePort))
+        view.chatExpanded=true
+        controllerView.show();controllerView.chatExpanded=true
+        tryVerify(()=>remoteChannel.canStartGame)
+        const request={id:"",round:0,game:row.game,capacity:2,teams:row.game==="echo"?1:2}
+        verify(channel.gameAction("start",request))
+        const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
+        tryVerify(()=>host.visible && host.game.phase==="waiting")
+        const id=host.game.id
+        const join=()=>{
+            const card=visualChild(controllerView.contentItem,"gameCard_"+id)
+            return card && visualChild(card,"gameJoin")
+        }
+        tryVerify(()=>join()?.visible && join().enabled)
+        verify(channel.manageRoom(room,"deny:games",friend))
+        tryVerify(()=>!remoteChannel.canStartGame)
+        verify(!remoteChannel.gameAction("start",request))
+        verify(waitForFrame(controllerView.contentItem))
+        verify(join()?.enabled,"Withdrawing permission to create a game must not lock an existing invitation")
+        const card=visualChild(controllerView.contentItem,"gameCard_"+id)
+        const history=findChild(controllerView,"chatHistory")
+        const top=()=>card.mapToItem(history,0,0).y
+        tryVerify(()=>top()>=0 && top()+card.height<=history.height+1, 1500,
+                  "An invitation must fit from its banner through the join and close controls")
+        if (imageDirectory.length && ["cloud","storm","elements"].includes(row.game))
+            verify(fixtures.saveWindow(controllerView,imageDirectory+"/invited-"+row.game+".png"))
+        clickAfterLayout(join())
+        tryVerify(()=>guest.visible && guest.game.id===id && host.players.length===2)
+        clickAfterLayout(visualChild(host.contentItem,"arcadeLaunch"))
+        tryVerify(()=>[host,guest].every(p=>p.game.id===id && ["preparing","playing"].includes(p.game.phase)))
+        verify(channel.manageRoom(room,"grant:games",friend))
+    }
+
     function joinDuelFromGarden(game) {
         const trip=openArcadeDuelFromGarden(game)
         const {host,guest,id}=trip
@@ -11253,6 +11301,9 @@ TestCase {
         tryVerify(()=>host.players.length===2 && guest.visible)
         shot(view,"draw-lobby")
         clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>guest.game.phase==="playing")
+        verify(channel.manageRoom(channel.ownId,"deny:games",remoteChannel.ownId))
+        tryVerify(()=>remoteChannel.roomManagement(channel.ownId).games===false)
         const desktop=Qt.platform.os!=="ios" && Qt.platform.os!=="android"
         const scores=[0,0]
         for(const [artist,reader] of [[host,guest],[guest,host]]) {
@@ -11317,6 +11368,7 @@ TestCase {
             clickAfterLayout(join)
         }
         tryVerify(()=>host.players.length===2 && guest.game.id===host.game.id && guest.game.phase==="waiting")
+        verify(channel.manageRoom(channel.ownId,"grant:games",remoteChannel.ownId))
         shot(view,"draw-replay")
         clickAfterLayout(hostControl("arcadeLaunch"))
         tryVerify(()=>!!hostControl("secret_0")?.visible && guest.playing,8000)
@@ -11540,6 +11592,29 @@ TestCase {
         verify(host.act("leave"))
         tryVerify(()=>guest.game.phase==="cancelled")
         leaveGame()
+    }
+    function test_roomPermissionsFollowTheCreatorThroughAReplay() {
+        verify(fixtures.startHost())
+        const room=channel.ownId, friend=remoteChannel.ownId
+        verify(channel.decide(friend,true))
+        verify(channel.manageRoom(room,"grant:games",friend))
+        verify(remoteChannel.join(room,"127.0.0.1",channel.servicePort))
+        controllerView.show()
+        tryVerify(()=>remoteChannel.canStartArcade)
+        verify(remoteChannel.gameAction("start",{id:"",round:0,game:"draw",capacity:2,teams:2}))
+        const pane=findChild(controllerView,"gamePane")
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        const id=pane.game.id
+        verify(pane.act("leave"))
+        const replay=()=>visualChild(pane.contentItem,"arcadeRematch")
+        tryVerify(()=>pane.game.phase==="cancelled" && replay()?.visible && replay().enabled)
+        verify(channel.manageRoom(room,"deny:games",friend))
+        tryVerify(()=>!remoteChannel.canStartArcade && remoteChannel.canJoinGame)
+        tryVerify(()=>!replay().enabled)
+        verify(channel.manageRoom(room,"grant:games",friend))
+        tryVerify(()=>replay().enabled)
+        clickAfterLayout(replay())
+        tryVerify(()=>pane.game.phase==="waiting" && pane.game.rematchOf===id)
     }
     function test_channelOwnerStopsOnlyPausedArcadeGame() {
         verify(fixtures.startHost())

@@ -865,6 +865,9 @@ Item {
             }
             PlayButton {
                 objectName: "arcadeRematch"
+                // Only the creator starts a new match. Everyone else requests a seat.
+                enabled: root.terminal && root.game.connected!==false &&
+                         (!root.owner || root.pane.network.roomManagement(root.pane.hostId).games!==false)
                 primary: !root.replayRequested
                 glyph: root.replayRequested ? "check" : "arcade-clockwise"
                 text: root.replayRequested ? qsTranslate("GamePane","Waiting for the other player") : qsTr("Play again")
