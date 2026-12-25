@@ -196,6 +196,7 @@ Item {
         }
     }
     component LobbyButton: ActionButton {
+        onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
         hints:false
         background: ArcadeKey {
             control: parent
@@ -335,6 +336,7 @@ Item {
                         Layout.fillWidth: true
                         Label { text: qsTranslate("Channels","Language"); color: root.palette.windowText }
                         ChoiceBox {
+                            onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
                             objectName: "arcadeLanguage"; enabled: root.owner
                             Layout.fillWidth: true; model: root.pane.voice.languages
                             textRole: "label"; valueRole: "code"
@@ -375,13 +377,21 @@ Item {
                         text:Info.variantName(variants.current,root.game.game)
                         color:root.palette.windowText; font.bold:true; elide:Text.ElideRight
                     }
-                    RowLayout {
+                    GridLayout {
+                        id: times
                         objectName: "arcadeTimeLimit"
                         visible: !!root.game.duration
                         Layout.fillWidth: true
-                        spacing: 5
+                        columnSpacing: 5
+                        readonly property int choices: root.owner ? (root.game.durations?.length || 0) : 1
+                        TextMetrics { id: timeFont; font: timeLabel.font; text:"0:00" }
+                        readonly property real buttonWidth: Math.max(52,Math.ceil(timeFont.advanceWidth)+14)
+                        readonly property bool stacked: choices>1 &&
+                            timeLabel.implicitWidth+choices*(buttonWidth+columnSpacing)>width
+                        columns: choices+(stacked ? 0 : 1)
                         Label {
                             id: timeLabel
+                            Layout.columnSpan: times.stacked ? times.columns : 1
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
                             text: root.party ? qsTr("Time per round") : qsTr("Game time")
@@ -394,8 +404,10 @@ Item {
                                 required property int index
                                 readonly property int seconds: root.game.durations?.[index] || 0
                                 objectName: "arcadeDuration_"+seconds
-                                Layout.preferredWidth: Math.min(82,settings.width*.21)
-                                Layout.minimumWidth: 52
+                                Layout.fillWidth: times.stacked
+                                Layout.preferredWidth: times.stacked ? 1 : Math.min(82,settings.width*.21)
+                                Layout.minimumWidth: times.buttonWidth
+                                padding: 4
                                 flat: !primary
                                 text: Info.clock(seconds)
                                 primary: root.game.duration===seconds
@@ -423,7 +435,7 @@ Item {
                 Flickable {
                     id: lobbyScroll
                     objectName: "arcadeSlots"
-                    Layout.minimumHeight:Math.min(root.height*.24,root.grouped ? 88 : 50)
+                    Layout.minimumHeight: Math.min(root.height*.32, slots.seatHeight + (root.grouped ? slots.flagHeight+slots.spacing : 0))
                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                     contentHeight: slots.height+10
                     flickableDirection: Flickable.VerticalFlick
@@ -445,6 +457,10 @@ Item {
                         }
                         // Keep four teams in two balanced rows when only three columns fit.
                         columns: groups===4 && fit===3 ? 2 : Math.min(groups,fit)
+                        readonly property real groupWidth: (widthLimit-(columns-1)*spacing)/Math.max(1,columns)
+                        readonly property real flagHeight: root.canSwap ? Theme.touchTarget : 32
+                        readonly property real seatHeight: Math.max(root.game.capacity>=10 ? 46 : 49,
+                                                                   Math.min(78,Math.round(root.height*.083),groupWidth*.32))
                         Repeater {
                             id: groupRepeater
                             model: slots.groups
@@ -456,8 +472,8 @@ Item {
                                 // Players precede vacancies in each team. A flag never displaces a person.
                                 readonly property int vacancy: root.movingSeat>=0 && root.game.sides[root.movingSeat]!==index
                                     ? seats[occupied] ?? -1 : -1
-                                width: (slots.widthLimit-(slots.columns-1)*slots.spacing)/slots.columns
-                                spacing: 6
+                                width: slots.groupWidth
+                                spacing: slots.spacing
                                 function slotAt(scenePoint) {
                                     const point=group.mapFromItem(null,scenePoint.x,scenePoint.y)
                                     if (point.x<0 || point.x>=width || point.y<0 || point.y>=height) return -1
@@ -472,9 +488,10 @@ Item {
                                 }
                                 Button {
                                     id: flag
+                                    onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
                                     objectName: "arcadeLobbyTeam_"+group.index
                                     readonly property string label: root.teamName(group.index)+"  "+group.occupied+"/"+group.seats.length
-                                    width: group.width; height: root.canSwap ? Theme.touchTarget : 32
+                                    width: group.width; height: slots.flagHeight
                                     visible: root.grouped
                                     enabled: group.vacancy>=0
                                     Accessible.name: label
@@ -503,13 +520,14 @@ Item {
                                            Math.min(group.seats.length,group.occupied+(root.canSwap ? 1 : 0))
                                     Button {
                                         id: place
+                                        onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
                                         required property int index
                                         readonly property int seatId: group.seats[index] ?? -1
                                         objectName: "arcadeSlot_"+seatId
                                         readonly property var player: root.players[seatId]
                                         readonly property int side: root.grouped ? group.index : 0
                                         width: group?.width ?? 0
-                                        height: Math.max(root.game.capacity>=10?46:49, Math.min(78,Math.round(root.height*.083),width*.32))
+                                        height: slots.seatHeight
                                         readonly property bool destination: !player && group.vacancy>=0
                                         readonly property bool selected: root.movingSeat===seatId
                                         enabled: player ? root.canSwap : destination || slots.moveVacancy

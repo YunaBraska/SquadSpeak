@@ -14021,6 +14021,41 @@ TestCase {
         compare(JSON.stringify(pane.game.board),unchanged)
     }
 
+    function test_arcadeKeyboardKeepsTheFocusedLobbyControlsAboveTheTeams() {
+        resizeGameWindow(320,568)
+        verify(session.setLanguage("de"))
+        verify(session.setTextScale(200))
+        const {host}=joinArcadeFromChat({game:"draw",capacity:4,teams:2})
+        const item=name=>visualChild(host.contentItem,name)
+        const aboveRoster=button=>{
+            const bounds=button.mapToItem(host.contentItem,Qt.rect(0,0,button.width,button.height))
+            return button.activeFocus && bounds.top>=0 && bounds.bottom<=item("arcadeSlots").mapToItem(host.contentItem,0,0).y
+        }
+        const duration=item("arcadeDuration_60")
+        const seats=item("arcadeShrink")
+        view.requestActivate()
+        tryVerify(()=>view.active)
+        seats.forceActiveFocus(Qt.TabFocusReason)
+        for(let i=0;i<15 && !duration.activeFocus;i++)keyClick(Qt.Key_Tab)
+        verify(duration.activeFocus,"Tab reaches the last duration control")
+        tryVerify(()=>aboveRoster(duration),1000,"Tab must reveal the selected round time")
+        for(const seconds of [30,45,60]) {
+            const button=item("arcadeDuration_"+seconds)
+            const label=button.contentItem.children.find(child=>child.visible && child.text===button.text)
+            verify(label && !label.truncated && label.contentWidth<=label.width+1,
+                   "Keep the whole time readable at the largest text size: "+button.text)
+        }
+        const roster=item("arcadeSlots"), player=item("arcadeSlot_0")
+        verify(player.mapToItem(roster,0,player.height).y<=roster.height+1,
+               "Keep the first team row fully visible while changing the round time")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/lobby-duration.png"))
+        keyClick(Qt.Key_Space)
+        tryVerify(()=>host.game.duration===60)
+        seats.forceActiveFocus(Qt.BacktabFocusReason)
+        tryVerify(()=>aboveRoster(seats),1000,"Backtab must reveal the player count again")
+        verify(item("arcadeLaunch").visible)
+    }
+
     function test_arcadeLobbyAndPlay_data() {
         const games=Object.keys(channel.arcadeRules)
         return games.map(id=>({tag:id,game:id,narrow:false})).concat(games.map(id=>({tag:id+"-narrow",game:id,narrow:true})),

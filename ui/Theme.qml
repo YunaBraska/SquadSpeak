@@ -17,6 +17,17 @@ QtObject {
     property string motionMode: "system"
     readonly property bool reducedMotion: motionMode === "on" || (motionMode === "system"
         && typeof systemAppearance !== "undefined" && systemAppearance.reducedMotion)
+    // Tab can reach a control before its clipped row has entered the viewport.
+    function revealVertical(item) {
+        for(let view=item.parent;view;view=view.parent) {
+            if(!(view instanceof Flickable))continue
+            const top=item.mapToItem(view.contentItem,0,0).y
+            const bottom=top+item.height
+            if(top<view.contentY)view.contentY=top
+            else if(bottom>view.contentY+view.height)view.contentY=bottom-view.height
+            return
+        }
+    }
     function fontSize(size) { return Math.round(size * textScale * systemTextScale) }
     function windowPresented(visibility) {
         return visibility!==Window.Hidden && visibility!==Window.Minimized

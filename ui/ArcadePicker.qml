@@ -131,10 +131,7 @@ Popup {
                                                          teams || flexible ? "flag" : "arcade-loops"
                         readonly property string clock: config.seconds>0 ? Info.clock(config.seconds) : "∞"
                         Accessible.description: count+" · "+clock
-                        onVisualFocusChanged: if(visualFocus) {
-                            if(y<scroll.contentY)scroll.contentY=y
-                            else if(y+height>scroll.contentY+scroll.height)scroll.contentY=y+height-scroll.height
-                        }
+                        onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
                         Keys.onPressed: event=>{
                             const col=index%cards.columns
                             let next=index
