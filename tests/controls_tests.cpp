@@ -664,6 +664,16 @@ public slots:
         return {{"valid", true}, {"boundaryPixels", worstBoundary}, {"detachedPixels", worstDetached}};
     }
     bool portraitsHaveDetail(const QList<QObject*>& objects, bool grayscale = false) {
+        // Initials also have strong contrast. Wait for the artwork before
+        // evaluating its detail or saving a gallery of animation frames.
+        for (auto* object : objects) {
+            if (!object) return false;
+            const auto* placeholder = object->findChild<QQuickItem*>("portraitFallback");
+            if (placeholder && placeholder->isVisible()) return false;
+        }
+        return portraitRegionsHaveContrast(objects, grayscale);
+    }
+    bool portraitRegionsHaveContrast(const QList<QObject*>& objects, bool grayscale = false) {
         if (objects.isEmpty()) return false;
         QQuickWindow* window = nullptr;
         QList<QRectF> areas;

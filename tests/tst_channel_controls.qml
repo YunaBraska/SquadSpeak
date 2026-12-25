@@ -19961,8 +19961,9 @@ TestCase {
             faces.push(item)
         }
         compare(faces.map(face=>findChild(face,"portraitFallback").text).join(""),"MR小")
+        verify(!fixtures.portraitsHaveDetail(faces),"Initials must not count as fully drawn portraits")
         // Capture the first composite before an asynchronously loaded portrait arrives.
-        verify(fixtures.portraitsHaveDetail(faces),"Waiting for the face must not leave the seat blank")
+        verify(fixtures.portraitRegionsHaveContrast(faces),"Waiting for the face must not leave the seat blank")
         for (const face of faces)
             tryVerify(()=>!findChild(face,"portraitFallback").visible && fixtures.portraitHasDetail(face))
     }
@@ -20134,6 +20135,41 @@ TestCase {
         compare(portrait.frame, 0); compare(portrait.variant, 0)
     }
 
+    function test_loadedPortraitStaysVisibleAcrossThumbnailBoundary() {
+        const portrait = createTemporaryObject(variablePortrait, view.contentItem,
+            {width:20, height:20, avatar:"courier", name:"Mira", circular:true, animated:false})
+        const fallback = findChild(portrait,"portraitFallback")
+        tryVerify(()=>fixtures.portraitHasDetail(portrait))
+        let missing = 0
+        function observe() { if (fallback.visible) ++missing }
+        view.afterAnimating.connect(observe)
+        try {
+            for (const size of [28, 48, 72, 96, 42]) {
+                portrait.width = portrait.height = size
+                verify(waitForFrame(view.contentItem))
+            }
+            tryVerify(()=>fixtures.portraitHasDetail(portrait))
+        } finally { view.afterAnimating.disconnect(observe) }
+        compare(missing,0,"Resizing must not replace a loaded face with its initial")
+    }
+
+    function test_portraitDecoderHonorsTheRequestedPictureSize() {
+        const image = createTemporaryObject(atlasImage, view.contentItem, {source:"image://portraits/courier.png"})
+        tryCompare(image, "status", Image.Ready)
+        const width = image.implicitWidth, height = image.implicitHeight
+        verify(width > 720 && height > 154)
+        image.sourceSize = Qt.size(720, 154)
+        tryCompare(image, "status", Image.Ready)
+        // QQuickImage rounds to physical pixels on fractional-density displays.
+        const dpr = image.Screen.devicePixelRatio
+        compare(Math.round(image.implicitWidth * dpr), Math.round(720 * dpr))
+        compare(Math.round(image.implicitHeight * dpr), Math.round(154 * dpr))
+        image.sourceSize = Qt.size(-1, -1)
+        tryCompare(image, "status", Image.Ready)
+        compare(image.implicitWidth, width)
+        compare(image.implicitHeight, height)
+    }
+
     function test_allAvatarCropsFitTheirArtwork() {
         const item = createTemporaryObject(variablePortrait, view.contentItem, { identity: "" })
         verify(item)
@@ -20153,8 +20189,10 @@ TestCase {
                 return total + row.frames.reduce(function(sum, frames) { return sum + frames }, 0)
             }, 0) > 30, id + ": bundled animations need more than 30 drawn frames")
             compare(layout.rows[0].top, 0)
+            compare(layout.columns * layout.stride, artwork.sourceSize.width, id + ": include unused columns when resizing")
             compare(layout.rows[4].bottom, artwork.sourceSize.height)
             for (let row = 0; row < 5; ++row) {
+                compare(layout.rows[row].top * layout.rows.length, row * artwork.sourceSize.height, id + ": thumbnail row")
                 if (row > 0) compare(layout.rows[row].top, layout.rows[row - 1].bottom)
                 item.level = row === 1 ? 0.1 : 0
                 item.muted = row === 2; item.deafened = row === 3; item.sleeping = row === 4
@@ -23341,6 +23379,10 @@ TestCase {
             verify(session.setAvatarAnimation("off"))
             tryCompare(portrait(),"animated",false)
             verify(waitForFrame(view.contentItem))
+            const scene=visualChild(studio,"studioScene")
+            tryVerify(()=>Math.abs(scene.scale-studio.zoom)<.01 && portrait()?.headReady
+                      && fixtures.portraitHasDetail(portrait()),3000,
+                      "The chosen face must be visible in the garden")
             if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-profile-figure.png"))
         } finally {
             session.setAvatar(previous)
