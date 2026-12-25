@@ -10680,6 +10680,30 @@ TestCase {
         return Object.assign(trip,{tile,label,launch})
     }
 
+    function test_relicForecastFitsBesideTheGoalInBothReadingDirections_data() {
+        return [{tag:"arabic",lang:"ar"},{tag:"german",lang:"de"}]
+    }
+    function test_relicForecastFitsBesideTheGoalInBothReadingDirections(row) {
+        resizeGameWindow(320,568)
+        verify(session.setLanguage(row.lang))
+        verify(session.setTextScale(125))
+        const {host}=joinArcadeFromChat({game:"relic",capacity:4,teams:2})
+        const item=name=>visualChild(host.contentItem,name)
+        verify(host.act("launch"))
+        tryVerify(()=>!!item("relicNextCard")?.visible && host.game.phase==="playing")
+        verify(waitForFrame(view.contentItem))
+        const rect=name=>{
+            const button=item(name)
+            return button.mapToItem(host.contentItem,Qt.rect(0,0,button.width,button.height))
+        }
+        const current=rect("relicCurrentCard"), next=rect("relicNextCard"), goal=rect("relicGoal")
+        const sequence=row.lang==="ar" ? [goal,next,current] : [current,next,goal]
+        verify(sequence[0].left>=0 && sequence[2].right<=host.contentItem.width,
+               "Keep both cards and the delivery goal on screen")
+        verify(sequence[0].right<=sequence[1].left && sequence[1].right<=sequence[2].left)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/relic-cards-"+row.lang+".png"))
+    }
+
     function test_relicElementPreviewShowsTheTargetBeforeTheAttack() {
         const {host,guest,hostControl,shot,panes,tile,leaveGame}=openRelicDuel()
         for(const pane of panes) {
