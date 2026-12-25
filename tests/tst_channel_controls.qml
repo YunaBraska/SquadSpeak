@@ -5094,8 +5094,8 @@ TestCase {
         let studio=child("studio")
         keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-        function use(kind) {
-            const index=studio.room.items.findIndex(v=>v[2]===kind)
+        function use(kind, x, y) {
+            const index=studio.room.items.findIndex(v=>v[2]===kind && (x===undefined || (v[0]===x && v[1]===y)))
             const item=child("studioUse_"+index)
             verify(index>=0 && item?.visible && item.enabled,"Interactive item "+kind)
             mouseClick(item)
@@ -5131,9 +5131,11 @@ TestCase {
         stations.close();tryCompare(stations,"visible",false)
         captureDisplay.active=false
         view.screen=captureDisplay
+        // The default garden also has a screen. Interact with the one we placed.
+        const hasScreen=()=>studio.room.items.some(v=>v[0]===2 && v[1]===3 && v[2]===7)
         verify(channel.officeAction(studio.office.host,{op:"place",room:0,item:[2,3,7,2,0]}))
-        tryVerify(()=>studio.room.items.some(v=>v[2]===7))
-        use(7)
+        tryVerify(hasScreen)
+        use(7,2,3)
         const picker=findChild(view,"screenPicker")
         tryCompare(picker,"opened",true)
         verify(!view.screen.active)
@@ -5146,15 +5148,16 @@ TestCase {
         mouseClick(child("studioStopShare"))
         tryCompare(captureDisplay,"active",false)
         verify(channel.officeAction(studio.office.host,{op:"erase",room:0,x:2,y:3}))
-        tryVerify(()=>!studio.room.items.some(v=>v[2]===7))
+        tryVerify(()=>!hasScreen())
         systemAppearance.reducedMotion=true
         verify(channel.officeAction(studio.office.host,{op:"place",room:0,item:[11,4,33,2,0]}))
-        tryVerify(()=>studio.room.items.some(v=>v[2]===33))
-        use(33)
+        tryVerify(()=>studio.room.items.some(v=>v[0]===11 && v[1]===4 && v[2]===33))
+        use(33,11,4)
         tryCompare(picker,"opened",true)
         compare(Math.abs(studio.me.x-11)+Math.abs(studio.me.y-4),1)
         verify(!view.screen.active)
         picker.close()
+        verify(channel.officeAction(studio.office.host,{op:"erase",room:0,x:11,y:4}))
     }
 
     function test_studioBaseGardenLimitsAndDemolition() {
@@ -7517,6 +7520,9 @@ TestCase {
         studio=activeOffice(0)
         compare(studio.me.x,14)
         compare(studio.me.y,4)
+        // The destination is known before the last step and camera pan are over.
+        const scene=visualChild(studio,"studioScene")
+        tryVerify(()=>!studio.doorWalk && !scene.arriving && scene.slideX===0 && scene.slideY===0)
     }
 
     function test_studioSharedFrameKeepsFinishWhenCyclingPictures() {
@@ -11029,15 +11035,22 @@ TestCase {
         const vacancy=()=>visualChild(host.contentItem,"arcadeSlot_2")
         tryVerify(()=>!!vacancy()?.enabled)
         const side=host.game.sides[2]
-        verify(fixtures.pressAccessible(vacancy()))
-        tryVerify(()=>guest.game.sides[2]!==side)
-        for(const pane of [host,guest]) {
-            const flag=visualChild(pane.contentItem,"arcadeLobbyTeam_"+side)
-            compare(flag.label,Info.teamName(pane.game.id,side)+"  1/1")
+        function checkTeams(destination) {
+            for(const pane of [host,guest]) {
+                tryVerify(()=>pane.game.sides[2]===destination)
+                for(const team of [0,1]) {
+                    const size=destination===side ? 2 : team===side ? 1 : 3
+                    const label=Info.teamName(pane.game.id,team)+"  1/"+size
+                    tryVerify(()=>visualChild(pane.contentItem,"arcadeLobbyTeam_"+team)?.label===label,
+                              5000,"Both clients must display "+label)
+                }
+            }
         }
+        verify(fixtures.pressAccessible(vacancy()))
+        checkTeams(1-side)
         verify(!visualChild(guest.contentItem,"arcadeSlot_2"))
         verify(fixtures.pressAccessible(vacancy()))
-        tryVerify(()=>guest.game.sides[2]===side)
+        checkTeams(side)
     }
 
     function test_relayKeepsTeammatesInViewOnNarrowScreens() {
@@ -15500,9 +15513,11 @@ TestCase {
         const dialog = findChild(view, "requestInfoDialog")
         tryCompare(dialog, "opened", true)
         compare(dialog.entry.hostId, id)
-        mouseClick(findChild(dialog, "approveInspectedRequest"))
+        clickAfterLayout(findChild(dialog, "approveInspectedRequest"))
+        tryCompare(dialog,"visible",false)
         tryCompare(remoteChannel, "chatReady", true)
-        compare(owner.hostClients.length, 1)
+        compare(remoteChannel.chatHostId, id)
+        tryVerify(()=>owner.hostClients.length===1)
         compare(channel.hostClients.length, 0)
         verify(remoteChannel.openChat(channel.ownId, "localhost", channel.servicePort))
         tryVerify(function() { return channel.requests.some(function(r) { return r.hostId === channel.ownId }) })
@@ -16250,17 +16265,12 @@ TestCase {
         verify(fixtures.startHost()); verify(fixtures.startRemoteHost())
         verify(channel.setBlocked(remoteChannel.ownId, true))
         try {
-            view.selectedHost = channel.ownId
-            const menu = findChild(view, "channelInfoDialog")
-            menu.open(); tryCompare(menu, "opened", true)
-            mouseClick(findChild(menu,"roomAccess"))
-            const blocked = visualChild(menu.contentItem, "accessFilter_blocked")
-            verify(blocked !== null && blocked.visible, "Blocked devices must be reachable from the channel menu")
+            const info = openOwnChannelInfo()
             view.requestActivate(); tryCompare(view, "active", true)
-            view.update(); verify(waitForRendering(blocked))
-            mouseClick(blocked)
-            const info = findChild(view, "channelInfoDialog")
-            tryCompare(info, "opened", true)
+            clickAfterLayout(findChild(info,"roomAccess"))
+            tryCompare(info, "accessFilter", "all")
+            const blocked = visualChild(info.contentItem, "accessFilter_blocked")
+            clickAfterLayout(blocked)
             info.addresses = ["100.80.0.186:48764", "192.168.64.1:48764", "[fd6d:e9ed:ff65:3e44:104d:1e05:1885:d90d]:48764"]
             view.update(); verify(waitForRendering(info.contentItem))
             const unblock = visualChild(info.contentItem, "unblock_" + remoteChannel.ownId)
@@ -16273,9 +16283,10 @@ TestCase {
             if (imageDirectory.length > 0) verify(fixtures.saveWindow(view, imageDirectory + "/blocked-devices-" + data.tag + ".png"))
             mouseClick(unblock)
             compare(channel.blockedClients.length, 0)
-            tryVerify(()=>visualChild(menu.contentItem,"accessFilter_blocked")?.total===0)
-            info.close(); menu.open(); tryCompare(menu, "opened", true)
-            menu.close()
+            tryVerify(()=>visualChild(info.contentItem,"accessFilter_blocked")?.total===0)
+            info.close(); tryCompare(info, "visible", false)
+            info.open(); tryCompare(info, "opened", true)
+            info.close()
         } finally { channel.setBlocked(remoteChannel.ownId, false) }
     }
 
