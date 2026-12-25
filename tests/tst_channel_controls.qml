@@ -2419,6 +2419,17 @@ TestCase {
         launch()
         tryCompare(pick(guest,"board_echo").item,"opacity",1)
         shot(controllerView,"echo-arrival")
+        shot(view,"echo-first-move")
+        for(const pane of panes) {
+            compare(pick(pane,"echoMission").text,qsTranslate("EchoBoard","Bring three clues home"))
+            const mission=pick(pane,"echoBonus")
+            verify(mission.visible && !mission.truncated && mission.text.includes(Info.echoMission(pane.game.data.mission)),
+                   "Both players need to know their other objective before setting out")
+            verify(mission.contentWidth<=mission.width+1 && mission.contentHeight<=mission.height+1,
+                   "The second objective must fit beside the first")
+            compare(pick(pane,"echoNextAction").visible,pane===host,
+                    "Only the player able to visit the archive should be told to tap it")
+        }
         for(let step=0;step<40 && host.game.data.stage!=="puzzle";++step) {
             const seat=host.game.data.turn, before=panes[seat].game.round
             tryVerify(()=>panes.every(p=>pick(p,"turnRing_arcadeAvatar_"+seat)?.visible))
@@ -2429,6 +2440,9 @@ TestCase {
             tryVerify(()=>host.game.data.turn===guest.game.data.turn &&
                        host.game.data.rooms.length===guest.game.data.rooms.length)
             compare(host.game.data,guest.game.data)
+            if(step===0)for(const pane of panes)
+                verify(pick(pane,"echoMission").text.includes(Info.echoMission(pane.game.data.mission)),
+                       "Keep the mission and its progress visible after the opening move")
             if(host.game.data.stage==="field" && host.game.data.last.site>=0)
                 tryVerify(()=>panes.every(p=>pick(p,"echoVisitOutcome")?.visible),2000)
         }
