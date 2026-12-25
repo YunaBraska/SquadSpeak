@@ -836,7 +836,10 @@ acknowledgement. Two sequences of the same length may have different ink.
   and bots share movement speed and a five-tick firing cooldown. Bot
   difficulty changes reaction time and aim. A healthy bot can use its
   repair on a nearby injured teammate. A supporting pilot can escort a
-  friendly carrier. Last sightings expire once per team after five seconds.
+  friendly carrier. In escort one bot follows the marker while squadmates
+  cover the lane ahead and behind. If the lead pilot falls, the next bot
+  moves in. At a control point the squad defends inside the capture radius.
+  Last sightings expire once per team after five seconds.
 
 **Play again** lets the same creator open a new lobby with the last settings.
 A guest may opt in before or after this happens. Only a waiting invitation

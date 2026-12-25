@@ -909,14 +909,21 @@ bool Arcade::Neon::tick(Arcade& a) {
             if (p.energy && a.mode != "classic" && !(a.mode == "core" && holder >= 0) &&
                 (nearest > (bot.style==BotProfile::Bold ? 9 : 5) || !visible)) {
                 goal = objective;
-                // Hold different approaches inside the capture radius. The
-                // nearest free support slot moves in if a teammate falls.
+                // The first active bot goes to the marker. In escort the
+                // others cover the lane ahead and behind. At a control
+                // point they stay inside the capture radius.
                 if (a.mode=="control" || a.mode=="escort") {
                     int slot=0;
                     for(int j=0;j<i;++j)
                         if(a.bot(j) && a.sides[j]==a.sides[i] && pilots[j].lives) ++slot;
                     if(slot) {
-                        const QPointF wing=objective+(slot==3?QPointF(2,0):QPointF(0,slot==1?-2:2));
+                        // With up to four pilots per squad the three support
+                        // positions are rear guard, scout and reserve.
+                        QPointF wing = objective;
+                        if (a.mode == "escort")
+                            wing.rx() += slot == 1 ? -4 : slot == 2 ? 4 : -7;
+                        else
+                            wing += slot == 3 ? QPointF(2, 0) : QPointF(0, slot == 1 ? -2 : 2);
                         if(clear(objective,wing)) goal=wing;
                     }
                 }

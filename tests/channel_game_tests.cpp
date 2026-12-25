@@ -231,6 +231,37 @@ private slots:
         QCOMPARE(m.view()["data"].toObject()["to"].toInt(),21);
     }
 
+    void neonEscortKeepsScoutsAheadAndBehindTheConvoy() {
+        Arcade game;
+        game.game = "neon";
+        game.mode = "escort";
+        game.duration = 120;
+        QVERIFY(game.arrangeSeats(16, 4));
+        // A human watches their three bots advance down the open lane.
+        QVector<bool> bots(game.capacity, false);
+        for (int i : {4, 8, 12}) bots[i] = true;
+        game.launch(bots, 3);
+        int together = 0;
+        for (int tick = 0; tick < 200; ++tick) {
+            game.tick();
+            const auto view = game.view(0);
+            const auto marker = view["objective"].toArray();
+            const auto pilots = view["pilots"].toArray();
+            bool behind = false, ahead = false;
+            for (int i : {4, 8, 12}) {
+                const auto pilot = pilots.at(i).toArray();
+                if (std::abs(pilot[1].toDouble() - marker[1].toDouble()) > .8) continue;
+                const double dx = pilot[0].toDouble() - marker[0].toDouble();
+                behind |= dx < -2.8 && dx > -6;
+                ahead |= dx > 2.8 && dx < 6;
+            }
+            if (behind && ahead && marker[2].toInt() == 4) {
+                if (++together == 10) return;
+            } else together = 0;
+        }
+        QFAIL("No escort with both approaches covered for a second");
+    }
+
     void neonControlSquadCoversMoreThanTheCentre() {
         int spread=0,stacked=0;
         for(int seed=1;seed<=64;++seed) {

@@ -15083,6 +15083,7 @@ TestCase {
              {tag:"neon-short",game:"neon",narrow:true,width:393,height:611},
              {tag:"neon-control",game:"neon",mode:"control",narrow:true},
              {tag:"neon-sixteen",game:"neon",targetCapacity:16,narrow:true},
+             {tag:"neon-escort",game:"neon",mode:"escort",targetCapacity:16,narrow:true},
              ...["loops","territory","shed","baton","bounty","symbiosis"].map(mode=>({tag:"trail-"+mode,game:"trail",mode:mode,narrow:true})),
              {tag:"trail-sixteen",game:"trail",mode:"territory",narrow:true,fullArena:true},
              {tag:"islands-four-small",game:"islands",seats:4,narrow:true,small:true},
@@ -15477,7 +15478,10 @@ TestCase {
             if(data.game==="neon") {
                 const team=pane.players.filter(p=>p.team===pane.players[0].team).reduce((n,p)=>n+p.score,0)
                 const goal=pane.game.data.goal
-                if(data.targetCapacity===16)compare(goal,64)
+                if(data.mode==="escort") {
+                    compare(pane.game.teams,4)
+                    compare(goal,20)
+                } else if(data.targetCapacity===16)compare(goal,64)
                 if(data.mode==="control")compare(goal,12)
                 verify(progress.text.includes(team+"/"+goal),progress.text)
             } else if(data.game==="islands")
