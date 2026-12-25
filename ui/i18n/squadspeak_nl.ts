@@ -4547,6 +4547,10 @@
             <translation>Beweeg, richt en tik om een tegenstander te markeren</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Je eerste schot beëindigt je bescherming</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Verzamel energie en genees bondgenoten</translation>
         </message>

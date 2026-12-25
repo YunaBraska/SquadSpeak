@@ -4547,6 +4547,10 @@
             <translation>იმოძრავე, დაუმიზნე და მეტოქის მოსანიშნად შეეხე</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>პირველი გასროლისას დაცვას კარგავ</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>ენერგია შეაგროვე და მოკავშირეები განკურნე</translation>
         </message>

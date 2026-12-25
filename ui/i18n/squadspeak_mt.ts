@@ -4547,6 +4547,10 @@
             <translation>Iċċaqlaq, immira u tektek biex timmarka avversarju</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>L-ewwel tir tiegħek itemm il-protezzjoni</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Iġbor l-enerġija u fejjaq lill-alleati</translation>
         </message>

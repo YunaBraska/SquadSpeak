@@ -4547,6 +4547,10 @@
             <translation>Færðu þig, miðaðu og pikkaðu til að merkja andstæðing</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Verndin hverfur við fyrsta skot</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Safnaðu orku og læknaðu bandamenn</translation>
         </message>

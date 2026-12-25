@@ -4547,6 +4547,10 @@
             <translation>Kreći se, ciljaj i dodirni da označiš protivnika</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Prvim hicem gubiš zaštitu</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Skupljaj energiju i liječi saveznike</translation>
         </message>

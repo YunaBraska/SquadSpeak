@@ -4547,6 +4547,10 @@
             <translation>Lëviz, syno dhe prek për të shënuar kundërshtarin</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Mbrojtja mbaron kur qëllon për herë të parë</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Mblidh energji dhe shëro aleatët</translation>
         </message>

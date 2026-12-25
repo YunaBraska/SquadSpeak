@@ -4547,6 +4547,10 @@
             <translation>Premikaj se, meri in tapni za oznako nasprotnika</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>S prvim strelom izgubiš zaščito</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Zbiraj energijo in zdravi zaveznike</translation>
         </message>

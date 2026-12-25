@@ -4547,6 +4547,10 @@
             <translation>Շարժվիր, նշան բռնիր և հպվիր՝ հակառակորդին նշելու համար</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Առաջին կրակոցով կորցնում ես պաշտպանությունը</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Հավաքիր էներգիա և բուժիր դաշնակիցներին</translation>
         </message>

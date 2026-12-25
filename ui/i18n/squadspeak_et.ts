@@ -4547,6 +4547,10 @@
             <translation>Liigu, sihi ja puuduta vastase märkimiseks</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Esimene lask lõpetab kaitse</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Kogu energiat ja ravi liitlasi</translation>
         </message>

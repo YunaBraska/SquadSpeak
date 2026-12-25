@@ -4547,6 +4547,10 @@
             <translation>चलो, निशाना लगाओ और विरोधी को चिह्नित करने के लिए टैप करो</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>पहली गोली चलाते ही सुरक्षा खत्म हो जाती है</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>ऊर्जा बटोरो और साथियों को ठीक करो</translation>
         </message>

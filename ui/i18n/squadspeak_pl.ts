@@ -4547,6 +4547,10 @@
             <translation>Ruszaj się, celuj i dotknij, by oznaczyć rywala</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Pierwszy strzał wyłącza ochronę</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Zbieraj energię i lecz sojuszników</translation>
         </message>

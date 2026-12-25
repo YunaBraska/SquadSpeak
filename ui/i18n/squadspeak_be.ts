@@ -4547,6 +4547,10 @@
             <translation>Рухайся, цэлься і націскай, каб пазначыць ворага</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Першы стрэл здымае абарону</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Збірай энергію і лячы саюзнікаў</translation>
         </message>

@@ -4547,6 +4547,10 @@
             <translation>Beveg deg, sikt og trykk for å merke en motstander</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Det første skuddet ditt avslutter beskyttelsen</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Samle energi og helbred allierte</translation>
         </message>

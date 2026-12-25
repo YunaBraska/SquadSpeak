@@ -4547,6 +4547,10 @@
             <translation>تحرك وصوّب والمس لتمييز الخصم</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>تنتهي حمايتك عند إطلاق أول طلقة</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>اجمع الطاقة واشفِ حلفاءك</translation>
         </message>

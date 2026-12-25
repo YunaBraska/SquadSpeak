@@ -4547,6 +4547,10 @@
             <translation>Muoviti, mira e tocca per marcare un avversario</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Il tuo primo colpo annulla la protezione</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Raccogli energia e cura gli alleati</translation>
         </message>

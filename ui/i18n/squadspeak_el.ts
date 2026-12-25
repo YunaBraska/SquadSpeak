@@ -4547,6 +4547,10 @@
             <translation>Κινήσου, στόχευσε και πάτησε για να σημαδέψεις αντίπαλο</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Η πρώτη σου βολή τερματίζει την προστασία</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Μάζεψε ενέργεια και θεράπευσε συμμάχους</translation>
         </message>

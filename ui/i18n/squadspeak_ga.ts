@@ -4547,6 +4547,10 @@
             <translation>Bog, dírigh agus tapáil chun céile comhraic a mharcáil</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Cuireann an chéad urchar deireadh le do chosaint</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Bailigh fuinneamh agus leigheas comhghuaillithe</translation>
         </message>

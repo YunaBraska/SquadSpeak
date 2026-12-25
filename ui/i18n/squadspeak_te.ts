@@ -4547,6 +4547,10 @@
             <translation>కదులు, గురిపెట్టి ప్రత్యర్థిని గుర్తించడానికి తాకు</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>మొదటి షాట్‌తో మీ రక్షణ ముగుస్తుంది</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>శక్తిని సేకరించి మిత్రులను స్వస్థపరచు</translation>
         </message>

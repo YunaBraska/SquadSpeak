@@ -4547,6 +4547,10 @@
             <translation>Beweeg dech, viséier a tippt op de Géigner fir en ze markéieren</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Däin éischte Schoss beendegt de Schutz</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Sammel Energie an heel deng Alliéierter</translation>
         </message>

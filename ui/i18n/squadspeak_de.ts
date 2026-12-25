@@ -4547,6 +4547,10 @@
             <translation>Bewege dich, ziele und tippe zum Markieren</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Dein erster Schuss beendet den Schutz</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Sammle Energie und heile dein Team</translation>
         </message>

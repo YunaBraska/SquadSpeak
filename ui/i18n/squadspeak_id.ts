@@ -4547,6 +4547,10 @@
             <translation>Bergerak, bidik, lalu ketuk untuk menandai lawan</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Tembakan pertamamu mengakhiri perlindungan</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Kumpulkan energi dan pulihkan rekan</translation>
         </message>

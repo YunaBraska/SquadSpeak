@@ -4547,6 +4547,10 @@
             <translation>Pohybuj se, miř a klepnutím označ soupeře</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>První výstřel ukončí ochranu</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Sbírej energii a léč spojence</translation>
         </message>

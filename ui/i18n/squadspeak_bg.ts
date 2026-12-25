@@ -4547,6 +4547,10 @@
             <translation>Движи се, прицели се и натисни, за да маркираш враг</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Първият ти изстрел прекратява защитата</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Събирай енергия и лекувай съюзници</translation>
         </message>

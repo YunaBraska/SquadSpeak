@@ -4547,6 +4547,10 @@
             <translation>Hareket et, nişan al ve rakibi işaretlemek için dokun</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>İlk atışın korumayı kaldırır</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Enerji topla ve müttefikleri iyileştir</translation>
         </message>

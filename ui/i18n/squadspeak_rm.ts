@@ -4547,6 +4547,10 @@
             <translation>Ta mova, mira e tutga per marcar il cunterpart</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Cun l’emprim culp perds ti la protecziun</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Rimna energia e guarescha alliads</translation>
         </message>

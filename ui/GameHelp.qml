@@ -22,7 +22,7 @@ PanelDialog {
     padding: 14
     modal: true
     focus: true
-    readonly property bool variantInTitle: gameId==="trail" || variant==="radio"
+    readonly property bool variantInTitle: gameId==="neon" || gameId==="trail" || variant==="radio"
     title: variantInTitle && variant && variant!=="classic" ?
            Info.title(gameId)+" · "+Info.variantName(variant,gameId) : Info.title(gameId)
     header: RowLayout {
@@ -115,6 +115,7 @@ PanelDialog {
         case "neon": return [
             ["◎", qsTr("Move, aim and tap to tag")],
             ["ϟ  +", qsTr("Collect energy and heal allies")],
+            ["2 s", Info.neonProtection()],
             [Info.clock(duration), qsTr("Last team standing or most points among survivors")]]
         case "relic": return [
             ["↔", qsTr("Extra steps and element changes cost mana")],
@@ -166,8 +167,7 @@ PanelDialog {
                     visible: !!help.variant && !help.variantInTitle
                     Layout.fillWidth: true; color:Theme.text; font.bold:true; font.pixelSize:Theme.fontSize(18)
                     horizontalAlignment:Text.AlignHCenter
-                    text: Info.variantName(help.variant,help.gameId)+"\n"+(({core:"◆ + 3.5 s → ★", escort:"◆ → ⚑  +3 ★", control:"◎  3 s → ★   ↻ 18 s",
-                            rescue:"♥ → ★    ♥ + ♟ → ★★", hints:"A + A → ×     B → ✓     × → ⇄",
+                    text: Info.variantName(help.variant,help.gameId)+"\n"+(({hints:"A + A → ×     B → ✓     × → ⇄",
                             relay:"✎ → ? → ✎ → ?",
                             flip:"✎ 1 ⇄ ✎ 2"})[help.variant] || "")
                 }
@@ -192,12 +192,20 @@ PanelDialog {
                             color: rule.goal ? Theme.accent : "transparent"
                             Text {
                                 id: mark
+                                anchors.horizontalCenterOffset: shield.visible ? 10 : 0
                                 objectName: "gameRuleMark_"+rule.number
                                 anchors.centerIn: parent
                                 text: rule.modelData[0]==="chest" ? "" : rule.modelData[0]
                                 font.bold: true
                                 color: rule.goal ? Theme.accentText : help.gameId==="convoy" && rule.number===3 ? (Theme.dark ? "#ffc879" : "#a25800") : Theme.accent
                                 font.pixelSize: Theme.fontSize(14)
+                            }
+                            Glyph {
+                                id: shield
+                                visible: help.gameId==="neon" && rule.number===2
+                                symbol: "shield"; color: Theme.accent
+                                anchors.left: parent.left; anchors.leftMargin: 5
+                                anchors.verticalCenter: parent.verticalCenter
                             }
                             ArcadeToken {
                                 anchors.centerIn: parent; width: 30; height: width

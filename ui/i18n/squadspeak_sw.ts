@@ -4547,6 +4547,10 @@
             <translation>Sogea, lenga na gusa kumtia alama mpinzani</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Ulinzi wako huisha unapofyatua risasi ya kwanza</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Kusanya nguvu na uponye washirika</translation>
         </message>

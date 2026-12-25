@@ -4547,6 +4547,10 @@
             <translation>Қозғал, көзде және қарсыласты белгілеу үшін түрт</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Алғаш оқ атқанда қорғанысың жойылады</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Қуат жинап, одақтастарды емде</translation>
         </message>

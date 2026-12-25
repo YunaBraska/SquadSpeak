@@ -4547,6 +4547,10 @@
             <translation>Mozogj, célozz és koppints az ellenfél megjelöléséhez</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Az első lövésed megszünteti a védelmet</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Gyűjts energiát és gyógyíts szövetségeseket</translation>
         </message>

@@ -254,18 +254,57 @@ ColumnLayout {
                     }
                     break
                 }
-                case "neon":
-                    box(0,0,340,120,"#18132e")
-                    for(let x=-100;x<510;x+=38)line([170+(x-170)*.1,50,x,120],"#3b306a",1)
-                    for(let y of [56,66,82,109])line([0,y,340,y],"#3b306a",1)
-                    for(let x of [58,170,282]) {
-                        dot(x,60,35,"#3d3365"); dot(x,60,32,ink)
+                case "neon": {
+                    // Reuse the radar symbols. The left marker identifies the mission,
+                    // the right column separates a normal point from the extra award.
+                    const mode=variant||"classic", classic=mode==="classic", rescue=mode==="rescue"
+                    const cyan="#76ecff", violet="#a792ff"
+                    box(0,0,340,120,"#11122d")
+                    Scenery.glow(c,69,55,120,87,"#6e54fc",.53)
+                    for(let i=0;i<12;i++){
+                        const y=25+(i*31)%45
+                        box(i*10,y,9,83-y,ink)
+                        line([10*i,y,i*10+8,y],violet,1)
+                        for(let j=y+5;j<79;j+=9)box(i*10+2,j,2,3,"#5576b5")
                     }
-                    line([64,40,47,63,66,60,53,80],gold,6)
-                    dot(170,60,20,coral); dot(170,60,17,ink); dot(170,60,6,coral)
-                    for(let i=0;i<4;i++){c.save();c.translate(170,60);c.rotate(i*Math.PI/2);line([0,13,0,26],paper,3);c.restore()}
-                    line([267,60,297,60],mint,9);line([282,45,282,75],mint,9)
+                    for(let x=-100;x<510;x+=56)line([63,79,x,120],"#423a80",1)
+                    for(let y of [83,90,103])line([0,y,340,y],"#423a80",1)
+                    c.save();c.translate(62,90);c.scale(1,.24)
+                    dot(0,0,48,cyan);dot(0,0,45,ink);dot(0,0,32,violet);dot(0,0,30,ink)
+                    c.restore()
+                    Scenery.glow(c,62,54,49,56,cyan,.41)
+                    dot(62,51,34,cyan);dot(62,51,32,ink)
+                    Info.mark(c,classic?"fire":mode,62,51,46,classic||rescue?coral:cyan)
+                    const y=mode==="core"?60:33
+                    function award(y,points) {
+                        arrow(207,y,237,mint)
+                        badge(272,y,50,"+"+points,gold)
+                        Info.mark(c,"bounty",308,y,21,gold)
+                    }
+                    if(classic||rescue) {
+                        Info.mark(c,classic?"impact":"rescue",158,y,31,mint)
+                        if(classic) {
+                            Info.mark(c,"rescue",158,86,31,coral)
+                            line([140,102,175,69],coral,3)
+                        } else {
+                            Info.mark(c,"rescue",136,86,28,mint)
+                            line([158,86,168,86],paper,3);line([163,81,163,91],paper,3)
+                            dot(186,78,6,paper);line([178,94,180,88,192,88,194,94],paper,4)
+                        }
+                        award(86,2)
+                    } else {
+                        badge(158,y,78,Info.neonSeconds(Info.neonHoldTicks(mode)),paper)
+                        if(mode==="escort") {
+                            Info.mark(c,"baton",158,86,31,cyan)
+                            award(86,3)
+                        } else if(mode==="control") {
+                            Info.mark(c,"clockwise",158,86,29,cyan)
+                            badge(222,86,65,"18 s",paper)
+                        }
+                    }
+                    award(y,1)
                     break
+                }
                 case "draw": case "word":
                     box(18,15,144,90,paper)
                     if(game==="draw") {

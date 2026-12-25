@@ -4547,6 +4547,10 @@
             <translation>Di chuyển, ngắm rồi chạm để đánh dấu đối thủ</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Phát bắn đầu tiên sẽ kết thúc bảo vệ</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Thu năng lượng và chữa lành đồng đội</translation>
         </message>

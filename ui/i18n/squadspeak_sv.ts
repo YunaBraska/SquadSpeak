@@ -4547,6 +4547,10 @@
             <translation>Rör dig, sikta och tryck för att markera en motståndare</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Ditt första skott bryter skyddet</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Samla energi och läk allierade</translation>
         </message>

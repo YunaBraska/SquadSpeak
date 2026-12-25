@@ -4547,6 +4547,10 @@
             <translation>Kusties, tēmē un pieskaries, lai atzīmētu pretinieku</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Ar pirmo šāvienu tu zaudē aizsardzību</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Vāc enerģiju un dziedē sabiedrotos</translation>
         </message>

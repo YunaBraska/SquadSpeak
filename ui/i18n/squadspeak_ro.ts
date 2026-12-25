@@ -4547,6 +4547,10 @@
             <translation>Mișcă-te, țintește și atinge pentru a marca adversarul</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Primul foc de armă îți anulează protecția</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Adună energie și vindecă aliații</translation>
         </message>

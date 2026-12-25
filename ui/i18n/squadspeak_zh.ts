@@ -4547,6 +4547,10 @@
             <translation>移动、瞄准并点击标记对手</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>首次开火后保护结束</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>收集能量并治疗队友</translation>
         </message>

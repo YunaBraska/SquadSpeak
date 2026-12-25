@@ -4547,6 +4547,10 @@
             <translation>Judėk, taikykis ir bakstelėk, kad pažymėtum priešininką</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Pirmas tavo šūvis panaikina apsaugą</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Rink energiją ir gydyk sąjungininkus</translation>
         </message>

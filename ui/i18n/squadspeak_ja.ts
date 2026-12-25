@@ -4547,6 +4547,10 @@
             <translation>移動して狙い、タップして敵に印を付ける</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>最初の射撃で保護が解除されます</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>エネルギーを集め味方を回復</translation>
         </message>

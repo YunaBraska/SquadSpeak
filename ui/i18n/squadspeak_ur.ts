@@ -4547,6 +4547,10 @@
             <translation>چلو، نشانہ لگاؤ اور حریف کو نشان زد کرنے کے لیے ٹیپ کرو</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>پہلی گولی چلاتے ہی آپ کا تحفظ ختم ہو جاتا ہے</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>توانائی جمع کرو اور ساتھیوں کو شفا دو</translation>
         </message>

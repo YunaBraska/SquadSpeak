@@ -4547,6 +4547,10 @@
             <translation>Motsa, yi nufi, ka taɓa don yi wa abokin gaba alama</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Harbinka na farko zai kawo ƙarshen kariyarka</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Tattara kuzari ka warkar da abokan haɗin kai</translation>
         </message>

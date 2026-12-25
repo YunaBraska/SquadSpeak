@@ -4547,6 +4547,10 @@
             <translation>Liiku, tähtää ja merkitse vastustaja napauttamalla</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Ensimmäinen laukaus poistaa suojan</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Kerää energiaa ja paranna liittolaisia</translation>
         </message>

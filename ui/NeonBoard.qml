@@ -210,11 +210,30 @@ ArcadeBoard {
         height: width+root.objectiveHeight; padding: 0
         Accessible.name: checked ? qsTranslate("GamePane","Fit to screen") : qsTranslate("GamePane","Zoom in")
         background: null
+        Accessible.description: mission.visible ? Info.variantName(root.game.mode,"neon")+" · "+mission.text : ""
         readonly property real radius: width/2
         readonly property real span: checked ? root.d.map?.length || 1 : 24
         readonly property real unit: width/span
         readonly property real leftCell: checked ? 0 : (root.eye[0]||0)-span/2
         readonly property real topCell: checked ? 0 : (root.eye[1]||0)-span/2
+        Text {
+            id: mission
+            objectName: "neonMissionStatus"
+            visible: root.objective.length>0
+            x: 21; y: radar.width; width: radar.width-x-2; height: 22; z: 1
+            color: "#ecfbff"; font.pixelSize: 14; font.bold: true
+            verticalAlignment: Text.AlignVCenter
+            minimumPixelSize: 9; fontSizeMode: Text.Fit
+            readonly property int hold: Info.neonHoldTicks(root.game.mode)
+            text: {
+                if(!visible)return ""
+                const [, ,owner,ticks]=root.objective
+                if(root.game.mode==="rescue")
+                    return root.pilots.some((p,i)=>root.ally(i) && p[4]===0) ? "+2" : "+1"
+                const sign=owner<0 ? "" : root.ally(owner) ? "✓ " : "! "
+                return sign+Info.neonSeconds(ticks<0 ? -ticks : hold-ticks)
+            }
+        }
         function refresh() {
             if (!motion.exposed) return
             maze.requestPaint()
@@ -322,10 +341,9 @@ ArcadeBoard {
                         c.restore()
                     }
                     c.fillStyle="#de061126";c.fillRect(0,m,m,25)
-                    c.fillStyle=team;c.font="bold 14px sans-serif"
                     Info.mark(c,root.game.mode,12,m+12,16,team)
-                    c.fillText(markGoal[2]===root.seat?"✓":"★ "+(root.game.players[root.seat]?.score||0),24,m+17)
-                    c.fillRect(0,m+22,m*Math.max(0,markGoal[3])/(root.game.mode==="core"?35:30),3)
+                    c.fillStyle=team
+                    if(markGoal[3]>0)c.fillRect(0,m+22,m*markGoal[3]/mission.hold,3)
                 }
                 for(let i=0;i<blips.length;++i) {
                     const mark=blips[i]
@@ -1007,6 +1025,8 @@ ArcadeBoard {
                 }
                 SceneCanvas {
                     objectName:"neonSpawnGuard"
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: Info.neonProtection()
                     visible:root.wards.includes(root.viewer)
                     width:22;height:24;y:3
                     onVisibleChanged:if(visible)requestPaint()
@@ -1200,7 +1220,8 @@ ArcadeBoard {
             remaining:(root.me[6]||0)/5
             implicitWidth:58;implicitHeight:58
             Accessible.name:qsTranslate("ArcadePane","Pulses")
-            Accessible.description:boost.visible ? qsTranslate("ArcadePane","Damage")+" "+boost.text : ""
+            Accessible.description:[root.wards.includes(root.seat) ? Info.neonProtection() : "",
+                                    boost.visible ? qsTranslate("ArcadePane","Damage")+" "+boost.text : ""].filter(Boolean).join(" · ")
             Text {
                 id:boost; objectName:"neonDamagePickup"
                 anchors.right:parent.right; anchors.bottom:parent.top; anchors.bottomMargin:4

@@ -4547,6 +4547,10 @@
             <translation>Движи се, нишани и допри за да означиш противник</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Со првиот истрел ја губиш заштитата</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Собирај енергија и лекувај сојузници</translation>
         </message>

@@ -4547,6 +4547,10 @@
             <translation>Mou-te, apunta i toca per marcar rivals</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>El primer tret posa fi a la protecció</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Recull energia i guareix aliats</translation>
         </message>

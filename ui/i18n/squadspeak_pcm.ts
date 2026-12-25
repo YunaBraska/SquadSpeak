@@ -4547,6 +4547,10 @@
             <translation>Move, aim and tap to mark opponent</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>Your protection go end as you shoot the first time</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>Collect energy and heal your teammates</translation>
         </message>

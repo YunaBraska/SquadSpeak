@@ -2027,6 +2027,38 @@ private slots:
         QCOMPARE(game.scores[0], 1);
     }
 
+    void neonRescueScoresAnExtraPointForRevivingAnAlly() {
+        Arcade game;
+        game.game = "neon";
+        game.mode = "rescue";
+        game.duration = 180;
+        QVERIFY(game.arrangeSeats(16, 4));
+        game.launch(16, 42);
+        for (int seat = 0; seat < game.capacity; ++seat) game.substitutes.insert(seat, QString{});
+        auto previous = game.view(0)["pilots"].toArray();
+        while (!game.finished && game.clock < game.duration * 10) {
+            const auto before = game.scores;
+            game.tick();
+            const auto pilots = game.view(0)["pilots"].toArray();
+            for (int seat = 0; seat < game.capacity; ++seat) {
+                if (game.scores[seat] - before[seat] != 2) continue;
+                const auto team = game.view(seat);
+                for (int ally = 0; ally < game.capacity; ++ally) {
+                    if (game.sides[ally] != game.sides[seat] || previous.at(ally).toArray()[4].toInt()) continue;
+                    if (pilots.at(ally).toArray()[4].toInt() != 1) continue;
+                    QVERIFY(team["wards"].toArray().contains(ally));
+                    game.substitutes.remove(ally);
+                    QVERIFY(game.act(ally, {{"op","pulse"},{"angle",0.}}));
+                    QVERIFY(!game.view(seat)["wards"].toArray().contains(ally));
+                    return;
+                }
+                QFAIL("Two rescue points require a revived teammate");
+            }
+            previous = pilots;
+        }
+        QFAIL("The squad did not rescue a teammate");
+    }
+
     void neonEscortScoresForTravelAndArrival() {
         Arcade game;
         game.game = "neon";

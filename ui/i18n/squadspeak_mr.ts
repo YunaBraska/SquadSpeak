@@ -4547,6 +4547,10 @@
             <translation>चला, निशाणा साधा आणि प्रतिस्पर्धी चिन्हांकित करण्यासाठी टॅप करा</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>पहिली गोळी झाडताच संरक्षण संपते</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>ऊर्जा गोळा करा आणि मित्रांना बरे करा</translation>
         </message>

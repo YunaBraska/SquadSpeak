@@ -4547,6 +4547,10 @@
             <translation>চলো, নিশানা করো আর প্রতিপক্ষকে চিহ্নিত করতে ট্যাপ করো</translation>
         </message>
         <message>
+            <source>Your first shot ends protection</source>
+            <translation>প্রথম গুলি করলেই সুরক্ষা শেষ</translation>
+        </message>
+        <message>
             <source>Collect energy and heal allies</source>
             <translation>শক্তি জড়ো করো আর মিত্রদের সারিয়ে তোলো</translation>
         </message>

@@ -11610,10 +11610,13 @@ TestCase {
                 shot(controllerView,"neon-respawn")
                 tryVerify(()=>host.game.data.wards?.includes(1),900)
                 verify(guard.visible)
-                clickAfterLayout(visualChild(guest.contentItem,"neonFire"))
+                const fire=visualChild(guest.contentItem,"neonFire")
+                verify(fire.Accessible.description.includes(Info.neonProtection()))
+                clickAfterLayout(fire)
                 tryVerify(()=>rival()[11]===1 && me()[3]===2,900)
                 verify(!host.game.data.wards?.includes(1),"A hit cannot come from a protected shooter")
                 verify(!guard.visible,"The first accepted shot ends the guest's protection")
+                verify(!fire.Accessible.description.includes(Info.neonProtection()))
                 shot(controllerView,"neon-return-fire")
                 shot(view,"neon-return-hit")
                 tryVerify(()=>!hostControl("neonContactLoss_1"),1600)
@@ -14487,6 +14490,58 @@ TestCase {
         tryVerify(()=>pilot()[11]===2,1200,"The first tap after the game reports ready must fire")
     }
 
+    function test_neonGuideShowsTheCurrentMissionAndProtection_data() {
+        return ["classic","core","control","escort","rescue"].map(tag=>({tag}))
+    }
+    function test_neonGuideShowsTheCurrentMissionAndProtection(row) {
+        verify(session.setLanguage("de"))
+        if(!view.touchControls)resizeGameWindow(320,600)
+        const host=startNeonDuel(row.tag)
+        const guide=findChild(host,"gameInformation")
+        clickAfterLayout(visualChild(host.contentItem,"gameInfo"))
+        tryCompare(guide,"opened",true)
+        const help=visualChild(guide.contentItem,"gameExample_neon")
+        verify(help?.visible)
+        tryVerify(()=>{
+            const p=help.mapToItem(view.contentItem,help.width*.5,help.height*.1)
+            const c=contentPixels()(p.x,p.y)
+            return c.b-c.r>.05
+        },1600,"The mission example is visible")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/guide-neon-"+row.tag+".png"))
+        if(row.tag!=="classic")verify(guide.title.includes(Info.variantName(row.tag,"neon")))
+        const rule=visualChild(guide.contentItem,"gameRule_2")
+        verify(rule?.visible && rule.text.includes("Schuss"),"Explain the first shot instead of showing an unexplained shield")
+        compare(visualChild(guide.contentItem,"gameRuleMark_2").text,"2 s")
+        const scroll=findChild(guide,"gameHelpScroll").contentItem
+        verify(scroll.contentWidth<=scroll.width+1)
+        verify(!rule.truncated)
+        clickAfterLayout(findChild(guide,"gameHelpClose"))
+        tryCompare(guide,"opened",false)
+        compare(host.game.data.pilots[0][11],0,"Reading the rules cannot fire a shot")
+    }
+
+    function test_neonControlMeterCountsDownToTheFirstPoint() {
+        resizeGameWindow(390,760)
+        const host=startNeonDuel("control")
+        const pad=visualChild(host.contentItem,"neonMovePad")
+        const status=visualChild(host.contentItem,"neonMissionStatus")
+        verify(status?.visible && status.text.includes("3 s"))
+        verify(waitForFrame(pad))
+        const touch=touchEvent(pad), x=pad.width/2
+        touch.press(0,pad,x,4).commit()
+        try {
+            tryVerify(()=>host.game.data.objective[2]===0,6500)
+        } finally { touch.release(0,pad,x,4).commit() }
+        tryVerify(()=>status.text.includes("2 s"),2000)
+        verify(!status.truncated)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/neon-hold.png"))
+        tryVerify(()=>status.text.includes("1 s"),1700)
+        compare(host.game.players[0].score,0)
+        tryVerify(()=>host.game.players[0].score===1,1800)
+        tryVerify(()=>remoteChannel.currentGame.players[0].score===1)
+        compare(host.game.data.pilots[0][11],0)
+    }
+
     function test_neonObjectiveStripOpensMapWithoutFiring() {
         resizeGameWindow(390,760)
         const host=startNeonDuel("control")
@@ -15157,7 +15212,7 @@ TestCase {
             }
             const help=findChild(pane,"gameInformation")
             tryCompare(help,"opened",true)
-            const variant=(data.game==="trail" || pane.game.mode==="radio") && pane.game.mode && pane.game.mode!=="classic" ?
+            const variant=(["trail","neon"].includes(data.game) || pane.game.mode==="radio") && pane.game.mode && pane.game.mode!=="classic" ?
                              " · "+Info.variantName(pane.game.mode,data.game) : ""
             compare(help.title,title+variant)
             verify(waitForPolish(view))
@@ -15187,7 +15242,7 @@ TestCase {
                 }
             }
             if (presets) {
-                const index=["word","draw"].includes(data.game) || help.variant==="baton" ? 1 : 2
+                const index=["word","draw"].includes(data.game) || help.variant==="baton" ? 1 : data.game==="neon" ? 3 : 2
                 const stamp=visualChild(picture.parent,"gameRuleMark_"+index)
                 compare(stamp.text,Math.floor(selected/60)+":"+String(selected%60).padStart(2,"0"))
             }
