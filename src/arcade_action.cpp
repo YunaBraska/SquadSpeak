@@ -769,6 +769,8 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     if (op != "pulse" || me.reload || !me.energy) return false;
     double angle = in.value("angle").toDouble(10);
     if (std::abs(angle) > 7) return false;
+    // Committing a shot ends spawn protection even if the ray misses.
+    me.invul = 0;
     me.angle = angle;
     --me.energy;
     ++me.shots;
@@ -805,6 +807,12 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     }
     if (!v.hp) {
         --v.lives;
+        // A new life starts with fresh input, including a later squad revival.
+        v.move = {};
+        v.moveUntil = 0;
+        v.reload = 0;
+        v.aimTarget = -1;
+        v.reaction = 0;
         // A past sighting must never outlive the pilot it belonged to.
         for (auto& row : radar) row[victim] = {};
         if (a.mode == "classic") ++a.scores[s];
@@ -836,11 +844,6 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
             }
             v.p = spawns[pad];
             v.angle = spawnAngle(v.p);
-            v.move = {};
-            v.moveUntil = 0;
-            v.reload = 0;
-            v.aimTarget = -1;
-            v.reaction = 0;
         } else
             radar[a.sides[s]][victim] = {v.p, a.clock, true};
     }
@@ -948,7 +951,7 @@ bool Arcade::Neon::tick(Arcade& a) {
             // the bot's own view starts its reaction.
             // Reacquire after respawning or seeing a hit. Stacked volleys from several
             // bots otherwise erase a pilot before they can move or ask for repair.
-            const bool aiming = !p.invul && visible && !pilots[target].flash && nearest < neonRange &&
+            const bool aiming = visible && !pilots[target].flash && nearest < neonRange &&
                 std::abs(delta(direction(goal - p.p) - p.angle)) <= neonHalfFov;
             const double preciseRange = neonTargetRadius / std::tan(neonMinAngle);
             if (!aiming || target != p.aimTarget) {

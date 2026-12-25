@@ -504,6 +504,9 @@ both a line of sight to the target and a clear path along the aim ray.
 Respawning clears the old sighting before any view can reveal the new
 position. The optional `wards` list names only visible pilots under temporary
 spawn protection. A shield in the HUD marks the viewer's own protection.
+For people and bots, protection ends after 20 ticks (two seconds) or when
+the host accepts their first shot, even on a miss. Movement, aiming and
+rejected shots leave the protection intact. A revived pilot must aim again.
 The reticle confirms your own hits. When a visible opponent loses a life,
 hearts briefly show the remaining lives at the last place you saw that
 pilot. A teammate can cause that loss. The cue never follows a hidden respawn.

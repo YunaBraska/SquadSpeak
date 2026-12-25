@@ -11504,8 +11504,15 @@ TestCase {
                 verify(loss.mapToItem(sight,0,loss.height).y<0,"Keep the reticle free")
                 shot(view,"neon-contact-loss")
                 shot(controllerView,"neon-respawn")
+                tryVerify(()=>host.game.data.wards?.includes(1),900)
+                verify(guard.visible)
+                clickAfterLayout(visualChild(guest.contentItem,"neonFire"))
+                tryVerify(()=>rival()[11]===1 && me()[3]===2,900)
+                verify(!host.game.data.wards?.includes(1),"A hit cannot come from a protected shooter")
+                verify(!guard.visible,"The first accepted shot ends the guest's protection")
+                shot(controllerView,"neon-return-fire")
+                shot(view,"neon-return-hit")
                 tryVerify(()=>!hostControl("neonContactLoss_1"),1600)
-                tryVerify(()=>!guard.visible,3500)
             }
         }
         tryVerify(()=>host.game.phase==="finished" && guest.game.phase==="finished")
