@@ -24138,6 +24138,57 @@ TestCase {
         verify(channel.manageRoom(channel.ownId,"revoke"))
     }
 
+    function test_firstRoomInviteNeedsApprovalAndLeavesBothOfficesUsable_data() {
+        return [{tag:"phone",width:320},{tag:"desktop",width:1190}]
+    }
+    function test_firstRoomInviteNeedsApprovalAndLeavesBothOfficesUsable(row) {
+        verify(session.setLanguage("de"))
+        for(const window of [view,controllerView]) {
+            if(!view.touchControls) { window.width=row.width; window.height=720 }
+        }
+        verify(fixtures.startHost() && fixtures.startRemoteHost())
+        verify(channel.decide(remoteChannel.ownId,false))
+        verify(channel.initialize() && remoteChannel.initialize())
+        const here=win=>visualChild(win.contentItem,"studio")?.office.host
+        tryVerify(()=>view.atHome && here(view)===channel.ownId)
+        const ownerMenu=openOfficeMenu(view)
+        clickAfterLayout(findChild(ownerMenu,"studioRoomInfo"))
+        const info=findChild(view,"channelInfoDialog")
+        tryCompare(info,"opened",true)
+        const copy=findChild(info,"copyRoomLink")
+        tryVerify(()=>copy.visible && copy.enabled)
+        clickAfterLayout(copy)
+        tryVerify(()=>!!channel.roomManagement(channel.ownId).token && fixtures.clipboardText().endsWith("."+channel.roomManagement(channel.ownId).token))
+        info.close()
+        tryCompare(info,"opened",false)
+
+        controllerView.show()
+        controllerView.requestActivate()
+        tryVerify(()=>controllerView.atHome && here(controllerView)===remoteChannel.ownId)
+        clickAfterLayout(findChild(openOfficeMenu(controllerView),"studioRoomConnect"))
+        const dialog=findChild(controllerView,"discoverDialog")
+        tryCompare(dialog,"opened",true)
+        clickAfterLayout(findChild(dialog,"pasteInvitation"))
+        tryCompare(findChild(dialog,"directAddress"),"text",fixtures.clipboardText())
+        clickAfterLayout(findChild(dialog,"joinAddress"))
+        const approve=findChild(view,"approveRequest")
+        tryVerify(()=>channel.requests.length===1 && approve.visible,7000)
+        verify(!remoteChannel.joined)
+        verify(!channel.office.people?.[remoteChannel.ownId])
+        view.requestActivate()
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/approve-"+row.tag+".png"))
+        clickAfterLayout(approve)
+        tryVerify(()=>remoteChannel.chatReady && remoteChannel.joinedHostId===channel.ownId && here(controllerView)===channel.ownId,7000)
+        tryVerify(()=>channel.requests.length===0 && !!channel.office.people?.[remoteChannel.ownId])
+        controllerView.requestActivate()
+        tryCompare(dialog,"opened",false)
+        clickAfterLayout(findChild(openOfficeMenu(controllerView),"studioRoomLeave"))
+        tryVerify(()=>controllerView.atHome && here(controllerView)===remoteChannel.ownId)
+        tryVerify(()=>view.atHome && here(view)===channel.ownId && !channel.office.people?.[remoteChannel.ownId])
+        verify(channel.manageRoom(channel.ownId,"revoke"))
+    }
+
     function test_hostListSharesOnlyTheGuestRoomAddressAfterSwitching() {
         view.width=390;view.height=740
         openFreshOffice()
