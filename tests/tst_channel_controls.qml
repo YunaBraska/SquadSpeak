@@ -695,10 +695,37 @@ TestCase {
         }
     }
 
+    function test_returnToLatestKeepsTheChatViewportStable() {
+        failOnWarning(/ChatPanel.qml:.*polish\(\) loop/)
+        view.width=391; view.height=640
+        verify(fixtures.startHost())
+        verify(fixtures.joinSavedVoice(channel.ownId),channel.status)
+        showVoiceChat(view)
+        tryVerify(()=>channel.chatReady && !channel.historyLoading)
+        verify(channel.sendChat("A line in the room\n\n".repeat(45)))
+        tryCompare(channel,"chatPending",false)
+        const panel=findChild(view,"chatPanel"), history=findChild(panel,"chatHistory")
+        const latest=findChild(view,"latestMessages")
+        view.requestActivate()
+        tryVerify(()=>panel.readable && history.contentHeight>history.height && !panel.updating && history.atYEnd)
+        verify(!latest.visible)
+        const before=history.height
+        mouseWheel(history,history.width/2,history.height/2,0,1200)
+        tryVerify(()=>latest.visible && !history.atYEnd)
+        verify(waitForPolish(view))
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/chat-reading.png"))
+        compare(history.height,before,"Jumping to the latest message must not cost a line of history")
+        clickAfterLayout(latest)
+        tryVerify(()=>!latest.visible && history.atYEnd)
+        compare(history.height,before)
+    }
+
     function test_participantPortraitsResizeWithoutSteps_data() {
         return [{tag: "single", count: 1, width: 391}, {tag: "group", count: 8, width: 743}]
     }
     function test_participantPortraitsResizeWithoutSteps(data) {
+        failOnWarning(/ChatPanel.qml:.*polish\(\) loop/)
         verify(fixtures.startHost())
         verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(fixtures.populateMembers(data.count - 1))

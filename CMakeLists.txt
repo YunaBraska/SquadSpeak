@@ -623,6 +623,7 @@ if(BUILD_TESTING)
             DirectChannelControls::test_settingsContainProfileAndAudioInTheChannelWindow
             DirectChannelControls::test_scrollLoadsOlderMessagesWithoutDownloadingThemAtOpen
             DirectChannelControls::test_scrollbarTracksLoadedMessagesWithoutResizing
+            DirectChannelControls::test_returnToLatestKeepsTheChatViewportStable
             DirectChannelControls::test_chatKeepsReadingPositionAcrossResize
             DirectChannelControls::test_wheelScrollsInsideOversizedMessage
             DirectChannelControls::test_touchScrollsChatAndReleasesPtt)
@@ -702,6 +703,7 @@ if(BUILD_TESTING)
             DirectChannelControls::test_settingsContainProfileAndAudioInTheChannelWindow
             DirectChannelControls::test_scrollLoadsOlderMessagesWithoutDownloadingThemAtOpen
             DirectChannelControls::test_scrollbarTracksLoadedMessagesWithoutResizing
+            DirectChannelControls::test_returnToLatestKeepsTheChatViewportStable
             DirectChannelControls::test_chatKeepsReadingPositionAcrossResize
             DirectChannelControls::test_wheelScrollsInsideOversizedMessage
             DirectChannelControls::test_gameBoardVoiceJourney:compact

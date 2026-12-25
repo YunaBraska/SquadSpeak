@@ -645,12 +645,18 @@ Item {
         }
         ActionButton {
             objectName: "latestMessages"
-            Layout.alignment: Qt.AlignHCenter
-            parent: root.historyActions || chatLayout
-            visible: root.readable && root.visible && !root.studio &&
+            // The scroll position controls this button. Reserving a layout row for
+            // it would change the viewport that determines its own visibility.
+            parent: root.historyActions || root
+            anchors.left: root.historyActions ? undefined : parent.left
+            anchors.leftMargin: 2
+            anchors.bottom: root.historyActions ? undefined : parent.bottom
+            anchors.bottomMargin: root.height - history.y - history.height + 4
+            visible: root.readable && history.visible && !root.studio &&
                      (root.current.hasNewerMessages || history.contentY+history.height+1<history.contentHeight)
-            text: qsTr("Latest messages"); glyph: "down"; flat: true
-            iconOnly: !!root.historyActions
+            text: qsTr("Latest messages"); glyph: "down"; iconOnly: true
+            primary: !root.historyActions; flat: !primary
+            implicitWidth: Theme.touchTarget; implicitHeight: Theme.touchTarget
             Layout.minimumHeight: Theme.touchTarget
             Layout.minimumWidth: Theme.touchTarget
             enabled: !root.current.historyLoading
