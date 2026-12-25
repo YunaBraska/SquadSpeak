@@ -9819,7 +9819,16 @@ TestCase {
 
     function test_wordGuessSurvivesChatAndRotation() {
         orientCompactGame(false)
+        verify(session.setUserName("Nimble Capybara"))
+        verify(remoteSession.setUserName("Dreamy Gnome"))
         const {host,guest,word,answer,submit}=openWordGuess()
+        verify(waitForPolish(view))
+        for (const [index,name] of ["Dreamy Gnome","Nimble Capybara"].entries()) {
+            const label=visualChild(host.contentItem,"partyRoleName_"+index)
+            verify(label?.visible && label.text.includes(name))
+            verify(!label.truncated && label.paintedWidth<=label.width+1,
+                   "Keep the full name of the sender and guesser visible: "+name)
+        }
         answer.text=word
         const chat=findChild(view,"panelChat"),drawer=findChild(view,"sceneDrawer")
         const panel=findChild(view,"chatPanel")

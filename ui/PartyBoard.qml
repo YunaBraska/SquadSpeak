@@ -319,9 +319,12 @@ ArcadeBoard {
                     ColumnLayout {
                         Layout.fillWidth:true; Layout.minimumWidth:0; spacing:0
                         Label {
-                            Layout.fillWidth:true; elide:Text.ElideMiddle; textFormat:Text.PlainText
+                            objectName: "partyRoleName_"+role.index
+                            Layout.fillWidth:true; Layout.minimumWidth:0
+                            textFormat:Text.PlainText; wrapMode:Text.WordWrap
+                            maximumLineCount:2; elide:Text.ElideRight
                             color:role.activeRole ? "#fff0c4" : "#b8aac9"; font.bold:role.activeRole
-                            text:(role.index ? "?  " : "")+(root.game.players?.[role.who]?.name||"")
+                            text:(role.index ? "?\u00a0" : "")+(root.game.players?.[role.who]?.name||"")
                             Accessible.name:role.activeRole ? Info.turnLabel(root.game.players,root.seat,role.who) : text
                         }
                         Text {
