@@ -253,6 +253,11 @@ ArcadeBoard {
         width:parent.width; height:root.split ? parent.height : paperFrame.y+boardLayout.y
         color:"#cf1d1930"
     }
+    Rectangle {
+        visible:penControls.visible && !root.split
+        width:parent.width; y:boardLayout.y+penControls.y-3
+        height:Math.max(0,parent.height-y);color:"#cf1d1930"
+    }
     GridLayout {
         id:boardLayout
         anchors.fill: parent; anchors.margins: root.split ? 7 : Math.min(14,root.width*.03)
@@ -448,11 +453,6 @@ ArcadeBoard {
                 anchors.centerIn: parent
                 visible: root.drawing && root.d.phase!==0
                 points: root.previewFrame ? (root.d.other||[]) : (root.d.strokes||[]).concat(root.pending)
-                Rectangle {
-                    visible:root.author && root.d.phase===1
-                    width:parent.width*(1-Math.min(1,paper.points.length/root.limit));height:3
-                    anchors.bottom:parent.bottom;color:width>parent.width*.15 ? "#317685" : "#b14e36"
-                }
                 // Follow the last continuous mark without repainting the entire page.
                 SceneMotion.Trace {
                     id: underline
@@ -882,6 +882,7 @@ ArcadeBoard {
             }
         }
         RowLayout {
+            id:penControls
             Layout.row:7; Layout.column:0
             visible: root.drawing && root.author && root.d.phase===1
             ActionButton { hints:false
@@ -892,7 +893,40 @@ ArcadeBoard {
                 enabled: !root.pending.length && !root.clearing
                 onClicked: if(root.play({op:"frame"}))root.last=-1
             }
-            Label { text: (root.d.strokes?.length||0)+"/"+root.limit; color: "#ddccea"; Layout.fillWidth: true }
+            RowLayout {
+                id: penSupply; objectName:"sketchInk"
+                Layout.fillWidth:true; Layout.maximumWidth:238; spacing:6
+                readonly property int remaining: Math.max(0,root.limit-paper.points.length)
+                readonly property string level: (remaining ? Math.max(1,Math.floor(remaining*100/root.limit)) : 0)+"%"
+                readonly property color accent: !remaining ? "#ff9f91" : remaining<root.limit*.15 ? "#ffce7e" : "#80e2b9"
+                Accessible.role:Accessible.ProgressBar
+                Accessible.name:qsTranslate("Studio","Pen")+" "+level
+                Glyph {
+                    symbol:"pen";color:penSupply.accent; Layout.preferredWidth:21;Layout.preferredHeight:21
+                    Rectangle {
+                        visible:!penSupply.remaining
+                        anchors.centerIn:parent; width:parent.width+3;height:3;radius:1.5
+                        rotation:45;color:penSupply.accent
+                    }
+                }
+                Rectangle {
+                    objectName:"sketchInkScale"
+                    Layout.fillWidth:true; Layout.preferredHeight:7
+                    radius:4;color:"#514564"
+                    Rectangle {
+                        width:root.limit ? parent.width*penSupply.remaining/root.limit : 0
+                        height:parent.height; radius:4; color:penSupply.accent
+                    }
+                }
+                Label {
+                    id:amount
+                    TextMetrics { id:fullAmount; font:amount.font;text:"100%" }
+                    Layout.minimumWidth:Math.ceil(fullAmount.advanceWidth)
+                    horizontalAlignment:Text.AlignRight
+                    text:penSupply.level; font.bold:true; color:penSupply.accent; Accessible.ignored:true
+                }
+            }
+            Item { Layout.fillWidth:true; Layout.preferredWidth:0 }
             ActionButton { hints:false
                 objectName:"clearDrawing"; text: qsTr("Clear")
                 enabled: !root.clearing && (root.acknowledged>0 || root.pending.length>0)

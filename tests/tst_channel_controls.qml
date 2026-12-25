@@ -16,6 +16,10 @@ TestCase {
         return waitForRendering(item)
     }
     function clickAfterLayout(item) {
+        verifyClickTarget(item)
+        mouseClick(item)
+    }
+    function verifyClickTarget(item) {
         const win=item.Window.window
         verifyLayout(win)
         verify(waitForFrame(win.contentItem))
@@ -23,7 +27,6 @@ TestCase {
         // while rendering its first frame. Click only at the final bounds.
         verifyLayout(win)
         verify(item.visible && item.enabled && item.width>0 && item.height>0, item.objectName)
-        mouseClick(item)
     }
     function verifyLayout(target) {
         // Cocoa may withhold display updates on hosted runners. A software grab
@@ -12058,6 +12061,60 @@ TestCase {
         tryVerify(()=>guest.game.data.phase===1 && !picker()?.visible)
         verify(guest.act("leave"))
         verify(host.act("leave"))
+    }
+
+    function test_sketchArtistCanSeeAndRefillTheLastDrop_data() {
+        return [{tag:"relay"},{tag:"flip"}]
+    }
+    function test_sketchArtistCanSeeAndRefillTheLastDrop(row) {
+        if(!view.touchControls)resizeGameWindow(row.tag==="relay"?320:568,row.tag==="relay"?600:320)
+        const [host,guest]=startSketchWithGuest(row.tag)
+        const pick=k=>visualChild(host.contentItem,k)
+        tryVerify(()=>!!pick("secret_0")?.visible)
+        clickAfterLayout(pick("secret_0"))
+        tryVerify(()=>!!pick("drawingPaper")?.visible)
+        const paper=pick("drawingPaper"), tank=pick("sketchInk"), clear=pick("clearDrawing")
+        verify(!!tank?.visible,"The artist sees the pen supply beside Clear")
+        verify(!visualChild(guest.contentItem,"sketchInk")?.visible)
+        const full=tank.Accessible.name
+        verify(full.includes("100%"))
+        verify(waitForFrame(view.contentItem))
+        const scale=visualChild(tank,"sketchInkScale")
+        verify(!!scale && scale.width>0)
+        const width=scale.width
+        const rules=channel.arcadeRules.draw
+        const limit=row.tag==="relay"?rules.relayLimit:rules.strokeLimit
+        // Leave the last dot to the real pen. The other screen sees only confirmed ink.
+        for(let i=0;i<limit-1;) {
+            const batch=[]
+            while(batch.length<rules.strokeBatch && i<limit-1) {
+                const x=35+(i%38)*9, y=40+Math.floor(i/38)*20
+                batch.push((i%38?1:-1)*(1+x+500*y))
+                ++i
+            }
+            verify(host.act("play",{input:{op:"ink",points:batch}}))
+        }
+        tryVerify(()=>guest.game.data.strokes?.length===limit-1)
+        tryVerify(()=>tank.Accessible.name.endsWith(" 1%"))
+        const tap=()=>{
+            verifyClickTarget(paper)
+            const mark=paper.mapToItem(view.contentItem,paper.width*.5,paper.height*.91)
+            verify(mark.y>0 && mark.y<view.height,"The last dot is on the visible page at "+mark)
+            mouseClick(paper,paper.width*.5,paper.height*.91)
+        }
+        tap()
+        tryCompare(tank.Accessible,"name",full.replace("100%","0%"))
+        tryVerify(()=>guest.game.data.strokes?.length===limit)
+        verify(waitForFrame(view.contentItem))
+        compare(scale.width,width,"The gauge must not resize as the counter loses digits")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/pen-empty-"+row.tag+".png"))
+        tap()
+        verify(clear.visible && clear.enabled)
+        clickAfterLayout(clear)
+        tryVerify(()=>guest.game.data.strokes?.length===0 && tank.Accessible.name===full)
+        tap()
+        tryVerify(()=>guest.game.data.strokes?.length===1)
+        verify(guest.game.data.strokes[0]<0)
     }
 
     function test_sketchTapsLeaveSeparateDotsAfterThePenHasFaded() {
