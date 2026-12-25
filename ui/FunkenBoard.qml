@@ -90,10 +90,8 @@ ArcadeBoard {
     // Keeping a guard is legal everywhere. Do not silently spend it when
     // trying a different site or turning the tile before confirmation.
     onChoiceChanged:if(guard>0)guard=-1
-    onTurnsChanged:{
-        if(guard>0)guard=-1
-        if(visible && selected>=0 && mine)cue("game-fold")
-    }
+    // Legal rotations keep the same neighbours and claims on this tile.
+    onTurnsChanged:if(visible && selected>=0 && mine)cue("game-fold")
     onSelectedChanged:{
         if(selected<0 || guard>0)guard=-1
         revealCell(selected)
@@ -144,11 +142,18 @@ ArcadeBoard {
     }
     property real progress:1
     readonly property bool effectRunning:arrival.running
+    Keys.onEscapePressed:event=>{
+        if(inspected>=0)inspected=-1
+        else if(ready) {
+            const spot=spots.itemAt(frontier.indexOf(selected))
+            selected=-1
+            spot?.forceActiveFocus(Qt.TabFocusReason)
+        } else event.accepted=false
+    }
     function choose(cell) {
         inspected=-1
-        if(!mine)return
-        if(cell===selected && ready)commit()
-        else orient(cell,turns)
+        // A second tap still previews. Only the confirm button spends the guard.
+        if(mine && cell!==selected)orient(cell,turns)
     }
     function commit() {
         if(ready && play({op:"place",x:selected%n,y:Math.floor(selected/n),kind:choice,rotation:turns,guard:preview.guard}))selected=-1
@@ -239,6 +244,7 @@ ArcadeBoard {
                 }
             }
             Repeater {
+                id:spots
                 model:root.mine?root.frontier:[]
                 delegate:Button {
                     id:spot
@@ -254,6 +260,9 @@ ArcadeBoard {
                     y:(Math.floor(modelData/root.n)-root.plan.top)*root.unit
                     width:root.unit;height:width;padding:1
                     Accessible.name:String.fromCharCode(65+modelData%root.n)+(Math.floor(modelData/root.n)+1)
+                    Accessible.selectable:true
+                    Accessible.selected:modelData===root.selected
+                    onVisualFocusChanged:if(visualFocus)root.revealCell(modelData)
                     background:Rectangle{
                         radius:Math.min(12,width*.18)
                         color:spot.aiming?"#30f2d896":"transparent"
@@ -269,7 +278,11 @@ ArcadeBoard {
                         color:"#ffedac"
                         opacity:spot.aiming ? 0 : root.ready ? .62 : (root.showSpots||!root.d.moves) ? .96 : .63
                     }
-                    onClicked:{root.showSpots=false;root.choose(modelData)}
+                    onClicked:{
+                        root.showSpots=false
+                        root.choose(modelData)
+                        if(visualFocus && root.ready)guards.itemAt(root.preview.guard)?.forceActiveFocus(Qt.TabFocusReason)
+                    }
                 }
             }
             // Occupied plots remain inspectable for every player, including off turn.
@@ -281,6 +294,7 @@ ArcadeBoard {
                     readonly property var modelData:root.tiles[index] || [0,0,0]
                     readonly property int cell:modelData[1]*root.n+modelData[0]
                     objectName:"funkenInspectCell_"+cell
+                    onVisualFocusChanged:if(visualFocus)root.revealCell(cell)
                     x:(modelData[0]-root.plan.left)*root.unit
                     y:(modelData[1]-root.plan.top)*root.unit
                     width:root.unit;height:width;padding:0
@@ -860,6 +874,7 @@ ArcadeBoard {
             }
             Item {visible:!root.mine; Layout.fillWidth:true}
             Repeater {
+                id:guards
                 model:root.card[1]?3:2
                 FeatureButton {
                     required property int index
@@ -888,8 +903,10 @@ ArcadeBoard {
                     highlighted:chosen && root.mine
                     enabled:root.mine && root.sites.some(s=>s[1]&(15<<(4*index)));objectName:"funkenPiece_"+index
                     Layout.fillWidth:true;Layout.preferredWidth:controls.edge
-                    Accessible.name:Art.symbols[pair[0]]
+                    readonly property bool retract:chosen && root.ready
+                    Accessible.name:retract ? qsTranslate("Channels","Cancel") : Art.symbols[pair[0]]
                     onClicked:{
+                        if(retract) { root.selected=-1;return }
                         root.choice=index;root.turns=0;root.showSpots=true;root.inspected=-1
                         if(root.selected>=0) root.orient(root.selected,0)
                     }
@@ -901,6 +918,13 @@ ArcadeBoard {
                             width:Math.max(0,Math.min(parent.width,parent.height)-4); height:width
                             terrainId:offer.pair[0];mask:offer.chosen?root.direction:offer.pair[1]
                             opacity:offer.enabled ? 1 : root.mine ? .35 : .73
+                            Rectangle {
+                                visible:offer.retract
+                                anchors.right:parent.right
+                                width:Math.min(26,parent.width*.44);height:width
+                                color:"#e3203b42";radius:width/2
+                                Glyph {anchors.fill:parent;anchors.margins:3;symbol:"close";color:"#ffe69c"}
+                            }
                             Rectangle {
                                 anchors.fill:parent;anchors.margins:-2
                                 visible:offer.highlighted || offer.visualFocus || (offer.enabled && offer.hovered)

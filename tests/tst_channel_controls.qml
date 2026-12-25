@@ -9261,6 +9261,10 @@ TestCase {
         mouseRelease(space)
         tryVerify(()=>field.ready && !ghost.visible)
         compare(field.direction,orientation)
+        mouseClick(space)
+        verify(waitForFrame(view.contentItem))
+        compare(host.game.data.moves,0,"Tapping the preview again must not spend a guard or end the turn")
+        verify(field.ready && space.Accessible.selected,"Keep the tile selected for the guard decision")
         const timing=visualChild(field,"funkenGuardRule")
         verify(timing?.visible && timing.text.length>0, "Show when a guard can be placed")
         const keep=visualChild(field,"funkenGuard_0")
@@ -9385,6 +9389,12 @@ TestCase {
                 if(k>=0 && field.preview.allowed===3) {
                     press("funkenGuard_2")
                     compare(field.preview.guard,2)
+                    const rotate=visualChild(field,"funkenRotate")
+                    if(rotate.visible && rotate.enabled) {
+                        press("funkenRotate")
+                        compare(field.preview.guard,2,"Turning a tile must keep the village or farm selected")
+                        verify(visualChild(field,"funkenGuard_2").highlighted)
+                    }
                     split=true
                     if(imageDirectory.length){
                         verify(waitForFrame(view.contentItem));verify(waitForFrame(view.contentItem))
@@ -9472,26 +9482,58 @@ TestCase {
         const zoom=child("arcadeZoom")
         verify(viewport && zoom && field)
         tryVerify(()=>viewport.enlarged && viewport.zoom*field.unit>=42)
-        return {host,child,field,viewport,zoom}
-    }
-    function test_arcadeFunkenAccessibleSelectionRevealsClippedLand() {
-        const {host,child,field,viewport}=openFullGrove()
         const inside=item=>{
             const r=item.mapToItem(viewport,Qt.rect(0,0,item.width,item.height))
             return r.x>=-.5 && r.x+r.width<=viewport.width+.5 && r.y>=-.5 && r.y+r.height<=viewport.height+.5
         }
+        const clippedSpace=()=>field.frontier.map(cell=>child("funkenCell_"+cell)).find(item=>!inside(item))
+        return {host,child,field,viewport,zoom,inside,clippedSpace}
+    }
+    function test_arcadeFunkenAccessibleSelectionRevealsClippedLand() {
+        const {host,child,field,inside,clippedSpace}=openFullGrove()
         const plots=field.tiles.map(row=>child("funkenInspectCell_"+(row[0]+row[1]*field.n)))
         const plot=plots.find(item=>!inside(item))
         verify(!!plot)
         verify(fixtures.pressAccessible(plot))
         tryVerify(()=>inside(plot),1200,"Reveal all edges of the inspected plot")
         verify(fixtures.pressAccessible(child("funkenInspectClose")))
-        const space=field.frontier.map(cell=>child("funkenCell_"+cell)).find(item=>!inside(item))
+        const space=clippedSpace()
         verify(!!space)
         verify(fixtures.pressAccessible(space))
         tryVerify(()=>inside(space),1200,"Reveal the placement before confirming")
         compare(host.game.data.moves,0)
         verify(host.act("leave"))
+    }
+
+    function test_arcadeFunkenPlayersCanRetractAPreviewBeforeConfirming() {
+        const {host,child,field,inside,clippedSpace}=openFullGrove()
+        const corner=clippedSpace()
+        verify(!!corner)
+        corner.forceActiveFocus(Qt.TabFocusReason)
+        tryVerify(()=>inside(corner),1200,"Keyboard navigation should reveal the tile before placing it")
+        keyClick(Qt.Key_Space)
+        tryVerify(()=>child("funkenPlace")?.visible)
+        tryVerify(()=>child("funkenGuard_"+field.preview.guard)?.activeFocus)
+        keyClick(Qt.Key_Escape)
+        tryVerify(()=>corner.activeFocus)
+        tryVerify(()=>!child("funkenPlace").visible)
+        compare(host.game.data.moves,0)
+        tapControl(corner)
+        tryVerify(()=>child("funkenPlace")?.visible)
+        const card=child("funkenPiece_0")
+        compare(card.Accessible.name,qsTranslate("Channels","Cancel"))
+        if(imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/funken-cancel.png"))
+        }
+        tapControl(card)
+        tryVerify(()=>!child("funkenPlace").visible)
+        compare(host.game.data.moves,0)
+        compare(field.stock,5)
+        tapControl(corner)
+        tryVerify(()=>child("funkenPlace")?.visible)
+        tapControl(child("funkenPlace"))
+        tryVerify(()=>host.game.data.moves>0)
     }
 
     function test_arcadeFunkenEightSeatsCompeteAndRematch() {
