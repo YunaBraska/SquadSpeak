@@ -109,7 +109,8 @@ ArcadeBoard {
     SceneMotion.Entities { id: fighters }
     // Only group healthy neighbours at overview scale. Commands, injuries
     // and fog of war retain individual targets. Positions are tenths of a tile.
-    readonly property bool distant: !directing && tile*viewport.zoom<14
+    readonly property bool villageDetail: tile*viewport.zoom>=14
+    readonly property bool distant: !directing && !villageDetail
     onDistantChanged: if(scenery?.exposed && fighters) syncFighters()
     // The host never discloses enemies in fog. Mark only a previously seen position
     // and forget it when it becomes visible again, even if the soldier is gone.
@@ -317,7 +318,8 @@ ArcadeBoard {
         if(!d.sites) return
         if(scenery?.exposed && siteModel) syncSites(d.sites)
         if(mode==="supply" && cell!==d.haul?.[1] && cell!==d.haul?.[3])reset()
-        if(scenery?.exposed && lastGold>=0 && (d.gold>lastGold || d.wood>lastWood)) {
+        // In the overview the HUD already shows the totals. Keep the squad count clear.
+        if(scenery?.exposed && villageDetail && lastGold>=0 && (d.gold>lastGold || d.wood>lastWood)) {
             gainGold=Math.max(0,d.gold-lastGold)
             gainWood=Math.max(0,d.wood-lastWood)
             if (gainWood && !lumberShown && d.workers>d.miners) {
@@ -963,23 +965,24 @@ ArcadeBoard {
                         active:unit.size>1 && unit.visible
                         anchors.centerIn:parent
                         scale:1/viewport.zoom
-                        sourceComponent: Text {
+                        sourceComponent: Button {
+                            id:squad
                             objectName:"frontierSquad_"+unit.owner
                             readonly property bool own:unit.owner===root.seat
-                            width:own?22:18;height:width
-                            horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
-                            text:unit.size;font.bold:true;font.pixelSize:own?13:11;color:own?"#152535":"white"
-                            Rectangle {
-                                z:-1;anchors.fill:parent;radius:width/2
-                                color:parent.own?root.color(unit.owner):"#14202c"
-                                border.width:2;border.color:parent.own?"white":root.color(unit.owner)
+                            width:40;height:width;padding:0;text:unit.size
+                            Accessible.name:(root.pane.players[unit.owner]?.name || "")+" · "+qsTr("Army")+" × "+text
+                            onClicked:{
+                                const p=unit.mapToItem(viewport,unit.width/2,unit.height/2)
+                                viewport.zoomAt(viewport.detailZoom/viewport.zoom,p.x,p.y)
                             }
-                            MouseArea {
-                                anchors.fill:parent;anchors.margins:-5
-                                onClicked:{
-                                    const p=unit.mapToItem(viewport,unit.width/2,unit.height/2)
-                                    viewport.zoomAt(viewport.detailZoom/viewport.zoom,p.x,p.y)
-                                }
+                            contentItem:Text {
+                                horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
+                                text:squad.text;font.bold:true;font.pixelSize:squad.own?13:11;color:squad.own?"#152535":"white"
+                            }
+                            leftInset:own?9:11;rightInset:leftInset;topInset:leftInset;bottomInset:leftInset
+                            background:Rectangle {
+                                radius:width/2;color:squad.own?root.color(unit.owner):"#14202c"
+                                border.width:2;border.color:squad.visualFocus||squad.down?"#ffe17b":squad.own?"white":root.color(unit.owner)
                             }
                         }
                     }
@@ -1024,7 +1027,7 @@ ArcadeBoard {
                         }
                     }
                     UnitHealth {
-                        clock:scenery
+                        clock:scenery; visible:fighter.visible
                         x:parent.width*.18;width:parent.width*.64;height:Math.max(2/viewport.zoom,root.tile*.067);y:parent.height*.866
                         fraction:unit.hp/root.costs.troopHp[unit.kind]; tint:root.color(unit.owner)
                         player:unit.owner; local:unit.owner===root.seat; zoom:viewport.zoom
@@ -1113,7 +1116,8 @@ ArcadeBoard {
                 }
             }
             Rectangle {
-                z:5;visible:delivery.running && viewport.inView(x,y,width)
+                objectName:"frontierDelivery"
+                z:5;visible:delivery.running && root.villageDetail && viewport.inView(x,y,width)
                 onVisibleChanged:if(visible && scenery.activeScene)deposit.restart()
                 SequentialAnimation on rotation {
                     id:deposit;running:false
@@ -1336,6 +1340,8 @@ ArcadeBoard {
 
     SceneMotion.Handoff {
         id:lumber
+        objectName:"frontierLumber"
+        visible:running && root.villageDetail
         clearAbove:hud.height
         from:field.mapToItem(root,root.px(root.home),root.py(root.home))
         to:hud.mapToItem(root,hud.width*.35,hud.height/2)

@@ -3067,6 +3067,35 @@ TestCase {
                   "Release sends the cell originally under the pointer")
     }
 
+    function test_frontierDeliveriesLeaveSquadCountsClearAtMapScale() {
+        resizeGameWindow(390,760)
+        const {host}=joinArcadeFromChat({game:"frontier",capacity:12,teams:2})
+        const child=name=>visualChild(host.contentItem,name)
+        verify(host.act("launch"))
+        tryVerify(()=>!!child("frontierOverview")?.visible)
+        const badge=child("frontierDelivery"), wood=child("frontierLumber")
+        tryVerify(()=>badge?.visible && wood?.visible,10000,"The village shows the first load of wood")
+        tapControl(child("arcadeZoom"))
+        tryVerify(()=>!!child("frontierSquad_0")?.visible)
+        verify(!wood.visible,"The first log must not fly across another squad when zooming out")
+        const gold=host.game.data.gold
+        tryVerify(()=>host.game.data.gold>gold,10000,"Gold keeps arriving at overview scale")
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-supplies.png"))
+        verify(!badge.visible,"A delivery must not cover the squad count")
+        verify(child("frontierResource_0").Accessible.name.endsWith(" "+host.game.data.gold))
+        const group=child("frontierSquad_0")
+        verify(group.visible)
+        for(const member of host.game.data.units.filter(u=>u[1]===0)) {
+            const dot=visualChild(child("frontier_unit_"+member[0]),"playerDot")
+            verify(!dot?.visible,"Individual markers must not obscure the count")
+        }
+        verify(group.Accessible.name.includes(host.players[0].name) && group.Accessible.name.includes(group.text))
+        verify(fixtures.pressAccessible(group),"Inspect the squad without a precise tap")
+        tryVerify(()=>!!child("frontierOverview")?.visible && badge.visible,10000,
+                  "Returning to the village shows local deliveries again")
+    }
+
     function test_frontierRoutineDeliveriesLeaveTheSoundChannelFree() {
         const {host}=launchFrontierDuel(740,680)
         const start=host.game.data
