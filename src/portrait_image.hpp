@@ -21,7 +21,8 @@ class PortraitImageProvider final : public QQuickAsyncImageProvider {
 
         void cancel() override { cancelled_ = true; }
         void run() override {
-            if (!cancelled_ && !path_.isEmpty()) sheet_.load(path_, "PNG");
+            if (!cancelled_ && !path_.isEmpty())
+                sheet_ = QImage(path_, "PNG").convertToFormat(QImage::Format_ARGB32_Premultiplied);
             emit finished();
         }
         QString errorString() const override {
