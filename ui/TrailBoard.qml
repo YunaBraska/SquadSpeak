@@ -736,7 +736,7 @@ ArcadeBoard {
                     Text { id: label; objectName: "snakeName_"+head.index; anchors.verticalCenter:parent.verticalCenter
                         x:flag.width+3; width:parent.width-6-flag.width
                         text:head.index===root.seat ? "▼ "+head.name : root.runnerName(head.name)
-                        textFormat: Text.PlainText; elide: Text.ElideRight; font.bold: true; font.pixelSize: 11
+                        textFormat: Text.PlainText; elide: Text.ElideMiddle; font.bold: true; font.pixelSize: 11
                         color: head.ally ? "#0c1127" : Info.playerColor(head.index) }
                 }
             }

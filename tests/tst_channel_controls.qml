@@ -23244,6 +23244,40 @@ TestCase {
         tryVerify(()=>!!child("gameCard_"+remoteChannel.currentGame.id)?.visible)
     }
 
+    function test_studioNamesRemainDistinctWhenOnlyTheSuffixChanges() {
+        resizeGameWindow(320,568)
+        const original=session.userName
+        try {
+            const office=openFreshOffice()
+            const scene=visualChild(office,"studioScene")
+            const identifier="studioNameplate_"+channel.ownId
+            const plate=()=>visualChild(office,identifier)
+            let first
+            for(const suffix of ["01","02"]) {
+                const name="Mira García-Winterfeld "+suffix
+                verify(session.setUserName(name))
+                tryVerify(()=>visualChild(office,"studioActor_"+channel.ownId)?.opacity===1
+                          && Math.abs(scene.scale-office.zoom)<.001 && plate()?.visible && showsText(plate(),name))
+                verify(waitForFrame(view.contentItem))
+                // The garden moves behind the translucent plate. Compare the bright glyphs only.
+                const image=contentPixels()
+                const label=plate()
+                const glyphs=[]
+                for(let x=label.width-36;x<label.width-6;x++)for(let y=5;y<label.height-5;y++) {
+                    const p=label.mapToItem(view.contentItem,x,y)
+                    const color=image(Math.round(p.x),Math.round(p.y))
+                    glyphs.push(Math.min(color.r,color.g,color.b)>.8)
+                }
+                if(first)verify(glyphs.filter((ink,i)=>ink!==first[i]).length>4,
+                                "The final digits must be distinguishable on the nameplate")
+                else first=glyphs
+                if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/nameplate-"+suffix+".png"))
+            }
+        } finally {
+            verify(session.setUserName(original))
+        }
+    }
+
     function test_studioWalkingAboveExpandedChat_data() {
         return [{tag:"portrait",w:390,h:790},{tag:"landscape",w:740,h:390}]
     }

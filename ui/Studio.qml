@@ -2215,7 +2215,7 @@ Rectangle {
                             objectName:"studioMuted_"+actor.unitId;description:qsTranslate("VoiceAvatar","Muted") }
                         Glyph { width:15;height:15;anchors.verticalCenter:parent.verticalCenter;visible:!!actor.member.deafened;symbol:"deafen";color:"white"
                             description:qsTranslate("VoiceAvatar","Deafened") }
-                        Text {width:Math.min(138,implicitWidth);elide:Text.ElideRight;textFormat:Text.PlainText;font.pixelSize:13;font.bold:true
+                        Text {width:Math.min(138,implicitWidth);elide:Text.ElideMiddle;textFormat:Text.PlainText;font.pixelSize:13;font.bold:true
                             anchors.verticalCenter:parent.verticalCenter;color:"white";text:actor.member.name||"…" }
                         Text {visible:actor.idle;text:"zZ";font.pixelSize:12;font.bold:true;color:"#c4daff"
                             anchors.verticalCenter:parent.verticalCenter}
