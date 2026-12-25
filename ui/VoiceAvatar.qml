@@ -83,10 +83,15 @@ Item {
         border.color: root.speaking ? Theme.accent : "transparent"
         border.width: 2
     }
-    Glyph {
+    // Canvas artwork arrives after the first composite. Keep seats identifiable meanwhile.
+    Text {
         objectName: "portraitFallback"
-        anchors.centerIn: parent; width: Math.min(parent.width,parent.height) * 0.55; height: width
-        symbol: root.music ? "music" : "person"
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: root.circular ? root.height * 0.09 : 0
+        textFormat: Text.PlainText
+        text: !visible ? "" : root.music ? "♫" : (Array.from(root.name.trim().replace(/^#/, ""))[0] || "•")
+        font.pixelSize: Math.max(1, Math.floor(Math.min(parent.width, parent.height) * 0.48))
+        font.bold: true
         color: root.speaking ? Theme.accent : Theme.muted
         visible: !root.officeHead && (root.music || (root.framed && !circle.portraitReady))
         Accessible.ignored: true

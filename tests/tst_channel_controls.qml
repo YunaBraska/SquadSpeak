@@ -19817,6 +19817,21 @@ TestCase {
         }
     }
 
+    function test_firstFrameAlreadyIdentifiesNewPlayers() {
+        const faces=[]
+        for(const [name,avatar] of [["Mira","courier"],["#Robin","mechanic"],["小花","moon-owl"]]) {
+            const item=createTemporaryObject(variablePortrait,view.contentItem,
+                {name,avatar,x:40+faces.length*58,y:88,width:36,height:36,circular:true,z:1000})
+            verify(item)
+            faces.push(item)
+        }
+        compare(faces.map(face=>findChild(face,"portraitFallback").text).join(""),"MR小")
+        // Capture the first composite before an asynchronously loaded portrait arrives.
+        verify(fixtures.portraitsHaveDetail(faces),"Waiting for the face must not leave the seat blank")
+        for (const face of faces)
+            tryVerify(()=>!findChild(face,"portraitFallback").visible && fixtures.portraitHasDetail(face))
+    }
+
     function test_portraitKeepsItsFaceThroughAnUnchangedSeatRefresh() {
         const portrait=createTemporaryObject(variablePortrait,view.contentItem,{
             width:52,height:52,avatar:"courier",animated:false
@@ -19844,7 +19859,7 @@ TestCase {
         verify(item)
         const canvas = findChild(item, "avatarCanvas")
         const fallback=findChild(item,"portraitFallback")
-        verify(fallback?.visible && fallback.symbol==="person","A pending portrait must not start with an empty circle")
+        verify(fallback?.visible && fallback.text.length>0,"A pending portrait must not start with an empty circle")
         tryVerify(function() { return !fallback.visible && fixtures.portraitHasDetail(item) })
         for (const state of [
             {circular: false, online: true, systemMessage: false, animated: true},
@@ -19862,7 +19877,7 @@ TestCase {
         verify(fallback.visible)
         tryVerify(function() { return !fallback.visible && fixtures.portraitHasDetail(item) })
         item.music=true
-        verify(fallback.visible && fallback.symbol==="music")
+        verify(fallback.visible && fallback.text==="♫")
         item.officeHead=true
         verify(!fallback.visible)
     }
