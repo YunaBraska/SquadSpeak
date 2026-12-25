@@ -8,6 +8,7 @@
 #include "voice_session.hpp"
 #include "local_channel.hpp"
 #include "office_image.hpp"
+#include "portrait_image.hpp"
 #include "chat_content.hpp"
 #include "ptt_key.hpp"
 #include "radio_player.hpp"
@@ -241,6 +242,8 @@ int main(int argc, char** argv) {
         });
         QQmlApplicationEngine engine;
         engine.addImageProvider("office", new OfficeImageProvider);
+        engine.addImageProvider("portraits",
+            new PortraitImageProvider(QDir(QStringLiteral(":/qt/qml/SquadSpeak/ui/avatars"))));
 #if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
         installArcadeTilt(systemAppearance);
 #endif

@@ -7,6 +7,7 @@
 #include "identity_fixture.hpp"
 #include "local_channel.hpp"
 #include "office_image.hpp"
+#include "portrait_image.hpp"
 #include "channel_game.hpp"
 #include "voice_join.hpp"
 #include "chat_content.hpp"
@@ -85,6 +86,11 @@ void failOnQuickTestStartupWarning(QtMsgType type, const QMessageLogContext& con
 class AudioFixtures final : public QObject {
     Q_OBJECT
     QTemporaryDir folder_;
+#ifdef Q_OS_ANDROID
+    const QDir portraits_{QStringLiteral(":/ui/avatars")};
+#else
+    const QDir portraits_{QFileInfo(QString::fromUtf8(__FILE__)).dir().filePath("../ui/avatars")};
+#endif
     qint64 now_ = 1700000000000;
     std::unique_ptr<VoiceSession> session_;
     std::unique_ptr<License> license_;
@@ -605,7 +611,7 @@ public slots:
         return portraitsHaveDetail({object}, grayscale);
     }
     QVariantMap avatarFrameDefects(const QUrl& source, const QVariantList& crops) {
-        const QImage image(source.isLocalFile() ? source.toLocalFile() : ":" + source.path());
+        const QImage image(portraits_.filePath(source.fileName()));
         if (image.isNull() || crops.isEmpty()) return {{"valid", false}};
         int worstDetached = 0, worstBoundary = 0;
         for (const auto& crop : crops) {
@@ -838,6 +844,7 @@ public slots:
     }
     void qmlEngineAvailable(QQmlEngine* engine) {
         engine->addImageProvider("office", new OfficeImageProvider);
+        engine->addImageProvider("portraits", new PortraitImageProvider(portraits_));
         QDesktopServices::setUrlHandler("https", this, "captureOpenedUrl");
         QDesktopServices::setUrlHandler("x-apple.systempreferences", this, "captureOpenedUrl");
         QDesktopServices::setUrlHandler("app-settings", this, "captureOpenedUrl");

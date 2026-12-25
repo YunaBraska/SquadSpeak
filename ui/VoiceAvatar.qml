@@ -62,7 +62,7 @@ Item {
     }
     readonly property int frame: column - clipRow.frames.slice(0, variant).reduce(function(sum, count) { return sum + count }, 0)
     readonly property string displayAvatar: session.avatars.includes(avatar) ? avatar : session.avatarFallback(avatar)
-    readonly property url atlasSource: Qt.resolvedUrl("avatars/" + (systemMessage ? (animated ? "system-animated" : "system") : displayAvatar) + ".png")
+    readonly property url atlasSource: "image://portraits/" + (systemMessage ? (animated ? "system-animated" : "system") : displayAvatar) + ".png"
     readonly property string stateLabel: [qsTr("Listening"), qsTr("Speaking"), qsTr("Muted"), qsTr("Deafened"), qsTr("Sleeping")][stateRow]
     implicitWidth: 48
     implicitHeight: 48
