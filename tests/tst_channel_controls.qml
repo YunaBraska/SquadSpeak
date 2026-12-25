@@ -5386,9 +5386,10 @@ TestCase {
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         function use(kind, x, y) {
             const index=studio.room.items.findIndex(v=>v[2]===kind && (x===undefined || (v[0]===x && v[1]===y)))
-            const item=child("studioUse_"+index)
-            verify(index>=0 && item?.visible && item.enabled,"Interactive item "+kind)
-            mouseClick(item)
+            verify(index>=0,"Placed item "+kind)
+            const item=()=>child("studioUse_"+index)
+            tryVerify(()=>item()?.visible && item().enabled && item().itemSpec[2]===kind,5000,"Interactive item "+kind)
+            clickAfterLayout(item())
         }
         tryVerify(()=>studio.room.items.some(v=>v[2]===46))
         verify(fixtures.setBotMusicState("Luna FM","playing",true))
@@ -11550,38 +11551,20 @@ TestCase {
         verify(camera.contains(p),"The castle should be on screen on the first frame")
         verify(pane.game.data.sites.length>0)
     }
-    function waitForTrailPortraits(pane,game) {
-        // A replay starts mid-match with a cold cache. Load all sixteen
-        // portraits before measuring the response to the next tick.
-        tryVerify(()=>game.players.every((_,i)=>{
-            const avatar=visualChild(pane.contentItem,"arcadeAvatar_"+i)
-            return avatar && visualChild(avatar,"portraitFallback")?.visible===false
-        }),10000,"Every participant needs a loaded portrait before replaying the action")
+
+    function verifyRelayPortraits(pane) {
+        const avatars=pane.game.players.map((_,i)=>visualChild(pane.contentItem,"arcadeAvatar_"+i))
+        // The canvases paint independently. Wait for progress, not the entire roster at once.
+        let pending=avatars.map(avatar=>visualChild(avatar,"avatarCanvas"))
+        while(pending.length) {
+            tryVerify(()=>pending.some(canvas=>canvas.portraitReady),undefined,
+                      "Waiting for relay portraits: "+pending.map(canvas=>canvas.parent.objectName))
+            pending=pending.filter(canvas=>!canvas.portraitReady)
+        }
+        for(const avatar of avatars)
+            verify(avatar.visible && visualChild(avatar,"portraitFallback")?.visible===false,avatar.objectName)
     }
 
-    function test_trailBonusIsMarkedOnlyDuringScoring_data() {
-        return [{tag:"phone",w:320,h:568},{tag:"wide",w:1080,h:700}]
-    }
-    function test_trailBonusIsMarkedOnlyDuringScoring(row) {
-        resizeGameWindow(row.w,row.h)
-        const game=fixtures.trailFrame(199,"classic")
-        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
-        const child=name=>visualChild(pane.contentItem,name)
-        tryVerify(()=>!!child("trailArena")?.visible)
-        waitForTrailPortraits(pane,game)
-        verify(!child("trailDouble")?.visible)
-        pane.game=fixtures.trailFrame(200,"classic")
-        tryVerify(()=>!!child("trailDouble")?.visible,1200,"Identify the bonus on the field when it becomes active")
-        const marker=child("trailDouble")
-        compare(marker.text,"×2")
-        verify(waitForFrame(view.contentItem))
-        const arena=child("trailArena")
-        const box=marker.mapToItem(arena,Qt.rect(0,0,marker.width,marker.height))
-        verify(box.x>=0 && box.y>=0 && box.x+box.width<=arena.width && box.y+box.height<=arena.height)
-        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/trail-bonus-"+row.tag+".png"))
-        pane.game=fixtures.trailFrame(300,"classic")
-        tryVerify(()=>!child("trailDouble")?.visible)
-    }
     function test_relayCollisionNamesTheOtherRunnerOutsideTheArena_data() {
         return [{tag:"phone",w:390,h:760},{tag:"reduced",w:320,h:568},{tag:"wide",w:1100,h:740}]
     }
@@ -11596,7 +11579,9 @@ TestCase {
         compare(hit.data.stats[0][2],before.data.stats[0][2]+1)
         const other=hit.data.stats[0][6]-1
         verify(other>0)
-        waitForTrailPortraits(pane,before)
+        // The collision happens 11.6 seconds into a match. Let the starting
+        // roster finish loading before advancing the replay to that tick.
+        verifyRelayPortraits(pane)
         pane.game=hit
         tryVerify(()=>!!child("trailCollisionOwner")?.visible &&
             !visualChild(child("trailCollisionOwner"),"portraitFallback")?.visible)
@@ -11619,6 +11604,29 @@ TestCase {
         compare(contact.parent.border.width,0)
     }
 
+    function test_trailBonusIsMarkedOnlyDuringScoring_data() {
+        return [{tag:"phone",w:320,h:568},{tag:"wide",w:1080,h:700}]
+    }
+    function test_trailBonusIsMarkedOnlyDuringScoring(row) {
+        resizeGameWindow(row.w,row.h)
+        const game=fixtures.trailFrame(199,"classic")
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>!!child("trailArena")?.visible)
+        verifyRelayPortraits(pane)
+        verify(!child("trailDouble")?.visible)
+        pane.game=fixtures.trailFrame(200,"classic")
+        tryVerify(()=>!!child("trailDouble")?.visible,1200,"Identify the bonus on the field when it becomes active")
+        const marker=child("trailDouble")
+        compare(marker.text,"×2")
+        verify(waitForFrame(view.contentItem))
+        const arena=child("trailArena")
+        const box=marker.mapToItem(arena,Qt.rect(0,0,marker.width,marker.height))
+        verify(box.x>=0 && box.y>=0 && box.x+box.width<=arena.width && box.y+box.height<=arena.height)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/trail-bonus-"+row.tag+".png"))
+        pane.game=fixtures.trailFrame(300,"classic")
+        tryVerify(()=>!child("trailDouble")?.visible)
+    }
     function test_trailSteeringShowsTheRequestedTurnAndKeepsTheLastDrag_data() {
         return [{tag:"portrait",seats:16},{tag:"landscape",seats:4}]
     }
