@@ -7308,6 +7308,11 @@ TestCase {
             mouseClick(child("studioPaperUndo"))
             tryVerify(()=>!mark().length)
             mouseClick(child("studioFreehand"))
+            mouseClick(paper,paper.width/2,paper.height/2)
+            tryVerify(()=>!!mark().length,1500,"A pen tap leaves a persistent dot in the selected colour")
+            tryVerify(()=>fixtures.renderedColor(paper,paper.width/2,paper.height/2).g<.55)
+            mouseClick(child("studioPaperUndo"))
+            tryVerify(()=>!mark().length && fixtures.renderedColor(paper,paper.width/2,paper.height/2).g>.8)
             mouseClick(child("studioPen_0"))
             mouseDrag(paper,paper.width*.4,paper.height*.4,paper.width*.2,0,Qt.LeftButton,Qt.NoModifier,150)
             tryVerify(()=>mark().length>2)
@@ -7394,6 +7399,11 @@ TestCase {
             tryVerify(()=>remoteChannel.chatReady && remoteChannel.office.rooms?.[0]?.items?.some(it=>it[2]===51))
         }
         join()
+        mouseClick(paper,paper.width/2,paper.height/2)
+        tryVerify(()=>remoteChannel.office.rooms[0].ink?.length===2 && undo.enabled)
+        compare(remoteChannel.office.rooms[0].ink,paper.points)
+        clickAfterLayout(undo)
+        tryVerify(()=>!remoteChannel.office.rooms[0].ink?.length && !undo.enabled)
         // The guest has not lifted their pen. The wall and the open editor
         // both display the preview, but the history has no completed stroke.
         const ridge=[-95037,48099,72640,36181,95303]
@@ -10341,6 +10351,64 @@ TestCase {
         return {host,guest,word,answer,submit}
     }
 
+    function test_wordHelperKeepsPrivateClueDuringOpponentsChance_data() {
+        return [{tag:"pair",capacity:4,teams:2},{tag:"full",capacity:16,teams:4}]
+    }
+    function test_wordHelperKeepsPrivateClueDuringOpponentsChance(row) {
+        resizeGameWindow(390,760)
+        controllerView.width=390
+        controllerView.height=760
+        verify(session.setUserName("Nimble Capybara"))
+        verify(remoteSession.setUserName("Dreamy Gnome"))
+        const {host,guest}=joinArcadeFromChat({game:"word",capacity:row.capacity,teams:row.teams,mode:"hints",language:"en"})
+        const child=(pane,key)=>visualChild(pane.contentItem,key)
+        if(host.game.sides[0]!==host.game.sides[1])
+            verify(host.act("team",{slot:1,with:row.teams}))
+        tryVerify(()=>host.game.sides[0]===host.game.sides[1] && guest.game.sides[0]===guest.game.sides[1])
+        verify(host.act("launch"))
+        tryVerify(()=>guest.game.data?.phase===1 && guest.game.data?.helper && host.game.data?.turn===0,8000)
+        const clue=child(guest,"partyAnswer")
+        const submit=child(guest,"partySubmit")
+        tryVerify(()=>!!clue?.visible && !!submit?.visible)
+        verify(clue.placeholderText.includes(Info.variantName("hints")))
+        verify(clue.placeholderText.includes(host.players[0].name))
+        const myLight=()=>visualChild(clue.parent,"decisionLight_"+guest.localSeat)
+        tryVerify(()=>!!myLight()?.visible)
+        verify(!child(host,"partyClueReceipt")?.visible)
+        clue.text=guest.game.data.mask
+        verify(!submit.enabled,"The answer must never be accepted as a clue")
+        clue.text=""
+        const capture=(win,name)=>{
+            if(!imageDirectory.length)return
+            verify(waitForFrame(win.contentItem))
+            verify(fixtures.saveWindow(win,imageDirectory+"/word-"+name+"-"+row.tag+".png"))
+        }
+        if(imageDirectory.length) {
+            for(const seat of [guest.localSeat,guest.game.data.turn,guest.game.data.author])
+                tryVerify(()=>visualChild(child(guest,"arcadeAvatar_"+seat),"avatarCanvas")?.portraitReady)
+        }
+        capture(controllerView,"helper")
+        const hint=["SUMMER","WINTER","SPRING"].find(s=>!guest.game.data.mask.includes(s) && !s.includes(guest.game.data.mask))
+        clue.text=hint
+        verify(submit.enabled)
+        child(host,"partyAnswer").text="ZZZZZZZZZ"
+        verify(fixtures.pressAccessible(child(host,"partySubmit")))
+        tryVerify(()=>guest.game.data.turn!==0 && !clue.visible,2000)
+        verify(!submit.enabled)
+        tryVerify(()=>guest.game.data.turn===0 && clue.visible,8500)
+        compare(clue.text,hint,"A temporary chance for the other team must not discard a clue")
+        verify(fixtures.pressAccessible(submit))
+        tryVerify(()=>!clue.visible && host.game.data.hints?.includes(hint.toUpperCase()))
+        compare(guest.game.data.hints.length,0)
+        tryVerify(()=>!!child(guest,"partyClueReceipt")?.visible)
+        verify(!myLight()?.visible)
+        const received=child(host,"partyClues")
+        tryVerify(()=>received?.visible && received.text===hint)
+        verify(!child(guest,"partyClues")?.visible)
+        capture(view,"reader")
+        capture(controllerView,"sent")
+    }
+
     function test_wordGuessSurvivesChatAndRotation() {
         orientCompactGame(false)
         verify(session.setUserName("Nimble Capybara"))
@@ -11385,7 +11453,10 @@ TestCase {
         clickAfterLayout(hostControl("secret_0"))
         tryVerify(()=>!!hostControl("drawingPaper")?.visible && !!read("partyAnswer")?.visible)
         const paper=hostControl("drawingPaper")
-        read("partyAnswer").text="Schaukel"
+        const prompt=read("partyAnswer")
+        const guessing=()=>visualChild(prompt.parent,"decisionLight_"+guest.localSeat)?.visible
+        tryVerify(guessing,1500,"Keep the reader's action beside the input, outside the score strip")
+        prompt.text="Schaukel"
         // Lose the reader halfway through one continuous line, after several batches.
         const x=i=>paper.width*(.08+.84*i/204)
         const y=i=>paper.height*(.5+.32*Math.sin(i*Math.PI/17))
@@ -11407,6 +11478,7 @@ TestCase {
         compare(read("drawingPaper").points,paper.points)
         compare(paper.points.filter(v=>v<0).length,1)
         compare(read("partyAnswer").text,"Schaukel")
+        verify(guessing())
         verify(!guest.game.data.choices.length && !read("partyInstruction").visible)
         verify(guest.game.data.mask.includes("_"))
         shot(controllerView,"draw-restored")
@@ -11447,6 +11519,20 @@ TestCase {
             verify(!input("partyInstruction").visible)
             verify(!pen("guessReward").visible && input("guessReward").visible)
             verify(reader.game.data.mask.includes("_"))
+            // The same host first draws, then guesses. Only a personal miss
+            // should compete with the sounds of drawing or a correct answer.
+            gameFeedback.target=host
+            gameFeedback.clear()
+            try {
+                answer.text="ZZZZZZZZ"
+                clickAfterLayout(input("partySubmit"))
+                for(const board of [pen,input]) {
+                    const miss=board("partyFeedback")
+                    tryVerify(()=>miss.visible && miss.kind==="miss" && miss.who===reader.localSeat)
+                }
+                const alerts=gameFeedback.signalArguments.filter(args=>args[0]==="game-trap")
+                compare(alerts.length,reader===host ? 1 : 0,"Only the reader hears their incorrect guess")
+            } finally { gameFeedback.target=null }
             answer.text=word
             mouseDrag(paper,paper.width*.2,paper.height*.75,paper.width*.3,-paper.height*.5,Qt.LeftButton)
             tryVerify(()=>reader.game.data.strokes.length>1 && paper.points.length===reader.game.data.strokes.length)
@@ -11788,7 +11874,7 @@ TestCase {
     }
 
     function test_sketchRoundKeepsEarlierSolversWhenTheNextAnswersArriveLate_data() {
-        return [{tag:"latest",review:false},{tag:"reading",review:true},{tag:"swipe",review:true}]
+        return [{tag:"latest",review:false},{tag:"reading",review:true},{tag:"swipe",review:true},{tag:"hold",review:true}]
     }
 
     function test_sketchRoundKeepsEarlierSolversWhenTheNextAnswersArriveLate(data) {
@@ -11808,13 +11894,20 @@ TestCase {
             const finger=touchEvent(strip)
             const y=strip.height/2, x=i=>strip.width*(back ? .1+i*.1 : .9-i*.1)
             finger.press(0,strip,x(0),y).commit()
+            if(data.tag==="hold") {
+                wait(2350)
+                if(!strip.visible) {
+                    finger.release(0,strip,x(0),y).commit()
+                    fail("Do not remove the score under a resting finger")
+                }
+            }
             for(let i=1;i<=8;++i) finger.move(0,strip,x(i),y).commit()
             finger.release(0,strip,x(8),y).commit()
         }
         if(data.review) {
             verify(waitForFrame(pane.contentItem))
             tryVerify(()=>inView(child("partyGain_2")))
-            if(data.tag==="swipe") {
+            if(data.tag==="swipe" || data.tag==="hold") {
                 verify(!inView(child("partyGain_1")))
                 swipe(true)
             }
@@ -11912,7 +12005,28 @@ TestCase {
         verify(host.act("leave"))
     }
 
-    function test_sketchRelayKeepsCaptionUntilInkIsVisible() {
+    function test_sketchTapsLeaveSeparateDotsAfterThePenHasFaded() {
+        const [host,guest]=startSketchWithGuest("relay")
+        const artist=key=>visualChild(host.contentItem,key)
+        tryVerify(()=>!!artist("secret_0")?.visible)
+        clickAfterLayout(artist("secret_0"))
+        const source=()=>artist("drawingPaper")
+        const copy=()=>visualChild(guest.contentItem,"drawingPaper")
+        tryVerify(()=>source()?.visible && copy()?.visible && source().width>100 && copy().width>100)
+        for(const x of [.35,.65])mouseClick(source(),x*source().width,source().height/2)
+        tryVerify(()=>guest.game.data.strokes?.length===2)
+        tryVerify(()=>visualChild(copy(),"sketchNib")?.opacity===0)
+        for(const paper of [source(),copy()]) {
+            const red=x=>fixtures.renderedColor(paper,paper.width*x,paper.height/2).r
+            tryVerify(()=>red(.35)<.55 && red(.65)<.55,1200,"Both people see both pen taps")
+            verify(red(.5)>.8,"Separate taps must not be joined")
+        }
+    }
+
+    function test_sketchRelayKeepsCaptionUntilInkIsVisible_data() {
+        return [{tag:"match",match:true},{tag:"reinterpretation",match:false}]
+    }
+    function test_sketchRelayKeepsCaptionUntilInkIsVisible(row) {
         const [host,guest]=startSketchWithGuest("relay")
         const field=name=>visualChild(guest.contentItem,name)
         tryVerify(()=>!!visualChild(host.contentItem,"secret_0")?.visible)
@@ -11920,6 +12034,8 @@ TestCase {
         tryVerify(()=>guest.game.data.phase===1 && !!field("partyAnswer")?.visible)
         const answer=field("partyAnswer"), submit=field("partySubmit")
         answer.text="Blaue Eule"
+        const captionTurn=()=>!!field("decisionLight_1")?.visible
+        verify(!captionTurn(),"Only the artist can act on blank paper")
         verify(!submit.enabled,"A relay needs ink before a caption can be sent")
         // Each client receives the round independently. Exercise the pen only
         // once the artist can touch it, even when the writer is a tick ahead.
@@ -11931,25 +12047,38 @@ TestCase {
         compare(answer.text,"Blaue Eule")
         verify(answer.acceptableInput,"A two-word caption is valid before submission")
         tryVerify(()=>submit.enabled,5000,"Ink unlocks submission without requiring another edit")
+        verify(captionTurn())
         verify(answer.height>=44 && submit.width>=44 && submit.height>=44)
         verify(fixtures.pressAccessible(visualChild(host.contentItem,"clearDrawing")))
         tryVerify(()=>!submit.enabled && !host.game.data.strokes.length)
+        verify(!captionTurn())
         mouseDrag(paper(),12,12,56,52,Qt.LeftButton)
         tryVerify(()=>submit.enabled)
+        const word=host.game.data.mask
+        if(row.match)answer.text=word
+        const caption=answer.text.toUpperCase()
+        const points=row.match ? 20 : 5
         systemAppearance.reducedMotion=true
         gameFeedback.target=guest
         gameFeedback.clear()
         try {
             verify(fixtures.pressAccessible(submit))
             tryVerify(()=>guest.game.data.phase===2 && !answer.text)
-            compare(guest.game.data.caption,"BLAUE EULE")
+            compare(guest.game.data.caption,caption)
             compare(guest.game.data.attempts[1],1)
             compare(gameFeedback.signalArguments.map(args=>args[0]),["piece-core"],
                     "A relay caption earns points, so the check mark must not play a miss")
             for(const pane of [guest,host]) {
                 tryVerify(()=>!!visualChild(pane.contentItem,"partyGain_0")?.visible)
-                compare(visualChild(pane.contentItem,"partyGain_0").text,"+5")
-                checkPartyAward(pane,1,5)
+                const solution=visualChild(pane.contentItem,"partyInstruction")
+                tryVerify(()=>solution.visible && solution.text===(row.match ? word : word+" → "+caption),
+                          1000,"Show a matching word once, and both versions only when they differ")
+                verify(!solution.truncated)
+                const sheet=visualChild(pane.contentItem,"drawingPaper")
+                const corner=solution.mapToItem(sheet,solution.width,solution.height)
+                verify(corner.y<=1 || corner.x<=1,"Leave the entire drawing visible at the reveal")
+                compare(visualChild(pane.contentItem,"partyGain_0").text,"+"+points)
+                checkPartyAward(pane,1,points)
                 tryCompare(visualChild(pane.contentItem,"partyStar_1"),"rotation",0,1200)
             }
         } finally {gameFeedback.target=null;systemAppearance.reducedMotion=false}

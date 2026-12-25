@@ -3109,9 +3109,11 @@ Rectangle {
                         }
                         function finish(cancel) {
                             flush.stop()
+                            // Stored strokes require two endpoints. A tap ends where it began.
+                            const stroke=pad.mode==="pen" && line.length===1 ? [line[0],-line[0]%penStride] : line
                             if(pad.erasing && !cancel)sendPreview()
-                            else if(!cancel && line.length>1 && pad.used+line.length<=root.catalog.boardPoints)
-                                root.action("ink",{points:line})
+                            else if(!cancel && stroke.length>1 && pad.used+stroke.length<=root.catalog.boardPoints)
+                                root.action("ink",{points:stroke})
                             else if(sent)root.action("previewInk",{offset:0,points:[]})
                             line=[];sent=0;tip=Qt.point(-1,-1);sweepStart=tip
                         }

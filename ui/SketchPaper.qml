@@ -51,7 +51,12 @@ SceneCanvas {
                 c.fillText(label,0,0)
                 c.restore()
                 i+=2
-            } else if(v<0) c.moveTo(x,y); else c.lineTo(x,y)
+            } else if(v<0) {
+                c.moveTo(x,y)
+                // A move alone paints nothing. Give single taps round caps,
+                // including a whiteboard stroke whose two endpoints coincide.
+                if(i+1===points.length || points[i+1]<0 || points[i+1]===code)c.lineTo(x+.1,y)
+            } else c.lineTo(x,y)
         }
         c.stroke()
     }
