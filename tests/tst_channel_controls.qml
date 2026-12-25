@@ -10386,6 +10386,44 @@ TestCase {
         return Object.assign(trip,{panes})
     }
 
+    function verifyElementsTeamsOutsideMap(pane,map) {
+        const portraits=pane.players.map((_,i)=>visualChild(pane.contentItem,"arcadeAvatar_"+i))
+        tryVerify(()=>portraits.every(a=>a?.visible && visualChild(a,"portraitFallback")?.visible===false),
+                  3000,"All seats need their own portrait")
+        tryVerify(()=>portraits.every((avatar,i)=>{
+            const box=avatar.mapToItem(map,Qt.rect(0,0,avatar.width,avatar.height))
+            const mine=pane.players[i].team===pane.me.team
+            return map.parent.width>map.parent.height ? (mine ? box.right<=0 : box.left>=map.width)
+                                                      : (mine ? box.top>=map.height : box.bottom<=0)
+        }),1400,"Keep the local team below the map in portrait and on the left in landscape")
+    }
+    function test_elementsBothTeamsStayClearOfThePlayableCells_data() {
+        return [{tag:"duel",seats:2},{tag:"four",seats:4}]
+    }
+    function test_elementsBothTeamsStayClearOfThePlayableCells(row) {
+        resizeGameWindow(320,568)
+        verify(session.setTextScale(125))
+        const {host}=joinArcadeFromChat({game:"elements",capacity:row.seats,teams:2})
+        const item=name=>visualChild(host.contentItem,name)
+        verify(host.act("launch"))
+        tryVerify(()=>host.game.phase==="preparing" && !!item("arcadeViewport_elements")?.visible)
+        const map=item("arcadeViewport_elements")
+        tryVerify(()=>host.players.length===row.seats)
+        const check=()=>verifyElementsTeamsOutsideMap(host,map)
+        check()
+        if(map.width>=320 && map.height>=320)
+            verify(map.contentWidth<=map.width+1 && map.contentHeight<=map.height+1,
+                   "At 320 points a duel or four-player board fits without clipping either flank")
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/elements-team-"+row.seats+".png"))
+        tapControl(item("arcadeZoom"))
+        check()
+        if(Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
+            resizeGameWindow(620,360)
+            check()
+        }
+    }
+
     function test_elementsKeyboardCanPlaceTheCoreOnEitherSideOfTheTrap() {
         const {host,guest,hostControl,shot}=joinDuelFromGarden("elements")
         clickAfterLayout(hostControl("arcadeLaunch"))
@@ -15927,15 +15965,7 @@ TestCase {
                 tryVerify(()=>map.contentWidth>map.width)
                 verify(waitForPolish(view))
                 const w=view.width,h=view.height
-                const portraits=pane.players.map((_,i)=>visualChild(pane.contentItem,"arcadeAvatar_"+i))
-                tryVerify(()=>portraits.every(a=>a?.visible && visualChild(a,"portraitFallback")?.visible===false),
-                          3000,"All seats need their own portrait")
-                const checkTeams=()=>tryVerify(()=>portraits.every((avatar,i)=>{
-                    const box=avatar.mapToItem(map,Qt.rect(0,0,avatar.width,avatar.height))
-                    const mine=pane.players[i].team===pane.me.team
-                    return map.parent.width>map.parent.height ? (mine ? box.right<=0 : box.left>=map.width)
-                                                              : (mine ? box.top>=map.height : box.bottom<=0)
-                }),1400,"Keep the local team below the map in portrait and on the left in landscape")
+                const checkTeams=()=>verifyElementsTeamsOutsideMap(pane,map)
                 checkTeams()
                 // Mobile window sizes belong to the system. Setting QWindow::width
                 // during a test can briefly disagree with the actual board.
