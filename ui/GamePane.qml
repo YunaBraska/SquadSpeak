@@ -532,6 +532,7 @@ Pane {
                 anchors.centerIn: parent
                 width: Math.max(0, Math.min(parent.width - (root.shortWide ? 190 : 10), parent.height * 7 / 6 - 10)); height: width * 6 / 7
                 game: root.game.arcade ? ({}) : root.game; identity: root.identity; core: root.core; trap: root.trap
+                placementHint: settingUp ? root.statusText : ""
                 settingUp: root.settingUp; selected: root.selected; myTurn: root.myTurn; choosing: root.choosing
                 onCellPicked: cell => root.pick(cell)
                 onElementPicked: kind => root.act("choose", {choice: kind})

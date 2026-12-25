@@ -10256,6 +10256,42 @@ TestCase {
         return Object.assign(trip,{panes})
     }
 
+    function test_elementsKeyboardCanPlaceTheCoreOnEitherSideOfTheTrap() {
+        const {host,guest,hostControl,shot}=joinDuelFromGarden("elements")
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        const cell=i=>visualChild(host.contentItem,"gameCell_"+i)
+        tryVerify(()=>host.game.phase==="preparing" && cell(38)?.enabled)
+        const camera=visualChild(host.contentItem,"arcadeViewport_elements")
+        verify(fixtures.pressAccessible(hostControl("arcadeZoom")))
+        tryVerify(()=>camera.enlarged)
+        cell(38).forceActiveFocus(Qt.TabFocusReason)
+        tryVerify(()=>cell(38).activeFocus)
+        for(let i=39;i<=41;i++)keyClick(Qt.Key_Right)
+        tryVerify(()=>cell(41).activeFocus)
+        const edge=cell(41).mapToItem(camera,cell(41).width,0)
+        verify(edge.x<=camera.width+1,"The keyboard focus escaped the zoomed board")
+        keyClick(Qt.Key_Right)
+        verify(cell(41).activeFocus)
+        for(let i=40;i>=38;i--)keyClick(Qt.Key_Left)
+        compare(cell(38).Accessible.description,qsTranslate("GamePane","Place trap"))
+        keyClick(Qt.Key_Return)
+        tryCompare(host,"trap",38)
+        tryVerify(()=>cell(39).activeFocus || cell(37).activeFocus)
+        const right=cell(39).activeFocus
+        keyClick(right ? Qt.Key_Left : Qt.Key_Right)
+        const target=right ? 37 : 39
+        tryVerify(()=>cell(target).activeFocus)
+        compare(cell(target).Accessible.description,qsTranslate("GamePane","Place core"))
+        const cursor=visualChild(host.contentItem,"gameKeyboardFocus")
+        tryVerify(()=>!!cursor?.visible && cursor.tile===cell(target))
+        shot(view,"elements-keys")
+        keyClick(Qt.Key_Return)
+        tryVerify(()=>host.game.setup && host.game.core===target && host.game.trap===38)
+        tryVerify(()=>guest.game.players[0].ready)
+        verify(!guest.game.setup)
+        for(const i of [38,target])verify(!["trap","core"].includes(guest.game.board[i].kind))
+    }
+
     function test_elementsBothPlayersSeeTheAttackerUntilLandingAndCanReplay() {
         const {host,guest,hostControl,id,shot,leaveGame,panes}=joinDuelFromGarden("elements")
         clickAfterLayout(hostControl("arcadeLaunch"))

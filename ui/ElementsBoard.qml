@@ -78,7 +78,14 @@ ArcadeBoard {
             lightPulse:.84+.16*Math.sin(sky.phase(1900)*2*Math.PI)
             game: root.game; identity: root.pane.identity
             core: root.pane.core; trap: root.pane.trap
+            placementHint: settingUp ? root.pane.statusText : ""
             settingUp: root.pane.settingUp; selected: root.pane.selected; myTurn: root.pane.myTurn; choosing: root.pane.choosing
+            onFocusedTileChanged: {
+                if(!focusedTile || !viewport.enlarged)return
+                const p=focusedTile.mapToItem(viewport,0,0)
+                if(p.x<0 || p.y<0 || p.x+tileSize>viewport.width || p.y+tileSize>viewport.height)
+                    viewport.centerAt(viewport.tileCenter(focusedTile.cell))
+            }
             onCellPicked: cell=>root.pane.pick(cell,board)
             onElementPicked: kind=>root.pane.act("choose",{choice:kind})
             onPieceHeard: kind=>root.pane.feedback("piece-"+kind)
