@@ -3063,6 +3063,38 @@ TestCase {
         return {host,child,camera:child("arcadeViewport_frontier"),field:child("frontierWorld")}
     }
 
+    function test_frontierBattleFollowsBothFingersWhileZooming() {
+        const {child,camera,field}=launchFrontierDuel(390,760)
+        tapControl(child("frontier_statue"))
+        const x=Math.round(camera.width/2),y=Math.round(camera.height/2)
+        const middle=()=>field.mapToItem(camera,field.width/2,field.height/2)
+        tryVerify(()=>Math.abs(middle().x-x)<3)
+        const finger=touchEvent(camera)
+        const shift=(left,right)=> {
+            finger.move(0,camera,x+left,y).move(1,camera,x+right,y).commit()
+            verify(waitForFrame(view.contentItem))
+        }
+        finger.press(0,camera,x-36,y).press(1,camera,x+36,y).commit()
+        try {
+            for(let d=42;d<=66;d+=6)shift(-d,d)
+            verify(camera.enlarged)
+            const focus=field.mapFromItem(camera,x,y)
+            const start=camera.zoom
+            // The camera is well inside the world. The midpoint must follow the
+            // fingers even with no change in span or when already at maximum zoom.
+            for(let step=1;step<=5;step++)shift(-66+step*9,66+step*9)
+            fuzzyCompare(camera.zoom,start,.01)
+            fuzzyCompare(field.mapToItem(camera,focus).x,x+45,2,"Panning under a pinch")
+            for(let step=1;step<=4;step++)shift(-21,111-step*9)
+            verify(camera.zoom<start)
+            fuzzyCompare(field.mapToItem(camera,focus).x,x+27,2,"Dragging while zooming out")
+        } finally {
+            finger.release(0,camera,x-21,y).release(1,camera,x+75,y).commit()
+        }
+        wait(180)
+        fuzzyCompare(middle().x,x+27,4,"No late flick on release")
+    }
+
     function test_frontierCanPanHorizontallyImmediatelyAfterWheelZoom() {
         const {child,camera,field}=launchFrontierDuel(980,670)
         tapControl(child("frontier_statue"))
@@ -5410,6 +5442,20 @@ TestCase {
         if(row.horizontal!==undefined)orientChat(row.horizontal)
         else resizeGameWindow(row.w,row.h)
     }
+    function expectArcadePreview() {
+        // The delegate may be clickable before its Canvas has painted.
+        tryVerify(()=>{
+            const preview=visualChild(view.contentItem,"studioPick_36")?.contentItem
+            if(!preview?.visible || preview.width<10)return false
+            const pixel=contentPixels(), bounds=preview.mapToItem(view.contentItem,0,0,preview.width,preview.height)
+            let colored=0
+            for(let y=1;y<bounds.height;y+=2)for(let x=1;x<bounds.width;x+=2) {
+                const px=pixel(bounds.x+x,bounds.y+y)
+                if(Math.max(px.r,px.g,px.b)-Math.min(px.r,px.g,px.b)>.16)++colored
+            }
+            return colored>12
+        },2500,"The arcade cabinet preview must be painted in the palette")
+    }
     function test_gardenMakesItsActionsReachableFromOneBuilder_data() {
         return builderScreens([{tag:"phone",w:390,h:760},{tag:"desktop",w:1120,h:800}])
     }
@@ -5439,18 +5485,7 @@ TestCase {
         clickAfterLayout(category)
         for(const kind of equipment)verify(get("studioFurniture").model.includes(kind),String(kind))
         tryVerify(()=>!!get("studioPick_36")?.visible)
-        // The delegate may be clickable before its Canvas has painted.
-        tryVerify(()=>{
-            const preview=get("studioPick_36")?.contentItem
-            if(!preview?.visible || preview.width<10)return false
-            const pixel=contentPixels(), bounds=preview.mapToItem(view.contentItem,0,0,preview.width,preview.height)
-            let colored=0
-            for(let y=1;y<bounds.height;y+=2)for(let x=1;x<bounds.width;x+=2) {
-                const px=pixel(bounds.x+x,bounds.y+y)
-                if(Math.max(px.r,px.g,px.b)-Math.min(px.r,px.g,px.b)>.16)++colored
-            }
-            return colored>12
-        },2500,"The arcade cabinet preview must be painted in the palette")
+        expectArcadePreview()
         tryVerify(()=>Math.abs(get("studioScene").scale-studio.fit)<.01)
         verify(waitForFrame(view.contentItem))
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/builder-"+row.tag+".png"))
@@ -7999,6 +8034,70 @@ TestCase {
             tryVerify(()=>!studio.room.walls?.includes("400"))
         }
     }
+    function test_studioBuilderKeepsTheSameGroundInViewOnRotation() {
+        const {studio,child,press,shot}=openStudioBuilder()
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(320,760)
+        const floor=child("studioFloor")
+        verify(waitForFrame(view.contentItem))
+        const target=floor.mapToItem(studio,4*60+30,5*48+24)
+        mouseWheel(studio,Math.round(target.x),Math.round(target.y),0,600)
+        const scene=child("studioScene")
+        tryVerify(()=>scene.scale>studio.fit*2)
+        const previous=scene.scale
+        const center=()=>floor.mapFromItem(studio,studio.frameWidth/2,studio.frameHeight/2)
+        const before=center()
+        if(view.touchControls)orientChat(true)
+        else resizeGameWindow(1280,920)
+        verify(waitForFrame(view.contentItem))
+        tryVerify(()=>Math.abs(scene.scale-previous)>.02)
+        verify(!child("studioCursor")?.visible)
+        fuzzyCompare(center().x,before.x,3,"Resizing should keep the same map column in the middle")
+        shot("rotated-zoom")
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(320,760)
+        tryVerify(()=>Math.abs(scene.scale-previous)<.02)
+        fuzzyCompare(center().x,before.x,3)
+        fuzzyCompare(center().y,before.y,3)
+        press("studioDone")
+    }
+    function test_studioBuilderKeepsTheTileUnderThePointer_data() {
+        return [{tag:"wheel"},{tag:"pinch"}]
+    }
+    function test_studioBuilderKeepsTheTileUnderThePointer(row) {
+        const {studio,child,press,shot}=openStudioBuilder()
+        if(!view.touchControls)resizeGameWindow(390,790)
+        const floor=child("studioFloor")
+        verify(waitForFrame(view.contentItem))
+        const point=()=>floor.mapToItem(studio,4*60+30,5*48+24)
+        const start=point(),zoom=child("studioScene").scale
+        const x=Math.round(start.x),y=Math.round(start.y)
+        verify(x>20 && x<studio.frameWidth-20 && y>=70 && y<studio.frameHeight-70)
+        if(row.tag==="wheel") {
+            mouseWheel(studio,x,y,0,360)
+        } else {
+            const finger=touchEvent(studio)
+            finger.press(0,studio,x,y-18).press(1,studio,x,y+18).commit()
+            try {
+                for(let d=26;d<=58;d+=8) {
+                    finger.move(0,studio,x,y-d).move(1,studio,x,y+d).commit()
+                    verify(waitForFrame(view.contentItem))
+                }
+            } finally { finger.release(0,studio,x,y-58).release(1,studio,x,y+58).commit() }
+        }
+        tryVerify(()=>child("studioScene").scale>zoom*1.1)
+        verify(!child("studioCursor")?.visible,"Zooming must not pick a tile")
+        fuzzyCompare(point().x,x,2,"Same column after zoom")
+        fuzzyCompare(point().y,y,2,"Same row after zoom")
+        mouseClick(studio,x,y)
+        tryVerify(()=>child("studioCursor")?.visible)
+        const cursor=child("studioCursor")
+        verify(cursor.contains(cursor.mapFromItem(studio,x,y)))
+        expectArcadePreview()
+        shot("zoom-"+row.tag)
+        press("studioDone")
+    }
+
     function test_studioBuildWardrobeFromTheFloor() {
         const {studio,child,press,shot,pick,has}=openStudioBuilder()
         const restore=preserveTiles(studio,[[4,5,0]])

@@ -170,23 +170,39 @@ Flickable {
     onMapHeightChanged: if (manualView) reframe()
 
     // Preserve the point under the fingers, including the margins of a fitted board.
-    function zoomAt(factor,x,y) {
+    function zoomAt(factor,x,y,dx=0,dy=0) {
         manualView=true
         const mx=(contentX+x-insetX)/zoom, my=(contentY+y-insetY)/zoom
         // Some boards reserve space for fixed controls when zoom starts.
         const pivotY=view.y+y
         cancelFlick()
         zoom=Math.max(1,Math.min(Math.max(3,detailZoom*1.35),zoom*factor))
-        positionAt(insetX+mx*zoom-x,insetY+my*zoom-pivotY+view.y)
+        positionAt(insetX+mx*zoom-x-dx,insetY+my*zoom-pivotY+view.y-dy)
+    }
+    component Pinch: PinchHandler {
+        target: null
+        signal transformed(real factor, real x, real y, real dx, real dy)
+        property point previous
+        property real previousScale: 1
+        onActiveChanged: if(active) {
+            previous=centroid.position
+            previousScale=1
+        }
+        // One transform per touch frame, including translation without a scale change.
+        onUpdated: if(active && activeScale>0) {
+            const p=centroid.position
+            const dx=p.x-previous.x,dy=p.y-previous.y
+            if(dx || dy || activeScale!==previousScale)
+                transformed(activeScale/previousScale,previous.x,previous.y,dx,dy)
+            previous=p
+            previousScale=activeScale
+        }
     }
     Item {
         parent: view
         anchors.fill: parent
-        PinchHandler {
-            target: null
-            onScaleChanged: delta=>{
-                if (active) view.zoomAt(delta,centroid.position.x,centroid.position.y)
-            }
+        Pinch {
+            onTransformed:(factor,x,y,dx,dy)=>view.zoomAt(factor,x,y,dx,dy)
         }
         MouseArea {
             anchors.fill: parent

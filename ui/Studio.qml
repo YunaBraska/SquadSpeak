@@ -203,6 +203,7 @@ Rectangle {
     readonly property real fit:Math.min((frameWidth-18)/extent.w,(frameHeight-(build?58:110))/extent.h)
     property bool overview:false
     property real magnification:1
+    // Store the builder offset in room coordinates so rotation keeps the same landmark.
     property real scrollX:0
     property real scrollY:0
     readonly property real baseZoom:Math.max(width<580?.82:.70,Math.min(1.34,width/885,(height-32)/630))
@@ -212,14 +213,22 @@ Rectangle {
     readonly property bool freeCamera:build || overview || shifting
     readonly property real zoom:Math.max(.005,freeCamera ? magnification*fit :
         Math.min(magnification*baseZoom,(walkHeight-6)/124))
-    function changeZoom(factor) {
+    function panBy(dx,dy) {
+        scrollX=Math.max(-scene.maxX,Math.min(scene.maxX,scene.panX+dx))/zoom
+        scrollY=Math.max(-scene.maxY,Math.min(scene.maxY,scene.panY+dy))/zoom
+    }
+    function changeZoom(factor,point=null,dx=0,dy=0) {
         if (!isFinite(factor) || factor<=0 || fit<=0) return
+        const anchor=build && point ? scene.mapFromItem(root,point) : null
         const next=Math.min(2.75,Math.max(Math.min(fit,baseZoom),zoom*factor))
         if(!build && !shifting) overview=next<=fit+.001 && factor<1
         magnification=next/(build||overview||shifting?fit:baseZoom)
-        if(build && editor.selected) {
-            scrollX=(scene.width/2-60*editor.column-30)*zoom
-            scrollY=(scene.height/2-(editor.surface===1?36:96+48*editor.row))*zoom
+        if(anchor) {
+            const moved=scene.mapToItem(root,anchor)
+            panBy(point.x+dx-moved.x,point.y+dy-moved.y)
+        } else if(build && editor.selected) {
+            scrollX=scene.width/2-60*editor.column-30
+            scrollY=scene.height/2-(editor.surface===1?36:96+48*editor.row)
         }
     }
     function resetCamera() { magnification=1;scrollX=0;scrollY=0 }
@@ -804,8 +813,8 @@ Rectangle {
         const cell=room.tiles.search(/[^.]/)
         if(cell<0 || fit>=1)return
         changeZoom(1/zoom)
-        scrollX=(scene.width/2-60*(cell%room.w+.5))*zoom
-        scrollY=(scene.height/2-96-48*Math.floor(cell/room.w))*zoom
+        scrollX=scene.width/2-60*(cell%room.w+.5)
+        scrollY=scene.height/2-96-48*Math.floor(cell/room.w)
     }
     onCanEditChanged: if(!canEdit) {
         editor.clearHistory()
@@ -1228,18 +1237,16 @@ Rectangle {
         Shortcut { sequences:[StandardKey.ZoomOut];enabled:root.visible;onActivated:root.changeZoom(.8) }
         WheelHandler {
             target:null
-            onWheel:event=>root.changeZoom(Math.pow(1.0015,event.angleDelta.y))
+            onWheel:event=>root.changeZoom(Math.pow(1.0015,event.angleDelta.y),Qt.point(event.x,event.y))
         }
-        PinchHandler {
-            target:null
-            onScaleChanged:delta=>root.changeZoom(delta)
+        ArcadeViewport.Pinch {
+            onTransformed:(factor,x,y,dx,dy)=>{
+                if(root.build || factor!==1)root.changeZoom(factor,Qt.point(x,y),dx,dy)
+            }
         }
         DragHandler {
             enabled:root.build;target:null
-            onTranslationChanged:delta=>{
-                root.scrollX=Math.max(-scene.maxX,Math.min(scene.maxX,root.scrollX+delta.x))
-                root.scrollY=Math.max(-scene.maxY,Math.min(scene.maxY,root.scrollY+delta.y))
-            }
+            onTranslationChanged:delta=>root.panBy(delta.x,delta.y)
         }
     }
     Item {
@@ -1290,14 +1297,16 @@ Rectangle {
             id:settleView; target:scene; properties:"slideX,slideY"; to:0
             duration:Theme.reducedMotion?0:440; easing.type:Easing.InOutSine
         }
+        readonly property real panX:Math.min(maxX,Math.max(-maxX,root.scrollX*scale))
+        readonly property real panY:Math.min(maxY,Math.max(-maxY,root.scrollY*scale))
         x:aligned(root.frameWidth/2+slideX-(root.overview||root.build||root.shifting?root.extent.x+root.extent.w/2:focusX)*scale+
-            (root.build?Math.min(maxX,Math.max(-maxX,root.scrollX)):0))
+            (root.build?panX:0))
         // Keep the actual character visible above the wardrobe, including on phones.
         property real wardrobeInset:root.tool==="look" && !root.overview ? tools.height/2 : 0
         Behavior on wardrobeInset { NumberAnimation { duration:Theme.reducedMotion?0:180; easing.type:Easing.OutCubic } }
         y:aligned(slideY-wardrobeInset+(root.freeCamera ?
             root.frameHeight/2-(root.extent.y+root.extent.h/2)*scale : footLine-focusY*scale)+
-            (root.build?22+Math.min(maxY,Math.max(-maxY,root.scrollY)):root.overview?-6:0))
+            (root.build?22+panY:root.overview?-6:0))
         Behavior on scale { enabled:!root.build; NumberAnimation {duration:Theme.reducedMotion?0:180} }
         SceneMotion.Travel {
             id:camera
