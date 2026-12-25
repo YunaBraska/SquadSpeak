@@ -8733,6 +8733,9 @@ TestCase {
     function checkTreasureOffer(pane) {
         const draft=visualChild(pane.contentItem,"lootDraft")
         verify(draft && draft.visible,"Choose cards over the full table")
+        verify(!visualChild(pane.contentItem,"arcadeZoom")?.visible,"Zoom acts on the table, not the card picker")
+        for(let i=0;i<pane.players.length;++i)
+            verify(!visualChild(pane.contentItem,"lootGuest_"+i)?.visible,"Keep players and scores out of the card picker")
         for(let i=0;i<6;++i) {
             const card=visualChild(draft,"lootCard_"+i)
             const pos=card.mapToItem(draft,0,0)
@@ -8749,6 +8752,7 @@ TestCase {
         const seats=pane.players.map((_,i)=>rect(visualChild(table,"lootGuest_"+i)))
         const boxes=pane.game.data.boxes.map((_,i)=>rect(visualChild(table,"chest_"+i)))
         for(const [i,s] of seats.entries()) {
+            verify(visualChild(table,"lootGuest_"+i).visible,"Show all seats again after choosing cards")
             verify(boxes.every(b=>separateTargets(s,b)), "Seat "+i+" covers a chest at "+view.width+" × "+view.height)
             verify(s.left>=-1 && s.top>=-1 && s.right<=table.width+1 && s.bottom<=table.height+1,"Seat fits on table")
             verify(seats.slice(i+1).every(b=>separateTargets(s,b)),"Player controls do not overlap")

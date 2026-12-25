@@ -7,7 +7,7 @@ import "ArcadeScenery.js" as Scenery
 
 ArcadeBoard {
     id: root
-    readonly property alias camera: lootZoom
+    readonly property var camera: offering ? null : lootZoom
     readonly property real speakerTop: lootZoom.y + lootZoom.parent.y
     property var picks: []
     property int card: -1
@@ -215,6 +215,7 @@ ArcadeBoard {
         }
         ArcadeViewport {
             id: lootZoom
+            enabled: !root.offering
             gameId: "loot"
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0
             detailZoom: Math.max(2,46/Math.max(12,chests.edge))
@@ -289,6 +290,7 @@ ArcadeBoard {
                 model: (root.game.players||[]).length
                 Item {
                     id: guest
+                    visible: !root.offering
                     objectName: "lootGuest_"+index
                     required property int index
                     readonly property int place: (index-root.seat+root.game.capacity+Math.floor((table.bankSize-1)/2))%root.game.capacity
@@ -331,7 +333,7 @@ ArcadeBoard {
                         ArcadeAvatar {
                             anchors.fill: parent; anchors.margins: parent.border.width
                             pane: root.pane; seat: guest.index; turnMarker: guest.activeTurn
-                            planning: root.offering || root.placing
+                            planning: root.placing
                             confirmed: root.d.stage!=="open" && guest.life>0 && !!root.d.ready?.[guest.index]
                         }
                         Item {
@@ -787,7 +789,7 @@ ArcadeBoard {
         id: draft
         objectName: "lootDraft"
         visible: root.offering
-        anchors.fill: parent; radius: 12
+        anchors.fill: parent
         color: "#ba100921"
         Flickable {
             id: deal
@@ -802,12 +804,11 @@ ArcadeBoard {
                 id: stack
                 width: deal.width; spacing: deal.height<390 ? 8 : 13
                 y: Math.max(8,(deal.height-height)/2)
-                Rectangle {
+                Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     id: headingBox
-                    width: Math.min(parent.width-18,Math.max(235,heading.implicitWidth+52))
-                    height: heading.height+30; radius: 11
-                    color: "#f71f102d"; border.color: "#b4925a"
+                    width: parent.width-18
+                    height: heading.height+32
                     Text {
                         id: heading
                         y: 5; anchors.horizontalCenter: parent.horizontalCenter
@@ -822,9 +823,15 @@ ArcadeBoard {
                             model: 3
                             Rectangle {
                                 required property int index
-                                width: 10; height: width; rotation: 45; radius: 1
-                                color: index<root.picks.length ? "#ffe676" : "#462142"
-                                border.color: "#ffcf74"; border.width: 1.5
+                                readonly property bool chosen: index<root.picks.length
+                                width: 13; height: 18; radius: 3
+                                color: chosen ? "#ffe676" : "#321933"
+                                border.color: "#ffcf74"
+                                Text {
+                                    visible: parent.chosen
+                                    anchors.centerIn: parent
+                                    text: "✓"; font.pixelSize: 11; font.bold: true; color: "#321933"
+                                }
                             }
                         }
                     }
