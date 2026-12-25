@@ -444,8 +444,10 @@ Item {
                         id: slots
                         spacing: 6
                         readonly property real widthLimit: Math.max(0,lobbyScroll.width-8)
-                        readonly property int fit: Math.max(1,Math.floor((widthLimit+spacing)/(140+spacing)))
-                        readonly property int groups: root.grouped ? root.game.teams||1 : Math.min(4,fit)
+                        // Only team play needs adjacent drop targets. Otherwise leave room for names.
+                        readonly property int seatWidth: root.grouped ? 140 : 4*Theme.touchTarget
+                        readonly property int fit: Math.max(1,Math.floor((widthLimit+spacing)/(seatWidth+spacing)))
+                        readonly property int groups: root.grouped ? root.game.teams||1 : Math.max(1,Math.min(4,fit,root.players.length))
                         // Neon can resize each team. Otherwise one drop target per team suffices.
                         readonly property bool moveVacancy: root.owner && root.teams && root.game.game==="neon"
                         readonly property var seatsByColumn: {

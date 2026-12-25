@@ -14021,6 +14021,39 @@ TestCase {
         compare(JSON.stringify(pane.game.board),unchanged)
     }
 
+    function test_arcadeSoloLobbyKeepsSimilarPlayerNamesDistinct() {
+        resizeGameWindow(320,568)
+        const previous=[session.userName,remoteSession.userName]
+        const names=["Mira García-Winterfeld","Mira García-Winterfels"]
+        try {
+            verify(session.setTextScale(125))
+            verify(session.setUserName(names[0]))
+            verify(remoteSession.setUserName(names[1]))
+            const {host}=joinArcadeFromChat({game:"loot",capacity:4,teams:4})
+            const roster=visualChild(host.contentItem,"arcadeSlots")
+            for(const [width,height] of [[320,568],[390,760],[1280,800]]) {
+                resizeGameWindow(width,height)
+                tryVerify(()=>names.every((_,i)=>{
+                    const avatar=visualChild(roster,"arcadeAvatar_"+i)
+                    return avatar?.visible && visualChild(avatar,"portraitFallback")?.visible===false
+                }),5000,"Both portraits must identify the players after a resize")
+                verify(waitForFrame(view.contentItem))
+                if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/lobby-names-"+width+".png"))
+                for(const [i,name] of names.entries()) {
+                    const label=visualChild(roster,"arcadeSeatName_"+i)
+                    compare(label.text,name)
+                    verify(!label.truncated && label.paintedHeight<=label.height+1,
+                           "Show the distinguishing final letter to the host at "+width)
+                    const pos=label.mapToItem(roster,0,0)
+                    verify(pos.y>=0 && pos.y+label.height<=roster.height+1)
+                }
+            }
+        } finally {
+            verify(session.setUserName(previous[0]))
+            verify(remoteSession.setUserName(previous[1]))
+        }
+    }
+
     function test_arcadeKeyboardKeepsTheFocusedLobbyControlsAboveTheTeams() {
         resizeGameWindow(320,568)
         verify(session.setLanguage("de"))
