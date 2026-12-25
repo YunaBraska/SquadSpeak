@@ -3067,6 +3067,27 @@ TestCase {
                   "Release sends the cell originally under the pointer")
     }
 
+    function test_frontierMapGroupsNearbyTroopsUntilZoomingIntoTheVillage() {
+        resizeGameWindow(320,640)
+        const {host}=joinArcadeFromChat({game:"frontier",capacity:12,teams:2})
+        const child=name=>visualChild(host.contentItem,name)
+        verify(host.act("launch"))
+        tryVerify(()=>!!child("frontierOverview")?.visible)
+        const d=host.game.data
+        const pair=d.units.filter(u=>u[1]===0)
+        const rider=pair.find(u=>u[2]===2)[0]
+        const post=d.home+1-2*d.w
+        verify(host.act("play",{input:{op:"move",id:rider,kind:0,cell:post}}))
+        tryVerify(()=>host.game.data.units.some(u=>u[0]===rider && u[3]===10*(post%d.w)
+                                               && u[4]===10*Math.floor(post/d.w)),4000)
+        tapControl(child("arcadeZoom"))
+        tryVerify(()=>child("frontierSquad_0")?.text==="2",2500,
+                  "Troops two rows apart occupy less than one badge at phone map scale")
+        tapControl(child("frontierSquad_0"))
+        tryVerify(()=>!!child("frontierOverview")?.visible)
+        for(const u of pair) verify(child("frontier_unit_"+u[0]).visible)
+    }
+
     function test_frontierDeliveriesLeaveSquadCountsClearAtMapScale() {
         resizeGameWindow(390,760)
         const {host}=joinArcadeFromChat({game:"frontier",capacity:12,teams:2})

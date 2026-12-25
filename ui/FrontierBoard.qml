@@ -126,6 +126,8 @@ ArcadeBoard {
     onTerrainChanged:if(contacts && contacts.count)forgetContacts()
     function syncFighters(blows) {
         const rows=new Map(), leaders=[], guards=new Set(d.guard||[]), stacks=new Map()
+        // Project tenths of a tile onto the same plane as the fixed-size counters.
+        const sx=tile*viewport.zoom/10, sy=rowHeight*viewport.zoom/10
         // Follow the leading soldier of the last order using the host's actual
         // positions. A straight line would misrepresent detours around rivers.
         let leadCell=-1, nearest=Infinity
@@ -141,11 +143,16 @@ ArcadeBoard {
             if(pile) pile.push(row)
             else stacks.set(cell,[row])
             if (distant && hp>=costs.troopHp[kind]) {
-                const lead=leaders[owner]
-                if (lead && Math.hypot(posX-lead.posX,posY-lead.posY)<=16) {
+                const groups=leaders[owner] || (leaders[owner]=[])
+                const gap=owner===seat ? 24 : 20
+                for(const lead of groups) {
+                    const x=(posX-lead.posX)*sx, y=(posY-lead.posY)*sy
+                    if(x*x+y*y>=gap*gap)continue
                     ++lead.size
                     row.size=0
-                } else leaders[owner]=row
+                    break
+                }
+                if(row.size)groups.push(row)
             }
             rows.set(id,row)
         }
