@@ -504,6 +504,9 @@ both a line of sight to the target and a clear path along the aim ray.
 Respawning clears the old sighting before any view can reveal the new
 position. The optional `wards` list names only visible pilots under temporary
 spawn protection. A shield in the HUD marks the viewer's own protection.
+The reticle confirms your own hits. When a visible opponent loses a life,
+hearts briefly show the remaining lives at the last place you saw that
+pilot. A teammate can cause that loss. The cue never follows a hidden respawn.
 The optional `repair` seat is visible to the acting pilot only. It points to
 the weakest reachable squadmate (including yourself) when repair is ready.
 The host checks current cover, range and shield levels again on use.
@@ -544,6 +547,8 @@ Damage rolls can favour the counter but cannot erase its advantage.
 Terrain, armour and support from connected islands can alter that outcome.
 Each side can queue five units per bridge. Only the leading units fight or
 claim points. Tied simultaneous strikes can remove both leaders.
+Each defeated leader falls away from its side of the deck while the next
+fighter advances. The departing pose cannot fight or claim the island.
 
 Players can spread their forces across bridges without a personal unit cap.
 The player sees their own remaining supply discount until they use it.

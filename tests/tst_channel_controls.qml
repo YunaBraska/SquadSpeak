@@ -11024,6 +11024,7 @@ TestCase {
                         verify(Math.hypot(tip.x-sight.width/2,tip.y-sight.height/2)>=20,
                                "Keep the centre clear for the next shot")
                     }
+                    verify(!hostControl("neonContactLoss_1"),"A shield hit must not cost a life")
                     shot(view,"neon-hit")
                     shot(controllerView,"neon-hit-received")
                 }
@@ -11032,7 +11033,14 @@ TestCase {
             if(life===2) {
                 const guard=visualChild(guest.contentItem,"neonSpawnGuard")
                 tryVerify(()=>!!guard?.visible)
+                const loss=hostControl("neonContactLoss_1")
+                verify(loss?.visible,"The visible opponent lost a life, not just another shield segment")
+                compare(loss.remaining,1)
+                const sight=hostControl("neonReticle")
+                verify(loss.mapToItem(sight,0,loss.height).y<0,"Keep the reticle free")
+                shot(view,"neon-contact-loss")
                 shot(controllerView,"neon-respawn")
+                tryVerify(()=>!hostControl("neonContactLoss_1"),1600)
                 tryVerify(()=>!guard.visible,3500)
             }
         }
@@ -12321,6 +12329,37 @@ TestCase {
         verify(Math.abs(center.x-island.width/2)<island.width*.15)
         verify(center.y<island.height/2 && center.y>-island.height/2)
         tryCompare(clash,"progress",1,850)
+    }
+
+    function test_stormOnlyTheDefeatedFighterFallsOnBothBoards() {
+        const {host,guest}=launchStorm()
+        // A giant counters a sprout on neutral ground. The reserve must stay behind it.
+        const lane=host.game.data.terrain.indexOf(1)
+        for(const [pane,kind] of [[host,0],[guest,2],[host,1]]) {
+            mouseClick(visualChild(pane.contentItem,"stormCard_"+kind))
+            mouseClick(visualChild(pane.contentItem,"stormLane_"+lane))
+        }
+        tryVerify(()=>host.game.data.units.length===3)
+        const [lead,giant,reserve]=[0,2,1].map(kind=>host.game.data.units.find(row=>row[3]===kind)[0])
+        const boards=[host,guest].map(pane=>visualChild(pane.contentItem,"stormField"))
+        const falling=(board,id)=>visualChild(board,"stormFall_"+id)
+        tryVerify(()=>boards.every(board=>falling(board,lead)?.visible),8500)
+        for(const [i,board] of boards.entries()) {
+            const fall=falling(board,lead)
+            compare(fall.kind,0)
+            verify(!falling(board,giant) && !falling(board,reserve))
+            const rows=[host,guest][i].game.data.units
+            verify(!rows.some(row=>row[0]===lead))
+            compare(rows.find(row=>row[0]===reserve)[5],13)
+            const island=visualChild(board,"stormLane_"+lane)
+            const foot=fall.mapToItem(island,fall.width/2,fall.height)
+            verify(Math.abs(foot.x-island.width/2)<island.width,
+                   "The defeated fighter must fall at the contested island")
+        }
+        if(imageDirectory.length)
+            verify(fixtures.saveWindow(host.Window.window,imageDirectory+"/storm-fall.png"))
+        tryVerify(()=>boards.every(board=>!falling(board,lead)),1300)
+        tryVerify(()=>host.game.data.units.some(row=>row[0]===reserve && row[4]===180),1800)
     }
 
     function test_stormFlankedIslandsExplainTheirActualScoringRate() {

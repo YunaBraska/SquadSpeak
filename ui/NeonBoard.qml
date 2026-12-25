@@ -760,12 +760,48 @@ ArcadeBoard {
             c.restore()
         }
     }
+    // Mark only contacts in the last rendered view. A life can be lost to a
+    // teammate, so personal hit credit stays on the confirmed reticle alone.
+    Component {
+        id: contactLoss
+        SceneMotion.Transient {
+            id: loss
+            clock:motion; duration:880
+            required property int pilot
+            required property int remaining
+            required property point at
+            objectName:"neonContactLoss_"+pilot
+            readonly property var current: root.visiblePilots[pilot]
+            readonly property bool showPortrait: !current || Math.hypot(current[0]-at.x,current[1]-at.y)>48
+            width:showPortrait?72:46; height:showPortrait?30:24; z:4
+            x:Math.min(root.width-width-3,Math.max(3,at.x-width/2))
+            y:Math.max(3,Math.min(reticle.y-height-9,at.y-height-29)-progress*16)
+            opacity:Math.min(1,(1-progress)*3)
+            Rectangle { anchors.fill:parent; radius:height/2; color:"#ee14162e"; border.color:"#ff8d97" }
+            ArcadeAvatar {
+                visible:loss.showPortrait
+                pane:root.pane; seat:loss.pilot; width:24; height:24; x:3; y:3
+                objectName:"neonLostPortrait_"+seat
+            }
+            ArcadeToken.Hearts {
+                anchors.right:parent.right; anchors.rightMargin:5; anchors.verticalCenter:parent.verticalCenter
+                size:18; slots:2; remaining:loss.remaining; tint:"#ff8d97"
+            }
+        }
+    }
     Repeater {
         model: root.game.capacity||0
         ArcadeAvatar {
             required property int index
             id: portrait
             readonly property var badge: root.visiblePilots[index]
+            property int lastLives: -1
+            readonly property int lives: root.pilots[index]?.[4] ?? -1
+            onLivesChanged: {
+                if (badge && lives>=0 && lives<lastLives && motion.exposed && root.alive && !root.ally(index))
+                    contactLoss.createObject(root,{pilot:index,remaining:lives,at:Qt.point(badge[0],badge[1])})
+                lastLives=lives
+            }
             pane: root.pane; seat: index
             visible: !!badge && badge[1]>height && (root.pilots[index]?.[0]??-1)>=0
             x: (badge?.[0]||0)-width/2; y: (badge?.[1]||0)-height

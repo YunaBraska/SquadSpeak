@@ -60,6 +60,11 @@ ArcadeBoard {
         const flank=[0,0,0,0,0,0], queued=[0,0,0], hits=[]
         function fallen() {
             const victim=pieces.get(i)
+            const actor=fighters.itemAt(i)
+            if (actor?.visible && scenery.travelActive && d.units && victim.distance>=141)
+                defeat.createObject(field,{uid:victim.uid,kind:victim.kind,owner:victim.owner,
+                    foot:Qt.point(actor.x/field.width,actor.y/field.height),width:actor.extent,z:actor.z,
+                    course:Qt.point(actor.pos.dx,actor.pos.dy)})
             hits.push([victim.lane,1-victim.owner%2,true,victim.kind])
             pieces.remove(i)
         }
@@ -476,7 +481,38 @@ ArcadeBoard {
                 }
             }
         }
+        // Keep only the defeated fighter's pose. Let it fall off its side
+        // of the deck while the next rank advances through the middle.
+        Component {
+            id: defeat
+            SceneMotion.Transient {
+                id: casualty
+                required property int uid
+                required property int kind
+                required property int owner
+                required property point foot
+                required property point course
+                objectName: "stormFall_"+uid
+                clock: scenery; duration: 540
+                height: width
+                readonly property real outward: owner%2===root.side ? -1 : 1
+                readonly property real fall: 1-(1-progress)*(1-progress)
+                x: foot.x*field.width-width/2+outward*width*fall*.58
+                y: foot.y*field.height-height+height*progress*(progress-.52)
+                transformOrigin: Item.Bottom
+                rotation: outward*62*fall
+                scale: 1-.32*fall*fall
+                opacity: root.emphasis(owner)*Math.min(1,(1-progress)*2)
+                ArcadeFigure {
+                    anchors.fill: parent
+                    kind: casualty.kind; ink: root.colors[casualty.owner%2]
+                    styleName: "storm"; course: casualty.course; zoom: bridges.zoom
+                    clock: scenery; frame: 9
+                }
+            }
+        }
         Repeater {
+            id: fighters
             model: pieces
             Item {
                 id: actor

@@ -1059,40 +1059,35 @@ ArcadeBoard {
                 }
                 Component {
                     id:flight
-                    Item {
+                    SceneMotion.Transient {
                         id:bolt
                         required property int start
                         required property int end
                         required property int kind
-                        readonly property int duration:kind===6?490:melee?340:310
-                        property double launched:0
-                        // A shot and its contact share the same scene time. Drop
-                        // old effects when the view is hidden, never replay them.
-                        readonly property int windup:kind===0 ? 0 : scenery.releaseTime
-                        readonly property real t:scenery.fraction(launched+windup,duration)
-                        Component.onCompleted: launched=scenery.animateFor(windup+duration)
-                        visible:t>0
+                        clock:scenery
+                        duration:kind===6?490:melee?340:310
+                        windup:kind===0 ? 0 : scenery.releaseTime
+                        visible:progress>0
                         // The blade makes contact on its forward stroke. Arrows and
                         // siege shots travel all the way to their destination first.
                         property list<ArcadeFigure> victims
-                        readonly property bool contact: launched>0 && t>=(melee ? .25 : 1)
+                        readonly property bool contact: progress>=(melee ? .25 : 1)
                         onContactChanged: if(contact && scenery.travelActive) {
                             for(const victim of victims)if(victim?.visible)victim.hit()
                             if(viewport.inView(root.px(end),root.py(end)))
                                 root.impact(end,kind===5,false,kind)
                         }
-                        onTChanged: if(launched && t>=1)destroy()
                         readonly property real dx:root.px(end)-root.px(start)
                         readonly property real dy:root.py(end)-root.py(start)
                         readonly property bool arrow:kind===3 || kind===0
                         readonly property bool melee:kind===1 || kind===2
                         readonly property color ink:kind===5?"#8bffae":kind===4?"#cfa0ff":kind===6?"#ff8b38":"#fff0bd"
                         // Sweep at arm's reach. Only projectiles cross the whole gap.
-                        readonly property real reach:melee ? .43+.27*t : t
+                        readonly property real reach:melee ? .43+.27*progress : progress
                         x:root.px(start)+dx*reach
-                        y:root.py(start)+dy*reach-root.tile*(.16+(melee?0:kind===6?.95:.2)*4*t*(1-t))
+                        y:root.py(start)+dy*reach-root.tile*(.16+(melee?0:kind===6?.95:.2)*4*progress*(1-progress))
                         rotation: Math.atan2(dy,dx)*180/Math.PI
-                        opacity:Math.min(1,(1-t)*5)
+                        opacity:Math.min(1,(1-progress)*5)
                         Rectangle {
                             anchors.verticalCenter:parent.verticalCenter;anchors.right:parent.right
                             visible:!bolt.melee
@@ -1105,7 +1100,7 @@ ArcadeBoard {
                             anchors.centerIn:parent
                             // The map can be only a few pixels per tile before camera zoom.
                             width:64;height:width;scale:root.tile*1.1/width
-                            rotation:bolt.t*142-78
+                            rotation:bolt.progress*142-78
                             sourceComponent:SceneMotion.Sweep {}
                         }
                         Rectangle {
