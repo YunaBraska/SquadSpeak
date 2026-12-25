@@ -8716,6 +8716,22 @@ TestCase {
                 photo(controllerView,"shield")
                 compare(state(1).stats[1][4],1)
                 compare(state(1).stats[1][0],7)
+                if(!row.draw) {
+                    // Drop the transport after the shield has fired, before the next order.
+                    const seat=guest.localSeat
+                    verify(state(1).resolving)
+                    verify(fixtures.interruptGuestConnection())
+                    tryVerify(()=>!remoteChannel.chatReady && !!pick(1,"arcadeReconnecting")?.visible)
+                    verify(!pick(1,"arcadeResults")?.visible)
+                    photo(controllerView,"reconnecting")
+                    tryVerify(()=>remoteChannel.chatReady && guest.game.id===id && guest.playing
+                        && !pick(1,"arcadeReconnecting")?.visible,12000)
+                    compare(guest.localSeat,seat)
+                    compare(state(1).stats[seat][4],1)
+                    compare(state(1).stats[seat][0],7)
+                    compare(state(1).fleets[0].length,0)
+                    photo(controllerView,"reconnected")
+                }
             }
             if(wave===3) {
                 tryVerify(()=>!!pick(0,"convoyAward_0")?.visible)
