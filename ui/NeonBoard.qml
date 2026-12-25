@@ -25,6 +25,13 @@ ArcadeBoard {
     property bool hasBearing: false
     property bool lifeLost: false
     readonly property var wards:d.wards||[]
+    readonly property bool guarded: wards.includes(viewer)
+    // The status badge, the pilot in the arena and the aiming point share a silhouette.
+    function shieldPath(c,x,y,r) {
+        c.beginPath()
+        c.moveTo(x,y-r*1.1);c.lineTo(x+r,y-r*.6);c.lineTo(x+r,y+r*.35)
+        c.lineTo(x,y+r*1.1);c.lineTo(x-r,y+r*.35);c.lineTo(x-r,y-r*.6);c.closePath()
+    }
     property int previousCharge: 8
     property int previousShield: 0
     property var visiblePilots: []
@@ -688,8 +695,7 @@ ArcadeBoard {
                     c.fillStyle="#77061120";c.beginPath();c.ellipse(-31,36,62,12);c.fill()
                     if(root.wards.includes(t.idx)) {
                         c.strokeStyle="#affaff";c.fillStyle="#365ce9ff";c.lineWidth=3
-                        c.beginPath();c.moveTo(0,-54);c.lineTo(48,-29);c.lineTo(48,20)
-                        c.lineTo(0,51);c.lineTo(-48,20);c.lineTo(-48,-29);c.closePath();c.fill();c.stroke()
+                        root.shieldPath(c,0,0,48);c.fill();c.stroke()
                     }
                     // Distance, not x+y: a north-east run must still take steps.
                     const last=steps[t.idx]
@@ -753,6 +759,8 @@ ArcadeBoard {
         width:40;height:40;x:Math.round(root.width*.5-20);y:Math.round(root.height*.51-20)
         readonly property int cooldown:root.eye[6]||0
         readonly property int charge:!root.eye[5]?0:cooldown?2:1
+        readonly property bool protectedAim: root.guarded && charge===1
+        onProtectedAimChanged:requestPaint()
         onChargeChanged:requestPaint()
         onCooldownChanged:if(charge===2)requestPaint()
         onPaint:{
@@ -764,13 +772,18 @@ ArcadeBoard {
                 c.strokeStyle=ink;c.lineWidth=2;c.stroke()
             }
             c.save();c.translate(width*.5,height*.5)
-            c.beginPath()
-            for(let i=0;i<4;i++){
-                c.rotate(Math.PI*.5)
-                if(empty){c.moveTo(4,4);c.lineTo(10,10)}
-                else {const r=ready?9:13;c.moveTo(r*Math.cos(.28),r*Math.sin(.28));c.arc(0,0,r,.28,1.29)}
+            if (protectedAim) {
+                root.shieldPath(c,0,0,12)
+                trace("#77f6ff")
+            } else {
+                c.beginPath()
+                for(let i=0;i<4;i++){
+                    c.rotate(Math.PI*.5)
+                    if(empty){c.moveTo(4,4);c.lineTo(10,10)}
+                    else {const r=ready?9:13;c.moveTo(r*Math.cos(.28),r*Math.sin(.28));c.arc(0,0,r,.28,1.29)}
+                }
+                trace(empty?"#ff8b89":ready?"white":"#ffcb71")
             }
-            trace(empty?"#ff8b89":ready?"white":"#ffcb71")
             if(!empty && !ready) {
                 c.beginPath();c.arc(0,0,16,-Math.PI*.5,Math.PI*(1.5-.4*cooldown))
                 trace("#fff6ca")
@@ -1027,13 +1040,12 @@ ArcadeBoard {
                     objectName:"neonSpawnGuard"
                     Accessible.role: Accessible.StaticText
                     Accessible.name: Info.neonProtection()
-                    visible:root.wards.includes(root.viewer)
+                    visible:root.guarded
                     width:22;height:24;y:3
                     onVisibleChanged:if(visible)requestPaint()
                     onPaint:{
                         const c=getContext("2d");c.reset()
-                        c.beginPath();c.moveTo(11,2);c.lineTo(20,6);c.lineTo(20,13)
-                        c.lineTo(11,22);c.lineTo(2,13);c.lineTo(2,6);c.closePath()
+                        root.shieldPath(c,11,12,9)
                         c.fillStyle="#41547f";c.fill();c.lineWidth=2;c.strokeStyle="#a5ffff";c.stroke()
                         c.beginPath();c.moveTo(11,5);c.lineTo(11,18);c.stroke()
                     }

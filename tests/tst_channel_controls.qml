@@ -14365,6 +14365,35 @@ TestCase {
         tryVerify(()=>pilot()[3]===1 && !other().data.pilots[1][6])
         return shoot
     }
+    function test_neonAimShowsProtectionUntilFiring() {
+        if(!view.touchControls)resizeGameWindow(390,760)
+        const host=startNeonDuel("control")
+        const part=name=>visualChild(host.contentItem,name)
+        const sight=part("neonReticle"), fire=part("neonFire")
+        const shieldAtAim=()=>{
+            const center=sight.mapToItem(view.contentItem,sight.width/2,sight.height/2)
+            const at=contentPixels()
+            // The shield has straight cyan sides. The regular sight is round and open here.
+            return [-1,1].every(side=>{
+                for(let x=10;x<=13;++x) {
+                    if([-3,0,3].every(y=>{
+                        const p=at(center.x+side*x,center.y+y)
+                        return p.b>.85 && p.g>.8 && p.r<.75
+                    })) return true
+                }
+                return false
+            })
+        }
+        const shoot=prepareNeonFinalHit(host)
+        shoot()
+        tryVerify(()=>!!part("neonSpawnGuard")?.visible)
+        tryVerify(shieldAtAim,900,"See the return shield while looking at the target")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/aim-protected.png"))
+        tapControl(fire)
+        tryVerify(()=>host.game.data.pilots[0][5]===7 && !part("neonSpawnGuard")?.visible,900)
+        tryVerify(()=>!shieldAtAim())
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/aim-fired.png"))
+    }
     function test_neonNewLifeNeedsFreshFireInput_data() {
         return ["fire","space","mouse","touch"].map(tag=>({tag}))
     }

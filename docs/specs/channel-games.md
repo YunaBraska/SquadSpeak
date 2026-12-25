@@ -505,7 +505,8 @@ view until a life is lost, then keeps the bearing at impact. A pulse needs
 both a line of sight to the target and a clear path along the aim ray.
 Respawning clears the old sighting before any view can reveal the new
 position. The optional `wards` list names only visible pilots under temporary
-spawn protection. A shield in the HUD marks the viewer's own protection.
+spawn protection. The shield beside the hearts also outlines the aim point while
+protected. The centre dot stays visible as the weapon returns to its normal sight.
 For people and bots, protection ends after 20 ticks (two seconds) or when
 the host accepts their first shot, even on a miss. Movement, aiming and
 rejected shots leave the protection intact. A revived pilot must aim again.
