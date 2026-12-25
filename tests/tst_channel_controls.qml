@@ -14170,6 +14170,120 @@ TestCase {
         verify(!effect.visible)
     }
 
+    function prepareNeonFinalHit(host) {
+        const pilot=()=>host.game.data.pilots[0]
+        const other=()=>remoteChannel.currentGame
+        const shoot=()=>{
+            tryVerify(()=>other().data.pilots[1][6]===0)
+            const aim=other().data.pilots[1][0]>13.5 ? Math.PI : 0
+            verify(remoteChannel.gameAction("play",{id:host.game.id,round:other().round,input:{op:"pulse",angle:aim}}))
+        }
+        shoot()
+        tryVerify(()=>pilot()[3]===2)
+        shoot()
+        tryVerify(()=>pilot()[3]===1 && !other().data.pilots[1][6])
+        return shoot
+    }
+    function test_neonNewLifeNeedsFreshFireInput_data() {
+        return ["fire","space","mouse","touch"].map(tag=>({tag}))
+    }
+    function test_neonNewLifeNeedsFreshFireInput(row) {
+        if(!view.touchControls)resizeGameWindow(390,760)
+        const host=startNeonDuel("control")
+        const part=name=>visualChild(host.contentItem,name)
+        const pilot=()=>host.game.data.pilots[0]
+        const field=part("neonField"), fire=part("neonFire")
+        verifyClickTarget(field)
+        const shoot=prepareNeonFinalHit(host)
+        const finger=touchEvent(field), x=field.width*.42, y=field.height*.55
+        const held=row.tag==="space" || row.tag==="fire"
+        const letGo=()=>{
+            if(row.tag==="fire")mouseRelease(fire)
+            else if(row.tag==="space")keyRelease(Qt.Key_Space)
+            else if(row.tag==="mouse")mouseRelease(field,x,y)
+            else finger.release(0,field,x,y).commit()
+        }
+        if(row.tag==="fire")mousePress(fire)
+        else if(row.tag==="space"){
+            view.requestActivate();tryCompare(view,"active",true)
+            field.parent.forceActiveFocus()
+            keyPress(Qt.Key_Space)
+        } else if(row.tag==="mouse")mousePress(field,x,y)
+        else finger.press(0,field,x,y).commit()
+        try {
+            if(held)tryVerify(()=>pilot()[11]===1,900)
+            shoot()
+            tryVerify(()=>pilot()[4]===1 && !!part("neonSpawnGuard")?.visible)
+            wait(260) // Cross two input renewals while still holding the old control.
+        } finally { letGo() }
+        wait(180)
+        compare(pilot()[11],held?1:0,"An old press or release must not fire from the next spawn")
+        compare(pilot()[5],8)
+        if(imageDirectory.length && row.tag==="touch")
+            verify(fixtures.saveWindow(view,imageDirectory+"/neon-rearmed.png"))
+        tryVerify(()=>!part("neonSpawnGuard")?.visible,3500)
+        clickAfterLayout(fire)
+        tryVerify(()=>pilot()[5]===7 && pilot()[11]===(held?2:1))
+    }
+
+    function test_neonStaleStickCannotWalkOutOfNewCover() {
+        const host=startNeonDuel("control")
+        const pad=visualChild(host.contentItem,"neonMovePad")
+        const me=()=>host.game.data.pilots[0]
+        const stick=touchEvent(pad), x=pad.width/2, y=pad.height*.08
+        verifyClickTarget(pad)
+        const shoot=prepareNeonFinalHit(host)
+        stick.press(0,pad,x,y).commit()
+        const distance=p=>Math.hypot(me()[0]-p[0],me()[1]-p[1])
+        try {
+            const start=me()
+            tryVerify(()=>distance(start)>.05)
+            shoot()
+            tryVerify(()=>me()[4]===1)
+            const position=me()
+            stick.move(0,pad,x,y+3).commit()
+            wait(650)
+            compare(distance(position),0,"A held stick must not expose the new position")
+        } finally { stick.release(0,pad,x,y).commit() }
+        const again=me()
+        stick.press(0,pad,x,y).commit()
+        try { tryVerify(()=>distance(again)>.05) }
+        finally { stick.release(0,pad,x,y).commit() }
+    }
+
+    function test_neonEscapeCancelsPendingShot() {
+        const host=startNeonDuel("control")
+        const field=visualChild(host.contentItem,"neonField")
+        verifyClickTarget(field)
+        view.requestActivate();tryCompare(view,"active",true)
+        const x=field.width*.42,y=field.height*.55
+        mousePress(field,x,y)
+        try {
+            tryCompare(field.parent,"activeFocus",true)
+            keyClick(Qt.Key_Escape)
+            tryCompare(field.parent,"activeFocus",false)
+        } finally { mouseRelease(field,x,y) }
+        wait(180)
+        compare(host.game.data.pilots[0][11],0)
+        mouseClick(field,x,y)
+        tryVerify(()=>host.game.data.pilots[0][11]===1)
+    }
+
+    function test_neonAccessibleFireAndHold() {
+        const host=startNeonDuel("control")
+        const fire=visualChild(host.contentItem,"neonFire")
+        const pilot=()=>host.game.data.pilots[0]
+        verifyClickTarget(fire)
+        verify(fixtures.pressAccessible(fire))
+        tryVerify(()=>pilot()[11]===1 && !pilot()[6])
+        mousePress(fire)
+        try { tryVerify(()=>pilot()[11]>=3,1800,"Continuous fire works until the user lets go") }
+        finally { mouseRelease(fire) }
+        const shots=pilot()[11]
+        tryVerify(()=>!pilot()[6])
+        compare(pilot()[11],shots)
+    }
+
     function test_neonAReadyWeaponAcceptsTheNextTap() {
         resizeGameWindow(390,760)
         const host=startNeonDuel("control")

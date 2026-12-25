@@ -88,13 +88,16 @@ ArcadeBoard {
             refreshMove=3;dirty=false
         }
     }
-    function releaseControls() {
+    function releaseControls(notify=true) {
         const wasMoving=strafe||forward||Object.values(pressed).some(Boolean)
-        pressed={};turnAxis=0;strafe=0;forward=0;fireHeld=false
-        if(wasMoving && alive)sendWalk()
+        pressed={};turnAxis=0;strafe=0;forward=0;fireHeld=false;dirty=false
+        field.aimSource=null
+        movePad.steering=false
+        if(notify && wasMoving && alive)sendWalk()
     }
     function key(k,down) {
         if(![Qt.Key_W,Qt.Key_A,Qt.Key_S,Qt.Key_D,Qt.Key_Up,Qt.Key_Down,Qt.Key_Left,Qt.Key_Right,Qt.Key_Space].includes(k))return false
+        if(!down && !pressed[k])return true
         const keys=Object.assign({},pressed)
         keys[k]=down?1:0;pressed=keys;dirty=true
         if(down && k===Qt.Key_Space)pulse()
@@ -164,7 +167,9 @@ ArcadeBoard {
         if(p[4] && !previousLives) {watch=-1;angle=p[2];lastPulse=0}
         if(previousLives && p[4]<previousLives) {
             cue("game-trap",false,hasBearing ? Math.sin(hitDirection) : 0);angle=p[2];lastPulse=0
-            if(!p[4])releaseControls()
+            // The host already stopped movement. Cancel the gesture, not a tap
+            // or a new direction at the next spawn.
+            releaseControls(false)
         }
         else if(previousShield>p[3])cue("game-mist",false,hasBearing ? Math.sin(hitDirection) : 0)
         else if(p[10]>previousHits)cue("game-bolt")
@@ -519,40 +524,39 @@ ArcadeBoard {
             if(face>=0)facade(width)
             projection={p,a,cos,sin,step,depth,focal}
         }
+        property Item aimSource: null
+        property point previous: Qt.point(0,0)
+        property real travel: 0
+        function beginAim(source,point) {
+            root.forceActiveFocus()
+            aimSource=source;previous=Qt.point(point.x,point.y);travel=0
+        }
+        function dragAim(source,point,scale) {
+            if(aimSource!==source)return
+            const dx=point.x-previous.x,dy=point.y-previous.y
+            root.rotate(dx*scale)
+            // A vertical swipe is still a drag, even though it doesn't turn the camera.
+            travel+=Math.hypot(dx,dy);previous=Qt.point(point.x,point.y)
+        }
+        function finishAim(source,point) {
+            if(aimSource!==source)return
+            aimSource=null
+            if(point && travel+Math.hypot(point.x-previous.x,point.y-previous.y)<7)root.pulse()
+        }
         MouseArea {
             id:mouseAim;anchors.fill: parent
             cursorShape: root.alive && root.activeFocus ? Qt.BlankCursor : Qt.ArrowCursor
-            property point previous: Qt.point(0,0)
-            property real dragged: 0
-            onPressed: mouse=>{root.forceActiveFocus();previous=Qt.point(mouse.x,mouse.y);dragged=0}
-            onPositionChanged: mouse=>{
-                if(pressed){
-                    const dx=mouse.x-previous.x,dy=mouse.y-previous.y
-                    if(root.activeFocus)root.rotate(dx*.0053)
-                    // Vertical movement does not turn the pilot, but is still a drag.
-                    dragged+=Math.hypot(dx,dy)
-                }
-                previous=Qt.point(mouse.x,mouse.y)
-            }
-            onReleased: mouse=>{
-                if(dragged+Math.hypot(mouse.x-previous.x,mouse.y-previous.y)<7)root.pulse()
-            }
+            onPressed: mouse=>field.beginAim(mouseAim,mouse)
+            onPositionChanged: mouse=>{if(pressed)field.dragAim(mouseAim,mouse,.0053)}
+            onReleased: mouse=>field.finishAim(mouseAim,mouse)
+            onCanceled: field.finishAim(mouseAim,null)
         }
         MultiPointTouchArea {
-            anchors.fill:parent;mouseEnabled:false;maximumTouchPoints:1
-            property point previous:Qt.point(0,0)
-            property real travel:0
-            onPressed: points=>{
-                root.forceActiveFocus();previous=Qt.point(points[0].x,points[0].y);travel=0
-            }
-            onUpdated: points=>{
-                const dx=points[0].x-previous.x,dy=points[0].y-previous.y
-                root.rotate(dx*Math.PI*1.6/Math.max(220,field.width))
-                travel+=Math.hypot(dx,dy);previous=Qt.point(points[0].x,points[0].y)
-            }
-            onReleased: points=>{
-                if(points.length && travel+Math.hypot(points[0].x-previous.x,points[0].y-previous.y)<7)root.pulse()
-            }
+            id:touchAim;anchors.fill:parent;mouseEnabled:false;maximumTouchPoints:1
+            onPressed: points=>field.beginAim(touchAim,points[0])
+            onUpdated: points=>field.dragAim(touchAim,points[0],Math.PI*1.6/Math.max(220,field.width))
+            onReleased: points=>field.finishAim(touchAim,points[0])
+            onCanceled: field.finishAim(touchAim,null)
         }
         HoverHandler {
             acceptedDevices:PointerDevice.Mouse | PointerDevice.TouchPad
@@ -1073,7 +1077,10 @@ ArcadeBoard {
         z:3;width: Math.max(60,Math.min(104,root.width*.27,root.height*.34));height:width;radius:width/2
         color:"#b0162747";border.color:"#d2dffc"
         Accessible.name:qsTranslate("Channels","Move")
+        property bool steering:false
         function steer(x,y,immediate) {
+            if(immediate)steering=true
+            else if(!steering)return
             const dx=x*2/width-1,dy=1-y*2/height
             const length=Math.hypot(dx,dy),factor=length<.12?0:Math.min(1,length)/length
             const sx=dx*factor,sy=dy*factor
@@ -1081,7 +1088,10 @@ ArcadeBoard {
             root.strafe=sx;root.forward=sy;root.dirty=true
             if(immediate)root.sendWalk()
         }
-        function stop(){root.strafe=0;root.forward=0;root.dirty=true;root.sendWalk()}
+        function stop() {
+            if(!steering)return
+            steering=false;root.strafe=0;root.forward=0;root.dirty=true;root.sendWalk()
+        }
         Repeater {
             model:4
             Text {
@@ -1201,10 +1211,9 @@ ArcadeBoard {
             }
             enabled:root.alive
             opacity:root.me[5]?1:.64
-            onPressed:{root.fireHeld=true;root.pulse()}
+            onPressed:{root.forceActiveFocus();root.fireHeld=true;root.pulse()}
             onReleased:root.fireHeld=false
             onCanceled:root.fireHeld=false
-            onClicked:{root.pulse();root.forceActiveFocus()}
         }
         PadButton {
             id:spectator
