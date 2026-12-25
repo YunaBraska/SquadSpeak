@@ -1458,6 +1458,36 @@ private slots:
         QTRY_COMPARE(view()["phase"].toString(), "finished");
     }
 
+    void guestCanTakeTheLastSeatWhileTheLobbyUpdateIsInFlight() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Host"), guest(dir.filePath("guest"), "Guest");
+        QVERIFY(host.listenWithUdp());
+        QVERIFY(host.channel.decide(guest.channel.ownId(), true));
+        QVERIFY(host.join(host.channel));
+        QTRY_VERIFY(host.channel.chatReady());
+        DelayedLink link(host.channel.port());
+        QVERIFY(guest.channel.join(host.channel.ownId(), "127.0.0.1", link.port()));
+        QTRY_VERIFY(guest.channel.chatReady());
+        QVERIFY(host.channel.gameAction("start",
+                                        {{"id", ""}, {"round", 0}, {"game", "convoy"}, {"capacity", 4}, {"teams", 2}}));
+        QTRY_COMPARE(guest.channel.games().size(), 1);
+        const auto invite = firstGame(guest.channel);
+        const QVariantMap action{{"id", invite["id"]}, {"round", invite["round"]}};
+        // The guest taps the visible invitation before the smaller capacity reaches them.
+        link.holdReliable = true;
+        auto resize = action;
+        resize.insert("capacity", 2);
+        QVERIFY(host.channel.gameAction("resize", resize));
+        QTRY_COMPARE(host.channel.currentGame()["capacity"].toInt(), 2);
+        QCOMPARE(firstGame(guest.channel)["capacity"].toInt(), 4);
+        QVERIFY(guest.channel.gameAction("join", action));
+        link.holdReliable = false;
+        QTRY_VERIFY(!guest.channel.currentGame().isEmpty() || !guest.channel.chatError().isEmpty());
+        QCOMPARE(guest.channel.currentGame()["id"], invite["id"]);
+        QCOMPARE(guest.channel.currentGame()["capacity"].toInt(), 2);
+        QTRY_COMPARE(host.channel.currentGame()["players"].toList().size(), 2);
+    }
+
     void arcadeLobbyStaysOpenUntilItsCreatorFillsTheRemainingSeats() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "Host"), guest(dir.filePath("guest"), "Guest"),

@@ -3260,6 +3260,27 @@ private slots:
         }
     }
 
+    void previousInvitationCannotChangeTheLobbyOrBypassItsSeatLimit() {
+        Match m(73);
+        QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game","convoy"},{"teams",2},{"capacity",4}}));
+        m.id = m.view()["id"].toString();
+        const int invited = m.view()["round"].toInt();
+        QVERIFY(m.act(0, "resize", {{"capacity",2}}).accepted);
+        const auto resized = m.view();
+        QVERIFY(!m.act(0, "launch", {}, invited).accepted);
+        QVERIFY(!m.act(0, "resize", {{"capacity",4}}, invited).accepted);
+        QVERIFY(!m.act(1, "join", {}, 0).accepted);
+        QVERIFY(!m.act(1, "join", {}, resized["round"].toInt() + 1).accepted);
+        QCOMPARE(m.view(), resized);
+        QVERIFY(m.act(1, "join", {}, invited).accepted);
+        const auto full = m.view();
+        QVERIFY(!m.act(1, "join", {}, invited).accepted);
+        QVERIFY(!m.game.act(m.id, invited, observer, "Late", "join", {}, m.now++).accepted);
+        QCOMPARE(m.view(), full);
+        QVERIFY(m.act(0, "launch").accepted);
+        QVERIFY(!m.game.act(m.id, invited, observer, "Late", "join", {}, m.now++).accepted);
+    }
+
     void partyLobbyBalancesTeamsAndLetsOnlyOwnerChangeLanguage() {
         Match m(73);
         QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game","draw"},{"teams",2},{"capacity",4}}));

@@ -144,7 +144,9 @@ ChannelGame::Result ChannelGame::act(const QString& id, int round, const QString
     auto player = std::find_if(players_.begin(), players_.end(), [&](const Player& p) { return p.id == sender; });
     if (arcade_) {
         if (phase_ == "waiting" && action != "leave") {
-            if (round != round_) return {};
+            // Joining claims a free seat in this lobby, never a particular seat
+            // from the invitation. Edits and launch must match the current layout.
+            if (round != round_ && !(action == "join" && round > 0 && round < round_)) return {};
             return lobby(sender, name, action, selection);
         }
         if (action == "join" || action == "computer" || player == players_.end()) return {};
