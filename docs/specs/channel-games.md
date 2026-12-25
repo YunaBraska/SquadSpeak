@@ -898,6 +898,11 @@ formats do not have their own revisions or decoders.
 The picker, invitations, remote controls and host admission use the same
 negotiated set. Clients ignore unknown identifiers. A join with a known
 match UUID but no matching identifier fails without exposing the board.
+The room chat stays available. Every registered title is exercised through
+a room connection with matching and newer revisions, plus the preceding
+revision when one exists. Lobby and player objects may carry optional keys.
+The same applies to populated game data within its size budget. Required
+fields and team assignments still have to validate.
 
 The host validates actions and serializes lobby changes. It sends full views
 at launch and termination. During play it compares each participant's view

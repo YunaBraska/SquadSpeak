@@ -731,38 +731,35 @@ private slots:
         QTest::addColumn<QJsonArray>("capabilities");
         QTest::addColumn<QString>("mode");
         QTest::addColumn<bool>("compatible");
-        QJsonArray library{"channel-games"};
-        for(int i=0;i<60;++i) library.append(QString("arcade.extra%1.1").arg(i));
+        // Exercise the real join for each registered game, including newly
+        // added titles. A mismatched game must leave the room chat usable.
+        for (const auto& game : Arcade::titles()) {
+            const auto protocol = [&](int revision) {
+                return QJsonArray{"binary-chat", "channel-games",
+                                  "arcade." + game.id + "." + QString::number(revision)};
+            };
+            QTest::newRow(qPrintable(game.id)) << protocol(game.revision) << game.id << true;
+            QTest::newRow(qPrintable(game.id + "-newer")) << protocol(game.revision + 1) << game.id << false;
+            if (game.revision > 1)
+                QTest::newRow(qPrintable(game.id + "-older")) << protocol(game.revision - 1) << game.id << false;
+        }
+        QJsonArray library{"binary-chat", "channel-games"};
+        for (int i = 0; i < 60; ++i) library.append(QString("arcade.extra%1.1").arg(i));
         library.append("arcade.cloud.1");
         QTest::newRow("growing-catalogue") << library << QString("cloud") << true;
         QTest::newRow("missing-envelope") << QJsonArray{"channel-games","arcade.cloud.1"} << QString("cloud") << false;
         QTest::newRow("classic") << QJsonArray{"channel-games"} << QString("cloud") << false;
-        QTest::newRow("different-game") << QJsonArray{"channel-games", "arcade.trail.1"} << QString("cloud") << false;
-        QTest::newRow("different-revision")
-            << QJsonArray{"channel-games", "arcade.cloud.99"} << QString("cloud") << false;
-        QTest::newRow("relic-all-sizes") << QJsonArray{"channel-games","arcade.relic.1"} << QString("relic") << true;
-        QTest::newRow("storm") << QJsonArray{"channel-games","arcade.storm.1"} << QString("storm") << true;
-        QTest::newRow("before-frontier") << QJsonArray{"channel-games","arcade.storm.1"} << QString("frontier") << false;
-        QTest::newRow("frontier") << QJsonArray{"channel-games","arcade.frontier.2"} << QString("frontier") << true;
-        QTest::newRow("before-new-rules-frontier") << QJsonArray{"channel-games","arcade.frontier.1"} << QString("frontier") << false;
-        QTest::newRow("convoy") << QJsonArray{"channel-games","arcade.convoy.1"} << QString("convoy") << true;
-        QTest::newRow("before-convoy") << QJsonArray{"channel-games","arcade.funken.1"} << QString("convoy") << false;
-        QTest::newRow("before-funken") << QJsonArray{"channel-games","arcade.frontier.1"} << QString("funken") << false;
-        QTest::newRow("forest") << QJsonArray{"channel-games","arcade.forest.1"} << QString("forest") << true;
-        QTest::newRow("funken") << QJsonArray{"channel-games","arcade.funken.2"} << QString("funken") << true;
-        QTest::newRow("before-new-rules-funken") << QJsonArray{"channel-games","arcade.funken.1"} << QString("funken") << false;
-        QTest::newRow("unknown-forest") << QJsonArray{"channel-games","arcade.forest.2"} << QString("forest") << false;
-        QTest::newRow("unknown-funken") << QJsonArray{"channel-games","arcade.funken.3"} << QString("funken") << false;
-        QTest::newRow("echo") << QJsonArray{"channel-games","arcade.echo.1"} << QString("echo") << true;
-        QTest::newRow("cloud-with-future-games") << QJsonArray{"channel-games", "arcade.cloud.1", "arcade.cloud.99", "arcade.future.1"}
-                                                << QString("cloud") << true;
+        QTest::newRow("different-game") << QJsonArray{"binary-chat", "channel-games", "arcade.trail.1"}
+                                        << QString("cloud") << false;
+        QTest::newRow("cloud-with-future-games")
+            << QJsonArray{"binary-chat", "channel-games", "arcade.cloud.1", "arcade.cloud.99", "arcade.future.1"}
+            << QString("cloud") << true;
     }
     void arcadeRequiresMatchingGameVersion() {
         QFETCH(QString, mode);
         QFETCH(bool, compatible);
         QFETCH(QJsonArray, capabilities);
-        const bool binary = QByteArray(QTest::currentDataTag()) != "missing-envelope" && capabilities.size()>1;
-        if (binary) capabilities.prepend("binary-chat");
+        const bool binary = capabilities.contains("binary-chat");
         QJsonArray more;
         while (capabilities.size()>32) more.prepend(capabilities.takeAt(capabilities.size()-1));
         QTemporaryDir dir;
@@ -803,8 +800,9 @@ private slots:
         if (!more.isEmpty()) hello.insert("moreCapabilities",more);
         socket.write(wireFrame(hello));
         QTRY_VERIFY(!key.isEmpty());
-        QVERIFY(host.channel.gameAction(
-            "start", {{"id", ""}, {"round", 0}, {"game", mode}, {"capacity", mode=="relic" ? 2 : 4}, {"teams", mode=="echo" ? 1 : mode=="funken" ? 4 : 2}}));
+        const int seats = mode == "relic" ? 2 : 4;
+        QVERIFY(host.channel.gameAction("start", {{"id", ""}, {"round", 0}, {"game", mode},
+                                                   {"capacity", seats}, {"teams", Arcade::teamCount(mode, seats)}}));
         QTRY_COMPARE(host.channel.currentGame()["phase"].toString(), "waiting");
         const auto game = host.channel.currentGame();
         const auto context = "SquadSpeak/chat/v1/" + host.channel.ownId().toUtf8() + '/' +
@@ -836,7 +834,7 @@ private slots:
                              }),
                  compatible);
         QTRY_COMPARE(host.channel.currentGame()["players"].toList().size(), compatible ? 2 : 1);
-        if (mode == "relic") {
+        if (compatible && mode == "relic") {
             QVERIFY(host.channel.gameAction("resize", {{"id", game["id"]}, {"round", game["round"]}, {"capacity", 4}}));
             QTRY_COMPARE(host.channel.currentGame()["capacity"].toInt(), 4);
             QVERIFY(host.channel.gameAction("launch", {{"id", game["id"]}, {"round", host.channel.currentGame()["round"]}}));

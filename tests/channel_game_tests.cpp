@@ -51,6 +51,26 @@ bool selectPrompt(Arcade& game, const QString& word) {
 
 class ChannelGameTests final : public QObject {
     Q_OBJECT
+    static void arcadeRosterCases() {
+        QTest::addColumn<QString>("mode");
+        QTest::addColumn<QString>("variant");
+        QTest::addColumn<int>("seats");
+        QTest::addColumn<int>("teams");
+        for (const auto& game : Arcade::titles()) {
+            const auto& id=game.id;
+            QTest::newRow(qPrintable(id+"-pair")) << id << QString("classic") << 2 << Arcade::teamCount(id,2);
+            for (const auto& variant : Arcade::modes(id)) {
+                int seats=16, teams=0;
+                for (;seats>=2;--seats) {
+                    teams=variant=="baton" ? Arcade::groups(seats) : Arcade::teamCount(id,seats,4);
+                    if (Arcade::supported(id,seats,teams,variant)) break;
+                }
+                QVERIFY2(seats>=2,qPrintable(id));
+                QTest::newRow(qPrintable(id+"-"+variant+"-full")) << id << variant << seats << teams;
+            }
+        }
+    }
+
 private slots:
     void trailPickupsStartClearOfEachOtherAndThePlayers() {
         for(int seats=2;seats<=16;++seats) {
@@ -1837,26 +1857,42 @@ private slots:
         }
     }
 
-    void arcadeDisconnectedSeatKeepsPlayingAndRejectsLateInputs_data() {
-        QTest::addColumn<QString>("mode");
-        QTest::addColumn<QString>("variant");
-        QTest::addColumn<int>("seats");
-        QTest::addColumn<int>("teams");
-        for (const auto& game : Arcade::titles()) {
-            const auto& id=game.id;
-            QTest::newRow(qPrintable(id+"-pair")) << id << QString("classic") << 2 << Arcade::teamCount(id,2);
-            for (const auto& variant : Arcade::modes(id)) {
-                int seats=16, teams=0;
-                for (;seats>=2;--seats) {
-                    teams=variant=="baton" ? Arcade::groups(seats) : Arcade::teamCount(id,seats,4);
-                    if (Arcade::supported(id,seats,teams,variant)) break;
-                }
-                QVERIFY2(seats>=2,qPrintable(id));
-                QTest::newRow(qPrintable(id+"-"+variant+"-full")) << id << variant << seats << teams;
+    void arcadeViewAcceptsOptionalFieldsButRequiresValidTeamAssignments_data() { arcadeRosterCases(); }
+    void arcadeViewAcceptsOptionalFieldsButRequiresValidTeamAssignments() {
+        QFETCH(QString,mode);
+        QFETCH(QString,variant);
+        QFETCH(int,seats);
+        QFETCH(int,teams);
+        Match m(32);
+        QVERIFY(m.game.start(owner, "Host", 0, 100,
+                             {{"game",mode},{"capacity",seats},{"teams",teams},{"mode",variant}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        const auto lobby=m.view(guest);
+        QVERIFY(m.act(0,"launch").accepted);
+        for (auto state : {lobby,m.view(guest)}) {
+            QVERIFY(ChannelGame::validView(state));
+            state.insert("future",QJsonObject{{"icons",QJsonArray{2,4}}});
+            auto roster=state["players"].toArray();
+            auto player=roster[1].toObject();
+            player.insert("future",true);
+            roster[1]=player;
+            state.insert("players",roster);
+            // Empty game payloads are reserved for lobbies and the separate Elements board.
+            auto data=state["data"].toObject();
+            if (!data.isEmpty()) {
+                data.insert("future",42);
+                state.insert("data",data);
             }
+            QVERIFY(ChannelGame::validView(state));
+            player.insert("team",teams);
+            roster[1]=player;
+            state.insert("players",roster);
+            QVERIFY(!ChannelGame::validView(state));
         }
     }
 
+    void arcadeDisconnectedSeatKeepsPlayingAndRejectsLateInputs_data() { arcadeRosterCases(); }
     void arcadeDisconnectedSeatKeepsPlayingAndRejectsLateInputs() {
         QFETCH(QString,mode);
         QFETCH(QString,variant);
