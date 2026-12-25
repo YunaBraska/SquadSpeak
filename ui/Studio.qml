@@ -275,7 +275,6 @@ Rectangle {
     readonly property var facade:JSON.parse(windowLayout)
     readonly property string connections:JSON.stringify(Art.connected(design,at,qsTranslate("ArcadePane","Lobby")))
     readonly property var doors:JSON.parse(connections)
-    readonly property var finishIcons:["◼","◒","░","✧"]
     readonly property var finishNames:[qsTr("Matte"),qsTr("Smooth"),qsTr("Rough"),qsTr("Glossy")]
     property var doorPlan:null
     property var adjustment:null

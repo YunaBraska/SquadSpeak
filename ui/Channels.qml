@@ -3878,7 +3878,7 @@ PanelWindow {
         // Space for the grip, composer, unread message and invitation actions.
         readonly property real minimumHeight: showInvitation ? 6*Theme.touchTarget+Theme.fontSize(22)
                                                             : Math.max(root.mobileKeyboard ? 244 : 182, chat.composerHeight + panelBar.implicitHeight + 40)
-        height: root.building ? Math.min(324,panes.height*.55,Math.max(252,panes.height*.44)) :
+        height: root.building ? Math.min(324,panes.height*.58,Math.max(286,panes.height*.44)) :
                 root.sceneDetails ? Math.max(1, panes.height-Math.min(130,panes.height*.19)) :
                 Math.min(panes.height, Math.max(minimumHeight, Math.min(panes.height * root.drawerFraction,
                     panes.height - (root.studioSelected && !showInvitation ? 160 : 0))))

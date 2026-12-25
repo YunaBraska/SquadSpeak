@@ -5322,11 +5322,20 @@ TestCase {
         }
     }
 
+    function builderScreens(desktopRows) {
+        if(Qt.platform.os==="ios" || Qt.platform.os==="android")
+            return [{tag:"portrait",horizontal:false},{tag:"landscape",horizontal:true}]
+        return desktopRows
+    }
+    function sizeBuilder(row) {
+        if(row.horizontal!==undefined)orientChat(row.horizontal)
+        else resizeGameWindow(row.w,row.h)
+    }
     function test_gardenMakesItsActionsReachableFromOneBuilder_data() {
-        return [{tag:"phone",w:390,h:760},{tag:"desktop",w:1120,h:800}]
+        return builderScreens([{tag:"phone",w:390,h:760},{tag:"desktop",w:1120,h:800}])
     }
     function test_gardenMakesItsActionsReachableFromOneBuilder(row) {
-        resizeGameWindow(row.w,row.h)
+        sizeBuilder(row)
         verify(session.setLanguage("de"))
         const studio=openFreshOffice(), get=n=>visualChild(view.contentItem,n)
         const equipment=[36,46,51,87,89,7,9,97,0]
@@ -5338,7 +5347,8 @@ TestCase {
         tryVerify(()=>!!build()?.visible)
         clickAfterLayout(build())
         const dock=get("studioBuilderPanel")
-        tryVerify(()=>dock?.visible && dock.parent===get(row.w>900?"sceneSideSlot":"sceneDrawer"))
+        const aside=row.horizontal!==undefined?row.horizontal:row.w>900
+        tryVerify(()=>dock?.visible && dock.parent===get(aside?"sceneSideSlot":"sceneDrawer"))
         const panel=dock.parent
         verify(waitForFrame(view.contentItem))
         const floor=get("studioFloor")
@@ -7415,6 +7425,13 @@ TestCase {
         let studio=openFreshOffice()
         const child=name=>visualChild(view.contentItem,name)
         function press(name) {
+            if(name.startsWith("studioPaint_")) {
+                const palette=child("studioPalette")
+                const chip=child(name)
+                tryVerify(()=>chip?.visible && palette.width>0)
+                const x=chip.mapToItem(palette,chip.width/2,0).x
+                if(x<0 || x>=palette.width)mouseWheel(palette,18,18,0,x<0?1440:-1440)
+            }
             if(name.startsWith("studioPick_")) {
                 const grid=child("studioFurniture")
                 const index=grid.model.indexOf(Number(name.slice("studioPick_".length)))
@@ -7567,6 +7584,22 @@ TestCase {
         pick(6,2)
         press("studioRemember")
         tryVerify(()=>studio.office.groups?.[0]?.length===3)
+        const width=view.width, height=view.height
+        if(!view.touchControls)resizeGameWindow(320,568)
+        pick(5,2)
+        const erase=child("studioErase"), panel=child("studioBuilderPanel")
+        verify(waitForFrame(view.contentItem))
+        const catalogue=child("studioFurniture")
+        tryVerify(()=>{
+            const table=child("studioPick_0")
+            if(!table?.visible)return false
+            const y=table.mapToItem(catalogue,0,0).y
+            return y>=-.5 && y+table.height<=catalogue.height+.5
+        },2000,"The table selected in the room must be fully visible beside the saved sets")
+        shot("tools-with-group")
+        verify(erase.visible && erase.mapToItem(panel,0,erase.height).y<=panel.height+.5,
+               "Saved furniture groups must leave the editing actions reachable")
+        if(!view.touchControls)resizeGameWindow(width,height)
         const dest=[9,2,11,7].find(x=>!studio.room.items.some(v=>v[1]===2 && (v[0]===x || v[0]===x+1)))
         verify(dest!==undefined)
         pick(dest,2)
@@ -8033,6 +8066,69 @@ TestCase {
         if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         shot("house")
+    }
+
+    function test_builderKeepsEditingToolsReachableWithFurnitureSelected_data() {
+        return builderScreens([{tag:"small",w:320,h:568},{tag:"phone",w:390,h:760},
+                {tag:"wide",w:1280,h:850},{tag:"landscape",w:760,h:390}])
+    }
+    function test_builderKeepsEditingToolsReachableWithFurnitureSelected(row) {
+        const {studio,child,press,shot,pick,has}=openStudioBuilder()
+        const restore=preserveTiles(studio,[[6,7,0],[6,7,2]])
+        try {
+            sizeBuilder(row)
+            tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
+            pick(6,7)
+            press("studioPick_72")
+            tryVerify(()=>has(6,7,72,0))
+            const panel=child("studioBuilderPanel")
+            const inside=item=>{
+                if(!item?.visible || item.width<1 || item.height<1)return false
+                const r=item.mapToItem(panel,0,0,item.width,item.height)
+                return r.x>=-.5 && r.y>=-.5 && r.right<=panel.width+.5 && r.bottom<=panel.height+.5
+            }
+            verify(waitForFrame(view.contentItem))
+            const table=child("studioPick_72")
+            const grid=child("studioFurniture")
+            tryVerify(()=>table && table.mapToItem(grid,0,0).y>=-.5 &&
+                           table.mapToItem(grid,0,table.height).y<=grid.height+.5,2000,"The selected desk must stay in the catalogue")
+            for(const name of ["studioErase","studioFinish","studioFurniture","studioDone"]) {
+                const item=child(name)
+                verify(inside(item),name+" must fit in the visible editor at "+view.width+" × "+view.height)
+            }
+            const paint=child("studioPaint_3")
+            verify(inside(paint) && paint.width>=44 && paint.height>=44,"A colour needs a finger-sized target")
+            tapControl(paint)
+            tryVerify(()=>has(6,7,72,0,3))
+            verify(paint.Accessible.checked)
+            const palette=child("studioPalette")
+            verify(!child("studioPaint_12"),"Do not offer outfit-only colours on furniture")
+            const last=child("studioPaint_11")
+            if(palette.interactive) {
+                mouseDrag(palette,palette.width-18,18,40-palette.width,0,Qt.LeftButton,Qt.NoModifier,150)
+                tryVerify(()=>palette.contentX>0 && !palette.moving)
+                mouseWheel(palette,24,18,0,-3600)
+            }
+            tryVerify(()=>inside(last),2000,"The final colour can be reached by scrolling")
+            tapControl(last)
+            tryVerify(()=>has(6,7,72,0,11))
+            verify(last.Accessible.checked && !paint.Accessible.checked)
+            const finish=child("studioFinish")
+            const material=()=>studio.room.items.find(it=>it[0]===6 && it[1]===7 && it[2]===72)?.[6]||0
+            const initial=material()
+            const before=finish.Accessible.name
+            tapControl(finish)
+            tryVerify(()=>material()===(initial+1)%4 && finish.Accessible.name!==before)
+            const sample=visualChild(finish,"studioFinishPreview")
+            verify(inside(sample),"Preview the selected material right on the tool")
+            shot("tools-"+row.tag)
+            tapControl(child("studioErase"))
+            tryVerify(()=>!has(6,7,72,0))
+            tapControl(child("studioUndo"))
+            tryVerify(()=>has(6,7,72,0,11))
+            tapControl(child("studioDone"))
+            tryVerify(()=>!studio.build && !panel.visible)
+        } finally {restore()}
     }
 
     function test_studioAppliesEachSurfaceImmediately() {

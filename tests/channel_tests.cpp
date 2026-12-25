@@ -3691,9 +3691,13 @@ private slots:
             const int kinds[]{78,82,89,90};
             QVERIFY(std::any_of(items.begin(),items.end(),[&](auto v){return v.toList()[2]==kinds[i];}));
         }
-        const QVariantList desk{3,4,72,8,0,0,3};
-        QVERIFY(host.channel.officeAction(id,{{"op","place"},{"room",0},{"item",desk}}));
-        QTRY_VERIFY(rooms().first().toMap()["items"].toList().contains(desk));
+        const auto paints=host.channel.officeCatalog()["furniturePaintCount"].toInt();
+        QCOMPARE(paints,12);
+        for(int paint=0;paint<paints;++paint) {
+            const QVariantList desk{3,4,72,paint,0,0,3};
+            QVERIFY(host.channel.officeAction(id,{{"op","place"},{"room",0},{"item",desk}}));
+            QTRY_VERIFY(rooms().first().toMap()["items"].toList().contains(desk));
+        }
     }
 
     void officeOnlyStreamsNearbyMovementAndRefreshesTheViewThroughADoor() {

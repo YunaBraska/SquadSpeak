@@ -269,15 +269,16 @@ Rectangle {
         column=x;row=y;surface=mount
         readSelection()
         tiles.positionViewAtBeginning()
+        if(kind>=0)Qt.callLater(tiles.keepSelectionVisible)
     }
     function resetSelection(){brush=-2;select(-1,0,0)}
     onCanStackChanged:if(!canStack && surface===2)select(column,row,0)
     width:attached?parent.width:!selected?Math.min(570,studio.width-12):dismantle?Math.min(330,studio.width-12):side?250:studio.width-12
     readonly property bool materialWrap:width-12<(mode==="wall"?9:10)*34-2
     height: attached?parent.height:!selected?(mode==="objects"?56:materialWrap?148:106):dismantle?118:side?studio.availableHeight-12:Math.min(Math.max(208,studio.availableHeight*(kind>=0?.47:.40)),kind<0?278:320)
-    readonly property bool compact:!side
+    readonly property bool compact:!side || height<500
     readonly property bool tabsTight:width-reserved<207
-    readonly property bool tight:compact && height<266 && swatches.visible
+    readonly property bool tight:compact && height<308 && swatches.visible
     anchors.right:parent.right;anchors.rightMargin:attached?0:!selected?(studio.width-width)/2:6
     anchors.bottom:parent.bottom;anchors.bottomMargin:attached?0:6+studio.toolbarInset
     radius:attached?0:!selected && mode==="objects"?height/2:Math.min(14,Theme.panelRadius);color:Theme.surface;clip:true
@@ -286,10 +287,43 @@ Rectangle {
         implicitWidth:36;implicitHeight:34
         font.pixelSize:13
     }
+    component FinishChip: Chip {
+        id:finishButton
+        required property int material
+        property color sample:"#7a96b2"
+        contentItem:Row {
+            spacing:5
+            leftPadding:Math.max(0,(width-preview.width-(caption.visible?caption.width+spacing:0))/2)
+            SceneCanvas {
+                id:preview
+                objectName:"studioFinishPreview"
+                anchors.verticalCenter:parent.verticalCenter
+                width:24;height:24
+                readonly property color ink:finishButton.sample
+                readonly property int surface:finishButton.material
+                onInkChanged:requestPaint()
+                onSurfaceChanged:requestPaint()
+                onPaint:{
+                    const c=getContext("2d");c.reset()
+                    Art.box(c,1,3,22,20,5,"#5a443e58")
+                    Art.box(c,1,1,22,19,5,ink)
+                    Art.finish(c,surface,1,1,22,19,true)
+                    c.beginPath();c.roundedRect(1,1,22,19,5,5);c.strokeStyle="#80504c62";c.stroke()
+                }
+            }
+            Text {
+                id:caption
+                anchors.verticalCenter:parent.verticalCenter
+                text:dock.studio.finishNames[finishButton.material]
+                font:finishButton.font;color:Theme.text
+                visible:implicitWidth+preview.width+8<=parent.width
+            }
+        }
+    }
     Row {
         id:history
         anchors.right:done.left;anchors.verticalCenter:done.verticalCenter;spacing:2;z:2
-        anchors.verticalCenterOffset:dock.selected && dock.width<304 ? 38 : 0
+        anchors.verticalCenterOffset:dock.selected && !dock.tight && dock.width<304 ? 38 : 0
         visible:dock.changes.length>0 && !dock.dismantle
         Chip {
             id:back;objectName:"studioUndo";text:"↶";font.pixelSize:21
@@ -304,7 +338,7 @@ Rectangle {
             Shortcut {sequences:[StandardKey.Redo];enabled:forward.visible && forward.enabled;onActivated:forward.clicked()}
         }
     }
-    readonly property real reserved:done.width+6+(history.visible && (!selected || width>=304)?history.width:0)
+    readonly property real reserved:done.width+6+(history.visible && (!selected || tight || width>=304)?history.width:0)
     Chip {
         id:done
         objectName:"studioDone";glyph:"close";width:Theme.touchTarget;height:width;z:2
@@ -312,7 +346,7 @@ Rectangle {
         Accessible.name:qsTranslate("Channels","Close");onClicked:dock.studio.tool=""
     }
     ColumnLayout {
-        anchors.fill:parent;anchors.margins:dock.compact?6:10;spacing:dock.compact?4:6
+        anchors.fill:parent;anchors.margins:dock.compact?4:10;spacing:dock.compact?2:6
         RowLayout {
             visible:!dock.selected || !dock.dismantle
             Layout.fillWidth:true;Layout.rightMargin:dock.reserved;spacing:3
@@ -387,32 +421,6 @@ Rectangle {
                 onClicked:{const start=!picked;dock.resetBatch();dock.marking=start}
             }
         }
-        RowLayout {
-            visible:!dock.dismantle && dock.selected && (!!dock.corner.length || dock.groups.length>0)
-            spacing:4
-            Chip {
-                objectName:"studioRemember";glyph:"copy";visible:!!dock.corner.length
-                enabled:dock.count>0 && dock.count<=dock.studio.catalog.maxGroup && !dock.items.some(v=>v[2]>dock.studio.catalog.limit &&
-                    v[0]>=dock.rect[0] && v[0]<=dock.rect[2] && v[1]>=dock.rect[1] && v[1]<=dock.rect[3])
-                Accessible.name:qsTranslate("Channels","Save")
-                onClicked:{dock.studio.action("remember",{corner:dock.rect});dock.resetBatch()}
-            }
-            Repeater {
-                model:dock.groups.length
-                Chip {
-                    required property int index
-                    objectName:"studioGroup_"+index
-                    readonly property var saved:dock.groups[index]||[]
-                    enabled:saved.every(v=>v[2]<=dock.studio.catalog.limit)
-                    text:saved.length?((Art.icons[saved[0][2]]||"?")+" "+saved.length):""
-                    picked:dock.group===index
-                    Accessible.name:qsTranslate("Studio","Objects")+" "+(index+1)
-                    implicitWidth:43
-                    onClicked:{const use=!picked;dock.resetBatch();if(use)dock.group=index}
-                }
-            }
-            Item {Layout.fillWidth:true}
-        }
         Flow {
             id:materials
             visible:!dock.selected && dock.mode!=="objects" && !dock.dismantle
@@ -454,15 +462,14 @@ Rectangle {
                     }
                 }
             }
-            Chip {
+            FinishChip {
                 visible:materials.visible
                 enabled:dock.studio.canRestyle
                 objectName:"studioSurface_"+(materials.walls?1:0)
                 readonly property int section:materials.walls?5:4
                 readonly property int finish:materials.walls ? dock.wallFinish : dock.studio.room.style?.[section]||0
                 width:materials.chipWidth;height:39
-                font.pixelSize:21
-                text:dock.studio.finishIcons[finish]
+                material:finish
                 Accessible.name:(materials.walls?qsTr("Wall"):qsTranslate("Channels","Whole room"))+" · "+dock.studio.finishNames[finish]
                 ToolTip.visible:hovered;ToolTip.text:Accessible.name;ToolTip.delay:420
                 onClicked:dock.finishSurface(section)
@@ -505,6 +512,14 @@ Rectangle {
             cellWidth:Math.floor(width/Math.max(3,Math.floor(width/54)))
             cellHeight:Math.max(42,Math.min(60,height/Math.max(1,Math.floor(height/46))))
             model:dock.catalogue
+            // Opening the colour strip can shrink a scrolled catalogue by several rows.
+            function keepSelectionVisible() {
+                if(!visible || dock.kind<0)return
+                const index=model.indexOf(dock.kind)
+                if(index>=0)positionViewAtIndex(index,GridView.Contain)
+            }
+            onHeightChanged:Qt.callLater(keepSelectionVisible)
+            onCellWidthChanged:Qt.callLater(keepSelectionVisible)
             ScrollBar.vertical:ScrollBar {width:5}
             delegate: Chip {
                 id:option
@@ -552,37 +567,111 @@ Rectangle {
             }
         }
         GridLayout {
-            id:swatches
-            Layout.fillWidth:true;columns:dock.side?7:14
-            enabled:dock.selected && !dock.locked
-            columnSpacing:2;rowSpacing:2
-            visible:!dock.dismantle && dock.kind>=0 && !dock.marking && dock.group<0
-            Repeater {
-                model:swatches.visible?Art.paints:[]
+            visible:dock.selected && !dock.dismantle
+            Layout.fillWidth:true
+            // Share a row on short screens, even with all three furniture sets saved.
+            columns:dock.compact?2:1
+            columnSpacing:8;rowSpacing:6
+            RowLayout {
+                visible:!dock.dismantle && dock.selected && (!!dock.corner.length || dock.groups.length>0)
+                spacing:4
                 Chip {
-                    id:tint
-                    required property int index
-                    required property string modelData
-                    objectName:"studioPaint_"+index
-                    Layout.fillWidth:true;Layout.preferredWidth:1;implicitHeight:dock.side?29:27
-                    Accessible.name:modelData
-                    background:Rectangle {
-                        anchors.centerIn:parent;width:Math.min(tint.width-2,24);height:width;radius:width/2;color:tint.modelData
-                        border.color:"white";border.width:tint.hovered||tint.visualFocus?2:0
-                        Glyph {
-                            visible:dock.paint===tint.index;symbol:"check"
-                            anchors.centerIn:parent;color:tint.index>=8 && tint.index<11?"white":"#241e36"
+                    objectName:"studioRemember";glyph:"copy";visible:!!dock.corner.length
+                    enabled:dock.count>0 && dock.count<=dock.studio.catalog.maxGroup && !dock.items.some(v=>v[2]>dock.studio.catalog.limit &&
+                        v[0]>=dock.rect[0] && v[0]<=dock.rect[2] && v[1]>=dock.rect[1] && v[1]<=dock.rect[3])
+                    Accessible.name:qsTranslate("Channels","Save")
+                    onClicked:{dock.studio.action("remember",{corner:dock.rect});dock.resetBatch()}
+                }
+                Repeater {
+                    model:dock.groups.length
+                    Chip {
+                        required property int index
+                        objectName:"studioGroup_"+index
+                        readonly property var saved:dock.groups[index]||[]
+                        enabled:saved.every(v=>v[2]<=dock.studio.catalog.limit)
+                        text:saved.length?((Art.icons[saved[0][2]]||"?")+" "+saved.length):""
+                        picked:dock.group===index
+                        Accessible.name:qsTranslate("Studio","Objects")+" "+(index+1)
+                        implicitWidth:Theme.touchTarget;implicitHeight:Theme.touchTarget
+                        onClicked:{const use=!picked;dock.resetBatch();if(use)dock.group=index}
+                    }
+                }
+            }
+            Flickable {
+                id:swatches
+                objectName:"studioPalette"
+                readonly property int target:Qt.platform.os==="android"?48:Theme.touchTarget
+                readonly property var paints:Art.paints.slice(0,dock.studio.catalog.furniturePaintCount)
+                readonly property int rows:dock.compact?1:Math.ceil(paints.length/Math.max(1,Math.floor(width/target)))
+                readonly property int columns:Math.ceil(paints.length/rows)
+                readonly property int cell:Math.max(target,Math.floor(width/columns))
+                Layout.fillWidth:true;Layout.preferredWidth:1
+                Layout.minimumHeight:rows*target
+                Layout.maximumHeight:Layout.minimumHeight
+                enabled:dock.selected && !dock.locked
+                visible:!dock.dismantle && dock.kind>=0 && !dock.marking && dock.group<0
+                contentWidth:columns*cell
+                clip:true;interactive:contentWidth>width
+                boundsBehavior:Flickable.StopAtBounds
+                flickableDirection:Flickable.HorizontalFlick
+                ScrollIndicator.horizontal:ScrollIndicator {active:swatches.interactive}
+                function reveal(index) {
+                    if(!visible || !width)return
+                    const left=index%columns*cell
+                    contentX=Math.max(0,Math.min(left,Math.max(contentX,left+cell-width)))
+                }
+                onWidthChanged:reveal(dock.paint)
+                onVisibleChanged:reveal(dock.paint)
+                Connections {
+                    target:dock
+                    function onPaintChanged(){swatches.reveal(dock.paint)}
+                }
+                WheelHandler {
+                    enabled:swatches.interactive
+                    target:null
+                    onWheel:event=>{
+                        const dy=event.pixelDelta.y || event.angleDelta.y*swatches.cell/120
+                        if(!dy || event.angleDelta.x)return
+                        swatches.contentX=Math.max(0,Math.min(swatches.contentWidth-swatches.width,swatches.contentX-dy))
+                        event.accepted=true
+                    }
+                }
+                Grid {
+                    columns:swatches.columns
+                    Repeater {
+                        model:swatches.visible?swatches.paints:[]
+                        Chip {
+                            id:tint
+                            required property int index
+                            required property string modelData
+                            objectName:"studioPaint_"+index
+                            width:swatches.cell;height:swatches.target
+                            picked:dock.paint===index
+                            Accessible.name:qsTranslate("Channels","Colour palette")+" "+(index+1)
+                            onActiveFocusChanged:if(activeFocus)swatches.reveal(index)
+                            background:Item {
+                                Rectangle {
+                                    anchors.centerIn:parent;width:30;height:width;radius:width/2;color:tint.modelData
+                                    border.color:tint.hovered||tint.visualFocus?Theme.text:Theme.border;border.width:tint.hovered||tint.visualFocus?2:1
+                                    Rectangle {
+                                        visible:tint.picked
+                                        anchors.centerIn:parent;width:20;height:width;radius:width/2;color:"#241e36"
+                                        Glyph {anchors.centerIn:parent;symbol:"check";color:"white";width:16;height:16}
+                                    }
+                                }
+                            }
+                            onClicked:{dock.paint=index;dock.apply()}
                         }
                     }
-                    onClicked:{dock.paint=index;dock.apply()}
                 }
             }
         }
         RowLayout {
             visible:dock.selected && (dock.kind>=0 || dock.canBuildDoor || dock.dismantle || dock.group>=0 || !!dock.corner.length)
-            spacing:6
+            spacing:6;Layout.fillWidth:true
+            Layout.minimumHeight:Theme.touchTarget
             Chip {
-                Layout.fillWidth:dock.dismantle
+                Layout.fillWidth:true;Layout.preferredHeight:Theme.touchTarget
                 objectName:"studioErase";glyph:"erase";visible:dock.kind>=0 || dock.dismantle
                 enabled:!!dock.current && !dock.locked && !dock.studio.editedSeat
                 Accessible.name:qsTranslate("Channels","Remove")
@@ -592,12 +681,13 @@ Rectangle {
                 }
             }
             Chip {
+                Layout.fillWidth:true;Layout.preferredHeight:Theme.touchTarget
                 visible:!dock.dismantle;text:"↻";font.pixelSize:19;enabled:!dock.locked && dock.kind>=0 && !Art.glass(dock.kind)
                 Accessible.name:qsTranslate("GameHelp","Rotate")
                 onClicked:{dock.turn=(dock.turn+1)%4;dock.apply()}
             }
             Chip {
-                objectName:"studioBuildDoor";visible:dock.canBuildDoor;implicitWidth:42
+                objectName:"studioBuildDoor";visible:dock.canBuildDoor;implicitWidth:Theme.touchTarget;Layout.preferredHeight:Theme.touchTarget
                 Accessible.name:qsTranslate("Studio","Rooms")
                 primary:true
                 contentItem:Item {
@@ -606,14 +696,15 @@ Rectangle {
                 }
                 onClicked:dock.studio.addDoor(dock.edge,dock.edge%2?dock.row:dock.column)
             }
-            Chip {
+            FinishChip {
+                Layout.fillWidth:true;Layout.preferredHeight:Theme.touchTarget
                 objectName:"studioFinish";visible:!dock.dismantle;enabled:!dock.locked && dock.kind>=0 && !Art.glass(dock.kind)
-                text:dock.studio.finishIcons[dock.finish];font.pixelSize:19
+                material:dock.finish;sample:Art.paints[dock.paint]
                 Accessible.name:dock.studio.finishNames[dock.finish]
                 picked:dock.finish!==0;onClicked:{dock.finish=(dock.finish+1)%4;dock.apply()}
             }
             Chip {
-                Layout.fillWidth:true
+                Layout.fillWidth:true;Layout.preferredHeight:Theme.touchTarget
                 glyph:dock.connection?"settings":"check"
                 Accessible.name:dock.connection?qsTranslate("Channels","Settings"):qsTranslate("Channels","Save")
                 primary:!dock.connection;font.bold:true;font.pixelSize:18

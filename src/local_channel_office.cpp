@@ -35,6 +35,7 @@ const int lastItem=[] {
         for(const auto& id:layer.toList()) high=std::max(high,id.toInt());
     return high;
 }();
+constexpr int furniturePaintCount=12;
 constexpr const char* photoset[]={"PIA06567","PIA20481","PIA00452","PIA17011",
                                   "PIA02879","PIA01364","PIA12348","PIA01492"};
 bool between(QJsonValue v,int lo,int hi) {
@@ -62,7 +63,7 @@ bool position(const QJsonObject& room,QJsonValue x,QJsonValue y) {
 bool validItem(const QJsonObject& room,const QJsonArray& item,int limit=wireId) {
     if (item.at(2)==105 || item.at(2)==106) {
         if (item[2].toInt()>limit || item.at(5)!=0 || !between(item.at(6),0,3) ||
-            !position(room,item[0],item[1]) || !between(item[3],0,11) || !between(item[4],0,3)) return false;
+            !position(room,item[0],item[1]) || !between(item[3],0,furniturePaintCount-1) || !between(item[4],0,3)) return false;
         if (item[2]==106 && item.size()==8) {
             if (item[7].isString())return item[7]!=room["id"] && item[7].toString().size()==64;
             const auto target=item[7].toArray();
@@ -81,7 +82,7 @@ bool validItem(const QJsonObject& room,const QJsonArray& item,int limit=wireId) 
     return (item.size()==5 || (item.size()>=6 && item.size()<=8 && between(item[5],0,3))) &&
         (item.size()<7 || between(item[6],0,3)) &&
         (item.size()<8 || (item[2]==12 && between(item[7],0,int(std::size(photoset))-1))) &&
-        position(room,item[0],item[1]) && between(item[2],0,limit) && between(item[3],0,11) &&
+        position(room,item[0],item[1]) && between(item[2],0,limit) && between(item[3],0,furniturePaintCount-1) &&
         between(item[4],0,3) && (item[2].toInt()>lastItem ||
         ((item.at(5)==3)==layers[3].toList().contains(item[2].toInt()))) &&
         ((item[2]!=67 && item[2]!=68 && (item[2].toInt()<131 || item[2].toInt()>133)) || item.at(5)==1) && (item.at(5)!=1 || item[1]==0);
@@ -1339,7 +1340,7 @@ QJsonArray LocalChannel::officeLimits() {
 
 QVariantMap LocalChannel::officeCatalog() const {
     return {{"layers",layers},{"seats",seats},{"supports",supports},{"limit",lastItem},
-            {"maxGroup",maxGroup},{"maxItems",maxItems},
+            {"maxGroup",maxGroup},{"maxItems",maxItems},{"furniturePaintCount",furniturePaintCount},
             {"labelLength",ChatHistory::maximumBoardLabel},{"penStride",ChatHistory::penStride},
             {"boardPoints",ChatHistory::maximumBoardPoints},{"strokePoints",ChatHistory::maximumStrokePoints}};
 }
