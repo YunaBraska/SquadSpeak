@@ -341,7 +341,8 @@ def rust_notices(root: Path, cargo: str) -> bytes:
     sysroot = Path(subprocess.check_output([str(Path(cargo).with_name("rustc")) if Path(cargo).is_absolute() else "rustc",
                    "--print", "sysroot"], cwd=root, text=True).strip())
     standard = sysroot / "share/doc/rust"
-    records.extend(["Rust standard library", "Source: https://github.com/rust-lang/rust/tree/1.96.0"])
+    channel = tomllib.loads((root / "rust-toolchain.toml").read_text(encoding="utf-8"))["toolchain"]["channel"]
+    records.extend(["Rust standard library", f"Source: https://github.com/rust-lang/rust/tree/{channel}"])
     for path in sorted((standard / "licenses").glob("*")) + [standard / "COPYRIGHT-library.html"]:
         if path.is_file():
             content = path.read_bytes()
