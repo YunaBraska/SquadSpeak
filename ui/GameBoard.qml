@@ -207,7 +207,8 @@ Item {
                 readonly property bool preview: candidate && (hovered || activeFocus)
                 readonly property string placement: root.trap < 0 ? "trap" : "core"
                 readonly property string kind: root.settingUp && own ? (cell === root.trap ? "trap" : cell === root.core ? "core"
-                    : preview ? placement : "neutral") : piece.kind || ""
+                    : preview ? placement : "neutral")
+                    : fighting && own && root.game.choice ? root.game.choice : piece.kind || ""
                 readonly property bool fighting: root.game.phase === "duel" && (cell === root.duel.from || cell === root.duel.to)
                 // Only use what this client can see. A hidden enemy never gives
                 // away a trap or core through the absence of a highlight.
@@ -239,6 +240,10 @@ Item {
                         if(root.focusNeighbor(index,1,0) || root.focusNeighbor(index,-1,0))return
                         if(!root.focusNeighbor(index,0,1))root.focusNeighbor(index,0,-1)
                     }
+                }
+                Keys.onEscapePressed: event => {
+                    event.accepted = root.selected >= 0
+                    if (event.accepted) root.cellPicked(root.selected)
                 }
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -585,11 +590,10 @@ Item {
                     required property string modelData
                     objectName: "gameChoice_" + modelData
                     width: 50; height: 50; padding: 2; hoverEnabled: true
-                    enabled: root.choosing && !!root.game.connected && !root.game.choice && !root.effectRunning
+                    enabled: root.choosing && !!root.game.connected && !root.effectRunning
                     Accessible.name: root.label(modelData)
-                    opacity: root.game.choice && root.game.choice !== modelData ? 0.35 : 1
                     onClicked: { root.pieceHeard(modelData); root.elementPicked(modelData) }
-                    background: Rectangle { radius: 24; color: choiceButton.hovered || choiceButton.activeFocus || root.game.choice === choiceButton.modelData ? Theme.raised : "transparent"; border.color: choiceButton.activeFocus ? Theme.accent : "transparent" }
+                    background: Rectangle { radius: 24; color: choiceButton.hovered || choiceButton.activeFocus ? Theme.raised : "transparent"; border.color: choiceButton.activeFocus ? Theme.accent : "transparent" }
                     contentItem: PieceArt { source: root.art(choiceButton.modelData); sourceSize: Qt.size(128,128) }
                 }
             }

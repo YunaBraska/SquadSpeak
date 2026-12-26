@@ -157,8 +157,9 @@ ArcadeBoard {
             font.bold: true; font.pixelSize: 12
         }
         ArcadeAvatar {
-            objectName: "echoOwner"
+            objectName: strip.rooms ? "" : "echoOwner"
             visible: !strip.rooms && root.seat>=0
+            planning: visible && !root.mine
             pane: root.pane; seat:root.seat
             Layout.preferredWidth: root.width<340?22:30; Layout.preferredHeight:Layout.preferredWidth
         }

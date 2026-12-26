@@ -1708,7 +1708,8 @@ TestCase {
         tryVerify(function() { return ownGame().phase === "duel" && otherGame().phase === "duel" })
         compare(ownGame().lastBattle.effect, "choose")
         compare(visualChild(board.contentItem, "gameCell_" + to).background.border.width, 3)
-        if (data.remoteHeight)
+        // iOS supplies two full-screen windows of the same size, regardless of the requested height.
+        if (data.remoteHeight && Qt.platform.os !== "ios")
             verify(findChild(remoteBoard, "gameBoard").width > ownBoard.width + 1,
                    "The two players exercise different board sizes")
         for (const pane of [board, remoteBoard]) {
@@ -1728,6 +1729,8 @@ TestCase {
         verify(fixtures.pressAccessible(visualChild(mover.contentItem, "gameChoice_fire")))
         tryVerify(function() { return mover.game.choice === "fire" })
         compare(responder.game.choice, "")
+        tryVerify(()=>!findChild(mover, "elementChoices").visible,3000,"Close the chooser when our choice is accepted")
+        verify(findChild(responder, "elementChoices").visible)
         verify(fixtures.pressAccessible(visualChild(responder.contentItem, "gameChoice_fire")))
         tryVerify(function() { return ownGame().round === 4 && otherGame().round === 4 })
         compare(ownGame().lastBattle.effect, "tie")
@@ -2464,10 +2467,26 @@ TestCase {
             compare(pick(pane,"echoNextAction").visible,pane===host,
                     "Only the player able to visit the archive should be told to tap it")
         }
+        let equipped=false
         for(let step=0;step<40 && host.game.data.stage!=="puzzle";++step) {
             const seat=host.game.data.turn, before=panes[seat].game.round
             tryVerify(()=>panes.every(p=>pick(p,"turnRing_arcadeAvatar_"+seat)?.visible))
             for(const p of panes)verify(pick(p,"arcadeAvatar_"+seat).turnMarker)
+            if(!equipped && host.game.data.stage==="bunker") {
+                const partner=1-seat, p=panes[partner]
+                const owner=pick(p,"echoOwner")
+                tryVerify(()=>owner?.visible && owner.mine)
+                verify(findChild(owner,"decisionLight_"+partner)?.visible,"Both explorers can equip while one chooses the route")
+                verify(!owner.turnMarker)
+                const original=host.game.data.gear
+                const next=(original[partner]+1)%4
+                clickAfterLayout(pick(p,"echoGear_"+next))
+                tryVerify(()=>panes.every(q=>q.game.data.gear[partner]===next))
+                compare(host.game.data.turn,seat)
+                compare(host.game.data.gear[seat],original[seat])
+                shot(partner ? controllerView : view,"echo-partner")
+                equipped=true
+            }
             takeExpeditionTurn(panes[seat])
             // Only the acting seat's command counter advances. The expedition is shared.
             tryVerify(()=>panes[seat].game.round!==before)
@@ -2480,6 +2499,7 @@ TestCase {
             if(host.game.data.stage==="field" && host.game.data.last.site>=0)
                 tryVerify(()=>panes.every(p=>pick(p,"echoVisitOutcome")?.visible),2000)
         }
+        verify(equipped)
         compare(host.game.data.stage,"puzzle")
         const solver=host.game.data.turn
         if (row.radio) {
@@ -3742,12 +3762,18 @@ TestCase {
         } finally {token.painted.disconnect(painted)}
     }
 
-    function test_turnShowsBothPartsOfThePlayersNameAtLargeText() {
+    function test_turnShowsBothPartsOfThePlayersNameAtLargeText_data() {
+        return [{tag:"narrow",language:"en",name:"Quiet Otter"},
+                {tag:"arabicName",language:"de",name:"عمر علي"},
+                {tag:"arabicUI",language:"ar",name:"Quiet Otter"}]
+    }
+    function test_turnShowsBothPartsOfThePlayersNameAtLargeText(row) {
+        verify(session.setLanguage(row.language))
         if(view.touchControls)orientChat(false)
-        else resizeGameWindow(320,640)
+        else resizeGameWindow(row.tag==="narrow" ? 320 : 960,640)
         const original=session.userName
         try {
-            verify(session.setUserName("Quiet Otter"))
+            verify(session.setUserName(row.name))
             verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
             tryVerify(()=>channel.joined && channel.chatReady)
             view.chatExpanded=true
@@ -3757,11 +3783,18 @@ TestCase {
             verify(pane.act("launch"))
             tryVerify(()=>!!visualChild(pane.contentItem,"forestCard_0")?.visible)
             const who=visualChild(pane.contentItem,"arcadeTurnName")
-            tryCompare(who,"text","Quiet Otter")
+            tryCompare(who,"text",row.name)
             verify(session.setTextScale(200))
             verify(waitForFrame(view.contentItem))
             verify(who.visible && !who.truncated && who.paintedHeight<=who.height+1,
                    "A common two-word name must fit beside the turn marker")
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/turn-"+row.tag+".png"))
+            const ribbon=visualChild(who,"personalTurn")
+            const left=who.effectiveHorizontalAlignment===Text.AlignRight ?
+                who.width-who.rightPadding-who.paintedWidth : who.leftPadding
+            const start=who.mapToItem(ribbon,left,who.height/2)
+            verify(start.x>=-1 && start.x+who.paintedWidth<=ribbon.width+1,
+                   "The name must stay on the ribbon regardless of writing direction")
         } finally {
             verify(session.setUserName(original))
         }
@@ -10097,6 +10130,10 @@ TestCase {
         verify(host.act("leave"))
     }
 
+    function groveShowsTile(viewport,item) {
+        const r=item.mapToItem(viewport,Qt.rect(0,0,item.width,item.height))
+        return r.x>=-.5 && r.x+r.width<=viewport.width+.5 && r.y>=-.5 && r.y+r.height<=viewport.height+.5
+    }
     function openFullGrove() {
         verify(session.setLanguage("de"))
         view.width=390; view.height=760
@@ -10118,12 +10155,68 @@ TestCase {
         const zoom=child("arcadeZoom")
         verify(viewport && zoom && field)
         tryVerify(()=>viewport.enlarged && viewport.zoom*field.unit>=42)
-        const inside=item=>{
-            const r=item.mapToItem(viewport,Qt.rect(0,0,item.width,item.height))
-            return r.x>=-.5 && r.x+r.width<=viewport.width+.5 && r.y>=-.5 && r.y+r.height<=viewport.height+.5
-        }
+        const inside=item=>groveShowsTile(viewport,item)
         const clippedSpace=()=>field.frontier.map(cell=>child("funkenCell_"+cell)).find(item=>!inside(item))
         return {host,child,field,viewport,zoom,inside,clippedSpace}
+    }
+    function test_arcadeFunkenKeepsTheProposedTileInViewAcrossChatAndRotation() {
+        if(view.touchControls)orientChat(false)
+        const {host,field,child,inside}=openFullGrove()
+        const split=field.offers.findIndex((tile,i)=>tile[1] && child("funkenPiece_"+i)?.enabled)
+        if(split>0)tapControl(child("funkenPiece_"+split))
+        const spaces=field.frontier.map(i=>child("funkenCell_"+i)).filter(inside)
+        verify(spaces.length>0)
+        const lower=spaces.reduce((a,b)=>a.y>b.y?a:b)
+        const x=lower.modelData%field.n,y=Math.floor(lower.modelData/field.n)
+        const neighbours=field.tiles.filter(t=>Math.abs(t[0]-x)+Math.abs(t[1]-y)===1)
+                          .map(t=>child("funkenInspectCell_"+(t[0]+t[1]*field.n)))
+        const connected=()=>neighbours.some(inside)
+        tapControl(lower)
+        const preview=child("funkenPreview")
+        const aligned=()=>field.selected===lower.modelData && inside(preview)
+                         && lower.contains(preview.mapToItem(lower,preview.width/2,preview.height/2))
+        tryVerify(()=>field.ready && aligned())
+        const chat=findChild(view,"panelChat")
+        mouseClick(chat)
+        tryVerify(()=>findChild(view,"chatPanel").visible)
+        tryCompare(findChild(view,"sceneDrawer"),"opacity",1)
+        tryVerify(()=>{
+            const panel=findChild(view,"chatPanel")
+            const cell=preview.mapToItem(panel,Qt.rect(0,0,preview.width,preview.height))
+            return aligned() && (cell.x>=panel.width || cell.x+cell.width<=0 || cell.y+cell.height<=0 || cell.y>=panel.height)
+        },1500,"The proposal must not slide under chat")
+        tryVerify(connected,1000,"Keep a neighbouring landscape visible beside the proposal")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/funken-chat.png"))
+        if(!view.touchControls) {
+            resizeGameWindow(1280,760)
+            const panel=findChild(view,"chatPanel")
+            tryVerify(()=>panel.visible && panel.height>view.height*.7 && aligned(),
+                      1500,"Keep the proposal visible when chat docks beside the board")
+            verify(neighbours.some(inside))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/funken-docked.png"))
+        }
+        mouseClick(chat)
+        tryVerify(()=>!findChild(view,"chatPanel").visible)
+        if(view.touchControls)orientChat(true)
+        else resizeGameWindow(844,390)
+        tryVerify(aligned,1500,"Keep the selected cell in the rotated map")
+        tryVerify(connected,1000,"Show where the new land connects in landscape")
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/funken-rotated.png"))
+        for(let i=0;i<(field.card[1]?3:2);++i) {
+            const caption=visualChild(child("funkenGuard_"+i),"funkenGuardCaption")
+            verify(!caption.truncated,caption.text+" must fit within "+caption.width+" × "+caption.height)
+        }
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(320,680)
+        tryVerify(aligned,1500,"Keep the selected cell in the narrow map")
+        compare(host.game.data.moves,0)
+        tapControl(child("funkenPiece_"+field.choice))
+        tryVerify(()=>!field.ready)
+        tapControl(lower)
+        tryVerify(()=>field.ready && aligned())
+        tapControl(child("funkenPlace"))
+        tryVerify(()=>host.game.data.moves>0)
     }
     function test_arcadeFunkenAccessibleSelectionRevealsClippedLand() {
         const {host,child,field,inside,clippedSpace}=openFullGrove()
@@ -11073,6 +11166,7 @@ TestCase {
                 const actor=widget(current,"arcadeTurnAvatar")
                 tryVerify(()=>label?.visible && label.text===actor.name && actor.seat===seat)
                 compare(actor.Accessible.name,current.statusText,"Keep spoken turn cues for screen readers")
+                compare(!!widget(current,"personalTurn")?.visible,current===p,"Distinguish my turn by shape as well as color")
                 const source=square(seat,from)
                 tryVerify(()=>widget(current,"fighterGlow_"+source)?.visible,1200,
                           "The active fighter must light up on both boards")
@@ -11087,6 +11181,27 @@ TestCase {
                 clickAfterLayout(cell(seat,square(seat,36)))
                 compare(p.selected,-1,"A blocked fighter must not enter an empty targeting mode")
                 shot(p.Window.window,"elements-ready")
+            }
+            if(stage==="advance") {
+                const unit=cell(seat,square(seat,from))
+                tapControl(unit)
+                compare(p.selected,square(seat,from))
+                tapControl(unit)
+                compare(p.selected,-1,"Tap the same fighter to see all available moves again")
+                compare(p.game.round,round)
+                if(!view.touchControls) {
+                    const window=p.Window.window
+                    window.requestActivate()
+                    tryCompare(window,"active",true)
+                    unit.forceActiveFocus(Qt.TabFocusReason)
+                    tryVerify(()=>unit.activeFocus)
+                    keyClick(Qt.Key_Return)
+                    tryCompare(p,"selected",square(seat,from),750)
+                    keyClick(Qt.Key_Escape)
+                    compare(p.selected,-1)
+                    verify(unit.activeFocus)
+                    compare(p.game.round,round)
+                }
             }
             if(stage==="ambush")shot(p.Window.window,"elements-turn")
             clickAfterLayout(cell(seat,square(seat,from)))
@@ -11124,6 +11239,15 @@ TestCase {
         clickAfterLayout(widget(panes[first],"gameChoice_water"))
         tryVerify(()=>panes[first].game.choice==="water")
         compare(panes[other].game.choice,"")
+        const attacker=square(first,21)
+        tryVerify(()=>!widget(panes[first],"elementChoices")?.visible)
+        verify(!widget(panes[first],"fighterGlow_"+attacker)?.visible)
+        compare(cell(first,attacker).kind,"water","Show the committed element on the local fighter")
+        verify(cell(other,attacker).kind!=="water","Keep an unopposed choice private")
+        verify(widget(panes[other],"elementChoices").visible)
+        tryVerify(()=>panes.every(p=>!widget(p,"arcadeAvatar_"+first).turnMarker && widget(p,"arcadeAvatar_"+other).turnMarker))
+        shot(panes[first].Window.window,"elements-locked")
+        shot(panes[other].Window.window,"elements-answer")
         for (const p of panes)verify(!widget(p,"battleLoss")?.visible)
         clickAfterLayout(widget(panes[other],"gameChoice_fire"))
         tryVerify(()=>panes.every(p=>p.game.lastBattle?.effect==="extinguish"))
@@ -11190,6 +11314,8 @@ TestCase {
             pressArcadeControl(player,"funkenCell_"+site)
             const place=widget(player,"funkenPlace")
             tryVerify(()=>place.visible && place.enabled)
+            tryVerify(()=>groveShowsTile(field.camera,widget(player,"funkenCell_"+site)),900,"Show the whole proposed tile")
+            verify(!widget(player,"funkenLastTile")?.visible,"The new proposal takes priority")
             if(turn===1)shot(controllerView,"grove-preview")
             const other=1-seat, payout=widget(player,"funkenPayout_"+other)
             const guards=field.atlas.free[other]
@@ -11218,11 +11344,19 @@ TestCase {
                         if(reduced && Math.abs(tile.rotation)>0 && tile.y<0) sawLift[i]=true
                         sawLanding[i]=true
                         compare(widget(p,"arcadeTurnAvatar").seat,seat,"The builder keeps the turn until the tile lands")
+                        compare(!!widget(p,"personalTurn")?.visible,i===seat)
                         for(let s=0;s<2;s++)compare(widget(p,"funkenScore_"+s).text,String(previous[s]))
                     }
                 }
                 for(const p of panes) {
                     tryCompare(widget(p,"arcadeTurnAvatar"),"seat",1-seat)
+                    compare(!!widget(p,"personalTurn")?.visible,p===panes[1-seat])
+                    const plot=widget(p,"funkenInspectCell_"+site)
+                    tryVerify(()=>groveShowsTile(boards[p.localSeat].camera,plot),900,"Show the new tile on both screens at turn "+turn+" for seat "+p.localSeat)
+                    const marker=widget(p,"funkenLastTile")
+                    verify(marker?.visible && plot.contains(marker.mapToItem(plot,marker.width/2,marker.height/2)),
+                           "Keep the most recent tile marked after contact")
+                    if(turn===13 && p===guest)shot(controllerView,"grove-landed")
                     if(recovered)verify(widget(p,"funkenReturn_"+other)?.visible,"Start the return before the next player can act")
                     for(let s=0;s<2;s++)tryCompare(widget(p,"funkenScore_"+s),"text",String(host.players[s].score))
                     compare(p.actionError,"")

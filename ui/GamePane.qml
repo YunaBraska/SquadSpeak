@@ -130,14 +130,14 @@ Pane {
     readonly property var attacker: (game.board || [])[duel.from] || ({})
     readonly property var defender: (game.board || [])[duel.to] || ({})
     readonly property var fighter: attacker.owner === identity ? attacker : defender.owner === identity ? defender : ({})
-    readonly property bool choosing: participant && needsChoice(identity)
+    readonly property bool choosing: participant && !game.choice && needsChoice(identity)
     readonly property var current: network.remoteMode ? network.remoteView : network
     readonly property var roster: (current.participants || []).concat(current.chatMembers || [])
     readonly property string statusText: !game.id ? qsTranslate("GamePane", "Game unavailable")
         : game.phase === "finished" ? qsTranslate("GameCard", "%1 wins!").arg(name(game.winner))
         : game.phase === "cancelled" ? qsTranslate("GameCard", "Game ended")
         : settingUp ? (trap < 0 ? qsTranslate("GamePane", "Place trap") : qsTranslate("GamePane", "Place core"))
-        : game.phase === "duel" ? (!choosing || game.choice ? qsTranslate("GamePane", "Waiting for the other player")
+        : game.phase === "duel" ? (!choosing ? qsTranslate("GamePane", "Waiting for the other player")
             : (game.lastBattle || {}).effect === "tie" ? qsTranslate("GamePane", "Same element. Choose again.") : qsTranslate("GamePane", "Choose an element"))
         : myTurn ? qsTranslate("GamePane", "Your turn") : game.phase === "playing" ? qsTranslate("GamePane", "%1's turn").arg(name(game.turn)) : qsTranslate("GamePane", "Waiting for the other player")
     implicitWidth: 320; implicitHeight: 0
@@ -243,6 +243,7 @@ Pane {
             else { core = cell; feedback("piece-core"); if (!act("setup", {core: core, trap: trap})) core = -1 }
         } else if (myTurn) {
             if (piece.owner === identity && ["neutral", "fire", "water", "ice"].includes(piece.kind)) {
+                if (selected === cell) { selected = -1; return }
                 if (game.arcade && !(sourceBoard || board).canStep(identity,cell)) return
                 selected = cell; feedback("piece-" + piece.kind)
             } else if ((sourceBoard || board).legal(cell)) { act("move", {from: selected, to: cell}); selected = -1 }
@@ -444,6 +445,7 @@ Pane {
                 Layout.leftMargin:5; spacing:9
                 ArcadeAvatar {
                     id: actorIcon
+                    z:1
                     objectName:"arcadeTurnAvatar"
                     pane:root; seat:gameHeader.actor
                     turnMarker:actorRow.visible
@@ -454,8 +456,23 @@ Pane {
                     NumberAnimation {id:handover; target:actorIcon; property:"scale"; from:.72; to:1; duration:320; easing.type:Easing.OutBack}
                 }
                 TurnLabel {
+                    id: turnName
                     objectName:"arcadeTurnName"
-                    color:actorIcon.mine ? "#ffdc76" : root.ink
+                    color:actorIcon.mine ? "#25182d" : root.ink
+                    // Keep the text beside the portrait even when the name uses another script.
+                    horizontalAlignment:Text.AlignLeft
+                    leftPadding:5; rightPadding:5
+                    background: Item {
+                        Rectangle {
+                            objectName:"personalTurn"
+                            visible:actorIcon.mine
+                            anchors.verticalCenter:parent.verticalCenter
+                            anchors.left:parent.left; anchors.leftMargin:-22
+                            width:Math.min(turnName.width+22,turnName.paintedWidth+38)
+                            height:Math.min(parent.height,Math.max(28,turnName.paintedHeight+6))
+                            radius:height/2; color:"#ffdc76"
+                        }
+                    }
                     text:actorIcon.name
                     font.bold:true
                 }

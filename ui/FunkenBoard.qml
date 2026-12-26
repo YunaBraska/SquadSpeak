@@ -65,8 +65,18 @@ ArcadeBoard {
     Timer {
         id:fitForTouch
         interval:0
-        onTriggered:if(root.visible && root.game.phase==="playing" && !viewport.manualView && root.unit>1)
-            viewport.frame(viewport.startClose)
+        onTriggered: {
+            if(!root.visible || root.game.phase!=="playing" || root.unit<=1 || viewport.moving || viewport.pinching)return
+            // Re-evaluate the focal tile after layout, when both scale and origin may have changed.
+            const cell=root.inspected>=0 ? root.inspected : root.selected>=0 ? root.selected :
+                root.falling && root.last ? root.last[1]*root.n+root.last[0] : -1
+            if(cell<0) {
+                if(!viewport.manualView)viewport.frame(viewport.startClose)
+                return
+            }
+            if(!viewport.manualView)viewport.zoom=viewport.startClose ? viewport.detailZoom : 1
+            root.revealCell(cell,true)
+        }
     }
     property int choice:0
     property int turns:0
@@ -97,12 +107,21 @@ ArcadeBoard {
         revealCell(selected)
     }
     onInspectedChanged:revealCell(inspected)
-    function revealCell(cell) {
+    function revealCell(cell,minimal=false) {
         if(cell<0 || !viewport.enlarged)return
         const rect=viewport.area
         const x=(cell%n-plan.left)*unit, y=(Math.floor(cell/n)-plan.top)*unit
-        if(x>=rect.left && x+unit<=rect.right && y>=rect.top && y+unit<=rect.bottom)return
-        viewport.reveal(Qt.point(x+unit/2,y+unit/2))
+        if(!minimal) {
+            if(x<rect.left || x+unit>rect.right || y<rect.top || y+unit>rect.bottom)
+                viewport.reveal(Qt.point(x+unit/2,y+unit/2))
+            return
+        }
+        // After a resize the proposed tile needs its neighbours for the edge comparison.
+        const space=Math.max(0,(Math.min(rect.width,rect.height)-unit)/2)
+        const margin=Math.min(space,unit*(cell===selected ? 1.05 : .35))
+        const dx=Math.min(0,x-margin-rect.left)+Math.max(0,x+unit+margin-rect.right)
+        const dy=Math.min(0,y-margin-rect.top)+Math.max(0,y+unit+margin-rect.bottom)
+        if(dx || dy)viewport.positionAt(viewport.contentX+dx*viewport.zoom,viewport.contentY+dy*viewport.zoom,true)
     }
     readonly property bool ready:preview.points!==undefined
     property int lastMove:-1
@@ -175,6 +194,7 @@ ArcadeBoard {
             const i=d.board[d.board.length-1][4]
             gain=game.players[i].score-(past[i]||0)
             arrival.start()
+            fitForTouch.restart()
         } else {
             settleTile()
         }
@@ -198,6 +218,8 @@ ArcadeBoard {
     ArcadeViewport {
         id:viewport
         gameId:"funken"
+        onWidthChanged:fitForTouch.restart()
+        onHeightChanged:fitForTouch.restart()
         x:3; y:hud.height+4
         width:Math.max(1,(controls.beside ? controls.x : parent.width)-6)
         height:Math.max(1,(controls.beside ? parent.height : controls.y)-y-3)
@@ -356,7 +378,9 @@ ArcadeBoard {
                 objectName:"funkenPreview"
                 x:root.ready?(root.selected%root.n-root.plan.left)*root.unit:-width
                 y:root.ready?(Math.floor(root.selected/root.n)-root.plan.top)*root.unit:-height
-                width:root.unit;height:width
+                // One preview texture stays sharp even when a large map has tiny logical tiles.
+                width:Math.max(72,root.unit);height:width
+                transformOrigin:Item.TopLeft;scale:root.unit/width
                 opacity:root.ready?1:0
                 terrainId:root.card[0];mask:root.direction
                 Pawn {visible:!!root.preview.guard;seat:root.seat;width:parent.width*.43
@@ -416,6 +440,14 @@ ArcadeBoard {
                         }
                     }
                 }
+            }
+            Glyph {
+                objectName:"funkenLastTile"
+                anchors.centerIn:links
+                width:root.unit*1.2; height:width
+                visible:!!root.last && !root.falling && root.inspected<0 && root.selected<0
+                symbol:"fit"; color:"#ffe694"
+                Accessible.ignored:true
             }
             // A glint follows each newly joined owned region, including the
             // independent land and route on a crossing tile.
@@ -781,11 +813,13 @@ ArcadeBoard {
         text:caption+" "+change
         contentItem:Column {
             spacing:1
-            topPadding:Math.max(0,(height-38)/2)
+            topPadding:Math.max(1,(height-44)/2)
             Text {
-                width:parent.width-4;x:2;height:15
+                objectName:"funkenGuardCaption"
+                width:parent.width-4;x:2;height:22
                 text:feature.caption;font.pixelSize:12;font.bold:true
-                fontSizeMode:Text.HorizontalFit;minimumPixelSize:9;elide:Text.ElideRight
+                wrapMode:Text.WordWrap;maximumLineCount:2
+                fontSizeMode:Text.Fit;minimumPixelSize:9;elide:Text.ElideRight
                 horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
                 color:feature.enabled ? "#e5f4ea" : "#b2bebf"
             }
@@ -819,7 +853,7 @@ ArcadeBoard {
         readonly property int edge:beside ? 53 :
             Math.floor(Math.max(53,Math.min(96,(root.height-hud.height)*.17,(width-144)/3)))
         height:edge+79
-        width:beside ? Math.min(268,root.width*.5) : Math.min(456,root.width)
+        width:beside ? Math.min(318,root.width*.5) : Math.min(456,root.width)
         x:beside ? root.width-width : (root.width-width)/2
         y:beside ? (root.height+hud.height-height)/2 : root.height-height
         color:"#ee203b42";radius:beside || width<root.width ? 10 : 0
@@ -883,6 +917,7 @@ ArcadeBoard {
                     visible:root.ready
                     enabled:visible && (!index || !!(root.preview.allowed&index))
                     highlighted:root.preview.guard===index
+                    Layout.minimumWidth:index===0 ? Math.min(94,controls.width*.30) : 44
                     Layout.preferredWidth:Math.max(44,Math.min(98,(controls.width-132)/(root.card[1]?3:2))+(index===0 ? 14 : 0))
                     emblem:index===0?-1:index===1?root.card[0]:root.card[0]===5?4:3
                     Accessible.name:enabled ? text : caption+" "+(root.stock?qsTr("Region occupied"):qsTr("All guards in use"))

@@ -12,6 +12,7 @@ Flickable {
     property point home: Qt.point(.5,.5)
     property real zoom: 1
     readonly property bool enlarged: zoom>1.001
+    readonly property bool pinching: pinchHandler.active
     readonly property real insetX: (contentWidth-mapWidth*zoom)/2
     readonly property real insetY: (contentHeight-mapHeight*zoom)/2
     contentWidth: Math.max(width,mapWidth*zoom)
@@ -202,6 +203,7 @@ Flickable {
         parent: view
         anchors.fill: parent
         Pinch {
+            id: pinchHandler
             onTransformed:(factor,x,y,dx,dy)=>view.zoomAt(factor,x,y,dx,dy)
         }
         MouseArea {
